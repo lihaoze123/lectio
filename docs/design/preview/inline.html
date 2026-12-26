@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>页框越多，缺页越少吗？</title>
+<link rel="stylesheet" href="type.css">
+<style>
+:root{
+  color-scheme:light dark;
+  --paper:#fff;--ink:#191b23;--text:#343943;--soft:#646b7a;--panel:#f5f7fb;--hover:#e9edf5;
+  --accent:#2544c0;--tint:#e9eeff;--solid:#3455de;--on:#fff;--float:#252934;--floatText:#fff;
+}
+@media(prefers-color-scheme:dark){
+  :root{--paper:#191a1e;--ink:#f4f5f8;--text:#d8dbe5;--soft:#adb2c1;--panel:#23252d;--hover:#33363f;
+    --accent:#becfff;--tint:#303d63;--solid:#a4b7ff;--on:#0e1944;--float:#eff1f7;--floatText:#191a1e}
+}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--text);margin:0;font:400 17px/32px var(--sans);line-break:strict}
+main{width:min(688px,40em,100% - 64px);margin:auto;padding:48px 0 80px}
+header{margin-bottom:16px}
+header div{color:var(--soft);font-size:14px;line-height:20px;font-weight:500;margin-bottom:12px}
+h1,h2{margin:0;color:var(--ink);font-weight:700;text-wrap:balance}
+h1{font-size:36px;line-height:52px;letter-spacing:-.02em}
+h2{font-size:23px;line-height:36px;margin:32px 0 12px}
+p{margin:0;text-wrap:pretty}
+p+p{margin-top:16px}
+button{color:inherit;cursor:pointer;font:inherit;touch-action:manipulation;border:0;padding:0;background:none;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:2px solid var(--solid);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.term,.action{display:inline;white-space:nowrap;line-height:inherit;user-select:text;vertical-align:baseline;position:relative;border-radius:4px}
+.term{color:var(--ink);text-decoration:underline dotted var(--soft);text-underline-offset:.26em}
+.action{color:var(--ink);font-weight:500;text-decoration:underline;text-underline-offset:.26em;text-decoration-thickness:1px;text-decoration-color:color-mix(in srgb,var(--accent) 35%,transparent)}
+.action[aria-pressed=true]{color:var(--accent);text-decoration-color:currentColor}
+.action:focus-visible,.term[aria-expanded=true]{background:var(--tint);color:var(--accent);text-decoration:none}
+@media(hover:hover){.action:hover,.term:hover{background:var(--tint);color:var(--accent);text-decoration:none}}
+.nowrap{white-space:nowrap}
+#gloss{position:fixed;z-index:4;width:min(calc(100vw - 32px),20em);border-radius:12px;padding:12px 16px;background:var(--float);color:var(--floatText);font-size:14px;line-height:24px;text-wrap:pretty;box-shadow:0 4px 16px #11182719}
+figure{margin:24px 0;background:var(--panel);padding:16px 24px 16px;border-radius:16px;font:500 14px/20px var(--sans);letter-spacing:0;font-variant-numeric:tabular-nums}
+.head,.group,.pages,.blocks,.tray{display:flex;align-items:center}
+.head,.tray{justify-content:space-between;gap:8px}
+.group{gap:4px}
+.head button,.steps button{position:relative;border-radius:8px;min-height:48px;min-width:48px;isolation:isolate}
+.group button{padding:0 12px}
+.head button::before,.steps button::before{position:absolute;content:"";z-index:-1;inset:6px 0;border-radius:8px}
+@media(hover:hover){.head button:enabled:hover::before,.steps button:hover::before{background:var(--hover)}}
+.head button:enabled:active::before,.steps button:active::before{background:var(--tint)}
+.group button[aria-pressed=true]::before{background:var(--paper)}
+.group button[aria-pressed=true]{color:var(--ink);font-weight:650}
+#reset{display:flex;align-items:center;justify-content:center;color:var(--soft);gap:4px;padding:0 8px}
+#reset svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.pages{margin:24px auto 16px;justify-content:center;color:var(--soft);font-size:13px;gap:16px}
+.blocks{gap:12px;justify-content:center}
+.block{width:72px;aspect-ratio:1;background:var(--side);border-radius:12px;position:relative}
+.block span{border-radius:inherit;inset:0 0 max(2px,5%) 0;position:absolute;display:grid;place-items:center;background:linear-gradient(150deg,var(--lit),var(--hue));font:600 28px/1 var(--sans);color:var(--front);box-shadow:inset 0 1px #ffffff60}
+.block.empty{background:var(--hover)}
+.blocks.mark-head .block:first-child{outline:2px solid var(--accent);outline-offset:2px}
+.block[data-page="1"]{--hue:#8cd2c2;--lit:#b1e8d9;--side:#529f93;--front:#154c45}
+.block[data-page="2"]{--hue:#f5bc72;--lit:#ffda9d;--side:#cd8543;--front:#6a3912}
+.block[data-page="3"]{--hue:#c7b1f2;--lit:#e2d1ff;--side:#a183d2;--front:#573982}
+.block[data-page="4"]{--hue:#87b6f8;--lit:#b2d5ff;--side:#5584cb;--front:#173f79}
+.block[data-page="5"]{--hue:#f3a4a3;--lit:#ffc7bb;--side:#d47974;--front:#782e33}
+.ribbon{position:absolute;inset:0 18% auto auto;width:17%;height:26%;background:var(--front);clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)}
+#what{text-align:center;min-height:24px;line-height:24px;color:var(--ink)}
+.tray{margin:24px 0 4px;color:var(--soft);font-size:13px;padding:0 4px;line-height:20px}
+.steps{display:grid;grid-template-columns:repeat(12,1fr)}
+.steps button{font-size:16px;color:var(--soft)}
+.steps button[data-past=true]{color:var(--text)}
+.steps button::before{inset:6px 4px}
+.steps button[aria-pressed=true]{color:var(--on);font-weight:650}
+.steps button[aria-pressed=true]::before{background:var(--solid)}
+#total{white-space:nowrap}
+#total b{color:var(--ink)}
+@supports(corner-shape:squircle){figure{border-radius:29.46px;corner-shape:squircle}.block,.block span,#gloss{border-radius:22px;corner-shape:squircle}.head button::before,.steps button::before{border-radius:14.73px;corner-shape:squircle}}
+@media(max-width:687px){
+  .steps{grid-template-columns:repeat(6,1fr)}
+  .block{width:clamp(44px,13vw,68px)}
+  .blocks,.pages{gap:8px}
+  .block span{font-size:clamp(20px,6vw,28px)}
+  .pages{margin:16px auto}
+  .tray{margin-top:16px}
+  .group button{padding-inline:8px}
+  figure{padding:12px}
+}
+@media(max-width:599px){
+  body{font-size:16px;line-height:28px}
+  main{width:calc(100% - 32px);padding:32px 0 48px}
+  header div{font-size:13px;margin-bottom:8px}
+  h1{font-size:25px;line-height:36px}
+  h2{font-size:20px;line-height:32px}
+  figure{margin:24px -8px;padding:8px}
+  .pages{gap:8px}
+  .pages>span{font-size:13px;white-space:nowrap}
+  .block,.block span{border-radius:18%}
+  @supports(corner-shape:squircle){.block,.block span{border-radius:30%}}
+}
+@media(max-width:359px){.blocks{gap:4px}.group{gap:0}.group button{padding-inline:8px}#reset{padding:0 4px}}
+@media(max-width:319px){.steps{grid-template-columns:repeat(4,1fr)}.pages>span{display:none}.block{width:18vw}.head{flex-wrap:wrap}}
+</style>
+<main>
+  <header><div>虚拟内存</div><h1>页框越多，缺页越少吗？</h1></header>
+  <p>先进先出（FIFO）按装入顺序排队。发生<button class="term" id="miss" aria-expanded="false" aria-controls="gloss">缺页</button>时，如果<button class="term" id="frame" aria-expanded="false" aria-controls="gloss">页框</button>已满，就换出<button class="action" id="head" aria-pressed="false" aria-controls="blocks">队首</button>的页面。排在最前面的是最早装入的页面。即使再次命中，它也不会移到队尾。</p>
+  <figure id="demo" aria-label="FIFO 推演">
+    <div class="head">
+      <div class="group" role="group" aria-label="页框数">
+        <button data-cap="3">3 个页框</button>
+        <button data-cap="4">4 个页框</button>
+      </div>
+      <button id="reset"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3v5h5M3.3 8a7 7 0 1 1 .9 6"/></svg>重置</button>
+    </div>
+    <div class="pages"><span>队首</span><div class="blocks" id="blocks" role="img"></div><span>队尾</span></div>
+    <div id="what" role="status" aria-atomic="true"></div>
+    <div class="tray"><span>访问序列</span><span id="total"></span></div>
+    <div class="steps" id="steps" role="group" aria-label="选择访问步骤"></div>
+  </figure>
+  <p><button class="action" data-at="7" aria-controls="demo">第 7 步</button>要装入<span class="nowrap">页面 5</span>。用<button class="action" data-cap="3" aria-controls="demo">三个页框</button>时，换出的是<span class="nowrap">页面 4</span>。用<button class="action" data-cap="4" aria-controls="demo">四个页框</button>时，换出的却是<span class="nowrap">页面 1</span>。</p>
+  <p>接下来要读的是 1 和 2。看<span class="nowrap"><button class="action" data-at="8" aria-controls="demo">第 8 步</button>，</span>三个页框还留着<span class="nowrap">页面 1</span>，四个页框却要重新装入它，还会挤走<span class="nowrap">页面 2</span>。到<button class="action" data-at="9" aria-controls="demo">第 9 步</button>再读<span class="nowrap">页面 2</span>，前者又命中，后者又缺页。</p>
+  <h2>多出的那次缺页从哪儿来？</h2>
+  <p>到<span class="nowrap">第 9 步</span>，两边都缺页 <span class="nowrap">7 次</span>。再读 3 和 4，两边都增加到 <span class="nowrap">9 次</span>。</p>
+  <p><button class="action" data-at="12" aria-controls="demo">第 12 步</button>又要读<span class="nowrap">页面 5</span>。三个页框里还留着它，四个页框却要再装一次。缺页次数从 <span class="nowrap">9 次</span>增加到 <span class="nowrap">10 次</span>。这种现象叫作 <span class="nowrap">Belady 异常</span>。</p>
+</main>
+<div hidden id="gloss" role="note"></div>
+<noscript>启用 JavaScript 可切换推演。下文包含两种容量的结果与解释。</noscript>
+<script>
+const $ = id => document.getElementById(id);
+const seq = [1,2,3,4,1,2,5,1,2,3,4,5];
+const initial = {cap:3, step:7};
+let cursor = initial;
+let preview = null;
+const less = matchMedia('(prefers-reduced-motion:reduce)');
+const definitions = {
+  miss:'要访问的页面还不在内存里，需要先把它调入。第一次装入也算一次缺页。',
+  frame:'物理内存中能放下一页的固定大小空间。图中每个位置代表一个页框。'
+};
+function simulate({cap,step}) {
+  const queue=[];
+  let misses=0,out,hit,page;
+  for (page of seq.slice(0,step)) {
+    hit = queue.includes(page);
+    out = null;
+    if (!hit) {
+      if (queue.length === cap) out=queue.shift();
+      queue.push(page);
+      misses++;
+    }
+  }
+  return {page,queue,hit,misses,out};
+}
+seq.forEach((page,i)=>{
+  const b=document.createElement('button');
+  b.textContent=page;
+  b.dataset.at=i+1;
+  b.setAttribute('aria-label','第 '+(i+1)+' 步，访问页面 '+page);
+  $('steps').append(b);
+});
+const choices=[...document.querySelectorAll('[data-cap],[data-at]')];
+const blocks=$('blocks');
+const head=$('head');
+function markHead(active){
+  head.setAttribute('aria-pressed',String(active));
+  blocks.classList.toggle('mark-head',active);
+}
+head.onclick=e=>{
+  const selection=window.getSelection();
+  if(e.detail && !selection.isCollapsed && selection.containsNode(head,true)) return;
+  markHead(head.getAttribute('aria-pressed')!=='true');
+};
+head.onblur=()=>markHead(false);
+document.addEventListener('pointerdown',e=>{if(e.target!==head)markHead(false)});
+function display(value,announce=true) {
+  const {step,cap}=value;
+  const {queue,misses,hit,page,out}=simulate(value);
+  const previous=new Map();
+  for (const b of blocks.children) {
+    if(b.dataset.page) previous.set(+b.dataset.page,{node:b,x:b.getBoundingClientRect().left});
+  }
+  const nodes=Array.from({length:cap},(_,i)=>{
+    const n=queue[i];
+    if (previous.has(n)) return previous.get(n).node;
+    const b=document.createElement('div');
+    b.className='block';
+    if (n) {
+      b.dataset.page=n;
+      const face=document.createElement('span');
+      face.textContent=n;
+      b.append(face);
+    } else b.classList.add('empty');
+    return b;
+  });
+  const same=nodes.length===blocks.children.length && nodes.every((b,i)=>blocks.children[i]===b);
+  if(!same) {
+    blocks.getAnimations({subtree:true}).forEach(a=>a.cancel());
+    blocks.replaceChildren(...nodes);
+    if (!less.matches && previous.size) nodes.forEach((b,i)=>{
+      const old=previous.get(queue[i]);
+      const dx=old ? old.x-b.getBoundingClientRect().left : 8;
+      if (dx) b.animate([{transform:'translateX('+dx+'px)',opacity:old?1:0.4},{transform:'none',opacity:1}],
+        {duration:180,easing:'cubic-bezier(.2,.72,.24,1)'});
+    });
+  }
+  const marked=blocks.querySelector('.ribbon');
+  const target=hit ? nodes[queue.indexOf(page)] : null;
+  if (marked?.parentNode!==target) {
+    marked?.remove();
+    if (target) {
+      const ribbon=document.createElement('i');
+      ribbon.className='ribbon';
+      target.append(ribbon);
+      if (!less.matches && !preview) ribbon.animate([{opacity:0},{opacity:1}],100);
+    }
+  }
+  blocks.setAttribute('aria-label',cap+' 个页框，从队首到队尾为 '+queue.join('、'));
+  head.setAttribute('aria-description','队首为页面 '+queue[0]+'，激活可切换高亮。');
+  const caption=hit ? '命中页面 '+page+'，队列不变。' :
+    out ? '装入页面 '+page+'，换出页面 '+out+'。' : '页面 '+page+' 装入空闲页框。';
+  $('what').setAttribute('aria-live',announce?'polite':'off');
+  $('what').textContent='第 '+step+' 步，'+caption;
+  $('what').setAttribute('aria-label',cap+' 个页框，第 '+step+' 步。'+caption+'共缺页 '+misses+' 次。');
+  $('total').innerHTML='已缺页 <b>'+misses+'</b> 次';
+  for (const b of choices) {
+    b.setAttribute('aria-pressed', b.dataset.cap ? +b.dataset.cap===cap : +b.dataset.at===step);
+    if (b.parentElement===$('steps')) b.dataset.past=+b.dataset.at < step;
+  }
+  $('reset').disabled=cursor.step===initial.step && cursor.cap===initial.cap;
+}
+function cancelPreview() {
+  if(preview){preview=null;display(cursor,false)}
+}
+function commit(next){
+  preview=null;
+  cursor=next;
+  display(cursor);
+}
+for (const b of choices) {
+  const desired=()=>b.dataset.cap?{...cursor,cap:+b.dataset.cap}:{...cursor,step:+b.dataset.at};
+  b.addEventListener('click',e=>{
+    if (e.detail && !window.getSelection().isCollapsed && window.getSelection().containsNode(b,true)) return;
+    commit(desired());
+  });
+  if(b.classList.contains('action')){
+    b.addEventListener('pointerenter',e=>{
+      if(e.pointerType!=='mouse'||e.buttons||!matchMedia('(hover:hover)').matches) return;
+      const figure=$('demo').getBoundingClientRect();
+      if (figure.bottom<80||figure.top>innerHeight-80) return;
+      preview=b;
+      display(desired(),false);
+    });
+    b.addEventListener('pointerleave',()=>{if(preview===b)cancelPreview()});
+    b.addEventListener('pointercancel',cancelPreview);
+  }
+}
+$('reset').onclick=()=>commit(initial);
+window.addEventListener('blur',cancelPreview);
+less.addEventListener('change',()=>{if(less.matches) blocks.getAnimations({subtree:true}).forEach(a=>a.cancel())});
+display(cursor,false);
+
+let anchor;
+const gloss=$('gloss');
+function dismiss(){
+  if(anchor) anchor.setAttribute('aria-expanded','false');
+  anchor=null;
+  gloss.hidden=true;
+}
+function explain(b){
+  if(anchor===b) {dismiss();return}
+  dismiss();
+  anchor=b;
+  b.setAttribute('aria-expanded','true');
+  gloss.textContent=definitions[b.id];
+  gloss.hidden=false;
+  const r=b.getBoundingClientRect();
+  const x=Math.max(12,Math.min(innerWidth-gloss.offsetWidth-12,r.left+(r.width-gloss.offsetWidth)/2));
+  gloss.style.left=x+'px';
+  gloss.style.top=(r.top>gloss.offsetHeight+12?r.top-gloss.offsetHeight-8:r.bottom+8)+'px';
+}
+document.querySelectorAll('.term').forEach(b=>{
+  b.setAttribute('aria-description',definitions[b.id]);
+  b.onclick=e=>{
+    const selection=window.getSelection();
+    if (!e.detail || selection.isCollapsed || !selection.containsNode(b,true)) explain(b);
+  };
+});
+document.addEventListener('pointerdown',e=>{if(e.target!==anchor&&!gloss.contains(e.target))dismiss()});
+document.addEventListener('focusin',e=>{if(e.target!==anchor)dismiss()});
+document.addEventListener('keydown',e=>{
+  if (e.key==='Escape') {dismiss();cancelPreview();markHead(false)}
+  if (e.key==='Tab') cancelPreview();
+});
+window.addEventListener('resize',dismiss);
+window.addEventListener('scroll',()=>{dismiss();cancelPreview()},{passive:true});
+</script>
+</html>

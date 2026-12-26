@@ -3,7 +3,7 @@ name: lectio-authoring
 description: 编写或审阅 Lectio 知识包工程，检查教学叙事、知识关联、测评证据与分发边界。
 ---
 
-先读仓库中的 docs/protocol/PROTOCOL.md、README.md 和 examples/virtual-memory/README.md。当前只实现清单读取。不要把草案语法说成已验证的 API。
+先读仓库中的 docs/protocol/PROTOCOL.md、README.md 和 examples/virtual-memory/README.md。CLI 只实现清单读取。M1 固定样稿可按 docs/experiments/M1.md 预览，不能加载任意项目。不要把草案语法说成已验证的 API。
 
 1. 先列学习者、前置知识和可观察的学习目标。将资料处理放在外部工具中，标记来源及可分发范围，无法核实的页码不可猜测。
 2. 用讲义组织推理过程。概念 ID 独立于标题和文件名。定义必要的 requires、partOf 和 related，前两类分别检查环。仅在可独立测量时细化目标。

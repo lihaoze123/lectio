@@ -3,6 +3,11 @@
   "id": "dev.lectio.reader",
   "version": "0.1.0",
   "build": 1,
+  "window": {
+    "title": "Lectio",
+    "defaultSize": { "width": 1120, "height": 850 },
+    "minSize": { "width": 320, "height": 400 }
+  },
   "dependencies": {
     "reader-native": {
       "path": "ext/reader-native"

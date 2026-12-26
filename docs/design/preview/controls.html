@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lectio 组件样张</title>
+<link rel="stylesheet" href="type.css">
+<style>
+/* 离线设计评审。主色和按钮尺度取自 lectio.tokens.json，教具色只标识页号。 */
+:root{
+  --paper:#fff;--ink:#191b23;--body:#343943;--muted:#646b7a;--quiet:#f5f7fb;--over:#eef0f4;--push:#dfe3ea;
+  --accent:#3455de;--on:#fff;--down:#2a46c1;--edge:#203cac;--top:#4867e5;--focus:#3455de;
+  --choice:#2544c0;--tint:#e9eeff;--guide:#b73626;
+  --key-surface:#f3f4f7;--key-edge:#c5cbd5;--key-shine:white;color-scheme:light;
+}
+:root[data-dark=true]{
+  --paper:#191a1e;--ink:#f4f5f8;--body:#d8dbe5;--muted:#adb2c1;--quiet:#23252d;--over:#33363f;--push:#393d47;
+  --accent:#a4b7ff;--on:#0e1944;--down:#90a4f2;--edge:#627bcb;--top:#b1c2ff;--focus:#adc3ff;
+  --choice:#becfff;--tint:#303d63;--guide:#ffab9b;
+  --key-surface:#363a45;--key-edge:#101116;--key-shine:#505462;color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{font:16px/1.75 var(--sans);margin:auto;background:var(--paper);color:var(--body);max-width:808px;padding:0 32px 48px}
+header,.brand,nav,button,.row,.actions,.queue,.switch,.key .face,figure,.diagrams,.legends{display:flex;align-items:center}
+header,.row,.legends{justify-content:space-between}
+header{padding:20px 0 0;gap:12px}
+.brand{color:var(--muted);font-size:16px;letter-spacing:-.4px;font-weight:600}
+
+nav{gap:4px}
+button{appearance:none;justify-content:center;position:relative;background:transparent;border:0;padding:0 12px;min-height:48px;min-width:48px;font:500 14px/20px var(--sans);gap:8px;color:var(--body);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;isolation:isolate}
+button:focus-visible,input:focus-visible+span{outline:2px solid var(--focus);outline-offset:2px}
+button::before,.switch span::before{content:"";position:absolute;inset:4px 0;border-radius:14.73px;corner-shape:squircle;z-index:-1}
+button:disabled{opacity:.5;cursor:default}
+button svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button{color:var(--muted)}
+nav [aria-pressed=true]:not(#theme){color:var(--choice);font-weight:650}
+nav [aria-pressed=true]:not(#theme)::before{background:var(--tint)}
+@media(hover:hover){
+  button:not(:disabled):hover::before,.switch label:hover span::before{background:var(--over)}
+}
+button:not(:disabled):active::before,.switch label:active span::before{background:var(--push)}
+nav [aria-pressed=true]:not(#theme):active::before,.switch input:checked:active+span::before{background:var(--push)}
+h1,h2,p,figure,fieldset{margin:0}
+h1,h2{color:var(--ink);font-weight:680}
+h1{font-size:36px;line-height:52px;letter-spacing:-.02em}
+h1 small{color:var(--muted);font-size:16px;font-weight:600;letter-spacing:0;margin-left:12px;line-height:24px}
+h2,legend{font-size:16px;font-weight:650;line-height:24px;color:var(--ink)}
+main{padding-top:48px}
+.lead{font-size:17px;line-height:32px;margin-top:8px;text-wrap:pretty}
+.hint,.legends,.step,.label,figcaption{font-size:14px;color:var(--muted);line-height:24px}
+.stage{padding:32px 0 24px;min-height:208px;display:grid;align-items:center;justify-content:center;grid-template-columns:repeat(3,var(--unit)) minmax(32px,76px) var(--unit);--unit:clamp(48px,14vw,104px);column-gap:16px;row-gap:12px}
+.queue{grid-column:1/4;display:grid;grid-template-columns:repeat(3,var(--unit));gap:inherit;position:relative}
+.legends{grid-column:1/4;padding:0 4px}
+.label{text-align:center;grid-column:5}
+.flow{width:100%;height:24px;stroke:var(--muted);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.tile{height:var(--unit);width:var(--unit);font-size:calc(var(--unit)*.40);font-weight:620;font-variant-numeric:tabular-nums;position:relative;color:var(--front);background:var(--side);border-radius:28.6%;corner-shape:squircle;line-height:1}
+.tile span{display:grid;place-items:center;position:absolute;inset:0 0 6%;background:linear-gradient(160deg,var(--shine),var(--hue) 92%);box-shadow:inset 0 1.5px #ffffff68,inset 0 -1px #fff2;border-radius:28.6% / 30.43%;corner-shape:squircle}
+[data-page="1"]{--hue:#8cd2c2;--shine:#b1e8d9;--side:#529f93;--front:#154c45}
+[data-page="2"]{--hue:#f5bc72;--shine:#ffda9d;--side:#cd8543;--front:#6a3912}
+[data-page="3"]{--hue:#c7b1f2;--shine:#e2d1ff;--side:#a183d2;--front:#573982}
+[data-page="4"]{--hue:#87b6f8;--shine:#b2d5ff;--side:#5584cb;--front:#173f79}
+[data-page="5"]{--hue:#f3a4a3;--shine:#ffc7bb;--side:#d47974;--front:#782e33}
+/* 命中标记只属于当前步，留在原页上，不改变页块顺序。 */
+.tile .marker{position:absolute;top:0;right:17%;width:17%;height:28%;overflow:hidden;pointer-events:none}
+.marker i{display:block;width:100%;height:100%;background:var(--front);clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)}
+.tile.empty{background:var(--quiet)}
+.tile.incoming{color:var(--ink);background:var(--quiet);display:grid;place-items:center;padding-bottom:calc(var(--unit)*.06);font-weight:540}
+.tile.incoming.done{background:transparent;color:var(--muted);font:500 14px/20px var(--sans);white-space:nowrap}
+.result{min-height:28px;line-height:28px;text-align:center;text-wrap:balance;color:var(--ink);font-weight:500}
+.tools{margin:24px auto 0;gap:12px;flex-wrap:wrap}
+.step{font-variant-numeric:tabular-nums;display:flex;gap:16px;align-items:center}
+.step b{margin-left:4px;color:var(--ink);font-weight:600;display:inline-block;text-align:right;min-width:2ch}#misses b{min-width:1ch}
+.actions{gap:8px}
+.key{min-width:104px;padding:0 16px;--surface:var(--key-surface);--rim:var(--key-edge);--glint:var(--key-shine);--held:var(--push);--depth:0px;--travel:0px;--high:0px}
+.key.primary{color:var(--on);--surface:var(--accent);--rim:var(--edge);--glint:var(--top);--held:var(--down)}
+#lab:not([data-mode=A]) .primary,#lab[data-mode=C] .secondary{--depth:2px;--travel:1px;--high:1px}
+.actions .key::before{background:var(--rim)}
+.key .face{z-index:-1;position:absolute;inset:4px 0 calc(4px + var(--depth));background:var(--surface);box-shadow:inset 0 var(--high) var(--glint);border-radius:14.73px;corner-shape:squircle}
+.key .name{display:flex;gap:8px;align-items:center;position:relative;top:calc(var(--depth) / -2)}
+.key .name,.key .face{transition:transform 100ms ease-out}
+@media(hover:hover){.key:not(:disabled):hover .face{filter:brightness(.96)}}
+.key:active:not(:disabled) .face{background:var(--held);filter:none;box-shadow:none}
+.key:active:not(:disabled) :is(.name,.face){transform:translateY(var(--travel));transition-duration:64ms}
+#restart{padding:0}
+details{margin-top:32px}
+summary{display:flex;align-items:center;min-height:48px;gap:8px;width:max-content;cursor:pointer;list-style:none;color:var(--muted);font-size:14px;font-weight:500}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-1px) rotate(45deg)}
+details[open] summary::after{transform:translateY(2px) rotate(225deg)}
+summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+fieldset{border:none;min-width:0;padding:0}
+legend{padding:0}
+.switch{gap:12px;margin:12px 0}
+.switch label{position:relative;flex:1;cursor:pointer}
+.switch input{position:absolute;opacity:0}
+.switch span{display:flex;isolation:isolate;position:relative;justify-content:center;align-items:center;gap:8px;font-weight:500;min-height:48px;font-size:14px}
+.switch span::before{background:var(--quiet);inset:0}
+.switch input:checked+span{color:var(--choice);font-weight:650}
+.switch input:checked+span::before{background:var(--tint)}
+.switch b{font:600 14px var(--sans)}
+.diagrams{justify-content:space-around;margin:24px 0;gap:16px;flex-wrap:wrap}
+figure{flex-direction:column;gap:12px}
+figure svg{display:block;width:148px;height:136px;overflow:visible}
+#geometry h2{margin-top:32px}
+#geometry .row{margin-top:36px;gap:8px}
+#geometry .row h2{margin:0}
+#guides{color:var(--choice)}
+#geometry[data-lines=off] .guide{opacity:0}
+@supports not (corner-shape:squircle){
+  button::before,.switch span::before,.key .face{border-radius:8px}
+  .tile,.tile span{border-radius:16%}
+}
+@media(prefers-reduced-motion:reduce){.key .face,.key .name{transition:none!important;transform:none!important}}
+@media(max-width:600px){
+ body{padding:0 16px 32px}header{padding-top:8px;gap:4px}nav{gap:0}nav button{padding:0 8px;font-size:13px}
+ .lead{font-size:16px;line-height:28px}main{padding-top:32px} h1{font-size:25px;line-height:36px}
+ .stage{min-height:0;padding:32px 0 16px;column-gap:8px;grid-template-columns:repeat(3,var(--unit)) minmax(16px,40px) var(--unit)}
+ .tools{margin-top:16px;align-items:center;flex-direction:column;gap:8px}
+ .switch{gap:8px}.switch span{flex-direction:column;padding:8px 4px;gap:4px;font-size:13px}
+ .result{font-size:15px;min-height:48px;line-height:24px;display:grid;place-items:center}
+ details{margin-top:24px}.diagrams{gap:8px}figure svg{width:clamp(112px,38vw,148px);height:auto}
+ .key{min-width:96px;padding:0 12px}
+}
+@media(max-width:370px){.actions{gap:4px}.switch span{font-size:12px}.step{gap:12px}}
+</style>
+<header>
+  <div class="brand">Lectio</div>
+  <nav aria-label="组件样张">
+    <button id="feel" aria-pressed="true" aria-controls="lab">推演手感</button>
+    <button id="lines" aria-pressed="false" aria-controls="geometry">轮廓与对齐</button>
+    <button id="theme" aria-label="切换深色外观" title="切换外观"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg></button>
+  </nav>
+</header>
+<main>
+<section id="lab" data-mode="B" aria-label="微拟物范围比较">
+  <h1>先进先出置换<small>FIFO</small></h1>
+  <p class="lead">三个页框装满后，每次访问都会换出队首的页吗？</p>
+  <div class="stage">
+    <div class="legends"><span>队首</span><span>队尾</span></div><div class="label">待访问</div>
+    <div class="queue" id="queue" role="img"></div>
+    <svg class="flow" viewBox="0 0 48 24" aria-hidden="true"><path d="m12 5-7 7 7 7M5 12h38"/></svg>
+    <div id="incoming" class="tile incoming"></div>
+  </div>
+  <p class="result" id="result" role="status" aria-atomic="true"></p>
+  <div class="row tools">
+    <div class="step"><span id="count"></span><span id="misses"></span></div>
+    <div class="actions">
+      <button id="restart" title="从第 1 步开始" aria-label="从第 1 步开始"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6h6M3.5 10a8.5 8.5 0 1 1 1.2 7"/></svg></button>
+      <button id="prev" class="key secondary"><span class="face"></span><span class="name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m11 5-7 7 7 7M4 12h16"/></svg>上一步</span></button>
+      <button id="next" class="key primary"><span class="face"></span><span class="name">下一步<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13 5 7 7-7 7M4 12h16"/></svg></span></button>
+    </div>
+  </div>
+  <details id="materials">
+    <summary>比较按钮材质</summary>
+    <fieldset aria-label="微拟物适用范围">
+    <div class="switch">
+      <label><input type="radio" name="material" value="A"><span><b>A</b>仅教具</span></label>
+      <label><input type="radio" name="material" value="B" checked><span><b>B</b>加上主按钮</span></label>
+      <label><input type="radio" name="material" value="C"><span><b>C</b>加上主次按钮</span></label>
+    </div>
+    <p class="hint" id="explain" aria-live="polite"></p>
+    </fieldset>
+  </details>
+</section>
+<section hidden id="geometry" data-lines="on">
+  <h1>轮廓与对齐</h1>
+  <p class="lead">看直线从哪里开始弯曲，再沿着内外边缘检查间隙。</p>
+  <div class="diagrams" id="shapes"></div>
+  <p class="hint">外角 16，每次内缩 4，内角依次为 12 和 8。右图采用四次超椭圆，在 45° 方向与左图保持相同的切入深度。</p>
+  <div class="row"><h2>播放图标的视觉中心</h2><button id="guides" aria-pressed="true">隐藏辅助线</button></div>
+  <div class="diagrams" id="optics"></div>
+  <p class="hint">右图只把三角形右移了 1 像素。关掉辅助线，比较下方原尺寸图标的左右留白。</p>
+</section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const dark = matchMedia('(prefers-color-scheme:dark)');
+function theme(value) {
+  document.documentElement.dataset.dark = value;
+  $('theme').setAttribute('aria-pressed',value);
+}
+theme(dark.matches);
+$('theme').onclick = () => theme(document.documentElement.dataset.dark !== 'true');
+function showGeometry(on) {
+  $('lab').hidden = on;
+  $('geometry').hidden = !on;
+  $('feel').setAttribute('aria-pressed',!on);
+  $('lines').setAttribute('aria-pressed',on);
+}
+$('feel').onclick = () => showGeometry(false);
+$('lines').onclick = () => showGeometry(true);
+const descriptions = {
+  A:'只有页块保留厚度。两个按钮按下时只改变颜色。',
+  B:'按住「下一步」看看底边，再松开。试着把指针移出后松开，步骤会留在原处。',
+  C:'两枚按钮按下时都下沉。连续前进、后退，比较两种动作的分量。'
+};
+function selectMaterial() {
+  const value = document.querySelector('input:checked').value;
+  $('lab').dataset.mode = value;
+  $('explain').textContent = descriptions[value];
+}
+document.querySelectorAll('input').forEach(input => input.onchange = selectMaterial);
+selectMaterial();
+
+// 与《虚拟内存》样例相同的访问序列。瞬时反馈与推演结果分离。
+const visits = [1,2,3,4,1,2,5,1,2,3,4,5];
+const states = [{queue:[],misses:0}];
+for (const page of visits) {
+  const before = states.at(-1), queue = before.queue.slice();
+  const hit = queue.includes(page), out = (!hit && queue.length===3) ? queue.shift() : null;
+  if (!hit) queue.push(page);
+  states.push({queue,misses:before.misses+Number(!hit),hit,page,out});
+}
+let cursor = 6;
+const settle = {duration:180, easing:'cubic-bezier(.2,.72,.24,1)'};
+const reduced = matchMedia('(prefers-reduced-motion:reduce)');
+const nodes = $('queue');
+reduced.addEventListener('change', () => {
+  if (reduced.matches) nodes.getAnimations({subtree:true}).forEach(a => a.cancel());
+});
+function render(step, initial=false) {
+  const forward = step === cursor+1, shift = Math.abs(step-cursor) === 1;
+  const previous = states[cursor].queue;
+  cursor = step;
+  const {queue,misses,hit,page,out} = states[cursor];
+  const changed = initial || queue.join() !== previous.join();
+  if (changed) {
+    // 只为真正变化的队列调整顺序，连点时从当前显示位置继续。
+    const old = new Map();
+    for (const tile of nodes.children) {
+      if (tile.dataset.page) old.set(Number(tile.dataset.page),{tile,x:tile.getBoundingClientRect().left});
+    }
+    const next = Array.from({length:3}, (_,i) => {
+      const n = queue[i];
+      if (old.has(n)) return old.get(n).tile;
+      const tile = document.createElement('div');
+      tile.className = n ? 'tile' : 'tile empty';
+      if (n) {
+        tile.dataset.page = n;
+        const face = document.createElement('span');
+        face.textContent = n;
+        tile.append(face);
+      }
+      return tile;
+    });
+    nodes.getAnimations({subtree:true}).forEach(a => a.cancel());
+    nodes.replaceChildren(...next);
+    if (shift && !reduced.matches) {
+      next.forEach((tile,index) => {
+        if (!queue[index]) return;
+        const from=old.get(queue[index]);
+        const dx=from ? from.x-tile.getBoundingClientRect().left : (forward?16:-16);
+        if (dx) tile.animate([{transform:'translateX('+dx+'px)',opacity:from?1:.5},
+          {transform:'none',opacity:1}],settle);
+      });
+    }
+  }
+  nodes.querySelector('.marker')?.remove();
+  if (hit) {
+    const mark=document.createElement('div'), ribbon=document.createElement('i');
+    mark.className='marker';
+    mark.setAttribute('aria-hidden','true');
+    mark.append(ribbon);
+    nodes.children[queue.indexOf(page)].append(mark);
+    if (forward && !reduced.matches) {
+      ribbon.animate([{transform:'translateY(-85%)'},{transform:'translateY(0)'}],settle);
+    }
+  }
+  nodes.setAttribute('aria-label','队首到队尾为'+queue.join('、')+(hit?'，命中第'+page+'页':''));
+  const done = cursor===visits.length;
+  document.querySelector('.flow').style.visibility = done?'hidden':'visible';
+  document.querySelector('.stage .label').style.visibility = done?'hidden':'visible';
+  $('incoming').classList.toggle('done',done);
+  $('incoming').textContent = done?'推演结束':visits[cursor];
+  $('result').textContent = hit ? '命中第 '+page+' 页，队列顺序不变。' :
+    out ? '换出第 '+out+' 页，第 '+page+' 页从队尾进入。' : '第 '+page+' 页装入空闲页框。';
+  $('result').setAttribute('aria-label','第'+cursor+'步。'+$('result').textContent+'共缺页'+misses+'次。'+(done?'推演结束。':''));
+  $('count').innerHTML = '第<b>'+cursor+'</b> / 12 步';
+  $('misses').innerHTML = '缺页<b>'+misses+'</b> 次';
+  $('prev').disabled = $('restart').disabled = cursor<=1;
+  $('next').disabled = done;
+}
+$('next').onclick = () => render(cursor+1);
+$('prev').onclick = () => render(cursor-1);
+$('restart').onclick = () => render(1);
+render(cursor,true);
+
+// 超椭圆按极角取样，每个角的直边切入范围随指数调整。
+function contour(inset,r,n,size=48) {
+  const d = Math.min(size/2-inset,r*(1-Math.SQRT1_2)/(1-2**(-1/n)));
+  const points=[];
+  for (let i=0;i<4;i++) {
+    const cx = i===0||i===3? size-inset-d : inset+d;
+    const cy = i<2? size-inset-d : inset+d;
+    for (let j=0;j<=48;j++) {
+      const angle=(i+j/48)*Math.PI/2;
+      const x=Math.cos(angle),y=Math.sin(angle),a=d/(x**n+y**n)**(1/n);
+      points.push((cx+a*x).toFixed(4)+','+(cy+a*y).toFixed(4));
+    }
+  }
+  return 'M'+points.join('L')+'Z';
+}
+function figure(target,art,label) {
+  const item=document.createElement('figure');
+  item.innerHTML=art+'<figcaption>'+label+'</figcaption>';
+  $(target).append(item);
+}
+for (const n of [2,4]) {
+  const rings = ['--accent','--tint','--choice'].map((c,i) =>
+    '<path d="'+contour(4*i,16-4*i,n,64)+'" fill="var('+c+')"/>').join('');
+  figure('shapes','<svg viewBox="-3 -1 70 66" aria-hidden="true">'+rings+'</svg>',n===2?'圆弧':'连续曲率');
+}
+function play(x,small) {
+  const lines=small?'':'<path class="guide" d="M24 1v46M1 24h46M14 14h20v20H14Z" fill="none" stroke="var(--guide)" stroke-width=".32" stroke-dasharray="1.5 1.2"/>';
+  return '<svg viewBox="0 0 48 48" aria-hidden="true" '+(small?'style="width:48px;height:48px"':'')+'><path d="'+contour(4,8,4)+'" fill="var(--tint)"/><path d="M17.25 16.5L30.75 24 17.25 31.5Z" stroke-linejoin="round" stroke-width="1.5" fill="var(--choice)" stroke="var(--choice)" transform="translate('+x+' 0)"/>'+lines+'</svg>';
+}
+for (const x of [0,1]) figure('optics',play(x,false)+play(x,true),x?'光学校正':'几何居中');
+$('guides').onclick = () => {
+  const next = $('geometry').dataset.lines!=='on';
+  $('geometry').dataset.lines = next?'on':'off';
+  $('guides').setAttribute('aria-pressed',next);
+  $('guides').textContent = next?'隐藏辅助线':'显示辅助线';
+};
+</script>
+</html>

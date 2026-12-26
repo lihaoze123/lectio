@@ -15,4 +15,10 @@
 
 根目录运行 cargo fmt --all --check、cargo clippy --workspace --all-targets -- -D warnings、cargo test --workspace。阅读器有独立工作区，另在 apps/reader 运行 nsh check、nsh test、nsh build。不得编辑 .nsh 生成物。更新依赖时检查原生锁文件。
 
-涉及 NSH 时查阅 nsh 与 nsh-design-guides 技能及对应指南，以 0.11.0 生成类型和源码为准。界面实现前读 [设计规范](docs/design/DESIGN.md)，先写动效清单，再实现主题令牌和 src/ui 控件。真实界面须 nsh run，核对浅深色、键盘、读屏、动效和窄屏。无头测试不能替代视觉验收。未验证项显式列出。
+界面任务遵守根目录 [DESIGN.md](DESIGN.md)，按 [frontend-design 目录](skills/frontend-design/SKILL.md) 只读所需条目。涉及 Lectio 特有行为时，查[设计参考](docs/design/REFERENCE.md)对应小节。
+
+涉及 NSH 时查阅 nsh 与 nsh-design-guides 技能及对应指南，以 0.11.0 生成类型和源码为准。界面实现前先写动效清单，再实现主题令牌和 src/ui 控件。真实界面须 nsh run，核对浅深色、键盘、读屏、动效和窄屏。无头测试不能替代视觉验收。未验证项显式列出。
+
+## M1 原型检查
+
+复现入口见 [M1 实验](docs/experiments/M1.md)。首次在 Nix 环境执行 npm ci --prefix packages/compiler --ignore-scripts。修改样稿时运行 npm run sample --prefix packages/compiler 并检查快照差异。运行 scripts/check-m1.sh，有 Linux 图形会话时另运行 scripts/m1-linux.sh。测试样稿用 nsh run M1.tsx。不得将开发专用的固定脚本白名单当作通用第三方扩展隔离机制。

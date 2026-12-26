@@ -1,0 +1,10 @@
+[package]
+name = "lectio-m1-lab"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+rquickjs = { package = "quickjs-jit", version = "=0.15.3" }
+serde.workspace = true
+serde_json.workspace = true

@@ -1,89 +1,225 @@
-//! The app's Rust, an nshm of its own (`nsh.json` `"dependencies"`): what
-//! `App.tsx` imports from `reader-native`. Their TypeScript declarations are
-//! generated from these types into `.nsh/types/reader-native.d.ts`.
-
-use nsh_base::theme;
+//! Host of the built-in single-question prototype. No file path crosses the JS bridge.
+use nsh_base as _; // Enable inline math in the host TextView.
 use nsh_core::prelude::*;
+use serde::{Deserialize, Serialize};
+use std::fs::{self, OpenOptions};
+use std::io::{self, Read, Write};
+use std::path::{Path, PathBuf};
 
-/// What the nshm exports to TSX, imported from `reader-native`.
+// This host opens only the bundled example, never a path supplied by a book.
+const PACKAGE: &str = "lectio.virtual-memory";
+const VERSION: &str = "0.1.0";
+
 #[native_module("reader-native")]
 fn native(registry: &mut Registry) {
-    registry
-        .register::<Badge>()
-        .module::<Format>()
-        .class::<Counter>();
+    registry.module::<Practice>();
 }
 
-// A component: `<Badge label="…" onPress={…} />`. The function's doc comment
-// is the component's in TS, the fields' its props'.
-/// The props of [`Badge`].
-#[derive(Debug, Clone, PartialEq, Props)]
-pub struct BadgeProps {
-    /// The text.
-    pub label: Prop<SharedString>,
+#[derive(Clone, Debug, PartialEq, JsObject, Serialize, Deserialize)]
+pub struct Answer {
+    pub text: String,
+    pub correct: bool,
 }
 
-/// The events of a [`Badge`].
-#[derive(Debug, Clone, PartialEq, Event)]
-pub enum BadgeEvent {
-    /// The badge was pressed.
-    Press,
+#[derive(Clone, Debug, PartialEq, JsObject, Serialize, Deserialize)]
+pub struct Question {
+    pub id: String,
+    pub target: String,
+    pub prompt: String,
+    pub options: Vec<Answer>,
+    pub explanation: String,
 }
 
-/// A pill with a label; pressing it reports `onPress`.
-#[component]
-pub fn Badge(props: BadgeProps, cx: Scope<BadgeEvent>) -> impl IntoElement {
-    view()
-        .px_4()
-        .py_2()
-        .rounded_full()
-        .bg(move || theme().primary)
-        .active(|s| s.bg(move || theme().primary.opacity(0.9)))
-        .on_press(move || cx.emit(BadgeEvent::Press))
-        .child(text(props.label).text_color(move || theme().primary_foreground))
+#[derive(Clone, Debug, PartialEq, JsObject)]
+pub struct ResultView {
+    pub attempt: u32,
+    pub choice: u32,
+    pub correct: bool,
 }
 
-/// Text helpers.
-#[module]
-pub struct Format;
+#[derive(Serialize, Deserialize)]
+struct Evidence {
+    id: String,
+    at: String,
+    package: String,
+    version: String,
+    snapshot: Question,
+    response: u32,
+    attempt: u32,
+    earned: u8,
+}
 
-// A module: `Format.times(3)`. The struct's doc comment is the module's in
-// TS (`#[module]` on it and on this block).
-#[module]
-impl Format {
-    /// "once", "twice", "3 times".
-    pub fn times(count: u32) -> String {
-        match count {
-            1 => "once".to_owned(),
-            2 => "twice".to_owned(),
-            n => format!("{n} times"),
+fn result(question: &Question, choice: u32, attempt: u32) -> io::Result<ResultView> {
+    let answer = question
+        .options
+        .get(choice as usize)
+        .ok_or_else(|| io::Error::other("无效的选项"))?;
+    Ok(ResultView {
+        attempt,
+        choice,
+        correct: answer.correct,
+    })
+}
+
+// One local exercise. Only a finalized response is appended. Treat a changed
+// manuscript as a new question, leaving the original snapshots intact.
+fn journal(
+    path: &Path,
+    question: Question,
+    submit: Option<(u32, u32)>,
+) -> io::Result<Option<ResultView>> {
+    if question.options.len() < 2 || question.options.iter().filter(|a| a.correct).count() != 1 {
+        return Err(io::Error::other("题目需要唯一正确答案"));
+    }
+    if submit.is_some() {
+        fs::create_dir_all(path.parent().unwrap())?;
+    }
+    let mut file = match OpenOptions::new()
+        .read(true)
+        .append(submit.is_some())
+        .create(submit.is_some())
+        .open(path)
+    {
+        Ok(f) => f,
+        Err(e) if submit.is_none() && e.kind() == io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(e),
+    };
+    file.try_lock()
+        .map_err(|_| io::Error::other("记录正在使用中，请重试"))?;
+    let mut text = String::new();
+    file.read_to_string(&mut text)?;
+    if !text.is_empty() && !text.ends_with('\n') {
+        return Err(io::Error::other("末条记录不完整，已停止追加"));
+    }
+    let mut last = None;
+    let mut count = 0;
+    for (i, line) in text.lines().enumerate() {
+        let saved: Evidence = serde_json::from_str(line)
+            .map_err(|_| io::Error::other(format!("第 {} 条记录损坏", i + 1)))?;
+        if saved.package == PACKAGE && saved.version == VERSION && saved.snapshot == question {
+            let entry = result(&question, saved.response, saved.attempt)?;
+            if saved.attempt != count + 1 || saved.earned != u8::from(entry.correct) {
+                return Err(io::Error::other("尝试次数或评分不一致"));
+            }
+            count = saved.attempt;
+            last = Some(entry);
         }
     }
+    let Some((choice, expected)) = submit else {
+        return Ok(last);
+    };
+    // A stale window or a replay of the same click cannot create another attempt.
+    if count != expected {
+        return Err(io::Error::other("记录有更新，请重新读取"));
+    }
+    let entry = result(&question, choice, count + 1)?;
+    let event = Evidence {
+        id: format!("local-{}", text.lines().count() + 1),
+        at: chrono::Utc::now().to_rfc3339(),
+        package: PACKAGE.into(),
+        version: VERSION.into(),
+        snapshot: question,
+        response: choice,
+        attempt: entry.attempt,
+        earned: u8::from(entry.correct),
+    };
+    let mut bytes = serde_json::to_vec(&event)?;
+    bytes.push(b'\n');
+    file.write_all(&bytes)?;
+    file.sync_data()?;
+    Ok(Some(entry))
 }
 
-/// A count kept in Rust.
-#[class]
-pub struct Counter {
-    count: u32,
+fn journal_path() -> Result<PathBuf, String> {
+    nsh_core::data_dir()
+        .map(|p| p.join("prototype").join("attempts.jsonl"))
+        .ok_or_else(|| "无法访问应用数据目录".into())
 }
 
-// A class: `new Counter()`, `counter.increment()`, `counter.count`.
-#[class]
-impl Counter {
-    /// A counter at 0.
-    pub fn new() -> Self {
-        Counter { count: 0 }
+/// Local single-choice practice for the built-in lecture.
+#[module]
+pub struct Practice;
+
+#[module]
+impl Practice {
+    /// Read the last submission matching this exact question snapshot.
+    pub async fn latest(question: Question) -> Result<Option<ResultView>, String> {
+        let path = journal_path()?;
+        blocking(move || journal(&path, question, None))
+            .await
+            .map_err(|e| e.to_string())?
+            .map_err(|e| e.to_string())
     }
 
-    /// Adds one; the new count.
-    pub fn increment(&mut self) -> u32 {
-        self.count += 1;
-        self.count
+    /// Grade and append one response, checking the previous attempt number.
+    pub async fn submit(
+        question: Question,
+        choice: u32,
+        previous: u32,
+    ) -> Result<ResultView, String> {
+        let path = journal_path()?;
+        blocking(move || journal(&path, question, Some((choice, previous))))
+            .await
+            .map_err(|e| e.to_string())?
+            .map_err(|e| e.to_string())?
+            .ok_or_else(|| "没有写入记录".into())
     }
+}
 
-    /// The count.
-    #[getter]
-    pub fn count(&self) -> u32 {
-        self.count
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_confirmed_responses_are_appended() {
+        let question = Question {
+            id: "fifo-test".into(),
+            target: "belady".into(),
+            prompt: "更多页框一定更好吗？".into(),
+            options: vec![
+                Answer {
+                    text: "是".into(),
+                    correct: false,
+                },
+                Answer {
+                    text: "否".into(),
+                    correct: true,
+                },
+            ],
+            explanation: "存在反例".into(),
+        };
+        let dir = std::env::temp_dir().join(format!(
+            "lectio-{}-{}",
+            std::process::id(),
+            chrono::Utc::now().timestamp_micros()
+        ));
+        fs::create_dir(&dir).unwrap();
+        let path = dir.join("attempts.jsonl");
+        let run = |args| journal(&path, question.clone(), args);
+
+        assert_eq!(run(None).unwrap(), None);
+        assert!(!path.exists());
+        let first = run(Some((0, 0))).unwrap().unwrap();
+        assert!(!first.correct);
+        assert!(run(Some((0, 0))).is_err()); // stale window
+        assert!(run(Some((2, 1))).is_err()); // out of bounds
+        assert_eq!(run(None).unwrap(), Some(first));
+        let second = run(Some((1, 1))).unwrap().unwrap();
+        assert!(second.correct);
+        assert_eq!(second.attempt, 2);
+        assert_eq!(run(None).unwrap(), Some(second));
+        let mut revised = question.clone();
+        revised.prompt.push('!');
+        assert_eq!(journal(&path, revised, None).unwrap(), None);
+
+        let mut data = fs::read_to_string(&path).unwrap();
+        assert_eq!(data.lines().count(), 2);
+        data.push_str("{\"id\":");
+        fs::write(&path, &data).unwrap();
+        assert!(run(None).is_err());
+        assert!(run(Some((1, 2))).is_err());
+        assert_eq!(fs::read_to_string(&path).unwrap(), data);
+        fs::remove_file(path).unwrap();
+        fs::remove_dir(dir).unwrap();
     }
 }
