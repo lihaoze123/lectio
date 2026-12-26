@@ -25,7 +25,7 @@ nsh test
 # against an independent, clean bundle, even after illustration changes.
 bundles=$(mktemp -d)
 trap 'rm -rf -- "$bundles"' EXIT
-for entry in App M1; do
+for entry in Prototype M1; do
   nsh build "$entry.tsx" --out "$bundles/$entry"
   node --input-type=module - "$bundles/$entry" <<'JS'
 import {readdirSync,readFileSync} from 'node:fs'
@@ -36,7 +36,7 @@ const assets=readdirSync(out+'assets',{recursive:true,withFileTypes:true})
 const allowed=[
   'lab/arrow','lab/memory-pages','ui/mark','ui/cover',
   'ui/icons/back','ui/icons/collapse','ui/icons/demo','ui/icons/expand','ui/icons/check',
-  'ui/icons/next','ui/icons/quiz','ui/icons/reset','ui/icons/swap','ui/icons/panel',
+  'ui/icons/next','ui/icons/quiz','ui/icons/reset','ui/icons/swap','ui/icons/panel','ui/icons/panel-open',
   'ui/icons/close','ui/icons/type','ui/icons/right','ui/icons/stack','ui/icons/sun',
   'ui/icons/moon','ui/icons/monitor'
 ].map(path=>out+'assets/src/'+path+'.svg')

@@ -1,0 +1,1781 @@
+{
+  "subtitle": "从地址 8205 到页面置换与抖动",
+  "author": "Lectio",
+  "lectures": [
+    {
+      "id": "intro",
+      "title": "为什么需要虚拟内存",
+      "teaches": {
+        "patterns": [
+          "locality"
+        ],
+        "illusion": [
+          "virtual-memory"
+        ]
+      }
+    },
+    {
+      "id": "paging",
+      "title": "请求分页",
+      "teaches": {
+        "translation": [
+          "page-table",
+          "address"
+        ],
+        "fault": [
+          "page-fault"
+        ],
+        "fast": [
+          "page-table",
+          "tlb"
+        ]
+      }
+    },
+    {
+      "id": "replacement",
+      "title": "页面置换",
+      "teaches": {
+        "queue": [
+          "replacement",
+          "fifo"
+        ],
+        "anomaly": [
+          "belady"
+        ],
+        "compare": [
+          "replacement",
+          "lru",
+          "opt"
+        ]
+      }
+    },
+    {
+      "id": "working-set",
+      "title": "工作集与抖动",
+      "teaches": {
+        "window": [
+          "locality",
+          "working-set",
+          "resident"
+        ],
+        "pressure": [
+          "working-set",
+          "thrashing"
+        ]
+      }
+    }
+  ],
+  "concepts": [
+    {
+      "id": "locality",
+      "title": "局部性",
+      "definition": "程序近期访问过的内容容易再次被用到，附近的地址也容易被访问。前者是时间局部性，后者是空间局部性。",
+      "aliases": [
+        "时间局部性",
+        "空间局部性",
+        "局部性原理"
+      ]
+    },
+    {
+      "id": "virtual-memory",
+      "title": "虚拟内存",
+      "requires": [
+        "locality"
+      ],
+      "definition": "进程使用自己的虚拟地址空间，系统将访问映射到物理内存。采用请求分页时，允许只把用到的页装入页框。",
+      "aliases": [
+        "虚拟存储器",
+        "虚存",
+        "请求分页"
+      ]
+    },
+    {
+      "id": "page-table",
+      "title": "页表",
+      "partOf": [
+        "virtual-memory"
+      ],
+      "definition": "按虚拟页号查找的映射表。表项记录页面是否在内存、访问权限等信息，驻留时还可读出页框号。",
+      "aliases": [
+        "页映射表",
+        "页表项",
+        "PTE"
+      ]
+    },
+    {
+      "id": "address",
+      "title": "地址转换",
+      "requires": [
+        "page-table"
+      ],
+      "objectives": [
+        "address.page",
+        "address.offset"
+      ],
+      "definition": "把虚拟页号换成物理页框号，保留页内偏移，就得到物理地址。",
+      "aliases": [
+        "虚拟地址",
+        "物理地址",
+        "虚拟页号",
+        "页内偏移",
+        "地址翻译"
+      ]
+    },
+    {
+      "id": "page-fault",
+      "title": "缺页中断",
+      "requires": [
+        "address"
+      ],
+      "definition": "本书指进程访问合法但未驻留的页面时触发的异常。内核准备数据、更新映射，再让引发缺页的指令重试。",
+      "aliases": [
+        "缺页异常",
+        "页面不在内存",
+        "缺页处理"
+      ],
+      "related": [
+        "tlb"
+      ]
+    },
+    {
+      "id": "replacement",
+      "title": "页面置换",
+      "requires": [
+        "page-fault"
+      ],
+      "definition": "需要装入新页却没有空闲页框时，选择一个驻留页换出，腾出位置。",
+      "aliases": [
+        "页置换",
+        "页面淘汰",
+        "换出",
+        "脏页",
+        "干净页",
+        "写回"
+      ]
+    },
+    {
+      "id": "fifo",
+      "title": "FIFO",
+      "requires": [
+        "replacement"
+      ],
+      "partOf": [
+        "replacement"
+      ],
+      "related": [
+        "lru"
+      ],
+      "objectives": [
+        "fifo.eviction"
+      ],
+      "definition": "先进先出。页框满时先换出最早装入的页，命中不会改变装入顺序。",
+      "aliases": [
+        "先进先出",
+        "最先进入",
+        "先来先走",
+        "队首先换出"
+      ]
+    },
+    {
+      "id": "lru",
+      "title": "LRU",
+      "partOf": [
+        "replacement"
+      ],
+      "related": [
+        "fifo"
+      ],
+      "definition": "最近最久未使用。选择上次被访问距今最久的页换出，命中要刷新访问时间。",
+      "aliases": [
+        "最近最久未使用",
+        "最近最少使用"
+      ],
+      "requires": [
+        "replacement"
+      ]
+    },
+    {
+      "id": "opt",
+      "title": "OPT",
+      "partOf": [
+        "replacement"
+      ],
+      "definition": "最佳置换。换出未来最晚再用或不再使用的页，给出理想的缺页次数下界。",
+      "aliases": [
+        "最佳置换",
+        "最优置换"
+      ],
+      "requires": [
+        "replacement"
+      ]
+    },
+    {
+      "id": "belady",
+      "title": "Belady 异常",
+      "requires": [
+        "fifo"
+      ],
+      "definition": "保持置换算法、访问序列和初始条件相同，增加页框后，缺页次数反而上升。",
+      "aliases": [
+        "贝拉迪异常",
+        "Belady",
+        "Bélády 异常",
+        "页框越多缺页越多"
+      ]
+    },
+    {
+      "id": "working-set",
+      "title": "工作集",
+      "requires": [
+        "locality"
+      ],
+      "definition": "最近一段窗口内访问过的不同页面的集合，常用它估计当前对页框的需求。本书按访问次数取窗口，包含当前访问。",
+      "aliases": [
+        "工作集窗口"
+      ],
+      "related": [
+        "resident"
+      ]
+    },
+    {
+      "id": "thrashing",
+      "title": "抖动",
+      "requires": [
+        "working-set",
+        "replacement"
+      ],
+      "definition": "常用页频繁换出又调回，导致系统把大量时间花在调页上，程序进展缓慢。",
+      "aliases": [
+        "颠簸",
+        "忙于换页"
+      ]
+    },
+    {
+      "id": "tlb",
+      "title": "快表",
+      "aliases": [
+        "TLB",
+        "转换旁路缓冲器",
+        "地址转换后备缓冲器"
+      ],
+      "requires": [
+        "page-table"
+      ],
+      "related": [
+        "page-fault"
+      ],
+      "definition": "处理器用来缓存近期地址映射的高速缓冲。未命中时还要查页表，数据页仍可能在内存中。"
+    },
+    {
+      "id": "resident",
+      "title": "驻留集",
+      "aliases": [
+        "常驻集",
+        "驻留页"
+      ],
+      "requires": [
+        "virtual-memory"
+      ],
+      "related": [
+        "working-set"
+      ],
+      "definition": "一个进程当前实际装在物理内存中的页面集合。刚用过的页可能已被换出，久未使用的页也可能还在。"
+    }
+  ],
+  "questions": [
+    {
+      "id": "scan",
+      "targets": [
+        "locality"
+      ],
+      "scope": "standalone",
+      "prompt": "依次读取一个连续存放的数组，每个元素只读一次。相邻两次数据访问主要体现什么？",
+      "options": [
+        "时间局部性",
+        "空间局部性"
+      ],
+      "correct": 1,
+      "explanation": "时间局部性关心近期内容是否重用，空间局部性关心相邻地址是否被访问。",
+      "feedback": [
+        "这里没有反复读取同一个元素。",
+        "下一个元素就在相邻的地址。"
+      ],
+      "hint": "只看被读出的数据，先忽略循环指令。",
+      "lecture": "intro",
+      "anchor": "patterns"
+    },
+    {
+      "id": "space",
+      "targets": [
+        "virtual-memory"
+      ],
+      "scope": "standalone",
+      "prompt": "相邻的两个虚拟页都在内存中。它们对应的页框必须相邻吗？",
+      "options": [
+        "必须",
+        "不必"
+      ],
+      "correct": 1,
+      "explanation": "第 0 页可以映射到页框 7，第 1 页可以映射到页框 2。虚拟地址仍然连续。",
+      "feedback": [
+        "虚拟页相邻只保证程序看到的这两段地址相连，页框由各自的映射决定。",
+        "两个页的映射可以分别指定。"
+      ],
+      "hint": "想想系统会为每个虚拟页保存什么。",
+      "lecture": "intro",
+      "anchor": "illusion"
+    },
+    {
+      "id": "stride",
+      "lecture": "intro",
+      "anchor": "patterns",
+      "scope": "inline",
+      "targets": [
+        "locality"
+      ],
+      "prompt": "数组从页首开始，每页能放 4096 个元素。只读下标 0、4096、8192、12288，一共用到几页？",
+      "timing": "immediate",
+      "recipe": {
+        "kind": "single",
+        "label": "选出用到的页数",
+        "options": [
+          "1 页",
+          "3 页",
+          "4 页"
+        ],
+        "correct": 2,
+        "presentation": "compact",
+        "reason": "从下标 0 出发，跨过三个页边界，加上起点所在页共四页。"
+      },
+      "hint": "下标每增加 4096，就向后跨过一整页。",
+      "explanation": "四次读取分别落在连续四页的开头。若改为读取最前面的四个元素，就只需要一页。"
+    },
+    {
+      "id": "loops",
+      "lecture": "intro",
+      "anchor": "patterns",
+      "scope": "standalone",
+      "targets": [
+        "locality"
+      ],
+      "prompt": "只看数组的数据访问。哪些情况直接体现了时间局部性？",
+      "recipe": {
+        "kind": "multiple",
+        "label": "选出所有符合的情况",
+        "options": [
+          "每轮都读同一个计数单元",
+          "依次读连续数组，每个元素只读一次",
+          "交替读取两个固定下标，共读十轮",
+          "在不同页各取一个字节，从不回头"
+        ],
+        "answer": [
+          0,
+          2
+        ],
+        "reason": "计数单元在下一轮重用，两个固定下标也会隔一次就重用。其余两项都没有重访。"
+      },
+      "hint": "比较两次访问的地址，留意同一个位置是否很快再次被读取。",
+      "explanation": "先后读相邻元素能利用空间局部性。反复读取同一元素，或在很短的循环里重访同一位置，才直接体现时间局部性。"
+    },
+    {
+      "id": "map-pages",
+      "lecture": "intro",
+      "anchor": "illusion",
+      "scope": "standalone",
+      "targets": [
+        "virtual-memory"
+      ],
+      "prompt": "一段只读文件映射占 80 个虚拟页。初始都未驻留，按需装入，无预读、共享或置换。依次读页 6、6、7、6、9、7，结束时这段数据占几个页框？",
+      "parts": [
+        {
+          "kind": "number",
+          "target": "virtual-memory",
+          "label": "数据占用的页框数",
+          "reason": "80 是映射的页数，6 是访问次数。只需为三种不同的页号分配页框。",
+          "unit": "个",
+          "answer": "3"
+        }
+      ],
+      "hint": "每个不同的页第一次被用到时才取得一个页框。",
+      "explanation": "被访问过的页只有 6、7、9。重复读到它们时已经有映射，另外 77 页暂不需要页框。"
+    },
+    {
+      "id": "offset",
+      "targets": [
+        "address.offset"
+      ],
+      "scope": "standalone",
+      "prompt": "按字节编址，页面大小为 8 KiB。页内偏移占几位？",
+      "options": [
+        "8 位",
+        "12 位",
+        "13 位"
+      ],
+      "correct": 2,
+      "explanation": "8 KiB 等于 8192 字节。每增加一位，可表示的位置翻倍，2 的 13 次方正好是 8192。",
+      "feedback": [
+        "8 位只能区分 256 个字节位置。",
+        "12 位只能覆盖 4 KiB。",
+        "13 位能表示 0 到 8191。"
+      ],
+      "hint": "先把 KiB 换成字节，再看它是 2 的几次方。",
+      "lecture": "paging",
+      "anchor": "translation"
+    },
+    {
+      "id": "lookup",
+      "targets": [
+        "page-table"
+      ],
+      "scope": "standalone",
+      "prompt": "按字节编址，每页 4096 字节。虚拟页 2 映射到页框 7，页号、页框号和偏移从 0 起。页内偏移为 13 时，物理地址是多少？",
+      "options": [
+        "28685",
+        "8205",
+        "28672"
+      ],
+      "correct": 0,
+      "explanation": "使用页表查出的页框号。物理地址为 7 × 4096 + 13，即 28685。",
+      "feedback": [
+        "从页框 7 的起点再向后数 13 字节。",
+        "这是转换之前的虚拟地址。",
+        "这是页框起点，还缺偏移量。"
+      ],
+      "hint": "先算物理页框的起始地址，再加上偏移。",
+      "lecture": "paging",
+      "anchor": "translation"
+    },
+    {
+      "id": "check-frame",
+      "targets": [
+        "address.offset"
+      ],
+      "scope": "inline",
+      "lecture": "paging",
+      "anchor": "translation",
+      "prompt": "按字节编址，每页 4 KiB。页号从 0 起，虚拟页 2 映射到页框 7，映射保持不变。虚拟地址从 8205 增至 8206，物理地址怎么变？",
+      "options": [
+        "增加 1 字节",
+        "增加一页",
+        "无法判断，因为页表映射不连续"
+      ],
+      "correct": 0,
+      "feedback": [
+        "两个字节仍在同一页，页内偏移只增加 1。",
+        "增加一页相当于跨过 4096 字节。",
+        "两个地址仍在同一页，下一页的映射在这里不起作用。"
+      ],
+      "hint": "比较两个地址整除 4096 的商。",
+      "explanation": "物理页框号都为 7。偏移从 13 变到 14，物理地址从 28685 变到 28686。到达页边界后，才需要重新确认下一个页框。"
+    },
+    {
+      "id": "absent",
+      "targets": [
+        "page-fault"
+      ],
+      "scope": "standalone",
+      "prompt": "采用请求分页，进程有权读取的页尚未装入内存。此时尚有可用的空闲页框。这次读取会怎样？",
+      "options": [
+        "直接命中",
+        "缺页，无需换出",
+        "缺页，必须换出"
+      ],
+      "correct": 1,
+      "explanation": "页不在内存会引发缺页中断。没有空闲页框时才需要考虑置换。",
+      "feedback": [
+        "有空位不代表所需页面已经在内存里。",
+        "可以直接使用空闲页框装入。",
+        "存在可用空位，不必移走已有页面。"
+      ],
+      "hint": "先判断目标页在不在，再判断能否直接放下。",
+      "lecture": "paging",
+      "anchor": "fault"
+    },
+    {
+      "id": "split",
+      "lecture": "paging",
+      "anchor": "translation",
+      "scope": "standalone",
+      "targets": [
+        "address.page",
+        "address.offset"
+      ],
+      "prompt": "按字节编址，页号和偏移均从 0 起。请把地址拆成页号与页内偏移，填十进制数。",
+      "generator": {
+        "kind": "page-split-v1",
+        "pageSize": 4096
+      },
+      "parts": [
+        {
+          "kind": "number",
+          "target": "address.page",
+          "label": "虚拟页号",
+          "reason": "页号等于虚拟地址除以页大小的整数商。页号从 0 起，无须加 1。"
+        },
+        {
+          "kind": "number",
+          "target": "address.offset",
+          "label": "页内偏移",
+          "reason": "用虚拟地址减去所在页的起始地址，得到除法的余数。",
+          "unit": "字节"
+        }
+      ],
+      "hint": "先找不超过虚拟地址的最大整页边界。",
+      "explanation": "用“页号 × 每页字节数 ＋ 偏移”还原地址，偏移必须小于一页的字节数。若地址正好在页首，偏移就是 0。"
+    },
+    {
+      "id": "boundary",
+      "lecture": "paging",
+      "anchor": "translation",
+      "scope": "standalone",
+      "targets": [
+        "address.page",
+        "address.offset",
+        "page-table"
+      ],
+      "prompt": "按字节编址，每页 4096 字节，编号和地址均从 0 起。页 2、3、4 分别在页框 8、5、2。读完虚拟地址 12287，接着读紧邻的下一个字节。逐步求第二次读取的位置。",
+      "timing": "checkpoint",
+      "parts": [
+        {
+          "kind": "number",
+          "target": "address.page",
+          "label": "第二次读取的虚拟页号",
+          "reason": "12288 恰好跨过三个整页，页号为 3。",
+          "answer": "3"
+        },
+        {
+          "kind": "number",
+          "target": "address.offset",
+          "label": "第二次读取的页内偏移",
+          "reason": "12288 是新页的首地址，余数为 0。",
+          "unit": "字节",
+          "answer": "0"
+        },
+        {
+          "kind": "number",
+          "target": "page-table",
+          "label": "第二次读取的物理地址",
+          "reason": "页 3 映射到页框 5。应从 5 × 4096 算起，不能沿用页框 8。",
+          "answer": "20480"
+        }
+      ],
+      "hint": "先给虚拟地址加 1，再除以每页字节数。商是页号，余数是页内偏移。查出对应页框，用页框号乘页大小，再加页内偏移。",
+      "explanation": "第二次读取的地址是 12288，正好等于 3 × 4096。页 3 的首字节位于页框 5 的起点，物理地址是 20480。"
+    },
+    {
+      "id": "table-size",
+      "lecture": "paging",
+      "anchor": "fast",
+      "scope": "standalone",
+      "targets": [
+        "address.page",
+        "page-table"
+      ],
+      "prompt": "按字节编址，虚拟地址长 30 位，每页 4 KiB。单级线性页表为全部虚拟页各留一项，每项 4 字节。1 MiB 等于 2 的 20 次方字节。",
+      "parts": [
+        {
+          "kind": "number",
+          "target": "address.page",
+          "label": "虚拟页号占几位",
+          "reason": "30 位中有 12 位属于偏移，页号占 18 位。",
+          "unit": "位",
+          "answer": "18"
+        },
+        {
+          "kind": "number",
+          "target": "page-table",
+          "label": "页表占多少空间",
+          "reason": "一共有 262144 个表项，每项 4 字节，共 1048576 字节。",
+          "unit": "MiB",
+          "answer": "1"
+        }
+      ],
+      "hint": "用地址位数减去页内偏移位数，再从页号的取值总数求表项数。",
+      "explanation": "4 KiB 要用 12 位偏移，余下 18 位编码页号。2 的 18 次方个表项乘以 4 字节，恰好是 1 MiB。"
+    },
+    {
+      "id": "tlb-miss",
+      "lecture": "paging",
+      "anchor": "fast",
+      "scope": "standalone",
+      "targets": [
+        "tlb"
+      ],
+      "prompt": "读一个字节时快表未命中，查单级页表得知目标页在内存且允许读取。忽略其他缓存，页表也在内存。此次读取共访问几次主存？",
+      "options": [
+        "1 次，无须调页",
+        "2 次，无须调页",
+        "2 次，还要调页"
+      ],
+      "correct": 1,
+      "feedback": [
+        "读取数据之前，还要从主存读取页表项。",
+        "表项和数据各读一次。",
+        "快表中没有映射，目标页却已在内存中，无须调页。"
+      ],
+      "hint": "快表保留的是地址映射。数一数读表项和读数据各要多少次。",
+      "explanation": "先读一次页表项，再读一次目标数据，合计两次主存访问。快表查询本身不访问主存，目标页也不需调入。"
+    },
+    {
+      "id": "timing",
+      "lecture": "paging",
+      "anchor": "fast",
+      "scope": "standalone",
+      "targets": [
+        "tlb"
+      ],
+      "prompt": "先查快表再访存。查快表用 8 ns，访存一次用 80 ns，快表命中率为 95%。单级页表与数据页都在内存，不计其他缓存、回填或重复查快表的开销。读一个字节平均用时多少？",
+      "parts": [
+        {
+          "kind": "number",
+          "target": "tlb",
+          "label": "平均用时",
+          "reason": "命中用 88 ns，未命中用 168 ns。按各自出现的比例求平均。",
+          "unit": "ns",
+          "answer": "92"
+        }
+      ],
+      "hint": "每次都查快表并读数据，只有未命中时多读一次页表项。",
+      "explanation": "每次基础开销为 8 ＋ 80。还有 5% 的访问多花 80 ns，因此平均为 88 ＋ 0.05 × 80 ＝ 92 ns。"
+    },
+    {
+      "id": "reload",
+      "lecture": "paging",
+      "anchor": "fault",
+      "scope": "standalone",
+      "targets": [
+        "page-fault"
+      ],
+      "prompt": "处理器因读取未驻留的合法文件页触发缺页异常。内核已确认权限，准备使用空闲页框，文件读取会成功。按先后次序排列接下来的操作。",
+      "parts": [
+        {
+          "kind": "order",
+          "target": "page-fault",
+          "label": "按处理顺序排列四步",
+          "options": [
+            "更新映射并标为已驻留",
+            "重试引发缺页的指令",
+            "读入所需文件内容",
+            "分配空闲页框"
+          ],
+          "answer": [
+            3,
+            2,
+            0,
+            1
+          ],
+          "reason": "先分配，再读入，随后更新映射。直接跳过原指令会漏掉本次读取。"
+        }
+      ],
+      "hint": "先让页框中有正确的数据，再允许进程通过页表找到它。",
+      "explanation": "确定页框后读入文件内容。等数据就绪，才能把映射设为可用，最后重试原指令。"
+    },
+    {
+      "id": "fifo-victim",
+      "targets": [
+        "fifo.eviction"
+      ],
+      "scope": "standalone",
+      "prompt": "三个空页框，按 FIFO 依次读 1、2、3、4、1、2。现在从队首到队尾是 4、1、2。接着读 5，会换出哪一页？",
+      "options": [
+        "第 1 页",
+        "第 4 页",
+        "第 2 页"
+      ],
+      "correct": 1,
+      "explanation": "装入 5 要腾出一个页框。按 FIFO 从队首移走 4，再把 5 加到队尾，得到 1、2、5。",
+      "feedback": [
+        "若有四个页框，读完前六步，1 依旧在队首。题中只有三个页框，1 在第五步才重新装入。",
+        "第 4 页在队首，最早装入。",
+        "第 2 页刚排到队尾，最后装入。"
+      ],
+      "hint": "从队首往后读，找到最早装入的那一页。",
+      "lecture": "replacement",
+      "anchor": "queue"
+    },
+    {
+      "id": "fifo-anomaly",
+      "targets": [
+        "belady"
+      ],
+      "scope": "standalone",
+      "prompt": "用 FIFO 重放同一串访问，两次都从空页框开始。把页框数从 3 增至 4，能保证缺页次数不增加吗？",
+      "options": [
+        "能保证",
+        "不能保证"
+      ],
+      "correct": 1,
+      "explanation": "从空开始读 1、2、3、4、1、2、5、1、2、3、4、5。三个页框到最后仍保留着 5，缺页 9 次。四个页框刚在第 11 步换出 5，最后多缺了一次，合计 10 次。",
+      "feedback": [
+        "多一个页框，也可能让 FIFO 更早换走马上要用的页。",
+        "缺页确实可能增多，这种现象称为 Belady 异常。"
+      ],
+      "hint": "多一个页框，两边的队首还会一直相同吗？",
+      "lecture": "replacement",
+      "anchor": "anomaly"
+    },
+    {
+      "id": "fifo-current",
+      "targets": [
+        "fifo"
+      ],
+      "scope": "inline",
+      "prompt": "第 11 步结束时，三个页框有 5、3、4，四个页框有 1、2、3、4。第 12 步读 5，哪边会缺页？",
+      "options": [
+        "三个页框",
+        "四个页框"
+      ],
+      "correct": 1,
+      "explanation": "最后一步，三个页框命中，四个页框缺页。缺页次数分别为 9 次和 10 次。",
+      "feedback": [
+        "三个页框里还保留着第 5 页。",
+        "四个页框刚把第 5 页换出。"
+      ],
+      "hint": "看两条队列里的页号。队首也算在内。",
+      "lecture": "replacement",
+      "anchor": "anomaly"
+    },
+    {
+      "id": "fifo-victim-alt",
+      "targets": [
+        "fifo.eviction"
+      ],
+      "scope": "standalone",
+      "prompt": "FIFO 队列从队首起为 3、8、6。三个页框已满，先访问第 3 页，再访问第 2 页，谁会被换出？",
+      "options": [
+        "第 3 页",
+        "第 8 页",
+        "第 6 页"
+      ],
+      "correct": 0,
+      "explanation": "命中不改变 FIFO 队列。访问第 2 页时才发生置换，移走 3，留下 8、6、2。",
+      "feedback": [
+        "第一次命中，队首仍然是 3。",
+        "命中第 3 页后它仍在队首，8 还排第二。",
+        "第 6 页在队尾，最后装入。"
+      ],
+      "hint": "第一次访问命中时，队首会变化吗？",
+      "lecture": "replacement",
+      "anchor": "queue"
+    },
+    {
+      "id": "empty",
+      "targets": [
+        "replacement"
+      ],
+      "scope": "standalone",
+      "prompt": "三个页框初始为空，依次读 1、2、1、3。共发生几次页面置换？",
+      "options": [
+        "0 次",
+        "1 次",
+        "3 次"
+      ],
+      "correct": 0,
+      "explanation": "首次装入 1、2、3 各缺页一次，均有空闲页框。第二次读 1 命中，全程没有换出旧页。",
+      "feedback": [
+        "三个不同页面刚好都能装下。",
+        "第二次读 1 命中，未占用新位置。",
+        "这是缺页次数，其中没有一次换出旧页。"
+      ],
+      "hint": "把首次装入和换出已有页面分开数。",
+      "lecture": "replacement",
+      "anchor": "queue"
+    },
+    {
+      "id": "oldest",
+      "targets": [
+        "lru"
+      ],
+      "scope": "standalone",
+      "prompt": "三个页框初始为空，按 LRU 依次读 1、2、3、1。接着读 4 时，换出哪一页？",
+      "options": [
+        "第 1 页",
+        "第 2 页",
+        "第 3 页"
+      ],
+      "correct": 1,
+      "explanation": "每次命中都更新最近访问时间。从最早到最近排，当前顺序为 2、3、1，最久没用的 2 先换出。",
+      "feedback": [
+        "第 1 页刚刚被再次访问。",
+        "上次访问第 2 页是在第二步，离现在最久。",
+        "第 2 页比第 3 页更久没被访问。"
+      ],
+      "hint": "从右往左找每个页最后出现的位置。",
+      "lecture": "replacement",
+      "anchor": "compare"
+    },
+    {
+      "id": "future",
+      "targets": [
+        "opt"
+      ],
+      "scope": "standalone",
+      "prompt": "仅有的三个页框已装入 1、2、3。接下来依次读 4、1、3、2。读 4 时 OPT 会换出谁？",
+      "options": [
+        "第 1 页",
+        "第 3 页",
+        "第 2 页"
+      ],
+      "correct": 2,
+      "explanation": "从本次缺页向后看，未来访问现有三页的顺序为 1、3、2。OPT 选择最晚再用的 2。",
+      "feedback": [
+        "马上就要再读第 1 页。",
+        "接下来读到 3 比读到 2 早。",
+        "第 2 页最后才会再次用到。"
+      ],
+      "hint": "比较未来第一次再访问每个页的时间。",
+      "lecture": "replacement",
+      "anchor": "compare"
+    },
+    {
+      "id": "policy-pick",
+      "lecture": "replacement",
+      "anchor": "compare",
+      "scope": "inline",
+      "targets": [
+        "fifo.eviction",
+        "lru",
+        "opt"
+      ],
+      "prompt": "三个空页框，依次读 6、4、2、6、8、6、4、2。三种算法各自从头推演。第 5 步读 8 时，各自会换出哪一页？",
+      "parts": [
+        {
+          "kind": "select",
+          "target": "fifo.eviction",
+          "label": "FIFO 换出哪一页",
+          "options": [
+            "页 2",
+            "页 4",
+            "页 6"
+          ],
+          "answer": [
+            2
+          ],
+          "min": 1,
+          "max": 1,
+          "reason": "6 最先装入。第四次读取虽命中它，却没有改变队首。",
+          "presentation": "compact"
+        },
+        {
+          "kind": "select",
+          "target": "lru",
+          "label": "LRU 换出哪一页",
+          "options": [
+            "页 2",
+            "页 4",
+            "页 6"
+          ],
+          "answer": [
+            1
+          ],
+          "min": 1,
+          "max": 1,
+          "reason": "4 上一次在第 2 步被读取，比第 3 步的 2 和第 4 步的 6 都早。",
+          "presentation": "compact"
+        },
+        {
+          "kind": "select",
+          "target": "opt",
+          "label": "OPT 换出哪一页",
+          "options": [
+            "页 2",
+            "页 4",
+            "页 6"
+          ],
+          "answer": [
+            0
+          ],
+          "min": 1,
+          "max": 1,
+          "reason": "6 和 4 很快会再用，2 要等到最后一步才用。",
+          "presentation": "compact"
+        }
+      ],
+      "hint": "把第 5 步当作分界。向左找装入顺序和最后使用时间，向右找下次使用时间。",
+      "explanation": "第 4 步重读 6，FIFO 的队首仍是 6。LRU 记录上次访问，从早到晚为 4、2、6。未来会按 6、4、2 的顺序再次读取，OPT 换出 2。"
+    },
+    {
+      "id": "mark-faults",
+      "lecture": "replacement",
+      "anchor": "queue",
+      "scope": "standalone",
+      "targets": [
+        "fifo"
+      ],
+      "prompt": "三个页框从空开始，按 FIFO 读 1、2、4、1、4、2、5、1、4、2。标出所有缺页的访问位置，首次装入也计入。",
+      "parts": [
+        {
+          "kind": "sequence",
+          "target": "fifo",
+          "label": "按访问位置标记缺页",
+          "sequence": [
+            1,
+            2,
+            4,
+            1,
+            4,
+            2,
+            5,
+            1,
+            4,
+            2
+          ],
+          "frames": 3,
+          "grader": "fifo-faults-v1",
+          "reason": "缺页发生在第 1、2、3、7、8、10 步。第 6 步读 2 时它还在，第 10 步再读时它已被换走。"
+        }
+      ],
+      "hint": "前 3 步填满页框。命中时保持原队列，别把命中的页挪到队尾。",
+      "explanation": "第 1、2、3 步装入三页，第 4 到 6 步都命中。第 7 步读 5 换走 1，第 8 步读 1 换走 2。第 9 步读 4 命中，第 10 步读 2 缺页。"
+    },
+    {
+      "id": "outgoing",
+      "lecture": "replacement",
+      "anchor": "queue",
+      "scope": "standalone",
+      "targets": [
+        "fifo.eviction"
+      ],
+      "prompt": "三个空页框，按 FIFO 依次读 8、1、2、3、8、2、4、2、9。按先后写出被换出的页号，每次换出记一个，允许重复。",
+      "parts": [
+        {
+          "kind": "assemble",
+          "target": "fifo.eviction",
+          "label": "依次选取换出的页号",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "8",
+            "9"
+          ],
+          "answer": [
+            4,
+            0,
+            1,
+            2,
+            4
+          ],
+          "reason": "换出顺序为 8、1、2、3、8。第 5 步重新装入的 8 在第 9 步又到了队首。"
+        }
+      ],
+      "hint": "填满之前先不记。重复装入的页，以这次装入的时间为准。",
+      "explanation": "前三次装满。读 3、8 分别换出 8、1。第 6 步读 2 命中。最后读 4、2、9，分别换出 2、3、8。"
+    },
+    {
+      "id": "writeback",
+      "lecture": "replacement",
+      "anchor": "queue",
+      "scope": "standalone",
+      "targets": [
+        "replacement"
+      ],
+      "prompt": "按需读入合法文件页。若必须换出旧页，干净页可从原文件恢复，脏页的最新内容必须保留。为每种状态配上相应处理。",
+      "parts": [
+        {
+          "kind": "match",
+          "target": "replacement",
+          "label": "按当前状态选择处理方法",
+          "left": [
+            "目标页已驻留",
+            "缺页，有空位",
+            "缺页，换出干净页",
+            "缺页，换出脏页"
+          ],
+          "right": [
+            "先保存修改再复用",
+            "直接读取目标字节",
+            "丢弃旧内容再装入",
+            "用空闲页框装入"
+          ],
+          "answer": [
+            1,
+            3,
+            2,
+            0
+          ],
+          "reason": "只有后两项要置换。是否先保存旧内容，取决于它能否从原文件恢复。"
+        }
+      ],
+      "hint": "先判断是否缺页，再看空位，最后才检查要移走的页有没有未保存的修改。",
+      "explanation": "命中无须调入，缺页有空位就直接装入。若要复用已占的页框，干净页可直接移走，脏页则需要先保存修改。"
+    },
+    {
+      "id": "recent",
+      "lecture": "replacement",
+      "anchor": "compare",
+      "scope": "standalone",
+      "targets": [
+        "lru"
+      ],
+      "prompt": "某算法在命中时刷新该页的使用时间，满时总淘汰上次访问距今最久的页。请填算法的三个英文字母，大小写均可。",
+      "parts": [
+        {
+          "kind": "text",
+          "target": "lru",
+          "label": "算法缩写",
+          "accept": [
+            "LRU"
+          ],
+          "foldCase": true,
+          "reason": "LRU 是 Least Recently Used 的缩写，判断依据是距上次访问的时间。"
+        }
+      ],
+      "hint": "它关心上次什么时候用过，也会考虑命中时的访问。",
+      "explanation": "LRU 依据最近一次访问时间。FIFO 依据装入时间，OPT 则依据未来何时再用。"
+    },
+    {
+      "id": "no-return",
+      "lecture": "replacement",
+      "anchor": "compare",
+      "scope": "standalone",
+      "targets": [
+        "opt"
+      ],
+      "prompt": "三个页框已装入 2、3、7。此后只读 5、2、5、3、2。第一次读 5 时，OPT 应换出谁？",
+      "options": [
+        "页 7",
+        "页 2",
+        "页 3"
+      ],
+      "correct": 0,
+      "feedback": [
+        "后续不再读 7，留下它没有收益。",
+        "下一步就要读 2。",
+        "3 虽然比 2 晚用，但 7 到最后也不会再用。"
+      ],
+      "hint": "对每个候选页向后找，看看有没有一直找不到的页。",
+      "explanation": "从这次缺页向后，2 和 3 都会再用，7 不会。换出 7 后剩余访问都能命中。"
+    },
+    {
+      "id": "explain-anomaly",
+      "lecture": "replacement",
+      "anchor": "anomaly",
+      "scope": "standalone",
+      "targets": [
+        "belady"
+      ],
+      "prompt": "同一串访问用 FIFO 从空队列重放。三个页框缺页 9 次，四个页框缺页 10 次。用自己的话解释这说明什么，为什么多一个页框也可能吃亏。",
+      "recipe": {
+        "kind": "flashcard",
+        "label": "先回忆，再对照要点自评",
+        "reference": "这是 Belady 异常。访问序列和算法相同，初始都为空，增加页框后缺页反而增多。FIFO 命中不改变装入顺序，多一个页框可能先换走马上要用的页。",
+        "criteria": [
+          "指出同一序列、同一算法且都从空开始",
+          "比较增加页框前后的缺页次数",
+          "用命中不改变装入顺序解释原因"
+        ],
+        "reason": "能指出条件、结果以及 FIFO 的队首为何不同，就说明讲清了这次异常。"
+      },
+      "hint": "想一想，重读队首页面会改变它的装入时间吗？",
+      "explanation": "两条队列的装入历史可能不同。某页在小队列中被重新装入，在大队列中命中却仍排在最前，于是大队列可能先失去马上要用的页。"
+    },
+    {
+      "id": "window",
+      "targets": [
+        "working-set"
+      ],
+      "scope": "standalone",
+      "prompt": "最近 5 次访问依次是 2、1、3、2、4。用这 5 次访问作窗口，工作集有几页？",
+      "options": [
+        "3 页",
+        "4 页",
+        "5 页"
+      ],
+      "correct": 1,
+      "explanation": "工作集只保留窗口内出现过的不同页面，得到 1、2、3、4。",
+      "feedback": [
+        "除 1、2、3 之外还有第 4 页。",
+        "第 2 页出现两次，只算一次。",
+        "5 是访问次数，其中有重复页面。"
+      ],
+      "hint": "重复的页号只写一次。",
+      "lecture": "working-set",
+      "anchor": "window"
+    },
+    {
+      "id": "pressure",
+      "targets": [
+        "thrashing"
+      ],
+      "scope": "standalone",
+      "prompt": "多个进程的常用页长期装不下，刚换出的页又被调回，程序几乎没有进展。哪项措施能直接缓解这种抖动？",
+      "options": [
+        "再启动几个同类进程",
+        "暂时减少并发进程数"
+      ],
+      "correct": 1,
+      "explanation": "工作集总需求超出可用页框数时，减少竞争有助于常用页保持驻留，降低反复调页的开销。",
+      "feedback": [
+        "更多进程会争用已有的页框。",
+        "留下的进程有机会把工作集放进内存。"
+      ],
+      "hint": "不增加物理内存的前提下，怎样减少同时需要的页面？",
+      "lecture": "working-set",
+      "anchor": "pressure"
+    },
+    {
+      "id": "stay",
+      "lecture": "working-set",
+      "anchor": "window",
+      "scope": "inline",
+      "targets": [
+        "working-set",
+        "resident"
+      ],
+      "prompt": "窗口长 5 次。当前刚读完页 4，三个页框里有 2、3、4。若再连读四次 4，期间没有其他访问或回收，最后工作集和驻留集各有几页？",
+      "parts": [
+        {
+          "kind": "number",
+          "target": "working-set",
+          "label": "工作集大小",
+          "reason": "五个相同的页号只算一个。",
+          "unit": "页",
+          "answer": "1"
+        },
+        {
+          "kind": "number",
+          "target": "resident",
+          "label": "驻留集大小",
+          "reason": "没有新装入或移出的页，驻留集没有改变。",
+          "unit": "页",
+          "answer": "3"
+        }
+      ],
+      "hint": "把刚刚读到的那次 4 也放进最后五次访问。命中时会移走已经装入的页吗？",
+      "explanation": "最后五次都在读 4，工作集只含 4。四次重读都命中，2 和 3 没被换出，驻留集仍有 2、3、4。"
+    },
+    {
+      "id": "resident-compare",
+      "lecture": "working-set",
+      "anchor": "window",
+      "scope": "standalone",
+      "targets": [
+        "working-set",
+        "resident"
+      ],
+      "prompt": "一个进程只有三个页框，初始为空，按 FIFO 依次读 2、6、2、7、6、8。窗口含最近 5 次访问。最后一次访问结束时，两个集合分别包含哪些页？",
+      "parts": [
+        {
+          "kind": "select",
+          "target": "working-set",
+          "label": "选出工作集中的所有页",
+          "options": [
+            "页 2",
+            "页 6",
+            "页 7",
+            "页 8",
+            "页 9"
+          ],
+          "answer": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "min": 1,
+          "max": 5,
+          "presentation": "compact",
+          "reason": "最后五步仍包含第 3 步读到的 2。工作集可比页框总数大。"
+        },
+        {
+          "kind": "select",
+          "target": "resident",
+          "label": "选出驻留集中的所有页",
+          "options": [
+            "页 2",
+            "页 6",
+            "页 7",
+            "页 8",
+            "页 9"
+          ],
+          "answer": [
+            1,
+            2,
+            3
+          ],
+          "min": 1,
+          "max": 5,
+          "presentation": "compact",
+          "reason": "2 虽在第 3 步命中，却仍是队首。末步读 8 把它换出。"
+        }
+      ],
+      "hint": "工作集划去第一步再去重。驻留集从第一步开始重放全部六步。",
+      "explanation": "窗口里是 6、2、7、6、8，出现过四种页号。读 8 时移走最早装入的 2，留下 6、7、8。"
+    },
+    {
+      "id": "fit",
+      "lecture": "working-set",
+      "anchor": "pressure",
+      "scope": "standalone",
+      "targets": [
+        "working-set"
+      ],
+      "prompt": "某进程只循环读 3、1、3、2、5。以完整一圈为窗口，至少分配几个页框才能同时容纳整个工作集？",
+      "parts": [
+        {
+          "kind": "adjust",
+          "label": "调到所需的最少页框数",
+          "target": "working-set",
+          "min": 1,
+          "max": 6,
+          "step": 1,
+          "answer": 4,
+          "reason": "三个页框放不下四页。五个也能放下，但只需要四个。"
+        }
+      ],
+      "hint": "重复读到同一页不需要额外的页框。",
+      "explanation": "每圈五次访问，只有 1、2、3、5 四个不同页号。四个页框刚好能让它们一起驻留。"
+    },
+    {
+      "id": "symptoms",
+      "lecture": "working-set",
+      "anchor": "pressure",
+      "scope": "standalone",
+      "targets": [
+        "thrashing"
+      ],
+      "prompt": "只根据观测记录，哪一组现象最支持系统正在发生抖动？",
+      "options": [
+        "读新文件时起初大量缺页，随后顺畅",
+        "物理内存已满，程序一直命中",
+        "刚换出的页不断调回，长时间几乎没有进展"
+      ],
+      "correct": 2,
+      "feedback": [
+        "这更像在装入新阶段需要的页面。",
+        "只要常用页仍在，内存满并不妨碍执行。",
+        "反复调页和进展受阻同时持续出现。"
+      ],
+      "hint": "看调页是否持续，刚换出的页是否又很快被需要，并检查任务进度。",
+      "explanation": "持续反复调入刚换出的页会占用大量时间，阻碍有效计算。短暂的集中缺页、内存占满或单独一次快表未命中都不足以作此判断。"
+    },
+    {
+      "id": "exam-file",
+      "lecture": "intro",
+      "anchor": "illusion",
+      "scope": "standalone",
+      "targets": [
+        "locality",
+        "virtual-memory"
+      ],
+      "prompt": "4 KiB 一页，数组按页对齐，元素各占 1 字节。程序从下标 0 起，连续读 4097 个元素，每个只读一次。初始数据均未装入，按需装入，没有预读、共享或置换。只看数组访问。",
+      "parts": [
+        {
+          "kind": "select",
+          "target": "locality",
+          "label": "连续两次读相邻元素，直接体现哪种局部性",
+          "options": [
+            "时间局部性",
+            "空间局部性",
+            "两种都没有"
+          ],
+          "answer": [
+            1
+          ],
+          "min": 1,
+          "max": 1,
+          "reason": "紧挨着读不同元素，利用了地址上的邻近关系。"
+        },
+        {
+          "kind": "number",
+          "target": "virtual-memory",
+          "label": "读完后数组数据占几个页框",
+          "reason": "第 4097 个字节使访问跨过了一次页边界，必须再装入一页。",
+          "unit": "个",
+          "answer": "2"
+        }
+      ],
+      "hint": "最后一个元素的下标是 4096。判断两次相邻访问的地址关系。",
+      "explanation": "下标 0 到 4095 恰好占满第一页，4096 落在下一页的开头。相邻读取体现空间局部性，数组数据占两个页框。"
+    },
+    {
+      "id": "exam-translation",
+      "lecture": "paging",
+      "anchor": "translation",
+      "scope": "standalone",
+      "targets": [
+        "address.page",
+        "address.offset",
+        "page-table"
+      ],
+      "prompt": "系统按字节编址，每页 4 KiB，所有编号从 0 起。虚拟地址为 0x501C，虚拟页 4、5、6 分别映射到页框 2、9、3，均可读。按各项标注的进制填写。",
+      "parts": [
+        {
+          "kind": "number",
+          "target": "address.page",
+          "label": "虚拟页号（十进制）",
+          "reason": "每页 4096 字节，低 12 位用于偏移，剩下的页号是 5。",
+          "answer": "5"
+        },
+        {
+          "kind": "number",
+          "target": "address.offset",
+          "label": "页内偏移（十进制）",
+          "reason": "十六进制 1C 等于 1 × 16 ＋ 12，即 28。",
+          "unit": "字节",
+          "answer": "28"
+        },
+        {
+          "kind": "number",
+          "target": "page-table",
+          "label": "物理地址（十六进制）",
+          "reason": "查页 5 对应的表项，得到页框 9，物理地址为 0x901C。",
+          "base": 16,
+          "answer": "36892"
+        }
+      ],
+      "hint": "十六进制每位对应 4 个二进制位。先把低 12 位分开。",
+      "explanation": "0x501C 的末三位是 01C，即十进制 28，高位 5 为页号。查出页框号 9 后，保留末三位，得到 0x901C。"
+    },
+    {
+      "id": "exam-miss",
+      "lecture": "paging",
+      "anchor": "fast",
+      "scope": "standalone",
+      "targets": [
+        "tlb",
+        "page-fault"
+      ],
+      "prompt": "单级页表和数据页都在主存，访问合法。一次读操作先查快表，未命中。查快表用 6 ns，访问主存一次用 70 ns。忽略其他缓存，不计回填和重查快表的时间。",
+      "parts": [
+        {
+          "kind": "number",
+          "target": "tlb",
+          "label": "该次读操作的总用时",
+          "reason": "未命中路径包含一次快表查询和两次主存访问。",
+          "unit": "ns",
+          "answer": "146"
+        },
+        {
+          "kind": "number",
+          "target": "page-fault",
+          "label": "这次读取引发几次缺页中断",
+          "reason": "页表显示目标页已在内存，缺的只是快表里的映射。",
+          "unit": "次",
+          "answer": "0"
+        }
+      ],
+      "hint": "分别看缺的是快表里的映射，还是内存里的数据页。",
+      "explanation": "目标页一直在主存，此次没有缺页。查快表后先读页表项，再读数据，合计 6 ＋ 70 ＋ 70 ＝ 146 ns。"
+    },
+    {
+      "id": "exam-trace",
+      "lecture": "replacement",
+      "anchor": "queue",
+      "scope": "standalone",
+      "targets": [
+        "fifo",
+        "replacement"
+      ],
+      "prompt": "三个页框初始为空，按 FIFO 依次读 3、1、4、3、5、1、3、4、5、2。首次装入也算缺页。请标记缺页位置，再填写置换次数。",
+      "parts": [
+        {
+          "kind": "sequence",
+          "target": "fifo",
+          "label": "标记全部缺页位置",
+          "sequence": [
+            3,
+            1,
+            4,
+            3,
+            5,
+            1,
+            3,
+            4,
+            5,
+            2
+          ],
+          "frames": 3,
+          "grader": "fifo-faults-v1",
+          "reason": "第 1、2、3、5、7、10 步缺页。第 4 步对 3 的访问命中，不会改变它在队首的位置。"
+        },
+        {
+          "kind": "number",
+          "target": "replacement",
+          "label": "发生几次置换",
+          "reason": "六次装入中，只有后三次需要为新页腾出位置。",
+          "unit": "次",
+          "answer": "3"
+        }
+      ],
+      "hint": "标记所有需要装入页面的步骤。再扣掉填充空页框的步骤。",
+      "explanation": "前 3 步装满后，第 5 步换走 3，第 7 步换走 1，第 10 步换走 4。一共缺页 6 次，其中 3 次需要置换。"
+    },
+    {
+      "id": "exam-policy",
+      "lecture": "replacement",
+      "anchor": "compare",
+      "scope": "standalone",
+      "targets": [
+        "fifo.eviction",
+        "lru",
+        "opt"
+      ],
+      "prompt": "从三个空页框开始，依次读 8、5、9、8、5、2、9、8、5。三种算法独立运行。第 6 步读 2 时，分别填出它们换出的页号。",
+      "parts": [
+        {
+          "kind": "number",
+          "target": "fifo.eviction",
+          "label": "FIFO 换出的页号",
+          "reason": "第一次读 8 时就把它装入。第四次读取命中，没有让它离开队首。",
+          "answer": "8"
+        },
+        {
+          "kind": "number",
+          "target": "lru",
+          "label": "LRU 换出的页号",
+          "reason": "9、8、5 上次分别在第 3、4、5 步被访问，距今最久的是 9。",
+          "answer": "9"
+        },
+        {
+          "kind": "number",
+          "target": "opt",
+          "label": "OPT 换出的页号",
+          "reason": "后面依次读 9、8、5。页 5 的下一次访问最晚。",
+          "answer": "5"
+        }
+      ],
+      "hint": "分开找最早装入、上次访问最早和未来下次访问最晚的页面。",
+      "explanation": "读 2 前，三种算法都保留着 8、5、9。8 最早装入，9 最久没有访问，而 5 在剩余序列中最晚再用。"
+    },
+    {
+      "id": "exam-anomaly",
+      "lecture": "replacement",
+      "anchor": "anomaly",
+      "scope": "standalone",
+      "targets": [
+        "belady"
+      ],
+      "prompt": "两组实验都按 FIFO 从空页框开始，首次装入也计缺页。甲用三个页框读一串页号，缺页 9 次。乙用四个页框读另一串页号，缺页 10 次。这能证明本次比较出现了 Belady 异常吗？",
+      "options": [
+        "能，缺页次数增加了",
+        "不能，访问序列也变了",
+        "不能，必须改用 LRU 比较"
+      ],
+      "correct": 1,
+      "feedback": [
+        "两串访问的内容可能不同，仅比较总次数不足以说明问题。",
+        "必须固定访问序列才能比较扩容的影响。",
+        "要保持置换算法不变，更换算法又引入了一个变量。"
+      ],
+      "hint": "除了页框数量，还改动了什么？",
+      "explanation": "访问序列也变了，缺页差异不能归因于页框数的变化。应固定访问序列和置换规则，采用对应的空初态再比较。"
+    },
+    {
+      "id": "exam-pressure",
+      "lecture": "working-set",
+      "anchor": "pressure",
+      "scope": "standalone",
+      "targets": [
+        "working-set",
+        "resident",
+        "thrashing"
+      ],
+      "prompt": "进程只有三个页框，从空开始按 FIFO 读 3、6、2、3、3、6、8、5。以最近五次访问为窗口，包含末次访问。监测只覆盖这八步。",
+      "parts": [
+        {
+          "kind": "number",
+          "target": "working-set",
+          "label": "末步后的工作集大小",
+          "reason": "重复的 3 只算一次。窗口内不同页面是 3、6、8、5。",
+          "unit": "页",
+          "answer": "4"
+        },
+        {
+          "kind": "select",
+          "target": "resident",
+          "label": "末步后的驻留集",
+          "options": [
+            "3、6、8、5",
+            "3、8、5",
+            "2、8、5"
+          ],
+          "answer": [
+            2
+          ],
+          "min": 1,
+          "max": 1,
+          "reason": "三页装满后，读 3、3、6 都命中。读 8、5 依次移走队首的 3、6。"
+        },
+        {
+          "kind": "select",
+          "target": "thrashing",
+          "label": "能否据此认定发生了抖动",
+          "options": [
+            "不能，还要观察调页持续时间和任务进度",
+            "能，工作集超过页框数一次就说明抖动",
+            "能，初始三次缺页就说明抖动"
+          ],
+          "answer": [
+            0
+          ],
+          "min": 1,
+          "max": 1,
+          "reason": "抖动需要持续频繁调页并阻碍有效工作。只有八步记录，还缺少持续时间和任务进度信息。"
+        }
+      ],
+      "hint": "先截取窗口并去重，再从开头推演实际换入换出。观察期有多长？",
+      "explanation": "最近五次读 3、3、6、8、5，去重得四页。最后两步先换出 3 再换出 6，留下 2、8、5。短时间内有四页需求，还缺少反复调页妨碍进展的长期证据。"
+    }
+  ],
+  "plans": [
+    {
+      "id": "fifo-review",
+      "questions": [
+        "fifo-victim",
+        "fifo-anomaly"
+      ],
+      "title": "FIFO 与缺页",
+      "mode": "practice"
+    },
+    {
+      "id": "vm-review",
+      "questions": [
+        "fifo-victim",
+        "offset",
+        "window",
+        "oldest"
+      ],
+      "title": "虚拟内存综合练习",
+      "review": {
+        "missed": "fifo-victim",
+        "variant": "fifo-victim-alt"
+      },
+      "mode": "practice"
+    },
+    {
+      "id": "intro-review",
+      "title": "局部性与按需装入",
+      "mode": "practice",
+      "questions": [
+        "scan",
+        "loops",
+        "space",
+        "map-pages"
+      ]
+    },
+    {
+      "id": "address-review",
+      "title": "页号、偏移与页表",
+      "mode": "practice",
+      "questions": [
+        "offset",
+        "split",
+        "lookup",
+        "boundary",
+        "table-size"
+      ]
+    },
+    {
+      "id": "fault-review",
+      "title": "快表与缺页处理",
+      "mode": "practice",
+      "questions": [
+        "tlb-miss",
+        "timing",
+        "absent",
+        "reload"
+      ]
+    },
+    {
+      "id": "queue-review",
+      "title": "逐步重放 FIFO",
+      "mode": "practice",
+      "questions": [
+        "empty",
+        "mark-faults",
+        "outgoing",
+        "writeback",
+        "explain-anomaly"
+      ]
+    },
+    {
+      "id": "policy-review",
+      "title": "上一次与下一次访问",
+      "mode": "practice",
+      "questions": [
+        "oldest",
+        "future",
+        "no-return",
+        "recent"
+      ]
+    },
+    {
+      "id": "work-review",
+      "title": "工作集、驻留集与抖动",
+      "mode": "practice",
+      "questions": [
+        "window",
+        "resident-compare",
+        "fit",
+        "symptoms",
+        "pressure"
+      ]
+    },
+    {
+      "id": "vm-exam",
+      "title": "虚拟内存单元测验",
+      "mode": "exam",
+      "reserve": true,
+      "questions": [
+        "exam-file",
+        "exam-translation",
+        "exam-miss",
+        "exam-trace",
+        "exam-policy",
+        "exam-anomaly",
+        "exam-pressure"
+      ]
+    }
+  ],
+  "path": [
+    {
+      "concept": "locality"
+    },
+    {
+      "concept": "virtual-memory"
+    },
+    {
+      "plan": "intro-review"
+    },
+    {
+      "concept": "page-table"
+    },
+    {
+      "concept": "address"
+    },
+    {
+      "plan": "address-review"
+    },
+    {
+      "concept": "tlb"
+    },
+    {
+      "concept": "page-fault"
+    },
+    {
+      "plan": "fault-review"
+    },
+    {
+      "concept": "replacement"
+    },
+    {
+      "concept": "fifo"
+    },
+    {
+      "concept": "belady"
+    },
+    {
+      "plan": "fifo-review"
+    },
+    {
+      "plan": "queue-review"
+    },
+    {
+      "concept": "lru"
+    },
+    {
+      "concept": "opt"
+    },
+    {
+      "plan": "policy-review"
+    },
+    {
+      "concept": "working-set"
+    },
+    {
+      "concept": "resident"
+    },
+    {
+      "concept": "thrashing"
+    },
+    {
+      "plan": "work-review"
+    },
+    {
+      "plan": "vm-review"
+    }
+  ],
+  "citations": [
+    {
+      "id": "locality-source",
+      "title": "Operating Systems: Three Easy Pieces",
+      "locator": "第 22 章 §22.5，第 8 页，Types of Locality",
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys-policy.pdf"
+    },
+    {
+      "id": "mapped",
+      "title": "John Bell · Operating Systems: Virtual Memory",
+      "locator": "§9.7.1　Memory-Mapped Files",
+      "url": "https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/9_VirtualMemory.html"
+    },
+    {
+      "id": "address-space",
+      "title": "Operating Systems: Three Easy Pieces",
+      "locator": "第 13 章 §13.3–13.4，Address Spaces",
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-intro.pdf"
+    },
+    {
+      "id": "paging",
+      "title": "Operating Systems: Three Easy Pieces",
+      "locator": "第 18 章 §18.1–18.3，地址转换与页表项",
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-paging.pdf"
+    },
+    {
+      "id": "tlb-source",
+      "title": "Operating Systems: Three Easy Pieces",
+      "locator": "第 19 章 §19.1，TLB Basic Algorithm",
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-tlbs.pdf"
+    },
+    {
+      "id": "present",
+      "title": "Operating Systems: Three Easy Pieces",
+      "locator": "第 21 章 §21.2–21.4，存在位、缺页与页框不足",
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys.pdf"
+    },
+    {
+      "id": "anonymous",
+      "title": "The Linux Kernel documentation",
+      "locator": "Concepts overview · Anonymous Memory",
+      "url": "https://docs.kernel.org/admin-guide/mm/concepts.html#anonymous-memory"
+    },
+    {
+      "id": "dirty",
+      "title": "Operating Systems: Three Easy Pieces",
+      "locator": "第 22 章 §22.9，Considering Dirty Pages",
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys-policy.pdf"
+    },
+    {
+      "id": "anomaly",
+      "title": "Operating Systems: Three Easy Pieces",
+      "locator": "第 22 章 §22.3，第 5 页，Belady’s Anomaly",
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys-policy.pdf"
+    },
+    {
+      "id": "policies",
+      "title": "Operating Systems: Three Easy Pieces",
+      "locator": "第 22 章 §22.2、§22.5，OPT 与 LRU",
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys-policy.pdf"
+    },
+    {
+      "id": "working",
+      "title": "John Bell · Operating Systems: Virtual Memory",
+      "locator": "§9.6.1–9.6.3　Thrashing 与 Working-Set Model",
+      "url": "https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/9_VirtualMemory.html"
+    },
+    {
+      "id": "overload",
+      "title": "Operating Systems: Three Easy Pieces",
+      "locator": "第 22 章 §22.11，Thrashing",
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys-policy.pdf"
+    }
+  ],
+  "assets": [
+    {
+      "id": "translate",
+      "file": "address.png"
+    }
+  ]
+}

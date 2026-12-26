@@ -1,0 +1,148 @@
+{
+  "author": "Lectio 写作工作坊",
+  "subtitle": "从一声木响出发，给未到场的朋友写一张可以复听的明信片",
+  "lectures": [
+    {
+      "id": "listen", "title": "桥头的半分钟",
+      "teaches": {"position": ["position"], "rhythm": ["rhythm"], "postcard": ["position"]}
+    },
+    {
+      "id": "edit", "title": "从便笺到明信片",
+      "teaches": {"certainty": ["certainty"], "caption": ["caption"]}
+    }
+  ],
+  "concepts": [
+    {
+      "id": "position", "title": "站位与朝向",
+      "definition": "先写明确切位置和朝向，再用左、右、远、近描述相对于听者的声音。"
+    },
+    {
+      "id": "rhythm", "title": "时间线索",
+      "definition": "给出观察时段，区分贯穿全段的声音与只在某一时刻出现的声音。"
+    },
+    {
+      "id": "certainty", "title": "听感与推测",
+      "definition": "把直接听见的声音和对声音来源的猜测分开，标明尚未证实的解释。"
+    },
+    {
+      "id": "caption", "title": "地图注释",
+      "definition": "用简短文字让另一位读者找到听音位置、了解出现时刻，并看出哪些来源还有待确认。",
+      "requires": ["position", "rhythm", "certainty"]
+    }
+  ],
+  "questions": [
+    {
+      "id": "bridge-memory", "lecture": "listen", "anchor": "postcard", "scope": "inline",
+      "targets": ["position"],
+      "prompt": "不回看原句，给朋友写一条找声音的短信。她该站在哪里，朝向哪里，会从哪一侧听到什么？",
+      "parts": [{
+        "kind": "recall", "target": "position", "label": "先写下你记得的线索",
+        "reference": "站在东桥头，背靠茶铺，朝向河心。左手近处传来两声木头的吱呀声。",
+        "reason": "换成自己的说法也可以。尤其留意有没有交代“左手”以谁的朝向为准。"
+      }],
+      "hint": "先让朋友站定，再写她面前能看到什么。",
+      "explanation": "东桥头确定位置，面向河心确定方向。在这个前提下，左手近处才指向同一片地方。"
+    },
+    {
+      "id": "clock-window", "lecture": "listen", "anchor": "rhythm", "scope": "inline",
+      "targets": ["rhythm"],
+      "prompt": "怎样让朋友读出哪种声音一直在，哪种声音只在两个时刻听到？先想好写法，再看编辑稿。",
+      "parts": [{
+        "kind": "reveal", "target": "rhythm", "label": "查看半分钟的声音笔记",
+        "reference": "在茶铺门口听了 30 秒。水声一直在，第 5 秒和第 20 秒各听到一声钟响。",
+        "reason": "“一直”交代水声的持续时间，两个时刻交代钟响出现的位置。"
+      }],
+      "hint": "把持续的声音写在前面，再补两个具体时刻。",
+      "explanation": "只记下响了两次，读者还原不出间隔。把两个时刻写清楚，读者就能自己计算。"
+    },
+    {
+      "id": "corner-confidence", "lecture": "edit", "anchor": "certainty", "scope": "inline",
+      "targets": ["certainty"],
+      "prompt": "读“巷尾咔嗒一声，小店锁门了”。此刻你有多大把握把听见的事和猜测的事分开？",
+      "parts": [{
+        "kind": "self-assess", "target": "certainty", "label": "选最贴近你现在状态的一档",
+        "labels": ["还分不清", "能分开，解释有点难", "能分开并说明依据"],
+        "reason": "按实际把握来选。觉得解释困难时，可以用“耳朵能证实什么”追问自己。"
+      }],
+      "hint": "试着想一个也能发出咔嗒声的物件。",
+      "explanation": "自评只表示此刻的把握。回看自己的便条时，还可以检查是否把推测误写成了事实。"
+    },
+    {
+      "id": "steps-edit", "lecture": "edit", "anchor": "caption", "scope": "inline",
+      "targets": ["caption"],
+      "prompt": "根据现场便笺改写石阶旁的原稿。逐条核对你的改稿，只勾已经做到的项。",
+      "parts": [{
+        "kind": "rubric", "target": "caption", "label": "复核寄给朋友的地图注释",
+        "criteria": [
+          "写清石阶最下面一级这个站位和面向河心的朝向",
+          "写出右侧传来两声低响",
+          "标出 20 秒的观察时段以及第 4 秒、第 18 秒两个时刻",
+          "删去断言船已到达的说法，或明确标成猜测"
+        ],
+        "reason": "漏掉哪个条件，就在对应句子旁补一笔。核对时以实际写下的内容为准。"
+      }],
+      "hint": "先对位置，再对时间，最后找没有依据的结论。",
+      "explanation": "示例改稿　我站在石阶最下面一级，面向河心。听了 20 秒，右侧在第 4 秒和第 18 秒各传来一声低响。我没看到船，暂时无法确定声音的来源。"
+    },
+    {
+      "id": "arcade-memory", "lecture": "listen", "anchor": "position", "scope": "standalone",
+      "targets": ["position"],
+      "prompt": "朋友在拱廊问你：“左边近处有沙沙声，可我怎么听不到？”想起桥头那堂课，能让两个人的“左边”一致，要先约定哪两件事？请用拱廊里的一个例子说明。",
+      "parts": [{
+        "kind": "recall", "target": "position", "label": "想起规则，再写一条例子",
+        "reference": "到拱廊南口，面向花坛站好。留意左手近处的沙沙声。",
+        "reason": "先确认写清站位和朝向。你可以选不同的入口或参照物，只要朋友照着做，左边就能对得上。"
+      }],
+      "hint": "如果她面朝与你相反的方向，你说的左边会落在哪一侧？",
+      "explanation": "拱廊有两个入口。补全南口和朝向，朋友就不用猜应该站在哪一端、往哪里看。"
+    },
+    {
+      "id": "market-window", "lecture": "listen", "anchor": "rhythm", "scope": "standalone",
+      "targets": ["rhythm"],
+      "prompt": "在菜场门口听了 40 秒。雨棚上的滴答声一直没停。第 8 秒和第 33 秒，分别传来一声“让一让”。编辑把两者都写成“响了 40 秒”。想想怎样修改，再查看示例。",
+      "parts": [{
+        "kind": "reveal", "target": "rhythm", "label": "打开改写示例",
+        "reference": "菜场门口，40 秒里滴答声没停过。第 8 秒和第 33 秒，各传来一声“让一让”。",
+        "reason": "观察了 40 秒，叫喊只听到两次。两种时长要分清。"
+      }],
+      "hint": "哪一种声音覆盖了整个观察时段？",
+      "explanation": "写下叫喊的两个时刻就够了。没有记录每声持续多久时，不补猜一个时长。"
+    },
+    {
+      "id": "courtyard-confidence", "lecture": "edit", "anchor": "certainty", "scope": "standalone",
+      "targets": ["certainty"],
+      "prompt": "围墙后传来哗啦声，你看不到墙内。笔记上写“有人把一桶水倒进院子”。先在心里把声音和可能的来源分开，再判断自己能否向别人解释其中的区别。",
+      "parts": [{
+        "kind": "self-assess", "target": "certainty", "label": "报告自己此刻的把握",
+        "reason": "回想你能否举出另一个可能的声音来源。这样的例子有助于说明为什么还需要核实。"
+      }],
+      "hint": "你能直接听出是哪个人、用了哪件容器吗？",
+      "explanation": "这条记录里，声音可以直接描述，人物和容器都需要另找依据。下次遇到类似说法，可以先拆成两句。"
+    },
+    {
+      "id": "ferry-edit", "lecture": "edit", "anchor": "caption", "scope": "standalone",
+      "targets": ["caption"],
+      "prompt": "编辑一张渡口明信片。原稿写“船准点来了”。现场记录是“站在渡口黄线外，面向河心。听了 1 分钟。左侧在第 12 秒和第 42 秒各响一声汽笛，没有看到船，也没查班次”。请改写这句原稿，再逐项核对。",
+      "parts": [{
+        "kind": "rubric", "target": "caption", "label": "逐条检查你自己的改稿",
+        "criteria": [
+          "写清站在渡口黄线外，面向河心",
+          "指明左侧传来汽笛声",
+          "写明观察了 1 分钟",
+          "保留第 12 秒和第 42 秒两个时刻",
+          "没有把听见汽笛直接写成船已到达",
+          "没有在缺少班次资料时断言准点"
+        ],
+        "reason": "如果勾不下最后两项，先把“准点来了”拆成两个待证实的判断，再分别修改。"
+      }],
+      "hint": "“到了”和“准点”需要的证据相同吗？",
+      "explanation": "汽笛、船是否靠岸、船是否准点是三件事。能复核的两次声音值得保留，暂时无法核实的判断可以删去。"
+    }
+  ],
+  "plans": [
+    {"id":"postcard", "title":"再寄一张明信片", "mode":"practice", "questions":["arcade-memory","market-window","courtyard-confidence","ferry-edit"]}
+  ],
+  "path": [
+    {"concept":"position"}, {"concept":"rhythm"}, {"concept":"certainty"}, {"concept":"caption"}, {"plan":"postcard"}
+  ]
+}

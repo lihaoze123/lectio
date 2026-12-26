@@ -1,15 +1,5 @@
 import { SelfTest } from "./self-test";
-import {
-  Image,
-  Scroll,
-  Text,
-  View,
-  mount,
-  reduceMotion,
-  signal,
-  type ViewRef,
-  type ScrollRef,
-} from "nsh";
+import { Image, Scroll, Text, View, mount, reduceMotion, signal, type ViewRef, type ScrollRef } from "nsh";
 import { Window } from "nsh/desktop";
 import { LabDialog, Prose } from "./ui/reading";
 import { ReaderShell, readerSettings, type Section } from "./ui/shell";
@@ -43,15 +33,7 @@ function Chapter(preview: boolean) {
   const width = signal(0);
   // The illustration stays clear of the first line even at the largest text setting.
   const heroWidth = () =>
-    width() >= 752
-      ? settings.scale() === 1
-        ? 148
-        : 176
-      : width() >= 680
-        ? 128
-        : width() >= 388
-          ? 80
-          : 0;
+    width() >= 752 ? (settings.scale() === 1 ? 148 : 176) : width() >= 680 ? 128 : width() >= 388 ? 80 : 0;
   let frames: ViewRef;
   let focusQuiz: (() => void) | undefined;
   const origins: number[] = [];
@@ -85,13 +67,15 @@ function Chapter(preview: boolean) {
     destination = name;
     active.set(name);
     const target = Math.max(0, y - space(6));
-    if (Math.abs(offset - Math.min(target, limit)) < 1) {
-      focusDestination();
-      return;
-    }
+    // A sheet may have just restored keyboard focus into the lecture.
+    // Native scrolling can change before its final offset reaches us.
+    const settled = Math.abs(offset - Math.min(target, limit)) < 1;
     cursor = undefined;
     pinned = false;
-    scroll.scrollTo({ y: target, animated: !reduceMotion() });
+    // A focus transfer and a running animated scroll can cancel each other
+    // on GTK. Move to the destination first when a control takes focus.
+    scroll.scrollTo({ y: target, animated: !pendingFocus && !settled && !reduceMotion() });
+    if (settled) focusDestination();
   }
   function content(b: Block) {
     switch (b.kind) {

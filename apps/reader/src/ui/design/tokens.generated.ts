@@ -1,0 +1,351 @@
+// 由 python3 scripts/design-tokens.py 从 docs/design/lectio.tokens.json 生成，请勿手改。
+export const tokens = {
+  "space": {
+    0: 0,
+    4: 4,
+    8: 8,
+    12: 12,
+    16: 16,
+    24: 24,
+    32: 32,
+    48: 48
+  },
+  "gap": {
+    "label": 4,
+    "inline": 8,
+    "caption": 8,
+    "intro": 12,
+    "paragraph": 16,
+    "action": 16,
+    "block": 24,
+    "section": 32,
+    "assessment": 48
+  },
+  "font": {
+    "sans": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+    "latin": "Geist, sans-serif",
+    "code": "Geist Mono, Noto Sans Mono CJK SC, monospace"
+  },
+  "weight": {
+    "regular": 400,
+    "medium": 500,
+    "strong": 600,
+    "bold": 700
+  },
+  "type": {
+    "caption": {
+      "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+      "fontSize": 13,
+      "fontWeight": 400,
+      "lineHeight": 20,
+      "letterSpacing": 0
+    },
+    "control": {
+      "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+      "fontSize": 14,
+      "fontWeight": 500,
+      "lineHeight": 20,
+      "letterSpacing": 0
+    },
+    "nav": {
+      "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "lineHeight": 20,
+      "letterSpacing": 0
+    },
+    "navSelected": {
+      "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+      "fontSize": 14,
+      "fontWeight": 600,
+      "lineHeight": 20,
+      "letterSpacing": 0
+    },
+    "compact": {
+      "title": {
+        "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+        "fontSize": 25,
+        "fontWeight": 700,
+        "lineHeight": 36,
+        "letterSpacing": 0
+      },
+      "heading": {
+        "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+        "fontSize": 20,
+        "fontWeight": 700,
+        "lineHeight": 32,
+        "letterSpacing": 0
+      },
+      "body": {
+        "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+        "fontSize": 16,
+        "fontWeight": 400,
+        "lineHeight": 28,
+        "letterSpacing": 0
+      }
+    },
+    "regular": {
+      "title": {
+        "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+        "fontSize": 36,
+        "fontWeight": 700,
+        "lineHeight": 52,
+        "letterSpacing": 0
+      },
+      "heading": {
+        "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+        "fontSize": 23,
+        "fontWeight": 700,
+        "lineHeight": 36,
+        "letterSpacing": 0
+      },
+      "body": {
+        "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+        "fontSize": 17,
+        "fontWeight": 400,
+        "lineHeight": 32,
+        "letterSpacing": 0
+      }
+    },
+    "code": {
+      "fontFamily": "Geist Mono, Noto Sans Mono CJK SC, monospace",
+      "fontSize": 16,
+      "fontWeight": 400,
+      "lineHeight": 28,
+      "letterSpacing": 0
+    },
+    "figure": {
+      "fontFamily": "Geist, sans-serif",
+      "fontSize": 16,
+      "fontWeight": 600,
+      "lineHeight": 24,
+      "letterSpacing": 0
+    }
+  },
+  "color": {
+    "light": {
+      "canvas": "#FFFFFF",
+      "sidebar": "#F8F9FB",
+      "experiment": "#F5F7FB",
+      "floating": "#FFFFFF",
+      "title": "#191B23",
+      "body": "#343943",
+      "secondary": "#646B7A",
+      "action": "#3455DE",
+      "onAction": "#FFFFFF",
+      "selected": "#E9EEFF",
+      "onSelected": "#2544C0",
+      "hover": "#EEF0F4",
+      "pressed": "#DFE3EA",
+      "outline": "#818797",
+      "focus": "#3455DE",
+      "success": "#10725A",
+      "error": "#B73626",
+      "actionPressed": "#2A46C1",
+      "actionEdge": "#203CAC",
+      "correctSurface": "#ECF7F1",
+      "actionGlint": "#7091FC",
+      "actionTop": "#4867E5"
+    },
+    "dark": {
+      "canvas": "#191A1E",
+      "sidebar": "#1E1F25",
+      "experiment": "#23252D",
+      "floating": "#2A2D35",
+      "title": "#F4F5F8",
+      "body": "#D8DBE5",
+      "secondary": "#ADB2C1",
+      "action": "#A4B7FF",
+      "onAction": "#0E1944",
+      "selected": "#303D63",
+      "onSelected": "#BECFFF",
+      "hover": "#33363F",
+      "pressed": "#393D47",
+      "outline": "#8A93A7",
+      "focus": "#ADC3FF",
+      "success": "#6AE1B9",
+      "error": "#FFAB9B",
+      "actionPressed": "#90A4F2",
+      "actionEdge": "#627BCB",
+      "correctSurface": "#1D342E",
+      "actionGlint": "#CEDAFF",
+      "actionTop": "#B1C2FF"
+    }
+  },
+  "finish": {
+    "sheen": "#FFFFFF13",
+    "clear": "#FFFFFF00",
+    "shade": "#1021650E"
+  },
+  "fifo": {
+    "pages": {
+      1: {
+        "paper": "#DCE7F8",
+        "ink": "#2B5086",
+        "darkPaper": "#2B3B54",
+        "darkInk": "#BED6FF"
+      },
+      2: {
+        "paper": "#E9E2F1",
+        "ink": "#614881",
+        "darkPaper": "#40364D",
+        "darkInk": "#DBC6F6"
+      },
+      3: {
+        "paper": "#D9EBE5",
+        "ink": "#225F51",
+        "darkPaper": "#263F3A",
+        "darkInk": "#ABDECE"
+      },
+      4: {
+        "paper": "#F4E6CF",
+        "ink": "#824D19",
+        "darkPaper": "#493B2C",
+        "darkInk": "#F3D19C"
+      },
+      5: {
+        "paper": "#F4DFDD",
+        "ink": "#913E48",
+        "darkPaper": "#4D323A",
+        "darkInk": "#F9C1C6"
+      }
+    },
+    "paper": {
+      "light": {
+        "lit": "#FFFFFF4D",
+        "shade": "#21304D0F",
+        "shadow": "0px 1px 2px 0px #21304D2B, 1px 4px 8px -3px #21304D1D"
+      },
+      "dark": {
+        "lit": "#FFFFFF1B",
+        "shade": "#070B131A",
+        "shadow": "0px 1px 2px 0px #070B1366, 1px 4px 8px -3px #070B1357"
+      }
+    },
+    "width": 72,
+    "height": 88,
+    "compareWidth": 64,
+    "cursor": 2
+  },
+  "radius": {
+    "flat": 0,
+    "small": 4,
+    "control": 8,
+    "panel": 12,
+    "experiment": 16
+  },
+  "shadow": {
+    "light": {
+      "none": "0px 0px 0px 0px #12192900",
+      "menu": "0px 4px 16px -4px #12192924",
+      "sheet": "0px 8px 32px -8px #12192932"
+    },
+    "dark": {
+      "none": "0px 0px 0px 0px #00000000",
+      "menu": "0px 4px 16px -4px #0000005C",
+      "sheet": "0px 8px 32px -8px #00000081"
+    }
+  },
+  "window": {
+    "medium": 600,
+    "expanded": 840,
+    "large": 1200,
+    "short": 480
+  },
+  "grid": {
+    "compact": {
+      "columns": 4,
+      "margin": 16,
+      "gutter": 12
+    },
+    "medium": {
+      "columns": 8,
+      "margin": 24,
+      "gutter": 16
+    },
+    "expanded": {
+      "columns": 12,
+      "margin": 32,
+      "gutter": 24
+    }
+  },
+  "reader": {
+    "measure": 688,
+    "side": 264,
+    "compactInset": 16,
+    "wideInset": 32
+  },
+  "container": {
+    "compare": 620,
+    "sequence": 576
+  },
+  "hit": {
+    "ios": 44,
+    "android": 48,
+    "touch": 48
+  },
+  "component": {
+    "toolbar": {
+      "height": 56
+    },
+    "button": {
+      "height": 36,
+      "gap": 8
+    },
+    "primary": {
+      "height": 40,
+      "padX": 16,
+      "corner": 8,
+      "edge": 2,
+      "travel": 1,
+      "highlight": 1
+    },
+    "nav": {
+      "scrim": "#13172466",
+      "coverWidth": 32,
+      "coverHeight": 40,
+      "height": 40,
+      "corner": 8
+    },
+    "option": {
+      "height": 48,
+      "corner": 8
+    },
+    "icon": {
+      "size": 20,
+      "inline": 16
+    },
+    "focus": {
+      "width": 2
+    },
+    "control": {
+      "padX": 12
+    },
+    "experiment": {
+      "corner": 16
+    },
+    "sheet": {
+      "corner": 12
+    },
+    "panel": {
+      "inset": 16
+    }
+  },
+  "motion": {
+    "fast": 100,
+    "normal": 180,
+    "reduced": 0,
+    "pressIn": 64,
+    "release": 100
+  },
+  "state": {
+    "disabledOpacity": 0.5
+  },
+  "shape": {
+    "exponent": 4
+  },
+  "optical": {
+    "step": 1,
+    "limit": 2
+  }
+} as const;

@@ -83,8 +83,7 @@ function Preference<T extends string | number>(props: {
             <Text
               class="flex-1 text-foreground"
               style={{
-                fontSize:
-                  typeof choice.value === "number" ? fonts.body(0) + choice.value * 2 - 1 : fonts.ui,
+                fontSize: typeof choice.value === "number" ? fonts.body(0) + choice.value * 2 - 1 : fonts.ui,
                 fontWeight: choice.value === props.selected ? "600" : "400",
               }}
             >
@@ -161,11 +160,7 @@ function Outline(props: { current: Section; go: (name: Section) => void }) {
 function Brand() {
   return (
     <View class="flex-row items-center gap-2">
-      <Image
-        src={mark}
-        accessible={false}
-        style={{ width: 28, height: 28, tintColor: token("primary") }}
-      />
+      <Image src={mark} accessible={false} style={{ width: 28, height: 28, tintColor: token("primary") }} />
       <Text
         class="text-foreground"
         style={{ fontSize: fonts.brand, fontFamily: fonts.latin, letterSpacing: -0.8, fontWeight: "700" }}
@@ -191,12 +186,18 @@ export function ReaderShell(props: {
   const closers: Partial<Record<Side, ViewRef>> = {};
   const triggers: Partial<Record<Side, ViewRef>> = {};
   function close(side: Side) {
-    opened.update((s) => s.filter((p) => p !== side));
+    // A sheet can be dismissed before the first layout event after a resize.
+    // Closing the only visible panel must not reveal a stale, hidden sibling.
+    if (!layout.both() && current() === side) opened.set([]);
+    else opened.update((s) => s.filter((p) => p !== side));
     if (layout.dock()) triggers[side]?.focus();
   }
   function toggle(side: Side) {
     if (visible(side)) close(side);
     else {
+      // Open a sheet from its own trigger so focus restoration cannot
+      // scroll a previously focused experiment back into view.
+      if (!layout.dock()) triggers[side]?.focus();
       opened.set(layout.both() ? [...opened(), side] : [side]);
       if (layout.dock())
         requestAnimationFrame(() => {
@@ -266,8 +267,9 @@ export function ReaderShell(props: {
             side={side}
             onClose={() => {
               if (side === "left" && pending) {
-                props.go(pending);
+                const section = pending;
                 pending = undefined;
+                requestAnimationFrame(() => props.go(section));
               }
             }}
             onOpenChange={(e) => {

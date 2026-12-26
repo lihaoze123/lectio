@@ -1,0 +1,338 @@
+{
+  "parts": [
+    {
+      "question": "midnight",
+      "part": 0,
+      "expected": [
+        "不能确定"
+      ]
+    },
+    {
+      "question": "windows",
+      "part": 0,
+      "expected": [
+        "21:00 至 21:10",
+        "21:00 至 21:30"
+      ]
+    },
+    {
+      "question": "evidence-note",
+      "part": 0,
+      "expected": [
+        "22:30 到 22:45 的读数差为零。"
+      ]
+    },
+    {
+      "question": "evidence-pick",
+      "part": 0,
+      "expected": [
+        "北站　9 → 9",
+        "桥站　0 → 0"
+      ]
+    },
+    {
+      "question": "label-try",
+      "part": 0,
+      "expected": [
+        "缺测",
+        "no data"
+      ]
+    },
+    {
+      "question": "tag-interval",
+      "part": 0,
+      "expected": [
+        "无增量",
+        "no change"
+      ]
+    },
+    {
+      "question": "tag-station",
+      "part": 0,
+      "expected": [
+        "Nb-07"
+      ]
+    },
+    {
+      "question": "scale-try",
+      "part": 0,
+      "expected": "1.4"
+    },
+    {
+      "question": "binary-try",
+      "part": 0,
+      "expected": "13"
+    },
+    {
+      "question": "scale-interval",
+      "part": 0,
+      "expected": "3.8"
+    },
+    {
+      "question": "switch-base",
+      "part": 0,
+      "expected": "26"
+    },
+    {
+      "question": "switch-base",
+      "part": 1,
+      "expected": "26"
+    },
+    {
+      "question": "timer-try",
+      "part": 0,
+      "expected": 8
+    },
+    {
+      "question": "timer-short",
+      "part": 0,
+      "expected": 3
+    },
+    {
+      "question": "timer-long",
+      "part": 0,
+      "expected": 505
+    },
+    {
+      "question": "timer-long",
+      "part": 1,
+      "expected": 375
+    },
+    {
+      "question": "clock-try",
+      "part": 0,
+      "expected": [
+        "昨夜 23:50",
+        "昨夜 23:55",
+        "今天 00:00",
+        "今天 00:05",
+        "今天 00:10",
+        "今天 00:15"
+      ]
+    },
+    {
+      "question": "clock-night",
+      "part": 0,
+      "expected": [
+        "6日 23:00",
+        "6日 23:10",
+        "6日 23:20",
+        "6日 23:30",
+        "6日 23:40",
+        "6日 23:50",
+        "7日 00:00",
+        "7日 00:10",
+        "7日 00:20",
+        "7日 00:30",
+        "7日 00:40",
+        "7日 00:50",
+        "7日 01:00",
+        "7日 01:10",
+        "7日 01:20",
+        "7日 01:30"
+      ]
+    },
+    {
+      "question": "clock-stations",
+      "part": 0,
+      "expected": [
+        "桥 08:00",
+        "塔 08:00",
+        "桥 08:10",
+        "塔 08:10",
+        "桥 08:20",
+        "塔 08:20",
+        "桥 08:30",
+        "塔 08:30"
+      ]
+    },
+    {
+      "question": "gain-try",
+      "part": 0,
+      "expected": [
+        [
+          "07:00 至 07:10",
+          "0 格"
+        ],
+        [
+          "07:10 至 07:20",
+          "4 格"
+        ],
+        [
+          "07:20 至 07:30",
+          "1 格"
+        ]
+      ]
+    },
+    {
+      "question": "gain-record",
+      "part": 0,
+      "expected": [
+        [
+          "09:00 至 09:10",
+          "3 格"
+        ],
+        [
+          "09:10 至 09:20",
+          "0 格"
+        ],
+        [
+          "09:20 至 09:30",
+          "5 格"
+        ],
+        [
+          "09:30 至 09:40",
+          "2 格"
+        ],
+        [
+          "09:40 至 09:50",
+          "1 格"
+        ],
+        [
+          "09:50 至 10:00",
+          "4 格"
+        ]
+      ]
+    },
+    {
+      "question": "gain-depth",
+      "part": 0,
+      "expected": [
+        [
+          "桥站 17 → 19",
+          "0.4 毫米"
+        ],
+        [
+          "塔站 8 → 15",
+          "1.4 毫米"
+        ],
+        [
+          "坡站 21 → 26",
+          "1.0 毫米"
+        ],
+        [
+          "河站 30 → 31",
+          "0.2 毫米"
+        ]
+      ]
+    },
+    {
+      "question": "strip-try",
+      "part": 0,
+      "expected": [
+        "0",
+        "待核",
+        "待核",
+        "2",
+        "0"
+      ]
+    },
+    {
+      "question": "strip-gap",
+      "part": 0,
+      "expected": [
+        "0",
+        "2",
+        "0",
+        "待核",
+        "待核",
+        "0",
+        "0",
+        "1",
+        "2"
+      ]
+    },
+    {
+      "question": "strip-patch",
+      "part": 0,
+      "expected": [
+        "1",
+        "0",
+        "3",
+        "0",
+        "2",
+        "0",
+        "0",
+        "1"
+      ]
+    },
+    {
+      "question": "found",
+      "part": 0,
+      "expected": [
+        "1",
+        "2",
+        "0"
+      ]
+    },
+    {
+      "question": "found",
+      "part": 1,
+      "expected": "0.6"
+    },
+    {
+      "question": "open-shift",
+      "part": 0,
+      "expected": [
+        "Sb-04"
+      ]
+    },
+    {
+      "question": "open-shift",
+      "part": 1,
+      "expected": 15
+    },
+    {
+      "question": "open-shift",
+      "part": 2,
+      "expected": "22"
+    },
+    {
+      "question": "close-shift",
+      "part": 0,
+      "expected": [
+        "22:00",
+        "22:10",
+        "22:30",
+        "22:40"
+      ]
+    },
+    {
+      "question": "close-shift",
+      "part": 1,
+      "expected": [
+        "首段新增零格",
+        "22:10 至 22:30 共增四格"
+      ]
+    },
+    {
+      "question": "close-shift",
+      "part": 2,
+      "expected": [
+        [
+          "22:00 至 22:30",
+          "4 格"
+        ],
+        [
+          "22:30 至 22:50",
+          "3 格"
+        ],
+        [
+          "22:00 至 22:50",
+          "7 格"
+        ]
+      ]
+    },
+    {
+      "question": "close-shift",
+      "part": 3,
+      "expected": [
+        "0",
+        "待核",
+        "待核",
+        "1",
+        "2"
+      ]
+    }
+  ]
+}

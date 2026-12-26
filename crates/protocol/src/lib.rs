@@ -1,5 +1,41 @@
-//! Minimal authoring manifest. No archive access or extension execution.
+//! Validates untrusted, self-contained Lectio knowledge packages without executing code.
+mod assets;
+mod composition;
+mod display;
+mod error;
+mod inline;
+mod input;
+mod semantic;
+mod shape;
+
 use serde::{Deserialize, Serialize};
+
+pub use composition::display_options;
+pub use error::PackageError;
+pub use inline::math as validate_math;
+pub use input::{
+    MAX_PACKAGE_BYTES, parse_json, parse_json_detailed, read_bytes, read_bytes_detailed,
+    read_package,
+};
+pub use semantic::{
+    ReviewMode, fifo_capture, has_trace_presets, publication_warnings, review_mode, review_warnings,
+};
+pub use shape::validate_capture_spec;
+
+/// Validate an in-memory package before exposing its contents to the reader.
+pub fn parse_package(bytes: &[u8]) -> Result<serde_json::Value, String> {
+    parse_package_detailed(bytes).map_err(|e| e.to_string())
+}
+
+/// Validate exactly the supplied bytes. Stop at the first failure and return
+/// structured diagnostics, without exposing a partially validated document.
+pub fn parse_package_detailed(bytes: &[u8]) -> Result<serde_json::Value, PackageError> {
+    let value = parse_json_detailed(bytes)?;
+    shape::PACKAGE.check(&value, "")?;
+    semantic::validate(&value)?;
+    composition::validate(value["book"]["questions"].as_array().unwrap())?;
+    Ok(value)
+}
 
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -20,23 +56,11 @@ pub struct Manifest {
 }
 
 pub fn parse_manifest(input: &str) -> Result<Manifest, String> {
-    let m: Manifest = serde_json::from_str(input).map_err(|e| e.to_string())?;
-    if m.protocol != "0.1" {
-        return Err(format!("不支持的协议版本 {}", m.protocol));
-    }
-    if m.id.is_empty()
-        || !m.id.starts_with(|c: char| c.is_ascii_alphanumeric())
-        || !m
-            .id
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b".-_".contains(&b))
-    {
-        return Err("无效的包 ID".into());
-    }
-    if m.version.trim().is_empty() || m.title.trim().is_empty() {
-        return Err("版本和标题不能为空".into());
-    }
-    Ok(m)
+    let value = parse_json(input.as_bytes())?;
+    shape::MANIFEST
+        .check(&value, "manifest")
+        .map_err(|e| e.to_string())?;
+    serde_json::from_value(value).map_err(|e| format!("清单字段无效: {e}"))
 }
 
 #[cfg(test)]
@@ -49,6 +73,15 @@ mod tests {
         let m = parse_manifest(SAMPLE).unwrap();
         assert_eq!(m.title, "虚拟内存");
         assert_eq!(m.id, "lectio.virtual-memory");
+    }
+
+    #[test]
+    fn editions_never_differ_only_in_hidden_suffixes() {
+        let mut m: serde_json::Value = serde_json::from_str(SAMPLE).unwrap();
+        for version in ["1.0\u{200b}", "1\u{200d}.0", "1.0 ", " 1.0", "1.0\u{fe0f}"] {
+            m["version"] = version.into();
+            assert!(parse_manifest(&m.to_string()).is_err());
+        }
     }
 
     #[test]

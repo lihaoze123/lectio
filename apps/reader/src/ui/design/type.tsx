@@ -1,0 +1,171 @@
+import { Text, View, type JSX } from "nsh";
+import { TextView, type TextViewCustomNode, type TextViewDocument } from "nsh/base";
+import { type Ink, ink, t, type } from "./theme";
+
+// A short heading can offer phrase boundaries. Keep a single accessible
+// heading and let the native layout decide how many phrases fit per line.
+type Title = string | readonly string[];
+
+function TitleLine(props: { title: Title; id?: string; level: "title" | "heading" }) {
+  const style = () => ({ ...type()[props.level], color: ink("title") });
+  if (typeof props.title === "string") {
+    return (
+      <Text role="header" testID={props.id} style={style()}>
+        {props.title}
+      </Text>
+    );
+  }
+  const parts = props.title;
+  return (
+    <View
+      class="flex-row flex-wrap"
+      role="header"
+      accessible
+      accessibilityLabel={parts.join("")}
+      testID={props.id}
+    >
+      {parts.map((part) => (
+        <Text accessible={false} style={{ ...style(), maxWidth: "100%" }}>
+          {part}
+        </Text>
+      ))}
+    </View>
+  );
+}
+
+export function Heading(props: { title: Title; label?: string; id?: string }) {
+  return (
+    <View style={{ gap: t.gap.inline }}>
+      <If when={props.label}>
+        <Text style={{ ...t.type.control, color: ink("secondary") }}>{props.label}</Text>
+      </If>
+      <TitleLine title={props.title} id={props.id} level="title" />
+    </View>
+  );
+}
+export function Section(props: { title: Title; children: JSX.Element; id?: string }) {
+  return (
+    <View testID={props.id} style={{ gap: t.gap.intro }}>
+      <TitleLine title={props.title} level="heading" />
+      {props.children}
+    </View>
+  );
+}
+
+// Short paired clauses share one baseline when there is room. Each clause
+// can still wrap internally under text scaling.
+export function Phrases(props: { parts: readonly string[]; id?: string; follow?: (link: string) => void }) {
+  return (
+    <View testID={props.id} class="flex-row flex-wrap" selectable>
+      {props.parts.map((part) => (
+        <View style={{ maxWidth: "100%" }}>
+          <Paragraph markdown={part} follow={props.follow} />
+        </View>
+      ))}
+    </View>
+  );
+}
+export function Note(props: { children: JSX.Element }) {
+  return <Text style={{ ...t.type.nav, color: ink("secondary") }}>{props.children}</Text>;
+}
+export function Paragraph(props: {
+  prose?: boolean;
+  markdown?: string;
+  document?: TextViewDocument;
+  custom?: (node: TextViewCustomNode) => JSX.Element;
+  follow?: (link: string) => void;
+  id?: string;
+}) {
+  return (
+    <TextView
+      testID={props.id}
+      selectable
+      classes={{ paragraph: props.prose ? "text-pretty" : undefined }}
+      markdown={props.markdown}
+      document={props.document}
+      renderCustom={props.custom}
+      options={{ html: false, math: true }}
+      onLinkPress={(e) => {
+        if (e.url.startsWith("#")) props.follow?.(e.url);
+      }}
+      styles={{
+        paragraph: { ...type().body, color: ink("body") },
+        strong: { color: ink("title"), fontWeight: t.weight.strong },
+        link: {
+          color: ink("onSelected"),
+          fontWeight: t.weight.medium,
+          textDecorationLine: "underline",
+          textUnderlineOffset: t.space[4],
+        },
+      }}
+    />
+  );
+}
+
+// A single native glyph surface taller than the compositor's texture
+// limit can leave stale pixels under a different hit target on page jumps.
+// Keep one semantic control and split only its text, preserving code points.
+export function textRuns(text: string): string[] {
+  if (text.length < 256) return [text];
+  const chars = Array.from(text);
+  const runs: string[] = [];
+  let first = 0;
+  let boundary = 0;
+  let lines = 0;
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i];
+    if (ch === "\n") lines++;
+    if (/[\s。？！.，；：、）】！？”]/.test(ch)) boundary = i + 1;
+    if (i + 1 - first < 384 && lines < 48) continue;
+    let end = boundary - first >= 288 || lines >= 48 ? boundary : i + 1;
+    // Do not break a surrogate pair, a combining mark or a joined emoji.
+    while (
+      end < chars.length &&
+      (chars[end - 1] === "\u200d" ||
+        /[\u0300-\u036f\u200d\ufe00-\ufe0f]/.test(chars[end]) ||
+        ((chars[end].codePointAt(0) ?? 0) >= 0x1f3fb && (chars[end].codePointAt(0) ?? 0) <= 0x1f3ff))
+    )
+      end++;
+    runs.push(chars.slice(first, end).join(""));
+    first = end;
+    i = end - 1;
+    lines = 0;
+    boundary = first;
+  }
+  if (first < chars.length) runs.push(chars.slice(first).join(""));
+  return runs;
+}
+
+export function FlowText(props: { text: string; color: Ink; compact?: boolean; medium?: boolean }) {
+  return (
+    <View style={{ flexShrink: 1 }}>
+      <Each of={textRuns(props.text)}>
+        {(piece, index) => (
+          <Text
+            style={{
+              ...(props.compact ? t.type.compact.body : type().body),
+              color: ink(props.color),
+              fontWeight: props.medium ? t.weight.medium : t.weight.regular,
+            }}
+          >
+            {index() ? piece().replace(/^\n/, "") : piece()}
+          </Text>
+        )}
+      </Each>
+    </View>
+  );
+}
+
+// Metadata and explanations are plain text even when they resemble Markdown.
+export function Body(props: { children: JSX.Element }) {
+  return (
+    <View selectable>
+      <If
+        when={typeof props.children === "string" && props.children.length >= 256}
+        else={<Text style={{ ...type().body, color: ink("body") }}>{props.children}</Text>}
+      >
+        <FlowText text={props.children as string} color="body" />
+      </If>
+    </View>
+  );
+}

@@ -1,0 +1,83 @@
+{
+  "package": "lectio.virtual-memory",
+  "lectures": [
+    {
+      "id": "intro", "title": "为什么需要虚拟内存",
+      "sections": [
+        { "anchor": "patterns", "teaches": ["locality"] },
+        { "anchor": "illusion", "teaches": ["virtual-memory"] }
+      ]
+    },
+    {
+      "id": "paging", "title": "请求分页",
+      "sections": [
+        { "anchor": "translation", "teaches": ["page-table", "address"], "references": ["virtual-memory"] },
+        { "anchor": "fault", "teaches": ["page-fault"], "standalone": true }
+      ]
+    },
+    {
+      "id": "replacement", "title": "页面置换",
+      "sections": [
+        { "anchor": "queue", "teaches": ["replacement", "fifo"], "references": ["page-fault"] },
+        { "anchor": "anomaly", "teaches": ["belady"], "references": ["fifo"] },
+        { "anchor": "compare", "teaches": ["lru", "opt"], "references": ["fifo"] }
+      ]
+    },
+    {
+      "id": "working-set", "title": "工作集与抖动",
+      "sections": [
+        { "anchor": "window", "teaches": ["locality", "working-set"] },
+        { "anchor": "pressure", "teaches": ["thrashing"], "references": ["page-fault", "replacement"] }
+      ]
+    }
+  ],
+  "concepts": [
+    { "id": "locality", "title": "局部性" },
+    { "id": "virtual-memory", "title": "虚拟内存", "requires": ["locality"] },
+    { "id": "page-table", "title": "页表", "partOf": ["virtual-memory"] },
+    { "id": "address", "title": "地址转换", "requires": ["page-table"], "objectives": ["address.offset"] },
+    { "id": "page-fault", "title": "缺页中断", "requires": ["address"] },
+    { "id": "replacement", "title": "页面置换", "requires": ["page-fault"] },
+    { "id": "fifo", "title": "FIFO", "partOf": ["replacement"], "requires": ["page-fault"], "related": ["lru"], "objectives": ["fifo.eviction"] },
+    { "id": "lru", "title": "LRU", "partOf": ["replacement"], "related": ["fifo"] },
+    { "id": "opt", "title": "OPT", "partOf": ["replacement"] },
+    { "id": "belady", "title": "Belady 异常", "requires": ["fifo"] },
+    { "id": "working-set", "title": "工作集", "requires": ["locality"] },
+    { "id": "thrashing", "title": "抖动", "requires": ["working-set", "page-fault"] }
+  ],
+  "questions": [
+    { "id": "fifo-victim", "targets": ["fifo.eviction"], "scope": "standalone" },
+    { "id": "fifo-anomaly", "targets": ["belady"], "scope": "standalone" },
+    { "id": "fifo-current", "targets": ["fifo"], "scope": "inline" },
+    { "id": "fifo-victim-alt", "targets": ["fifo.eviction"], "scope": "standalone" },
+    { "id": "scan", "targets": ["locality"], "scope": "standalone" },
+    { "id": "space", "targets": ["virtual-memory"], "scope": "standalone" },
+    { "id": "offset", "targets": ["address.offset"], "scope": "standalone" },
+    { "id": "lookup", "targets": ["page-table"], "scope": "standalone" },
+    { "id": "absent", "targets": ["page-fault"], "scope": "standalone" },
+    { "id": "empty", "targets": ["replacement"], "scope": "standalone" },
+    { "id": "oldest", "targets": ["lru"], "scope": "standalone" },
+    { "id": "future", "targets": ["opt"], "scope": "standalone" },
+    { "id": "window", "targets": ["working-set"], "scope": "standalone" },
+    { "id": "pressure", "targets": ["thrashing"], "scope": "standalone" }
+  ],
+  "plans": [
+    { "id": "fifo-review", "questions": ["fifo-victim", "fifo-anomaly"] },
+    { "id": "vm-review", "questions": ["fifo-victim", "offset", "window", "oldest"] }
+  ],
+  "path": [
+    { "concept": "locality" },
+    { "concept": "virtual-memory" },
+    { "concept": "page-table" },
+    { "concept": "address" },
+    { "concept": "page-fault" },
+    { "concept": "replacement" },
+    { "concept": "fifo" },
+    { "concept": "belady" },
+    { "plan": "fifo-review" },
+    { "concept": "lru" },
+    { "concept": "opt" },
+    { "concept": "working-set" },
+    { "concept": "thrashing" }
+  ]
+}

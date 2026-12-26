@@ -1,0 +1,74 @@
+{
+  "author":"Lectio 教学样书",
+  "subtitle":"读写、权限与一次缺页后的重试",
+  "lectures":[{"id":"access","title":"从指令到页面","teaches":{"reads":["visit","write"],"rights":["permission"],"faults":["restart"]}}],
+  "concepts":[
+    {"id":"visit","title":"重复访问","definition":"同一个页号已经出现过，再访问它就是一次重复访问。"},
+    {"id":"write","title":"写操作","definition":"写操作会修改页面。读取可以与写入交替出现。"},
+    {"id":"permission","title":"访问权限","definition":"按进程和页号查允许的操作。只读页不能直接写入。","requires":["write"]},
+    {"id":"restart","title":"缺页后的重试","definition":"程序有访问权限但页面缺失时，系统装入页面、更新映射，处理器再重试指令。"}
+  ],
+  "objects":[
+    {"id":"program","kind":"code","title":"访问指令","entries":[
+      {"id":"open","text":"read(3)"},
+      {"id":"put","text":"write(1)"},
+      {"id":"again","text":"read(3)"},
+      {"id":"edit","text":"write(3)"}
+    ]},
+    {"id":"table","kind":"grid","title":"两个进程的页表权限","rows":["第 1 页","第 3 页"],"columns":["进程甲","进程乙"],"entries":[
+      {"id":"one-a","text":"只读"},{"id":"one-b","text":"读写"},
+      {"id":"three-a","text":"读写"},{"id":"three-b","text":"只读"}
+    ]},
+    {"id":"service","kind":"steps","title":"处理日志中的三种动作","entries":[
+      {"id":"map","text":"更新页表"},
+      {"id":"retry","text":"重试指令"},
+      {"id":"load","text":"装入页面"}
+    ]}
+  ],
+  "questions":[
+    {
+      "id":"scan","lecture":"access","anchor":"reads","targets":["write","visit"],"scope":"standalone",
+      "prompt":"从第一行依次执行。read(n) 读第 n 页，write(n) 写第 n 页。只看这四行的访问记录。",
+      "parts":[
+        {"kind":"mark","object":"program","label":"标出所有修改了页面的行","target":"write","answer":["put","edit"],"reason":"第 2 行写第 1 页，第 4 行写第 3 页。另两行只读取内容。"},
+        {"kind":"select","object":"program","label":"哪一行最早访问了之前碰过的页？","target":"visit","min":1,"max":1,"answer":["again"],"reason":"第 1 行和第 3 行都是 read(3)，到第 3 行才算再次访问。"}
+      ],
+      "hint":"先看指令名，再单独列出页号。第二遍只找第一个重复的页号。",
+      "explanation":"同一页可以先读两次再写。是否修改过，要看执行的是读还是写。是否重复访问，要看此前出现过哪些页。"
+    },
+    {
+      "id":"rights","lecture":"access","anchor":"rights","targets":["permission"],"scope":"standalone",
+      "prompt":"假定两进程的页面都已装入。只读允许读，读写同时允许读和写。请分别核对两件事。",
+      "parts":[
+        {"kind":"mark","object":"table","label":"标出所有允许写入的格子","target":"permission","answer":["one-b","three-a"],"reason":"乙可以写第 1 页，甲可以写第 3 页。另两个格子都只允许读。"},
+        {"kind":"select","object":"table","label":"进程甲要写第 1 页，应查哪一格？","target":"permission","min":1,"max":1,"answer":["one-a"],"reason":"查第 1 页这一行与进程甲这一列的交点。权限为只读，写入被拒绝。"}
+      ],
+      "hint":"先按页号找行，再沿着这一行找到正确的进程。",
+      "explanation":"一个进程的许可不能借给另一个进程。即使页号相同，两边的权限也可能不同。"
+    },
+    {
+      "id":"restart","lecture":"access","anchor":"faults","targets":["restart"],"scope":"standalone","timing":"checkpoint",
+      "prompt":"一次合法的读访问发生缺页，有空闲页框，读盘成功。下列动作按日志词表列出，编号只表示词表位置。",
+      "parts":[
+        {"kind":"order","object":"service","label":"排出处理一次缺页的实际顺序","target":"restart","answer":["load","map","retry"],"reason":"页面就位后才能让映射生效，之后才能正确重试。"},
+        {"kind":"assemble","object":"service","label":"第一次刚装入页面。接着处理完这次缺页，又遇到一次缺页。请补写从第一次更新页表到第二次更新页表的日志，含两端。","target":"restart","answer":["map","retry","load","map"],"reason":"先更新、重试，随后为下一次缺页装入页面并更新。更新页表在这段日志中出现两次。"}
+      ],
+      "hint":"把两次处理首尾相接，在第一次装入之后开始，在第二次重试之前停笔。",
+      "explanation":"日志中的动作可能重复。两次更新页表对应两次不同的映射变化。"
+    },
+    {
+      "id":"inspect","lecture":"access","anchor":"faults","targets":["restart"],"scope":"standalone",
+      "prompt":"发生一次合法缺页。系统装入页面并让映射生效后，处理器重试指令。假定读盘成功。",
+      "parts":[
+        {"kind":"mark","object":"service","label":"标出重试前必须完成的全部动作","target":"restart","answer":["map","load"],"reason":"重试时既要有可读的页内容，也要有生效的映射。"},
+        {"kind":"number","target":"restart","label":"连续处理两次这样的缺页，共重试几次指令？","unit":"次","answer":"2","reason":"每一次缺页处理成功后各重试一次。"}
+      ],
+      "hint":"分开看页面、映射和指令。每次处理只把同一条指令接回去一次。",
+      "explanation":"重试发生在页面和映射都就绪之后。每次缺页独立处理。"
+    }
+  ],
+  "plans":[
+    {"id":"walk","title":"核对指令和页表","questions":["scan","rights","restart","inspect"]},
+    {"id":"audit","title":"页表与访问小测","mode":"exam","questions":["scan","rights","inspect"]}
+  ]
+}

@@ -9,6 +9,7 @@ import reset from "./icons/reset.svg";
 import swap from "./icons/swap.svg";
 
 import panel from "./icons/panel.svg";
+import panelOpen from "./icons/panel-open.svg";
 import type from "./icons/type.svg";
 import right from "./icons/right.svg";
 import close from "./icons/close.svg";
@@ -20,6 +21,7 @@ import monitor from "./icons/monitor.svg";
 
 const glyphs = {
   panel,
+  panelOpen,
   type,
   right,
   close,

@@ -8,7 +8,8 @@
   "scripts": {
     "test": "node --test test/*.test.ts",
     "check": "tsc --noEmit",
-    "sample": "node src/sample.ts"
+    "sample": "node src/sample.ts",
+    "learning": "node src/learning.ts"
   },
   "dependencies": {
     "remark-math": "^6.0.0",

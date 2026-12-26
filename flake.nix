@@ -140,10 +140,14 @@
               pkgs.cmake
               pkgs.lld
               pkgs.nodejs
+              pkgs.python3
               pkgs.llvm
               pkgs.sccache
             ]
-            ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [ pkgs.gobject-introspection ];
+            ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [
+              pkgs.gobject-introspection
+              pkgs.xvfb
+            ];
             buildInputs =
               pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux linuxLibraries
               ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isDarwin [ pkgs.libiconv ];

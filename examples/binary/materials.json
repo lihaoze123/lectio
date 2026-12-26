@@ -1,0 +1,27 @@
+{
+  "subtitle": "读懂每一位的权值",
+  "author": "Lectio",
+  "definitions": {
+    "place": "一个数位所代表的分量。二进制从右向左依次是 1、2、4、8，每位翻倍。",
+    "capacity": "给定位数能表示的值的范围。无符号整数从 0 开始，最大值比组合总数少 1。"
+  },
+  "plans": [{ "id": "bits", "title": "二进制的位权" }],
+  "questions": [
+    {
+      "id": "decimal", "lecture": "weights", "anchor": "place",
+      "prompt": "二进制的 1101 表示十进制的几？",
+      "options": ["11", "13", "14"], "correct": 1,
+      "feedback": ["11 对应的是 1011。", "权重为 8、4、1 的三位是 1。", "14 对应的是 1110。"],
+      "explanation": "从右向左依次是 1、2、4、8。跳过表示 2 的数位，留下 8 + 4 + 1，得到 13。",
+      "hint": "从最右一位开始，每向左一位，位权翻倍。"
+    },
+    {
+      "id": "maximum", "lecture": "weights", "anchor": "capacity",
+      "prompt": "三位无符号二进制整数，最大能表示多少？",
+      "options": ["7", "8"], "correct": 0,
+      "feedback": ["三个 1 加起来是 4 + 2 + 1。", "8 是不同编码的总数，其中包含 0。"],
+      "explanation": "三位有八种组合，最小的 000 代表 0，最大的 111 代表 7。",
+      "hint": "把每一位都设成 1。"
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "format": "lectio",
+  "manifest": {
+    "protocol": "0.1",
+    "id": "lecture.memory",
+    "version": "1.0",
+    "title": "页面置换"
+  },
+  "book": {
+    "id": "lecture.memory",
+    "version": "1.0",
+    "title": "页面置换",
+    "subtitle": "按装入时间排队",
+    "author": "Lectio 示例作者",
+    "lectures": [{
+      "id": "queue",
+      "title": "先进先出",
+      "headline": "最早装入的页先离开",
+      "sections": [{
+        "anchor": "first",
+        "title": "命中时排队吗？",
+        "teaches": ["fifo"],
+        "references": [],
+        "blocks": [{"kind": "text", "markdown": "**FIFO** 按页的装入顺序排队，命中时队列不动。"}]
+      }]
+    }],
+    "concepts": [{"id": "fifo", "title": "先进先出", "definition": "内存已满时，最先装入的页先被换出。"}],
+    "questions": [
+      {
+        "id": "victim",
+        "lecture": "queue",
+        "anchor": "first",
+        "targets": [
+          "missing"
+        ],
+        "scope": "standalone",
+        "prompt": "三个页框从空开始，按 FIFO 依次访问 5、6、7、5、8。装入 8 时换出哪一页？",
+        "options": [
+          "5",
+          "6"
+        ],
+        "correct": 0,
+        "feedback": [
+          "对。5 最早装入。",
+          "6 在 5 之后装入。"
+        ],
+        "hint": "再次访问 5 时需要重新装入吗？",
+        "explanation": "第四次访问命中 5，队列仍为 5、6、7。装入 8 时换出队首 5。"
+      }
+    ],
+    "plans": [],
+    "path": [{"concept": "fifo"}]
+  },
+  "assets": []
+}

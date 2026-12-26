@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 56" width="44" height="56">
+ <defs><linearGradient id="cloth" x1="0" x2=".85" y1="0" y2="1"><stop stop-color="#3D9B91"/><stop offset="1" stop-color="#155452"/></linearGradient></defs>
+ <rect x="1" y="2" width="42" height="54" rx="3" fill="#153E39"/><rect x="2" y="4" width="40" height="51" rx="2" fill="#DFEAE6"/>
+ <rect x="1" width="42" height="54" rx="3" fill="url(#cloth)"/>
+ <path d="M13 16h5v5h-5zM20 16h5v5h-5zM27 23h5v5h-5zM20 30h5v5h-5zM13 37h5v5h-5zM27 37h5v5h-5z" fill="#DCFFE7"/>
+ <path d="M27 16h5v5h-5zM13 23h5v5h-5zM20 23h5v5h-5zM13 30h5v5h-5zM27 30h5v5h-5zM20 37h5v5h-5z" fill="#75C3AB"/>
+ <path d="M1 0h4v54H1Z" fill="#0A4545" opacity=".45"/><path d="M6 0v54" stroke="white" opacity=".25"/>
+</svg>

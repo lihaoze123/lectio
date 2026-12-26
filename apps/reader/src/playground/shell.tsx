@@ -1,0 +1,235 @@
+import {
+  Scroll,
+  Storage,
+  keymap,
+  inputModality,
+  effect,
+  Text,
+  View,
+  signal,
+  windowSize,
+  type ScrollRef,
+  type ViewRef,
+} from "nsh";
+import { compact, ink, isSmall, narrowPreview, t } from "../ui/design/theme";
+import { Rail, TemporaryRail, MenuTrigger, shortcut } from "../ui/design/navigation";
+import { PreviewTools } from "../ui/design/toolbar";
+import { Action } from "../ui/design/button";
+import { Lesson } from "./lesson";
+import { Foundations } from "./foundations";
+import { Interactions } from "./interactions";
+
+const lecture = { id: "lesson", title: "交互讲义", book: "虚拟内存", icon: "book" } as const;
+const groups = [
+  {
+    label: "样式示例",
+    items: [
+      { id: "type", title: "字体排版", icon: "type" },
+      { id: "colors", title: "色彩", icon: "palette" },
+      { id: "space", title: "间距与圆角", icon: "shape" },
+      { id: "icons", title: "图标", icon: "tiles" },
+    ],
+  },
+  {
+    label: "组件示例",
+    items: [
+      { id: "actions", title: "按钮与动效", icon: "cursor" },
+      { id: "choice", title: "选择与反馈", icon: "quiz" },
+    ],
+  },
+] as const;
+const entries = [lecture, ...groups.flatMap((group) => [...group.items])];
+
+export function Playground() {
+  const active = signal("lesson");
+  const expanded = signal(true);
+  const overlay = signal(false);
+  const toolsFocused = signal(false);
+  const wide = () => windowSize().width >= t.window.expanded && windowSize().height >= t.window.short;
+  // Resize events may be coalesced before the next layout callback.
+  // A docked window must discard its temporary narrow-window drawer.
+  effect(()=>{if(wide() && overlay()) overlay.set(false);});
+  const dock = () => wide() && expanded();
+  const location = () =>
+    active() === lecture.id ? lecture.book : entries.find((item) => item.id === active())?.title;
+  const key = "lectio.playground.sidebar";
+  let changed = false;
+  let openButton: ViewRef | undefined;
+  let restoreToggle = false;
+  let scroll!: ScrollRef;
+  void Storage.getItem(key)
+    .then((value) => {
+      if (!changed && value === "collapsed") expanded.set(false);
+    })
+    .catch(() => {});
+  // A keyboard ring can outlive a pointer press elsewhere on GTK.
+  let restored: ViewRef | undefined;
+  effect(() => {
+    if (inputModality() === "pointer") {
+      openButton?.blur();
+      restored?.blur();
+      restored = undefined;
+    }
+  });
+
+  function focusTrigger() {
+    if (overlay() || wide() || inputModality() !== "keyboard") return;
+    openButton?.focus();
+  }
+
+  // The opposite control does not exist until the dock has changed.
+  // Hand focus to its new native node, never to a detached previous ref.
+  function desktopToggle(node: ViewRef) {
+    if (!restoreToggle) return;
+    restoreToggle = false;
+    restored = node;
+    node.focus();
+  }
+
+  function rail(open: boolean, shortcut = false) {
+    if (!wide()) {
+      overlay.set(open);
+      return;
+    }
+    changed = true;
+    restoreToggle = shortcut || inputModality() === "keyboard";
+    expanded.set(open);
+    void Storage.setItem(key, open ? "expanded" : "collapsed").catch(() => {});
+  }
+  function select(id: string) {
+    if (id !== active()) {
+      active.set(id);
+      scroll.scrollTo({ y: 0, animated: false });
+    }
+    if (overlay()) rail(false);
+  }
+  keymap.bind("mod+b", () => rail(!(dock() || overlay()), true));
+  entries.forEach((entry, index) => {
+    keymap.bind("mod+" + (index + 1), () => select(entry.id));
+  });
+  const inset = () =>
+    compact()
+      ? t.reader.compactInset
+      : windowSize().width < t.window.expanded
+        ? t.grid.medium.margin
+        : t.reader.wideInset;
+  return (
+    <View
+      testID="playground"
+      class="flex-1 flex-row"
+      style={{ backgroundColor: ink("canvas") }}
+    >
+      <If when={dock()}>
+        <View style={{ width: t.reader.side }}>
+          <Rail
+            lecture={lecture}
+            groups={groups}
+            current={active()}
+            onSelect={select}
+            onHide={() => rail(false)}
+            closeRef={desktopToggle}
+            overlay={false}
+          />
+        </View>
+      </If>
+      <View class="flex-1">
+        <View
+          testID="design-toolbar"
+          class="flex-row items-center justify-between"
+          style={{
+            minHeight: t.component.toolbar.height,
+            gap: t.gap.action,
+            paddingLeft: !wide() ? t.space[8] : dock() ? t.reader.wideInset : t.space[16],
+            paddingRight: isSmall() ? t.space[8] : t.space[24],
+            marginTop: isSmall() ? t.space[4] : t.space[8],
+          }}
+        >
+          <View class="flex-row items-center flex-1" style={{ gap: t.gap.inline }}>
+            <If when={!wide()}>
+              <MenuTrigger
+                open={overlay()}
+                buttonRef={(node) => {
+                  openButton = node;
+                }}
+                onPress={() => rail(true)}
+              />
+            </If>
+            <If when={wide() && !dock()}>
+              <Action
+                id="nav-open"
+                shell
+                icon="panelOpen"
+                label="展开侧栏"
+                hint={"展开侧栏  " + shortcut("B")}
+                iconOnly
+                expanded={false}
+                buttonRef={desktopToggle}
+                onPress={() => rail(true)}
+              />
+            </If>
+            <If when={!dock()}>
+              <Text
+                testID="design-location"
+                style={{
+                  ...t.type.control,
+                  color: ink("body"),
+                  numberOfLines: 1,
+                  flexShrink: 1,
+                }}
+              >
+                {location()}
+              </Text>
+            </If>
+          </View>
+          <View onFocusIn={() => toolsFocused.set(true)} onFocusOut={() => toolsFocused.set(false)}>
+            <PreviewTools />
+          </View>
+        </View>
+        <Scroll
+          testID="specimen-scroll"
+          class="flex-1"
+          ref={(node) => {
+            scroll = node;
+          }}
+          style={{ backgroundColor: narrowPreview() && !isSmall() ? ink("sidebar") : ink("canvas") }}
+        >
+          <View
+            testID="specimen"
+            class="w-full self-center"
+            style={{
+              backgroundColor: ink("canvas"),
+              maxWidth: compact() && !isSmall() ? 390 : t.reader.measure + 2 * inset(),
+              minHeight: windowSize().height - t.component.toolbar.height,
+              paddingHorizontal: inset(),
+              paddingTop: compact() ? t.space[16] : t.space[24],
+              paddingBottom: t.space[48],
+            }}
+          >
+            <If when={active() === "lesson"}>
+              <Lesson menuOpen={overlay()} />
+            </If>
+            <If when={groups[0].items.some((item) => item.id === active())}>
+              <Foundations page={active()} />
+            </If>
+            <If when={groups[1].items.some((item) => item.id === active())}>
+              <Interactions page={active()} shortcuts={!overlay() && !toolsFocused()} />
+            </If>
+          </View>
+        </Scroll>
+      </View>
+      <If when={!wide()}>
+        <TemporaryRail
+          lecture={lecture}
+          groups={groups}
+          current={active()}
+          onSelect={select}
+          open={overlay()}
+          afterClose={focusTrigger}
+          overlay
+          width={Math.min(t.reader.side, windowSize().width - t.space[32])}
+          onHide={() => rail(false)}
+        />
+      </If>
+    </View>
+  );
+}

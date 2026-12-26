@@ -1,0 +1,225 @@
+import {
+  windowSize,
+  type ViewRef,
+  inputModality,
+  createAnimatedValue,
+  createMotion,
+  Image,
+  Text,
+  View,
+} from "nsh";
+import { Radio, RadioGroup } from "nsh/base";
+import check from "../icons/check.svg";
+import cross from "../icons/close.svg";
+import { ink, reduced, ring, t } from "./theme";
+
+type Props = {
+  id: string;
+  first?: (node: ViewRef) => void;
+  optionRef?: (index: number, node: ViewRef) => void;
+  focusSelection?: boolean;
+  prompt: string;
+  options: readonly string[];
+  value: number | null;
+  onSelect: (index: number) => void;
+  // Omit until grading. The radio remains checked only for the learner's choice.
+  correctIndex?: number;
+  previewIndex?: number;
+  // Restore a checked result without replaying the learner’s gesture.
+  silent?: boolean;
+};
+
+// Move a clipping window over the check. The counter-translation keeps
+// the ink stationary. Nothing outside this icon moves.
+function WriteCheck() {
+  const size = t.component.icon.size;
+  const edge = createAnimatedValue(-size);
+  const counter = edge.mul(-1);
+  void edge.timing(0, { duration: t.motion.normal, easing: "easeOut" });
+  return (
+    <View style={{ width: size, height: size, overflow: "hidden", transform: [{ translateX: edge }] }}>
+      <Image
+        accessible={false}
+        src={check}
+        style={{ width: size, height: size, tintColor: ink("success"), transform: [{ translateX: counter }] }}
+      />
+    </View>
+  );
+}
+
+export function Mark(props: { correct: boolean; chosen: boolean; id: string }) {
+  const size = t.component.icon.size;
+  // Decide once on submission. Turning animations back on never replays a grade.
+  const animate = props.chosen && !reduced();
+  const settle =
+    animate && !props.correct
+      ? createMotion({
+          enter: {
+            keyframes: {
+              scale: [
+                t.space[12] / size,
+                { value: 1 + t.optical.step / size, offset: t.motion.fast / t.motion.normal },
+                1,
+              ],
+            },
+            duration: t.motion.normal,
+            easing: "easeOut",
+          },
+        })
+      : undefined;
+  return (
+    <View class="w-full h-full" testID={animate ? props.id + "-animated" : props.id + "-static"}>
+      <If when={animate && props.correct}>
+        <WriteCheck />
+      </If>
+      <If when={!animate || !props.correct}>
+        <Image
+          accessible={false}
+          src={props.correct ? check : cross}
+          style={{
+            width: size,
+            height: size,
+            tintColor: ink(props.correct ? "success" : "error"),
+            transform: settle?.transform,
+          }}
+        />
+      </If>
+    </View>
+  );
+}
+
+export function ChoiceList(props: Props) {
+  const nodes: ViewRef[] = [];
+  const graded = () => props.correctIndex !== undefined;
+  const right = (i: number) => props.correctIndex === i;
+  const selected = (i: number) => props.value === i;
+  const marked = (i: number) => graded() && (selected(i) || right(i));
+  const caption = (i: number) => {
+    if (!marked(i)) return "";
+    if (right(i)) return selected(i) ? "答对了" : "正确答案";
+    return "你的选择";
+  };
+  const tone = (i: number) =>
+    graded() ? (right(i) ? "success" : "body") : selected(i) ? "onSelected" : "body";
+  const fill = (i: number) => {
+    if (!selected(i)) return "transparent";
+    if (!graded()) return ink("selected");
+    return ink(right(i) ? "correctSurface" : "experiment");
+  };
+  return (
+    <RadioGroup axis="vertical" accessibilityLabel={props.prompt} style={{ gap: t.space[4] }}>
+      {props.options.map((label, i) => (
+        <Radio
+          ref={(node) => {
+            nodes[i] = node;
+            props.optionRef?.(i, node);
+            if (i === 0) props.first?.(node);
+          }}
+          testID={props.id + "-" + i}
+          accessibilityLabel={
+            marked(i) ? label + "，" + (right(i) ? caption(i) : "你选择了这一项，回答错误") : label
+          }
+          checked={selected(i)}
+          disabled={graded()}
+          onChange={(e) => {
+            if (e.checked && !graded()) {
+              const redirect = props.focusSelection && inputModality() === "pointer";
+              if (redirect)
+                nodes.forEach((node, j) => {
+                  if (j !== i) node.blur();
+                });
+              props.onSelect(i);
+              if (inputModality() === "keyboard" && !graded()) {
+                requestAnimationFrame(() =>
+                  requestAnimationFrame(async () => {
+                    const node = nodes[i];
+                    if (!node || !selected(i) || graded() || inputModality() !== "keyboard") return;
+                    const box = await node.measure();
+                    if (!box || !selected(i) || graded() || inputModality() !== "keyboard") return;
+                    if (
+                      box.bounds.size.height >
+                      windowSize().height - t.component.toolbar.height - t.hit.touch * 2
+                    ) {
+                      node.focus();
+                      node.reveal({ vertical: "start", animated: false });
+                    }
+                  }),
+                );
+              }
+              if (redirect)
+                requestAnimationFrame(() => {
+                  if (selected(i) && !graded() && inputModality() === "pointer") nodes[i]?.focus();
+                });
+            }
+          }}
+          class="flex-row items-center"
+          style={{
+            minHeight: t.component.option.height,
+            paddingHorizontal: t.space[12],
+            paddingVertical: t.space[8],
+            gap: t.space[12],
+            borderRadius: t.component.option.corner,
+            borderCurve: "continuous",
+            backgroundColor: fill(i),
+            transitionProperty: "background-color",
+            transitionDuration:
+              reduced() || graded() || props.value === null ? t.motion.reduced : t.motion.fast,
+          }}
+          hoverStyle={{ backgroundColor: selected(i) ? ink("selected") : ink("hover") }}
+          activeStyle={{ backgroundColor: ink("pressed") }}
+          focusVisibleStyle={{ boxShadow: ring() }}
+        >
+          <View
+            class="items-center justify-center"
+            style={{ width: t.component.icon.size, height: t.component.icon.size }}
+          >
+            <If when={marked(i)}>
+              <Mark id={props.id + "-" + i} correct={right(i)} chosen={selected(i) && !props.silent} />
+            </If>
+            <If when={!marked(i) && !graded()}>
+              <View
+                class="items-center justify-center rounded-full w-full h-full"
+                style={{
+                  borderColor: ink(graded() ? "pressed" : selected(i) ? "action" : "outline"),
+                  borderWidth: selected(i) ? t.component.focus.width : t.optical.step,
+                }}
+              >
+                <View
+                  testID={props.id + "-" + i + "-dot"}
+                  class="rounded-full"
+                  style={{
+                    width: t.space[8],
+                    height: t.space[8],
+                    backgroundColor: ink("action"),
+                    opacity: selected(i) ? 1 : 0,
+                    transform: [{ scale: selected(i) ? 1 : 0 }],
+                    transitionProperty: "transform, opacity",
+                    transitionDuration: reduced() ? t.motion.reduced : t.motion.fast,
+                  }}
+                />
+              </View>
+            </If>
+          </View>
+          <Text
+            class="flex-1"
+            style={{
+              ...t.type.compact.body,
+              color: ink(tone(i)),
+              fontWeight: right(i) ? t.weight.medium : t.weight.regular,
+            }}
+          >
+            {label}
+          </Text>
+          <If when={props.previewIndex === i}>
+            <Text style={{ ...t.type.caption, color: ink("success") }}>正确答案</Text>
+          </If>
+          <If when={marked(i)}>
+            <Text style={{ ...t.type.caption, color: ink(right(i) ? "success" : "secondary") }}>
+              {caption(i)}
+            </Text>
+          </If>
+        </Radio>
+      ))}
+    </RadioGroup>
+  );
+}

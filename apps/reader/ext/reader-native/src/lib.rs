@@ -1,10 +1,14 @@
-//! Host of the built-in single-question prototype. No file path crosses the JS bridge.
-use nsh_base as _; // Enable inline math in the host TextView.
+//! Native desktop library, with separate namespaces for the original experiments.
 use nsh_core::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::fs::{self, OpenOptions};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
+
+mod desktop;
+mod learning;
+mod notation;
+mod preview;
 
 // This host opens only the bundled example, never a path supplied by a book.
 const PACKAGE: &str = "lectio.virtual-memory";
@@ -12,7 +16,12 @@ const VERSION: &str = "0.1.0";
 
 #[native_module("reader-native")]
 fn native(registry: &mut Registry) {
-    registry.module::<Practice>();
+    registry
+        .module::<desktop::Desktop>()
+        .module::<preview::Preview>()
+        .module::<notation::Notation>()
+        .module::<Practice>()
+        .module::<learning::Learning>();
 }
 
 #[derive(Clone, Debug, PartialEq, JsObject, Serialize, Deserialize)]
@@ -84,8 +93,7 @@ fn journal(
         Err(e) if submit.is_none() && e.kind() == io::ErrorKind::NotFound => return Ok(None),
         Err(e) => return Err(e),
     };
-    file.try_lock()
-        .map_err(|_| io::Error::other("记录正在使用中，请重试"))?;
+    let _guard = learning::DirectoryLock::lock_file(file.try_clone()?, "记录正在使用中，请重试")?;
     let mut text = String::new();
     file.read_to_string(&mut text)?;
     if !text.is_empty() && !text.ends_with('\n') {

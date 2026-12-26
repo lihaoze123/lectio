@@ -1,24 +1,41 @@
 # Lectio 文档索引
 
-首次参与建议按愿景、产品需求、路线图的顺序阅读。实现范围以 [路线图](ROADMAP.md) 为准。当前可运行入口见[仓库首页](../README.md)。
+Lectio 让读者用同一份教材连续阅读、沿知识点探索和主动练习。作者用声明式内容表达教学意图，读者可以离线学习，独立保管自己的数据。
 
-| 领域 | 主要文档 | 决策边界 |
-| --- | --- | --- |
-| 产品 | [愿景](product/VISION.md) · [需求和验收](product/PRD.md) | 离线独立教材，个人资产开放，创作与学习助教解耦 |
-| 体验 | [界面规则](../DESIGN.md)、[前端设计任务索引](../skills/frontend-design/SKILL.md) | 按需查[令牌](design/lectio.tokens.json)、[设计参考](design/REFERENCE.md)、[原型历史](design/PROTOTYPE.md)。原型尚未接入新令牌 |
-| 工程 | [架构](architecture/ARCHITECTURE.md) | Rust 核心、NSH Mixed 阅读器、TS 创作工具 |
-| 内容 | [知识包协议](protocol/PROTOCOL.md) · [示例](../examples/virtual-memory/README.md) | 使用声明式正文，隔离扩展，分发单文件 |
-| 学习记录 | [Vault](protocol/VAULT.md) | 证据可重放，掌握度可重算，文件由学习者管理 |
+**工程交接**　[从本地提交接手](execution/M4-HANDOFF.md)，查看[功能矩阵](execution/M4-VERIFICATION.md)、[分组证据](execution/M4-REVIEWS.md)和[教学原语专项](execution/M3-PRIMITIVES.md)。工程完成后的设计选择和最终验收留给后续对话。
 
-## 决策状态
+[Linux 阅读器](linux/RUN.md)　[制作教材](author/README.md)　[边写边预览](author/PREVIEW.md)　[打包格式](protocol/PACKAGE.md)　[个人文件](protocol/VAULT.md)
 
-**已确认**　讲义和概念多对多，目标可选，先修条件只提示。教学探索与正式测评分离。作者可定义评分，应用解释证据。跨包映射暂缓。Linux 先实现，移动端同步考虑设计。
+[执行范围](execution/M4-GOAL.md)　[进度](execution/M4-PROGRESS.md)　[决策](execution/M4-DECISIONS.md)　[历史原型](execution/PLAN.md)
 
-**当前原型**　见[默认入口与自测记录](../apps/reader/README.md)。当前用单节流程验证阅读器的布局、交互与排版。
+## 按任务阅读
 
-**实验结果**　见 [M1 原型记录](experiments/M1.md)。受限数据投影已可演示。未开放第三方可执行组件，热刷新状态恢复和大规模长文仍待验证。
+| 需要解决的问题 | 主要依据 |
+| --- | --- |
+| 产品的用户、取舍和交付范围 | [愿景](product/VISION.md)、[产品需求与 R1–R7 验收](product/PRD.md) |
+| 手机和桌面分别如何进入教材、切换任务、恢复上下文 | [信息架构与导航](design/NAVIGATION.md) |
+| 如何组织路径、跨讲义学习、显示当前位置与足迹 | [学习地图](product/MAP.md) |
+| 如何组题、判定、反馈、复盘，哪些作答会留下证据 | [练习与测评](product/PRACTICE.md)、[个人数据与恢复](protocol/VAULT.md) |
+| 知识包包含什么，如何发布和校验 | [知识包协议](protocol/PROTOCOL.md)、[《虚拟内存》样例](../examples/courses/virtual-memory)、[创作 Skill](../skills/authoring/SKILL.md) |
+| 如何选用原语、组合配方、关联轨迹、扩展或降级 | [教学内容与交互契约](protocol/TEACHING.md) |
+| 实现中哪些职责属于编译器、共享核心和宿主 | [工程架构](architecture/ARCHITECTURE.md)、[仓库协作约定](../AGENTS.md) |
+| 调整视觉和交互细节 | [硬性规则](../DESIGN.md)、[前端设计 Skill](../skills/frontend-design/SKILL.md)、[令牌](design/lectio.tokens.json)、[设计参考](design/REFERENCE.md) |
 
-**暂定值**　文件后缀、目录和字段示例、命令名称、开发包标识、动效和排版数值。不得将其作为已发布的兼容性承诺。
+## 已确认的决策
+
+- **入口与恢复**　学习首页为根页面，书架负责换教材，教材内有阅读、地图、练习。三视图独立保留状态，内容内的明确操作负责定位。主阅读位置、临时探索历史、学习记录分开管理。
+- **学习地图**　知识图谱表达关系，地图展示推荐路径。知识点为主，允许局部并行、支线和活动。读者可随时跳读。学习足迹、当前位置和掌握情况分开表达。
+- **练习**　阅读和随文探索默认不计入掌握度。独立练习默认日常模式，进入前明示。允许自由练习和独立考试。作者定义评分，宿主保留证据、解释掌握度。
+- **内容与扩展**　先写完整讲义，再按需加入关系、原语和编排。配方在创作期展开，统一输出语义 IR。领域交互、生成和判定可以独立扩展。设备受限时保留可读内容。
+- **交付**　桌面与移动端共用语义，各自设计导航、任务空间和输入。Linux 先验证，移动端正式交付另行排期。真实学习体验优先，协议和组件用真实教材验证。
+
+## 如何使用这些文档
+
+产品与协议文档记录目标行为，实际能力以入口、代码和可复跑测试为准。设计评审图和[早期原型记录](design/PROTOTYPE.md)只用于追溯。
+
+返回次序、手势阈值、面板高度、节点材质、自动编排细节及类似选择按实现默认推进。发现更好的处理方式时，直接修改对应页面的规则、样例和测试，保留可复核的理由。无需逐项重新确认。涉及用户数据所有权、证据含义、第三方执行权限或已发布兼容性的变更，应先写清影响范围。
+
+可用语法和命令以创作指南、0.1 发行协议和对应 Schema 为准。候选术语、草案字段和外部扩展 ABI 不代表可执行接口。现行界面仍遵守根目录设计规则。
 
 ## 设计依据
 

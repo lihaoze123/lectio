@@ -1,0 +1,10 @@
+{
+  "author": "请填写作者",
+  "subtitle": "分清看见的现象和猜测的原因",
+  "lectures": [
+    { "id": "intro", "title": "写观察笔记", "format": "md", "teaches": { "example": ["observe"] } }
+  ],
+  "concepts": [
+    { "id": "observe", "title": "观察", "definition": "记录当下看见、听见或感受到的现象，把对原因的猜测另写下来。" }
+  ]
+}

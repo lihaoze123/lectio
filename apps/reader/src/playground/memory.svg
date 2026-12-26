@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="208" height="130" viewBox="0 0 208 130">
+  <defs>
+    <linearGradient id="pcb" x1=".12" y1="0" x2=".8" y2="1">
+      <stop stop-color="#69cfad"/><stop offset=".4" stop-color="#39b397"/><stop offset="1" stop-color="#16807b"/>
+    </linearGradient>
+    <linearGradient id="silicon" x2=".82" y2="1">
+      <stop stop-color="#647991"/><stop offset=".5" stop-color="#394b65"/><stop offset="1" stop-color="#25354c"/>
+    </linearGradient>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#ffeeb3"/><stop offset="1" stop-color="#ffbf54"/>
+    </linearGradient>
+    <g id="chip">
+      <rect x="-2" y="5" width="32" height="32" rx="3" fill="#164c58" opacity=".38"/>
+      <path fill="#142334" d="M0 2h30v30a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2Z"/>
+      <rect width="30" height="29" rx="2" fill="url(#silicon)"/>
+      <path d="M2 1h26" stroke="#90a0b2" stroke-width=".9"/>
+      <path d="M7 10h16M7 14h10" stroke="#b1d2e0" opacity=".58" stroke-width="1.3"/>
+      <circle cx="5" cy="24" r="1.5" fill="#90a6b4"/>
+    </g>
+    <path id="contacts" fill="url(#gold)" d="M0 0h4v10H0zm6 0h4v10H6zm6 0h4v10h-4zm6 0h4v10h-4zm6 0h4v10h-4zm6 0h4v10h-4z"/>
+    <path id="trace" stroke="#8ce3c8" fill="none" stroke-width="1.2" d="M0 0v6l5 5v5M6 0v6l4 4v6M12 0v6l3 3v7M18 0v16M24 0v6l-2 2v8"/>
+    <path id="board" d="M4 0H172Q176 0 176 4V18a4 4 0 0 0 0 8v24q0 4-4 4H83v-5q0-4-4-4t-4 4v5H4q-4 0-4-4V26a4 4 0 0 0 0-8V4Q0 0 4 0Z"/>
+  </defs>
+  <g transform="matrix(.96 -.35 .23 .92 11 69)">
+    <use href="#board" y="9" fill="#1c4754" opacity=".09"/>
+    <use href="#board" y="4" fill="#1a5c5e"/>
+    <use href="#board" y="2" fill="#338781"/>
+    <use href="#board" fill="url(#pcb)" stroke="#1a917e" stroke-width=".9"/>
+    <path d="M2 15V5q0-3 3-3h167" fill="none" stroke="#a3ecd7" stroke-width="1.25"/>
+    <g transform="translate(4 43)"><use href="#contacts"/><use href="#contacts" x="36"/><use href="#contacts" x="82"/><use href="#contacts" x="118"/><path d="M154 0h4v10h-4zm6 0h4v10h-4z" fill="url(#gold)"/></g>
+    <g transform="translate(14 26)"><use href="#trace"/><use href="#trace" x="38"/><use href="#trace" x="92"/><use href="#trace" x="130"/></g>
+    <g transform="translate(11 4)"><use href="#chip"/><use href="#chip" x="38"/><use href="#chip" x="86"/><use href="#chip" x="124"/></g>
+    <path d="M85 11h6m-6 6h6m-6 6h6" stroke="#eddb9b" stroke-width="3"/>
+    <path d="M85 11h6m-6 6h6m-6 6h6" stroke="#ffffff" opacity=".45" stroke-width="1"/>
+    <circle cx="88" cy="33" r="2" fill="#e8f1d1"/>
+  </g>
+</svg>

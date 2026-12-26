@@ -1,0 +1,12 @@
+{
+  "parts": [
+    {"question":"classify-inline","part":0,"expected":[["海塔","仅一条线"],["石桥","可换乘"],["书院","可换乘"],["码头","仅一条线"]]},
+    {"question":"place-inline","part":0,"expected":[["出发站","海塔"],["换乘站","石桥"],["到达站","书院"]]},
+    {"question":"mark-inline","part":0,"expected":[[4,"书院"],[5,"石桥"]]},
+    {"question":"connect-inline","part":0,"expected":{"directed":true,"edges":[["海塔","石桥"],["西街","石桥"],["石桥","西街"],["石桥","书院"]]}},
+    {"question":"classify-lines","part":0,"expected":[["水榭","三条线"],["竹园","一条线"],["东门","两条线"],["钟楼","一条线"]]},
+    {"question":"place-ticket","part":0,"expected":[["起点","岭上"],["换车地点","竹里"],["终点","东门"]]},
+    {"question":"mark-diary","part":0,"expected":[[3,"我下车。"],[6,"我下车。"]]},
+    {"question":"connect-map","part":0,"expected":{"directed":false,"edges":[["老街","西桥"],["老街","钟楼"],["老街","码头"]]}}
+  ]
+}
