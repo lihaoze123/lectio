@@ -1,0 +1,11 @@
+{
+  "name": "Lectio",
+  "id": "dev.lectio.reader",
+  "version": "0.1.0",
+  "build": 1,
+  "dependencies": {
+    "reader-native": {
+      "path": "ext/reader-native"
+    }
+  }
+}

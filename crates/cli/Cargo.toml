@@ -1,0 +1,9 @@
+[package]
+name = "lectio"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+lectio-protocol = { path = "../protocol" }
+serde_json.workspace = true

@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "packages": [
+    {
+      "name": "reader-native",
+      "version": "0.1.0",
+      "path": "ext/reader-native",
+      "module": "reader-native"
+    }
+  ]
+}
