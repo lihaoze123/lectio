@@ -1,6 +1,8 @@
 import { View, Text, colorScheme, setColorScheme, signal, effect, inputModality, type ViewRef } from "nsh";
 import { Button, Radio, RadioGroup, Tooltip, Menu, MenuItem } from "nsh/base";
-import { ink, isSmall, narrowPreview, reduced, ring, shellHit, t } from "./theme";
+import { menuMotion, menuSurface, respond, tipMotion } from "./motion";
+import { ink, isSmall, narrowPreview, pilot, ring, shellHit, t } from "./theme";
+import { slidingThumb } from "./thumb";
 import { SymbolIcon } from "./symbols";
 
 const themes = [
@@ -15,7 +17,7 @@ const control = () => ({
   borderCurve: "continuous" as const,
   borderRadius: t.radius.control,
   transitionProperty: "background-color" as const,
-  transitionDuration: reduced() ? t.motion.reduced : t.motion.fast,
+  transitionDuration: respond(),
 });
 
 function WidthPreview(props: { buttonRef: (node: ViewRef) => void }) {
@@ -60,6 +62,7 @@ export function PreviewTools() {
     for (const radio of Object.values(radios)) radio?.blur();
   });
   const current = (item: Mode) => mode().id === item.id;
+  const { Thumb, measure } = slidingThumb(() => themes.findIndex(current));
   function select(item: Mode) {
     mode.set(item);
     setColorScheme(item.id);
@@ -86,8 +89,12 @@ export function PreviewTools() {
               padding: t.space[4],
             }}
           >
-            {themes.map((item) => (
+            <If when={pilot()}>
+              <Thumb />
+            </If>
+            {themes.map((item, i) => (
               <Radio
+                onLayout={measure(i)}
                 testID={"theme-" + item.id}
                 ref={(node) => {
                   radios[item.id] = node;
@@ -99,7 +106,7 @@ export function PreviewTools() {
                 }}
                 tooltip={
                   item.id === "system" ? undefined : (
-                    <Tooltip class="bg-foreground px-3 py-2 rounded-lg">
+                    <Tooltip class="bg-foreground px-3 py-2 rounded-lg" {...tipMotion()}>
                       <Text style={{ ...t.type.caption, color: ink("canvas") }}>{item.label}</Text>
                     </Tooltip>
                   )
@@ -108,14 +115,22 @@ export function PreviewTools() {
                 style={{
                   ...control(),
                   paddingHorizontal: item.id === "system" ? t.space[8] : 0,
-                  backgroundColor: current(item) ? ink("selected") : "transparent",
+                  backgroundColor: current(item) && !pilot() ? ink("selected") : "transparent",
                 }}
-                hoverStyle={{ backgroundColor: ink(current(item) ? "selected" : "hover") }}
+                hoverStyle={{
+                  backgroundColor:
+                    pilot() && current(item) ? "transparent" : ink(current(item) ? "selected" : "hover"),
+                }}
                 activeStyle={{ backgroundColor: ink("pressed") }}
                 focusVisibleStyle={{ boxShadow: ring() }}
               >
                 <If when={item.id === "system"} else={<SymbolIcon name={item.icon} active={current(item)} />}>
-                  <Text style={{ ...t.type.control, color: ink(current(item) ? "onSelected" : "secondary") }}>
+                  <Text
+                    style={{
+                      ...t.type.control,
+                      color: ink(current(item) ? (pilot() ? "title" : "onSelected") : "secondary"),
+                    }}
+                  >
                     {item.label}
                   </Text>
                 </If>
@@ -142,7 +157,9 @@ export function PreviewTools() {
           padding: t.space[4],
           backgroundColor: ink("floating"),
           boxShadow: t.shadow[colorScheme()].menu,
+          ...menuSurface("top right"),
         }}
+        {...menuMotion()}
         trigger={
           <View
             testID="appearance"

@@ -347,5 +347,116 @@ export const tokens = {
   "optical": {
     "step": 1,
     "limit": 2
+  },
+  "pilot": {
+    "color": {
+      "light": {
+        "sidebar": "#F9F9F9",
+        "experiment": "#F5F5F4",
+        "title": "#1C1C1E",
+        "body": "#3A3A3C",
+        "secondary": "#6A6A6E",
+        "hover": "#EFEFEE",
+        "pressed": "#E3E3E2",
+        "outline": "#87878A",
+        "thumb": "#FFFFFF",
+        "tile": "#FFFFFF",
+        "well": "#EBEBEA",
+        "marker": "#FBE7A1"
+      },
+      "dark": {
+        "canvas": "#161617",
+        "floating": "#2C2C2F",
+        "sidebar": "#1D1D1F",
+        "experiment": "#242426",
+        "title": "#F5F5F6",
+        "body": "#DADADC",
+        "secondary": "#AFAFB4",
+        "hover": "#333336",
+        "pressed": "#3D3D40",
+        "outline": "#8E8E93",
+        "thumb": "#48484C",
+        "tile": "#38383B",
+        "well": "#1C1C1E",
+        "marker": "#66562A"
+      }
+    },
+    "shadow": {
+      "light": {
+        "rest": "0px 1px 2px 0px #00000024, 0px 3px 6px -3px #0000001A",
+        "lift": "0px 2px 4px 0px #0000001F, 0px 14px 24px -8px #0000003D"
+      },
+      "dark": {
+        "rest": "0px 1px 2px 0px #00000066, 0px 3px 6px -3px #00000057",
+        "lift": "0px 2px 4px 0px #00000066, 0px 14px 24px -8px #00000099"
+      }
+    },
+    "lift": 6,
+    "motion": {
+      "respond": {
+        "press": 64,
+        "rest": 100
+      },
+      "place": 180,
+      "settle": {
+        "stiffness": 520,
+        "damping": 32
+      },
+      "teach": {
+        "single": 180,
+        "total": 300,
+        "rapid": 100,
+        "leave": 100,
+        "shiftAt": 60,
+        "arriveAt": 140,
+        "beat": 160,
+        "wave": 40
+      },
+      "enter": {
+        "tip": 100,
+        "content": 100,
+        "menu": 150,
+        "scale": 0.97,
+        "shift": 4
+      },
+      "exit": 100
+    },
+    "nav": {
+      "height": 32
+    },
+    "type": {
+      "regular": {
+        "title": {
+          "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+          "fontSize": 28,
+          "fontWeight": 600,
+          "lineHeight": 40,
+          "letterSpacing": 0
+        },
+        "heading": {
+          "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+          "fontSize": 20,
+          "fontWeight": 600,
+          "lineHeight": 30,
+          "letterSpacing": 0
+        }
+      },
+      "compact": {
+        "title": {
+          "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+          "fontSize": 24,
+          "fontWeight": 600,
+          "lineHeight": 34,
+          "letterSpacing": 0
+        },
+        "heading": {
+          "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+          "fontSize": 19,
+          "fontWeight": 600,
+          "lineHeight": 28,
+          "letterSpacing": 0
+        }
+      }
+    }
   }
 } as const;

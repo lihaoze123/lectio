@@ -1,0 +1,357 @@
+import {
+  PanResponder,
+  Text,
+  View,
+  colorScheme,
+  createAnimatedValue,
+  effect,
+  fontScale,
+  keymap,
+  signal,
+  type JSX,
+  type ViewRef,
+} from "nsh";
+import { Button } from "nsh/base";
+import { Icon } from "../../ui/icons";
+import { Action } from "../../ui/design/button";
+import { Mark } from "../../ui/design/choice";
+import { Heading } from "../../ui/design/type";
+import { respond, glide, settle, teach } from "../../ui/design/motion";
+import { compact, ink, reduced, ring, t, tint } from "../../ui/design/theme";
+
+export type Box = { x: number; y: number; w: number; h: number };
+export type Verdict = "right" | "wrong" | undefined;
+export type Pigment = (typeof t.fifo.pages)[keyof typeof t.fifo.pages];
+export const pigments: readonly Pigment[] = Object.values(t.fifo.pages);
+export const pigmentInk = (p: Pigment) => (colorScheme() === "dark" ? p.darkInk : p.ink);
+export const center = (b: Box) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+export const inside = (b: Box, x: number, y: number) =>
+  x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
+// Native text grows with the system setting, so computed boxes grow with it.
+export const scaled = (n: number) => Math.ceil(n * Math.max(1, fontScale()));
+
+type PieceProps = {
+  id: string;
+  label: string;
+  // Spoken after the label: where the piece is, and what a press will do.
+  place: string;
+  box: () => Box;
+  width: () => number;
+  held: () => boolean;
+  locked: () => boolean;
+  verdict?: () => Verdict;
+  // Its turn when everything is right, in ms. Zero when only some of it is.
+  turn?: () => number;
+  pigment?: Pigment;
+  grip?: boolean;
+  centered?: boolean;
+  // Operators need the weight of the words beside them.
+  glyph?: boolean;
+  onPress: () => void;
+  onLift?: () => void;
+  onDrag: (x: number, y: number) => void;
+  // False puts the piece back where the drag began.
+  onDrop: (x: number, y: number, finished: boolean) => void;
+  // Live only while the piece is held, wherever the focus went.
+  keys?: Record<string, () => void>;
+  nodeRef?: (node: ViewRef) => void;
+};
+
+// A piece of paper on the board. It follows the pointer one to one, and springs
+// to whatever box the board gives it once it is let go.
+export function Piece(props: PieceProps) {
+  const start = props.box();
+  const x = createAnimatedValue(start.x);
+  const y = createAnimatedValue(start.y);
+  const dragging = signal(false);
+  let from = start;
+  let last = start;
+  let measured = props.width();
+  let suppress = false;
+  let button: ViewRef | undefined;
+  let travelled = { x: 0, y: 0 };
+  effect(() => {
+    const box = props.box();
+    const resized = measured !== props.width();
+    measured = props.width();
+    const moved = box.x !== last.x || box.y !== last.y;
+    last = box;
+    if (dragging()) return;
+    if (resized || reduced()) {
+      x.set(box.x);
+      y.set(box.y);
+    } else if (moved || suppress) {
+      // Only the paper just let go may overshoot. The others make room and stop.
+      if (suppress) {
+        void settle(x, box.x);
+        void settle(y, box.y);
+      } else {
+        glide(x, box.x);
+        glide(y, box.y);
+      }
+    }
+    suppress = false;
+  });
+  effect(() => {
+    if (!props.held() || !props.keys) return;
+    return keymap.bind(props.keys, { when: "notEditing", overFocused: true });
+  });
+  const middle = (dx: number, dy: number) => [from.x + dx + from.w / 2, from.y + dy + from.h / 2] as const;
+  const finish = (dx: number, dy: number, done: boolean) => {
+    if (!dragging()) return;
+    suppress = true;
+    props.onDrop(...middle(dx, dy), done);
+    dragging.set(false);
+  };
+  const pan = PanResponder.create({
+    onMoveShouldSetPanResponder: (_, g) => !props.locked() && Math.hypot(g.dx, g.dy) > t.space[4],
+    onPanResponderGrant: () => {
+      travelled = { x: 0, y: 0 };
+      from = props.box();
+      dragging.set(true);
+      // Caught mid-flight, the paper continues from where the eye sees it.
+      void Promise.all([x.stop(), y.stop()]).then(([left, top]) => {
+        if (!dragging()) return;
+        from = { ...from, x: left.value, y: top.value };
+        x.set(from.x + travelled.x);
+        y.set(from.y + travelled.y);
+      });
+      props.onLift?.();
+    },
+    onPanResponderMove: (_, g) => {
+      travelled = { x: g.dx, y: g.dy };
+      x.set(from.x + g.dx);
+      y.set(from.y + g.dy);
+      props.onDrag(...middle(g.dx, g.dy));
+    },
+    onPanResponderRelease: (_, g) => finish(g.dx, g.dy, true),
+    onPanResponderTerminate: (_, g) => finish(g.dx, g.dy, false),
+    onPanResponderTerminationRequest: () => false,
+  });
+  const up = () => dragging() || props.held();
+  const verdict = () => props.verdict?.();
+  const won = () => verdict() === "right";
+  const paper = () =>
+    props.pigment
+      ? colorScheme() === "dark"
+        ? props.pigment.darkPaper
+        : props.pigment.paper
+      : won()
+        ? ink("correctSurface")
+        : tint("tile");
+  const edge = () => {
+    const mark = verdict();
+    if (mark) return ", inset 0 0 0 " + t.optical.step + "px " + ink(mark === "right" ? "success" : "error");
+    return props.held() ? ", inset 0 0 0 " + t.component.focus.width + "px " + ink("action") : "";
+  };
+  return (
+    <View
+      testID={props.id + "-place"}
+      class="absolute"
+      {...pan.panHandlers}
+      style={{
+        left: 0,
+        top: 0,
+        width: props.box().w,
+        height: props.box().h,
+        zIndex: up() ? 2 : 1,
+        transform: [{ translateX: x }, { translateY: y }],
+      }}
+    >
+      <Button
+        ref={(node) => {
+          button = node;
+          props.nodeRef?.(node);
+        }}
+        testID={props.id}
+        accessibilityLabel={
+          props.label + "，" + props.place + (verdict() ? (verdict() === "right" ? "，正确" : "，不对") : "")
+        }
+        selected={props.held()}
+        disabled={props.locked()}
+        onPress={() => {
+          props.onPress();
+          // A pointer press leaves focus behind. A lifted piece needs the keys.
+          if (props.held()) button?.focus();
+        }}
+        class="flex-row items-center w-full h-full"
+        style={{
+          cursor: props.locked() ? "default" : dragging() ? "grabbing" : "grab",
+          gap: t.space[8],
+          justifyContent: props.centered ? "center" : "flex-start",
+          paddingHorizontal: props.centered ? t.space[4] : t.space[12],
+          borderRadius: t.radius.control,
+          borderCurve: "continuous",
+          backgroundColor: paper(),
+          backgroundImage: props.pigment
+            ? "linear-gradient(135deg, " +
+              t.fifo.paper[colorScheme()].lit +
+              ", " +
+              t.fifo.paper[colorScheme()].shade +
+              ")"
+            : undefined,
+          boxShadow: t.pilot.shadow[colorScheme()][up() ? "lift" : "rest"] + edge(),
+          transform: [{ scale: up() && !reduced() ? 1 + t.pilot.lift / props.box().w : 1 }],
+          transitionProperty: won() ? "transform, box-shadow, background-color" : "transform, box-shadow",
+          transitionDuration: won() ? teach() : respond(),
+          transitionDelay: won() ? (props.turn?.() ?? 0) : 0,
+        }}
+        focusVisibleStyle={{ boxShadow: ring() }}
+      >
+        <Text
+          style={{
+            ...(props.centered && props.pigment ? t.type.compact.title : t.type.control),
+            ...(props.glyph ? { fontSize: t.type.compact.heading.fontSize } : {}),
+            fontWeight: props.pigment ? t.weight.strong : t.weight.medium,
+            fontVariant: "tabular-nums",
+            flexGrow: props.centered ? 0 : 1,
+            flexShrink: 1,
+            color: props.pigment ? pigmentInk(props.pigment) : ink("title"),
+          }}
+        >
+          {props.label}
+        </Text>
+        <If when={!!verdict() && !props.centered}>
+          <View style={{ width: t.component.icon.size, height: t.component.icon.size }}>
+            <Mark id={props.id + "-mark"} chosen correct={verdict() === "right"} delay={props.turn?.()} />
+          </View>
+        </If>
+        <If when={!!verdict() && props.centered && !!props.pigment}>
+          <View
+            class="absolute"
+            style={{ top: 0, right: 0, width: t.component.icon.size, height: t.component.icon.size }}
+          >
+            <Mark id={props.id + "-mark"} chosen correct={verdict() === "right"} delay={props.turn?.()} />
+          </View>
+        </If>
+        <If when={props.grip && !verdict()}>
+          <Grip />
+        </If>
+      </Button>
+    </View>
+  );
+}
+
+// Six dots say the row can be picked up.
+function Grip() {
+  return (
+    <View accessible={false} class="flex-row" style={{ gap: t.space[4], pointerEvents: "none" }}>
+      {[0, 1].map(() => (
+        <View style={{ gap: t.space[4] }}>
+          {[0, 1, 2].map(() => (
+            <View
+              class="rounded-full"
+              style={{ width: t.optical.limit, height: t.optical.limit, backgroundColor: ink("outline") }}
+            />
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+export function useTask() {
+  const checked = signal(false);
+  return { checked };
+}
+
+// The board every primitive is laid on: one sentence of task, the thing to
+// handle, and one place for the result and the action.
+export function Bench(props: {
+  id: string;
+  title: string;
+  task: string;
+  status: string;
+  ready?: boolean;
+  checked?: boolean;
+  passed?: boolean;
+  onCheck?: () => void;
+  onRetry?: () => void;
+  // Work without a right answer names its own two actions.
+  labels?: readonly [string, string];
+  // Turning a page is not a check, so it carries no tick.
+  icons?: readonly ["check" | "next" | "reset", "check" | "next" | "reset"];
+  // Only what the reader has moved can be put back.
+  onClear?: () => void;
+  dirty?: boolean;
+  children: (width: () => number) => JSX.Element;
+}) {
+  const width = signal(0);
+  const inset = () => (compact() ? t.space[12] : t.space[24]);
+  const inner = () => Math.max(0, width() - 2 * inset());
+  return (
+    <View style={{ gap: t.gap.block }}>
+      <Heading title={props.title} label="交互原语" id="primitive-title" />
+      <View
+        testID={props.id}
+        selectable={false}
+        onLayout={(e) => width.set(e.bounds.size.width)}
+        style={{
+          gap: t.gap.paragraph,
+          paddingHorizontal: inset(),
+          paddingVertical: compact() ? t.space[16] : t.space[24],
+          borderRadius: t.radius.experiment,
+          borderCurve: "continuous",
+          backgroundColor: ink("experiment"),
+        }}
+      >
+        <Text
+          testID={props.id + "-task"}
+          style={{ ...t.type.compact.body, fontWeight: t.weight.medium, color: ink("title") }}
+        >
+          {props.task}
+        </Text>
+        <If when={inner() > 0}>{props.children(inner)}</If>
+        <View
+          class="flex-row items-center justify-between"
+          style={{ gap: t.gap.inline, minHeight: t.component.primary.height }}
+        >
+          <Text
+            testID={props.id + "-status"}
+            accessibilityLiveRegion="polite"
+            style={{
+              ...t.type.nav,
+              flexShrink: 1,
+              color: ink(props.checked ? (props.passed ? "success" : "title") : "secondary"),
+            }}
+          >
+            {props.status}
+          </Text>
+          <View class="flex-row items-center" style={{ gap: t.gap.label }}>
+            <If when={props.dirty && !props.checked && !!props.onClear}>
+              <Action
+                id={props.id + "-clear"}
+                label="从头开始"
+                icon="reset"
+                iconOnly
+                onPress={() => props.onClear?.()}
+              />
+            </If>
+            <If when={!!props.onCheck}>
+              <Action
+                id={props.id + "-check"}
+                swapLabel
+                size="large"
+                variant={props.checked ? "quiet" : "primary"}
+                icon={(props.icons ?? ["check", "reset"])[props.checked ? 1 : 0]}
+                label={(props.labels ?? ["检查答案", "再试一次"])[props.checked ? 1 : 0]}
+                disabled={!props.ready && !props.checked}
+                onPress={() => (props.checked ? props.onRetry?.() : props.onCheck?.())}
+              />
+            </If>
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+// Glyph kept beside the static text of a wrong answer, never color alone.
+export function Correction(props: { children: string }) {
+  return (
+    <View class="flex-row items-center" style={{ gap: t.gap.label }}>
+      <Icon name="next" size={t.component.icon.inline} ink="muted-foreground" />
+      <Text style={{ ...t.type.nav, color: ink("body"), flexShrink: 1 }}>{props.children}</Text>
+    </View>
+  );
+}

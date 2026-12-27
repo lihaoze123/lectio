@@ -1,6 +1,7 @@
 import { Clipboard, Text, View, signal } from "nsh";
 import { Button, Radio, RadioGroup } from "nsh/base";
-import { hit, ink, ring, t, type Ink } from "./theme";
+import { hit, ink, pilot, ring, t, tint, type Ink } from "./theme";
+import { slidingThumb } from "./thumb";
 import { SymbolIcon, type SymbolName } from "./symbols";
 
 export function Modes(props: {
@@ -10,15 +11,25 @@ export function Modes(props: {
   value: number;
   choose: (index: number) => void;
 }) {
+  const { Thumb, measure } = slidingThumb(() => props.value);
   return (
     <RadioGroup
-      class="flex-row flex-wrap items-center"
+      class={pilot() ? "flex-row flex-wrap items-center self-start" : "flex-row flex-wrap items-center"}
       axis="horizontal"
       accessibilityLabel={props.label}
-      style={{ gap: t.gap.label }}
+      style={{
+        gap: t.gap.label,
+        backgroundColor: pilot() ? tint("well") : undefined,
+        borderRadius: t.radius.control,
+        borderCurve: "continuous",
+      }}
     >
+      <If when={pilot()}>
+        <Thumb inset={t.optical.limit} />
+      </If>
       {props.labels.map((label, index) => (
         <Radio
+          onLayout={measure(index)}
           testID={props.id + "-" + index}
           checked={props.value === index}
           accessibilityLabel={label}
@@ -33,16 +44,18 @@ export function Modes(props: {
             paddingVertical: t.space[4],
             borderCurve: "continuous",
             borderRadius: t.radius.control,
-            backgroundColor: props.value === index ? ink("selected") : ink("experiment"),
+            backgroundColor: pilot() ? "transparent" : props.value === index ? ink("selected") : ink("experiment"),
           }}
-          hoverStyle={{ backgroundColor: props.value === index ? ink("selected") : ink("hover") }}
+          hoverStyle={{
+            backgroundColor: pilot() ? "transparent" : props.value === index ? ink("selected") : ink("hover"),
+          }}
           focusVisibleStyle={{ boxShadow: ring() }}
           activeStyle={{ backgroundColor: ink("pressed") }}
         >
           <Text
             style={{
               ...(props.value === index ? t.type.navSelected : t.type.control),
-              color: ink(props.value === index ? "onSelected" : "body"),
+              color: ink(props.value === index ? (pilot() ? "title" : "onSelected") : "body"),
             }}
           >
             {label}

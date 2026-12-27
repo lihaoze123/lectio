@@ -15,6 +15,7 @@ import { sample } from "../lab/sample.generated";
 import { Action } from "../ui/design/button";
 import { ChoiceList } from "../ui/design/choice";
 import { Paragraph } from "../ui/design/type";
+import { afterthought, respond, reveal } from "../ui/design/motion";
 import { compact, hit, ink, reduced, ring, t, type } from "../ui/design/theme";
 
 // NSH removes these bindings when this specimen is hidden by the menu
@@ -73,7 +74,7 @@ function AnswerDetail(props: {
           borderRadius: t.radius.control,
           borderCurve: "continuous",
           transitionProperty: "background-color",
-          transitionDuration: reduced() ? 0 : t.motion.fast,
+          transitionDuration: respond(),
         }}
         hoverStyle={{ backgroundColor: ink("hover") }}
         activeStyle={{ backgroundColor: ink("pressed") }}
@@ -83,7 +84,7 @@ function AnswerDetail(props: {
           style={{
             transform: [{ rotate: props.open ? "90deg" : "0deg" }],
             transitionProperty: "transform",
-            transitionDuration: reduced() ? 0 : t.motion.fast,
+            transitionDuration: respond(),
           }}
         >
           <Icon name="right" size={t.component.icon.inline} />
@@ -108,9 +109,7 @@ function AccessMark(props: { fault: boolean; highlight?: boolean }) {
       ? createMotion({
           enter: {
             keyframes: { scaleY: [0, 1], opacity: [0, 1] },
-            delay: t.motion.pressIn,
-            duration: t.motion.normal - t.motion.pressIn,
-            easing: "easeOut",
+            ...afterthought(),
           },
         })
       : undefined;
@@ -188,7 +187,7 @@ function Evidence(props: { prediction: boolean; visible: boolean; opacity: Anima
                 borderRadius: t.radius.small,
                 borderCurve: "continuous",
                 transitionProperty: "background-color",
-                transitionDuration: reduced() ? t.motion.reduced : t.motion.fast,
+                transitionDuration: respond(),
               }}
             >
               <Text
@@ -268,7 +267,7 @@ export function Checkpoint(props: {
     // Only the illustration stays mounted during its exit. Reopening reverses
     // the current fade, and an interrupted exit cannot hide the new example.
     disclosure.set(visible ? "open" : "closing");
-    void opacity.timing(target, { duration: t.motion.fast, easing: "easeOut" }).then(({ finished }) => {
+    void opacity.timing(target, reveal(visible)).then(({ finished }) => {
       if (!visible && finished && disclosure() === "closing") disclosure.set("closed");
     });
   }

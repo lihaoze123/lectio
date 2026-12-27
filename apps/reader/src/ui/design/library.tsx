@@ -1,7 +1,8 @@
 import { inputModality, Image, Text, View, windowSize, fontScale, type JSX, type ViewRef } from "nsh";
 import { Button, RadioGroup, Radio } from "nsh/base";
 import { SymbolIcon, type SymbolName } from "./symbols";
-import { compact, hit, ink, reduced, ring, t, type } from "./theme";
+import { respond } from "./motion";
+import { compact, hit, ink, ring, t, type } from "./theme";
 import cover from "../cover.svg";
 import mark from "../mark.svg";
 import binary from "./binary.svg";
@@ -14,7 +15,7 @@ export const motion = () => ({
   borderCurve: "continuous" as const,
   borderRadius: t.radius.control,
   transitionProperty: "background-color" as const,
-  transitionDuration: reduced() ? 0 : t.motion.fast,
+  transitionDuration: respond(),
 });
 export function Brand() {
   return (

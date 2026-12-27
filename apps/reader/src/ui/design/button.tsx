@@ -1,6 +1,7 @@
 import { signal, Text, View, type ViewRef } from "nsh";
 import { Button, Tooltip } from "nsh/base";
 import { Icon, type Glyph } from "../icons";
+import { press, tipMotion } from "./motion";
 import { compact, hit, ink, isSmall, reduced, t } from "./theme";
 
 type Props = {
@@ -105,6 +106,7 @@ export function Action(props: Props) {
         <Tooltip
           disabled={(!props.iconOnly && !props.hint) || small()}
           class="bg-foreground rounded-lg px-3 py-2"
+          {...tipMotion()}
         >
           <Text style={{ ...t.type.caption, color: ink("canvas") }}>{props.hint ?? props.label}</Text>
         </Tooltip>
@@ -137,7 +139,7 @@ export function Action(props: Props) {
         boxShadow: raised() ? bevel() : undefined,
         transitionProperty: "background-color, box-shadow",
         transitionDuration:
-          reduced() || props.swapLabel ? t.motion.reduced : held() ? t.motion.pressIn : t.motion.release,
+          props.swapLabel ? 0 : press(held()),
       }}
     >
       <View
@@ -147,7 +149,7 @@ export function Action(props: Props) {
           gap: t.component.button.gap,
           transform: [{ translateY: primary() ? travel() : 0 }],
           transitionProperty: "transform",
-          transitionDuration: reduced() ? 0 : held() ? t.motion.pressIn : t.motion.release,
+          transitionDuration: press(held()),
         }}
       >
         <If when={props.icon && !trailing()}>

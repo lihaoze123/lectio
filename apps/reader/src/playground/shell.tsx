@@ -18,6 +18,7 @@ import { Action } from "../ui/design/button";
 import { Lesson } from "./lesson";
 import { Foundations } from "./foundations";
 import { Interactions } from "./interactions";
+import { Primitive, primitives } from "./primitives";
 
 const lecture = { id: "lesson", title: "交互讲义", book: "虚拟内存", icon: "book" } as const;
 const groups = [
@@ -37,6 +38,7 @@ const groups = [
       { id: "choice", title: "选择与反馈", icon: "quiz" },
     ],
   },
+  { label: "交互原语", items: primitives },
 ] as const;
 const entries = [lecture, ...groups.flatMap((group) => [...group.items])];
 
@@ -104,7 +106,8 @@ export function Playground() {
     if (overlay()) rail(false);
   }
   keymap.bind("mod+b", () => rail(!(dock() || overlay()), true));
-  entries.forEach((entry, index) => {
+  // Digits stop at the original seven pages. A half-numbered group reads as a bug.
+  entries.slice(0, 7).forEach((entry, index) => {
     keymap.bind("mod+" + (index + 1), () => select(entry.id));
   });
   const inset = () =>
@@ -213,6 +216,9 @@ export function Playground() {
             </If>
             <If when={groups[1].items.some((item) => item.id === active())}>
               <Interactions page={active()} shortcuts={!overlay() && !toolsFocused()} />
+            </If>
+            <If when={primitives.some((item) => item.id === active())}>
+              <Primitive page={active()} />
             </If>
           </View>
         </Scroll>

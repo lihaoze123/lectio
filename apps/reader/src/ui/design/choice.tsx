@@ -11,7 +11,8 @@ import {
 import { Radio, RadioGroup } from "nsh/base";
 import check from "../icons/check.svg";
 import cross from "../icons/close.svg";
-import { ink, reduced, ring, t } from "./theme";
+import { finale, respond, teach, teaching } from "./motion";
+import { ink, pilot, reduced, ring, t } from "./theme";
 
 type Props = {
   id: string;
@@ -31,11 +32,11 @@ type Props = {
 
 // Move a clipping window over the check. The counter-translation keeps
 // the ink stationary. Nothing outside this icon moves.
-function WriteCheck() {
-  const size = t.component.icon.size;
+function WriteCheck(props: { size?: number; delay?: number; finale?: boolean }) {
+  const size = props.size ?? t.component.icon.size;
   const edge = createAnimatedValue(-size);
   const counter = edge.mul(-1);
-  void edge.timing(0, { duration: t.motion.normal, easing: "easeOut" });
+  void edge.timing(0, props.finale ? finale() : teaching(props.delay));
   return (
     <View style={{ width: size, height: size, overflow: "hidden", transform: [{ translateX: edge }] }}>
       <Image
@@ -47,7 +48,20 @@ function WriteCheck() {
   );
 }
 
-export function Mark(props: { correct: boolean; chosen: boolean; id: string }) {
+// The end of a section gets one larger check, written once.
+export function FinishMark() {
+  const size = t.space[32];
+  return (
+    <If
+      when={!reduced()}
+      else={<Image accessible={false} src={check} style={{ width: size, height: size, tintColor: ink("success") }} />}
+    >
+      <WriteCheck size={size} finale />
+    </If>
+  );
+}
+
+export function Mark(props: { correct: boolean; chosen: boolean; id: string; delay?: number }) {
   const size = t.component.icon.size;
   // Decide once on submission. Turning animations back on never replays a grade.
   const animate = props.chosen && !reduced();
@@ -56,21 +70,23 @@ export function Mark(props: { correct: boolean; chosen: boolean; id: string }) {
       ? createMotion({
           enter: {
             keyframes: {
-              scale: [
-                t.space[12] / size,
-                { value: 1 + t.optical.step / size, offset: t.motion.fast / t.motion.normal },
-                1,
-              ],
+              // A wrong answer never bounces. The reader keeps the accepted cross for now.
+              scale: pilot()
+                ? [t.space[12] / size, 1]
+                : [
+                    t.space[12] / size,
+                    { value: 1 + t.optical.step / size, offset: respond() / teach() },
+                    1,
+                  ],
             },
-            duration: t.motion.normal,
-            easing: "easeOut",
+            ...teaching(props.delay),
           },
         })
       : undefined;
   return (
     <View class="w-full h-full" testID={animate ? props.id + "-animated" : props.id + "-static"}>
       <If when={animate && props.correct}>
-        <WriteCheck />
+        <WriteCheck delay={props.delay} />
       </If>
       <If when={!animate || !props.correct}>
         <Image
@@ -163,7 +179,7 @@ export function ChoiceList(props: Props) {
             backgroundColor: fill(i),
             transitionProperty: "background-color",
             transitionDuration:
-              reduced() || graded() || props.value === null ? t.motion.reduced : t.motion.fast,
+              graded() ? (pilot() && right(i) && !props.silent ? teach() : 0) : props.value === null ? 0 : respond(),
           }}
           hoverStyle={{ backgroundColor: selected(i) ? ink("selected") : ink("hover") }}
           activeStyle={{ backgroundColor: ink("pressed") }}
@@ -194,7 +210,7 @@ export function ChoiceList(props: Props) {
                     opacity: selected(i) ? 1 : 0,
                     transform: [{ scale: selected(i) ? 1 : 0 }],
                     transitionProperty: "transform, opacity",
-                    transitionDuration: reduced() ? t.motion.reduced : t.motion.fast,
+                    transitionDuration: respond(),
                   }}
                 />
               </View>

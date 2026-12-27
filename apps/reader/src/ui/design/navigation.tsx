@@ -17,7 +17,8 @@ import cover from "../cover.svg";
 import menu from "./icons/menu.svg";
 import { Action } from "./button";
 import { SymbolIcon, type SymbolName } from "./symbols";
-import { ink, reduced, ring, shellHit, t } from "./theme";
+import { respond } from "./motion";
+import { ink, isSmall, pilot, ring, shellHit, t } from "./theme";
 
 type Entry = { id: string; title: string; book?: string; icon: SymbolName };
 type Group = { label: string; items: readonly Entry[] };
@@ -92,7 +93,7 @@ function Destination(props: {
     !props.overlay &&
     platform.desktop &&
     (props.pointed ? props.pointed === item.id : focus() && inputModality() === "keyboard");
-  const selectedFill = () => props.active && !item.book;
+  const selectedFill = () => !pilot() && props.active && !item.book;
   return (
     <Button
       ref={props.buttonRef}
@@ -108,15 +109,24 @@ function Destination(props: {
       onFocusOut={() => focus.set(false)}
       class="flex-row items-center"
       style={{
-        minHeight: props.overlay ? t.hit.touch : shellHit(t.component.nav.height),
+        minHeight: props.overlay
+          ? t.hit.touch
+          : pilot() && !item.book && !isSmall()
+            ? t.pilot.nav.height
+            : shellHit(t.component.nav.height),
         paddingHorizontal: t.space[12],
-        paddingVertical: props.inHeader ? t.space[4] : item.book && !props.tight ? t.space[12] : t.space[8],
+        paddingVertical:
+          props.inHeader || (pilot() && !item.book)
+            ? t.space[4]
+            : item.book && !props.tight
+              ? t.space[12]
+              : t.space[8],
         gap: t.gap.intro,
         borderRadius: t.component.nav.corner,
         borderCurve: "continuous",
         backgroundColor: selectedFill() ? ink("selected") : "transparent",
         transitionProperty: "background-color",
-        transitionDuration: reduced() ? 0 : t.motion.fast,
+        transitionDuration: respond(),
       }}
       focusVisibleStyle={{ boxShadow: ring() }}
       hoverStyle={{ backgroundColor: selectedFill() ? ink("selected") : ink("hover") }}
@@ -136,8 +146,14 @@ function Destination(props: {
       <View class="flex-1">
         <Text
           style={{
-            ...(item.book || props.active ? t.type.navSelected : t.type.nav),
-            color: ink(props.active ? "onSelected" : "body"),
+            ...(item.book || (props.active && !pilot()) ? t.type.navSelected : t.type.nav),
+            fontWeight:
+              pilot() && props.active && !item.book
+                ? t.weight.medium
+                : item.book || props.active
+                  ? t.weight.strong
+                  : t.weight.regular,
+            color: ink(pilot() ? (props.active ? "title" : "secondary") : props.active ? "onSelected" : "body"),
           }}
         >
           {item.book ?? item.title}
@@ -187,7 +203,7 @@ export function Rail(props: RailProps) {
         point={(id) => pointed.set(id)}
         overlay={props.overlay}
         active={item.id === props.current}
-        command={shortcut(String(order.indexOf(item) + 1))}
+        command={order.indexOf(item) < 7 ? shortcut(String(order.indexOf(item) + 1)) : ""}
         buttonRef={(node) => {
           nodes.set(item.id, node);
         }}

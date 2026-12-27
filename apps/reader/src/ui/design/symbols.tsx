@@ -15,7 +15,31 @@ import library from "./icons/library.svg";
 import settings from "./icons/settings.svg";
 import search from "./icons/search.svg";
 import add from "./icons/add.svg";
+import sort from "./icons/sort.svg";
+import match from "./icons/match.svg";
+import assemble from "./icons/assemble.svg";
+import marker from "./icons/marker.svg";
+import blank from "./icons/blank.svg";
+import judge from "./icons/judge.svg";
+import single from "./icons/single.svg";
+import multiple from "./icons/multiple.svg";
+import recall from "./icons/recall.svg";
+import reveal from "./icons/reveal.svg";
+import rate from "./icons/rate.svg";
+import rubric from "./icons/rubric.svg";
 const paths = {
+  sort,
+  match,
+  assemble,
+  marker,
+  blank,
+  judge,
+  single,
+  multiple,
+  recall,
+  reveal,
+  rate,
+  rubric,
   add,
   search,
   path,

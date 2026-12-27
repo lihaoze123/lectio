@@ -3,6 +3,8 @@ import { Action, StepActions } from "../ui/design/button";
 import { Modes } from "../ui/design/samples";
 import { Heading, Note, Paragraph, Section } from "../ui/design/type";
 import { compact, ink, quietMotion, reduced, t, type } from "../ui/design/theme";
+import { slowMotion } from "../ui/design/motion";
+import { MotionKinds } from "./motion";
 import { Checkpoint } from "./practice";
 
 export function Interactions(props: { page: string; shortcuts: boolean }) {
@@ -38,6 +40,33 @@ function Actions(props: { shortcuts: boolean }) {
         <StepKeys previous={previous} next={next} reset={reset} />
       </If>
       <Heading title="按钮与动效" label="交互组件" />
+      <View style={{ gap: t.gap.inline }}>
+        <View class="flex-row flex-wrap" style={{ columnGap: t.gap.action, rowGap: t.gap.inline }}>
+          <Modes
+            id="pace"
+            label="播放速度"
+            labels={["正常速度", "放慢 5 倍"]}
+            value={slowMotion() ? 1 : 0}
+            choose={(i) => slowMotion.set(i === 1)}
+          />
+          <Modes
+            id="motion"
+            label="预览动效"
+            labels={["跟随系统", "减少动态"]}
+            value={quietMotion() ? 1 : 0}
+            choose={(i) => quietMotion.set(i === 1)}
+          />
+        </View>
+        <Note>
+          {reduceMotion()
+            ? "系统已开启减少动态，所有结果直接显示。"
+            : reduced()
+              ? "所有结果直接显示，拖动时仍然跟手。"
+              : slowMotion()
+                ? "放慢只用来看清先后，其他样例页也会一起变慢。"
+                : "动效按原因分五类。先试手感，想看细节再放慢。"}
+        </Note>
+      </View>
       <View
         testID="step-sample"
         onLayout={(e) => width.set(e.bounds.size.width)}
@@ -96,34 +125,13 @@ function Actions(props: { shortcuts: boolean }) {
           <StepActions id="press" first={!step()} last={last()} previous={previous} next={next} />
         </View>
       </View>
-      <Section title="按压反馈">
-        <Paragraph markdown="按住“下一步”，松开才会前进。移出按钮再松开即可取消。" />
+      <Section title="回应">
+        <Paragraph markdown="在上面按住“下一步”，按钮立即下沉，松开才前进。移出再松开即可取消。" />
         <If when={platform.desktop && !compact()}>
           <Note>用左右方向键切换步骤，按 Home 回到开头。</Note>
         </If>
       </Section>
-      <Section title="动效偏好">
-        <Modes
-          id="motion"
-          label="预览动效"
-          labels={["跟随系统", "减少动态"]}
-          value={quietMotion() ? 1 : 0}
-          choose={(i) => quietMotion.set(i === 1)}
-        />
-        <Note>
-          {reduceMotion()
-            ? "系统已开启减少动态。"
-            : reduced()
-              ? "只改变颜色，按钮不下沉。"
-              : "按下 " +
-                t.motion.pressIn +
-                " ms，下沉 " +
-                t.component.primary.travel +
-                " px，回位 " +
-                t.motion.release +
-                " ms。"}
-        </Note>
-      </Section>
+      <MotionKinds />
     </>
   );
 }

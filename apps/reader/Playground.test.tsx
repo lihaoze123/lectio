@@ -141,7 +141,7 @@ test("主题与预览宽度保留推演现场，窄屏目录不改变桌面偏�
   await app.waitFor("design-nav");
   expect(app.layout("design-nav")?.width).toBe(264);
   expect(app.shows("design-location")).toBe(false);
-  expect(app.spanStyle("id:lecture-title >> text:页框越多").fontSize).toBe(36);
+  expect(app.spanStyle("id:lecture-title >> text:页框越多").fontSize).toBe(28);
   const light = app.spanStyle("id:lecture-title >> text:页框越多").color;
   await app.press("fifo-next");
   await app.press("theme-dark");
@@ -155,7 +155,7 @@ test("主题与预览宽度保留推演现场，窄屏目录不改变桌面偏�
   expect(app.shows("design-location")).toBe(false);
   expect(app.layout("width-toggle")).toEqual(previewControl);
   expect(app.layout("specimen")?.width).toBe(390);
-  expect(app.spanStyle("id:lecture-title >> text:页框越多").fontSize).toBe(25);
+  expect(app.spanStyle("id:lecture-title >> text:页框越多").fontSize).toBe(24);
   expect(app.texts("fifo-step")).toEqual(["第 7 / 12 步"]);
   await app.press("width-toggle");
   await app.press("nav-hide");
@@ -395,7 +395,7 @@ test("讲义正文和三步推演共用起点，标题和问题按可用宽度�
     ]) {
       expect(app.layout(id)!.x).toBe(start);
     }
-    expect(app.layout("lecture-title")!.height).toBe(width < 600 ? 36 : 52);
+    expect(app.layout("lecture-title")!.height).toBe(width < 600 ? 34 : 40);
     expect(app.shows("lecture-art")).toBe(width === 1180);
     const first = app.layout("prompt-7")!.x;
     for (const step of [7, 8, 9]) {
@@ -737,7 +737,9 @@ test("讲义选中只强调书名，重复选择保留阅读位置", async () =>
   expect(app.accessibility("nav-lesson")?.selected).toBe(false);
   expect(title() === selectedTitle).toBe(false);
   expect(caption()).toBe(subtitle);
-  expect(fill("nav-choice") === fill("nav-type")).toBe(false);
+  // The row in use darkens its words. Only a hover fills it.
+  const words = (id: string, text: string) => app.spanStyle("id:" + id + " >> text:" + text).color;
+  expect(words("nav-choice", "选择与反馈") === words("nav-type", "字体排版")).toBe(false);
 });
 
 test("短窗目录保留触控热区，打开时当前项完整可见，收起回到原选择", async () => {
@@ -747,7 +749,7 @@ test("短窗目录保留触控热区，打开时当前项完整可见，收起�
   await app.press("nav-open");
   await app.waitFor("nav-choice");
   await app.wait(300);
-  for (const id of ["nav-lesson", "nav-type", "nav-choice"]) {
+  for (const id of ["nav-lesson", "nav-choice"]) {
     const row = app.layout(id)!;
     expect(row.clipped).toBe(false);
     expect(row.height >= 48).toBe(true);

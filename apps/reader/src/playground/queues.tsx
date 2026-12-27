@@ -1,8 +1,10 @@
+import { Disclosure } from "../ui/design/disclosure";
 import { Text, View, colorScheme, fontScale, signal } from "nsh";
 import { Button } from "nsh/base";
 import { Icon } from "../ui/icons";
 import { Phrases } from "../ui/design/type";
 import { sample } from "../lab/sample.generated";
+import { respond } from "../ui/design/motion";
 import { ink, reduced, ring, t, type } from "../ui/design/theme";
 
 const trace = sample.blocks.find((block) => block.kind === "fifo")!;
@@ -143,7 +145,7 @@ export function Walkthrough(props: { seek: (step: number) => void; position?: nu
                 borderRadius: t.radius.control,
                 borderCurve: "continuous",
                 transitionProperty: "background-color",
-                transitionDuration: reduced() ? 0 : t.motion.fast,
+                transitionDuration: respond(),
               }}
               hoverStyle={{ backgroundColor: ink("hover") }}
               activeStyle={{ backgroundColor: ink("pressed") }}
@@ -167,20 +169,20 @@ export function Walkthrough(props: { seek: (step: number) => void; position?: nu
                 style={{
                   transform: [{ rotate: open() ? "90deg" : "0deg" }],
                   transitionProperty: "transform",
-                  transitionDuration: reduced() ? 0 : t.motion.fast,
+                  transitionDuration: respond(),
                 }}
               >
                 <Icon name="right" size={t.component.icon.inline} ink="muted-foreground" />
               </View>
             </Button>
-            <If when={open()}>
+            <Disclosure open={open()}>
               <View
                 ref={(node) => node.reveal({ vertical: "nearest", animated: !reduced() })}
                 style={{ paddingBottom: t.gap.paragraph, paddingTop: t.gap.label }}
               >
                 <QueueSnapshot step={step} />
               </View>
-            </If>
+            </Disclosure>
           </View>
         );
       })}

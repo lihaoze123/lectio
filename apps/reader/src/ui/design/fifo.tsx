@@ -13,9 +13,9 @@ import {
 import type { Track } from "../../learning/trace";
 import { Radio, RadioGroup, Slider, type SliderRef } from "nsh/base";
 import { Action, StepActions } from "./button";
-import { ink, reduced, ring, t } from "./theme";
-
-const timing = { duration: t.motion.normal, easing: "easeOut" } as const;
+import { respond, travel, teaching, follow, hurried, replacement } from "./motion";
+import { ink, pilot, reduced, ring, t, tint } from "./theme";
+import { slidingThumb } from "./thumb";
 
 export function fifoCursor(step: number, shared = false) {
   return { cursor: signal({ step, travel: false }), scrubbing: signal(false), shared };
@@ -73,15 +73,25 @@ function Capacity(props: { model: Model; compact: boolean; short: boolean }) {
     { n: 3, frames: trace.three },
     { n: 4, frames: trace.four },
   ] as const;
+  const { Thumb, measure } = slidingThumb(() => (capacity() === 3 ? 0 : 1));
   return (
     <RadioGroup
       class="flex-row items-center"
       axis="horizontal"
       accessibilityLabel="页框数"
-      style={{ gap: t.gap.label }}
+      style={{
+        gap: t.gap.label,
+        backgroundColor: pilot() ? tint("well") : undefined,
+        borderRadius: t.radius.control,
+        borderCurve: "continuous",
+      }}
     >
-      {rows.map(({ n, frames }) => (
+      <If when={pilot()}>
+        <Thumb inset={t.optical.limit} />
+      </If>
+      {rows.map(({ n, frames }, i) => (
         <Radio
+          onLayout={measure(i)}
           checked={capacity() === n}
           testID={"fifo-capacity-" + n}
           onChange={(e) => {
@@ -97,18 +107,21 @@ function Capacity(props: { model: Model; compact: boolean; short: boolean }) {
             paddingVertical: t.space[4],
             borderRadius: t.radius.control,
             borderCurve: "continuous",
-            backgroundColor: capacity() === n ? ink("selected") : "transparent",
+            backgroundColor: capacity() === n && !pilot() ? ink("selected") : "transparent",
             transitionProperty: "background-color",
-            transitionDuration: reduced() ? 0 : t.motion.fast,
+            transitionDuration: respond(),
           }}
-          hoverStyle={{ backgroundColor: capacity() === n ? ink("selected") : ink("hover") }}
+          hoverStyle={{
+            backgroundColor:
+              capacity() === n ? (pilot() ? "transparent" : ink("selected")) : pilot() ? "transparent" : ink("hover"),
+          }}
           activeStyle={{ backgroundColor: ink("pressed") }}
           focusVisibleStyle={{ boxShadow: ring() }}
         >
           <Text
             style={{
               ...t.type.navSelected,
-              color: ink(capacity() === n ? "onSelected" : "body"),
+              color: ink(capacity() === n ? (pilot() ? "title" : "onSelected") : pilot() ? "secondary" : "body"),
               fontVariant: "tabular-nums",
             }}
           >
@@ -122,7 +135,7 @@ function Capacity(props: { model: Model; compact: boolean; short: boolean }) {
               minWidth: t.type.caption.fontSize * 5,
               textAlign: "center",
               fontVariant: "tabular-nums",
-              color: ink(capacity() === n ? "onSelected" : "secondary"),
+              color: ink(capacity() === n && !pilot() ? "onSelected" : "secondary"),
             }}
           >
             缺页 {frames[step()].misses}
@@ -176,7 +189,7 @@ function AccessSequence(props: { model: Model; landscape?: boolean }) {
       previousStep > 0 &&
       Math.abs(step() - previousStep) === 1
     ) {
-      void cursor.timing(target, { duration: t.motion.fast, easing: "easeOut" });
+      void cursor.timing(target, follow());
     } else cursor.set(target);
     previousStep = step();
     previousWidth = width();
@@ -491,7 +504,7 @@ type FrameCount = 3 | 4;
 
 // The same queue renders in both modes. Only its own trace decides whether
 // a step moves its pages or leaves a bookmark on the page that was hit.
-function PageQueue(props: {
+export function PageQueue(props: {
   model: Model;
   count: FrameCount;
   paired: boolean;
@@ -534,6 +547,7 @@ function PageQueue(props: {
     page,
     pigment: palette[i % palette.length],
     x: createAnimatedValue(),
+    hop: createAnimatedValue(),
     opacity: createAnimatedValue(),
   }));
 
@@ -542,12 +556,20 @@ function PageQueue(props: {
   let previous: readonly number[] = [];
   let previousStep = step();
   let previousCount = capacity();
+  let steppedAt = -Infinity;
   effect(() => {
     const spacing = pitch();
     const delta = step() - previousStep;
     const moving = travel() && Math.abs(delta) === 1 && !reduced() && capacity() === previousCount;
     const forward = moving && delta === 1;
     const next = queue();
+    const now = Date.now();
+    const rapid = moving && hurried(now - steppedAt);
+    if (moving) steppedAt = now;
+    const beats = replacement(
+      previous.some((page) => !next.includes(page)),
+      rapid,
+    );
     for (const { page, x, opacity } of tiles) {
       const slot = next.indexOf(page);
       const from = previous.indexOf(page);
@@ -556,26 +578,32 @@ function PageQueue(props: {
         opacity.set(slot < 0 ? 0 : 1);
       } else if (slot < 0 && from >= 0) {
         // Leave space for the following page without clipping a numeral.
-        void x.timing(from * spacing - delta * gap(), timing);
-        void opacity.timing(0, { duration: t.motion.pressIn, easing: "easeOut" });
+        void x.timing(from * spacing - delta * gap(), beats.leave.move);
+        void opacity.timing(0, beats.leave.fade);
       } else if (slot >= 0 && from !== slot) {
         const to = slot * spacing;
         if (from < 0) {
-          x.set(to + delta * gap());
+          x.set(to + delta * gap() * (pilot() ? 2 : 1));
           opacity.set(0);
-          void opacity.keyframes([0, 1], {
-            delay: t.motion.pressIn,
-            duration: t.motion.normal - t.motion.pressIn,
-            easing: "easeOut",
-          });
+          void opacity.keyframes([0, 1], beats.arrive.fade);
         }
-        void x.timing(to, timing);
+        void x.timing(to, from < 0 ? beats.arrive.move : beats.shift);
       }
+      // A page still fading in when the next step comes must not trail behind it.
+      if (rapid && slot >= 0 && from >= 0) void opacity.timing(1, beats.shift);
     }
     ribbon.set(0);
+    for (const tile of tiles) tile.hop.set(0);
     if (forward && hit()) {
       ribbon.set(-height() * 0.24);
-      void ribbon.timing(0, timing);
+      void ribbon.timing(0, teaching());
+      // The page that was hit answers with one small hop.
+      if (pilot()) {
+        const lift = -t.space[8];
+        void tiles
+          .find((tile) => tile.page === current())
+          ?.hop.keyframes([0, lift, 0], teaching());
+      }
     }
     previous = next;
     previousStep = step();
@@ -632,7 +660,7 @@ function PageQueue(props: {
             />
           </If>
         ))}
-        {tiles.map(({ page, pigment, x, opacity }) => (
+        {tiles.map(({ page, pigment, x, hop, opacity }) => (
           <View
             accessibilityElementsHidden
             class="absolute items-center justify-center"
@@ -640,7 +668,7 @@ function PageQueue(props: {
             style={{
               left: 0,
               top: 0,
-              transform: [{ translateX: x }],
+              transform: [{ translateX: x }, { translateY: hop }],
               opacity,
               width: size(),
               height: height(),
