@@ -14,7 +14,7 @@ import type { Track } from "../../learning/trace";
 import { Radio, RadioGroup, Slider, type SliderRef } from "nsh/base";
 import { Action, StepActions } from "./button";
 import { respond, travel, teaching, follow, hurried, replacement } from "./motion";
-import { ink, pilot, reduced, ring, t, tint } from "./theme";
+import { chosen, depth, digit, ink, pilot, reduced, ring, stageCorner, stageInset, t, tint, tool } from "./theme";
 import { slidingThumb } from "./thumb";
 
 export function fifoCursor(step: number, shared = false) {
@@ -113,14 +113,14 @@ function Capacity(props: { model: Model; compact: boolean; short: boolean }) {
           }}
           hoverStyle={{
             backgroundColor:
-              capacity() === n ? (pilot() ? "transparent" : ink("selected")) : pilot() ? "transparent" : ink("hover"),
+              capacity() === n ? (pilot() ? "transparent" : ink("selected")) : ink("hover"),
           }}
           activeStyle={{ backgroundColor: ink("pressed") }}
-          focusVisibleStyle={{ boxShadow: ring() }}
+          focusVisibleStyle={{ boxShadow: ring(undefined, true) }}
         >
           <Text
             style={{
-              ...t.type.navSelected,
+              ...chosen(),
               color: ink(capacity() === n ? (pilot() ? "title" : "onSelected") : pilot() ? "secondary" : "body"),
               fontVariant: "tabular-nums",
             }}
@@ -274,7 +274,8 @@ function AccessSequence(props: { model: Model; landscape?: boolean }) {
             paddingHorizontal: t.space[4],
             borderRadius: t.radius.control,
             borderCurve: "continuous",
-            backgroundColor: ink(step() === i + 1 ? "selected" : "experiment"),
+            backgroundColor:
+              step() === i + 1 && pilot() ? tint("tile") : ink(step() === i + 1 ? "selected" : "experiment"),
           }}
           hoverStyle={{ backgroundColor: ink("hover") }}
           activeStyle={{ backgroundColor: ink("pressed") }}
@@ -282,7 +283,7 @@ function AccessSequence(props: { model: Model; landscape?: boolean }) {
           <Text
             style={{
               ...t.type.control,
-              color: ink(step() === i + 1 ? "onSelected" : "body"),
+              color: ink(step() === i + 1 ? (pilot() ? "title" : "onSelected") : "body"),
               fontVariant: "tabular-nums",
             }}
           >
@@ -291,7 +292,7 @@ function AccessSequence(props: { model: Model; landscape?: boolean }) {
           <Text
             style={{
               ...t.type.caption,
-              color: ink(step() === i + 1 ? "onSelected" : "secondary"),
+              color: ink(step() === i + 1 ? (pilot() ? "title" : "onSelected") : "secondary"),
               fontVariant: "tabular-nums",
             }}
           >
@@ -380,7 +381,7 @@ function AccessSequence(props: { model: Model; landscape?: boolean }) {
                     ...t.type.figure,
                     fontVariant: "tabular-nums",
                     color: ink(i + 1 === step() ? "action" : i < step() ? "body" : "secondary"),
-                    fontWeight: i + 1 === step() ? t.weight.bold : t.weight.medium,
+                    fontWeight: i + 1 === step() ? (pilot() ? t.weight.strong : t.weight.bold) : t.weight.medium,
                   }}
                 >
                   {page}
@@ -537,9 +538,11 @@ export function PageQueue(props: {
     );
   const height = () => Math.round((size() * t.fifo.height) / t.fifo.width);
   const pitch = () => size() + gap();
-  const numberType = () => (size() >= t.fifo.width ? t.type.regular.title : t.type.compact.title);
+  const numberType = () =>
+    pilot() ? digit(size() < t.fifo.width) : size() >= t.fifo.width ? t.type.regular.title : t.type.compact.title;
   const dark = () => colorScheme() === "dark";
   const paper = () => t.fifo.paper[colorScheme()];
+  const paperCorner = () => (pilot() ? t.radius.control : t.radius.small);
   const ribbon = createAnimatedValue();
 
   const palette = Object.values(t.fifo.pages);
@@ -653,9 +656,9 @@ export function PageQueue(props: {
                 left: i * pitch(),
                 width: size(),
                 height: height(),
-                borderRadius: t.radius.small,
+                borderRadius: paperCorner(),
                 borderCurve: "continuous",
-                backgroundColor: ink("pressed"),
+                backgroundColor: pilot() ? tint("well") : ink("pressed"),
               }}
             />
           </If>
@@ -672,11 +675,11 @@ export function PageQueue(props: {
               opacity,
               width: size(),
               height: height(),
-              borderRadius: t.radius.small,
+              borderRadius: paperCorner(),
               borderCurve: "continuous",
               backgroundColor: dark() ? pigment.darkPaper : pigment.paper,
               backgroundImage: "linear-gradient(135deg, " + paper().lit + ", " + paper().shade + ")",
-              boxShadow: paper().shadow,
+              boxShadow: pilot() ? depth("rest") : paper().shadow,
             }}
           >
             <Text
@@ -767,9 +770,9 @@ function Single(props: { model: Model; available: number; narrow: boolean }) {
           "第" + step() + "步。" + result() + "共缺页" + frame().misses + "次。" + comparison()
         }
         style={{
-          ...(props.narrow ? t.type.control : t.type.compact.body),
+          ...resultType(props.narrow),
           minHeight: terse()
-            ? Math.ceil((props.narrow ? t.type.control : t.type.compact.body).lineHeight * fontScale() * 2)
+            ? Math.ceil(resultType(props.narrow).lineHeight * fontScale() * 2)
             : undefined,
           marginTop: t.gap.action,
           textAlign: "center",
@@ -816,7 +819,7 @@ function ComparedQueue(props: { model: Model; count: FrameCount; available: numb
         style={{ justifyContent: props.stacked ? "space-between" : "center" }}
       >
         <View class="flex-row items-center" style={{ gap: t.gap.inline }}>
-          <Text style={{ ...t.type.navSelected, color: ink("title") }}>{props.count} 个页框</Text>
+          <Text style={{ ...chosen(), color: ink("title") }}>{props.count} 个页框</Text>
           <Text
             testID={"fifo-total-" + props.count}
             style={{ ...t.type.caption, color: ink("secondary"), fontVariant: "tabular-nums" }}
@@ -849,14 +852,18 @@ function ComparedQueue(props: { model: Model; count: FrameCount; available: numb
   );
 }
 
+// What just happened is read like the material, so it never drops to 14 px.
+const resultType = (narrow: boolean) =>
+  pilot() ? tool.content : narrow ? t.type.control : t.type.compact.body;
+
 // Match the single queue's two captions and result block, so the controls
 // remain under the pointer when the two columns are opened or closed.
-const singleHeight =
+const singleHeight = () =>
   t.type.caption.lineHeight +
   t.gap.caption +
   t.fifo.height +
   t.gap.action +
-  t.type.compact.body.lineHeight +
+  resultType(false).lineHeight +
   t.gap.label +
   t.type.nav.lineHeight;
 
@@ -869,7 +876,7 @@ function Comparison(props: { model: Model; available: number }) {
       class="items-center"
       style={{
         flexDirection: stacked() ? "column" : "row",
-        minHeight: stacked() ? undefined : singleHeight,
+        minHeight: stacked() ? undefined : singleHeight(),
         gap: stacked() ? t.gap.paragraph : t.gap.section,
       }}
     >
@@ -885,7 +892,7 @@ export function FifoDemo(props: { model: Model }) {
   const { sequence } = props.model.trace;
   const width = signal(288);
   const narrow = () => width() < t.container.sequence;
-  const inset = () => (narrow() ? t.space[12] : t.space[24]);
+  const inset = () => (pilot() ? stageInset(width()) : narrow() ? t.space[12] : t.space[24]);
   const available = () => width() - 2 * inset();
   // Leave both action targets intact even with large text on a narrow phone.
   const shortLabels = () =>
@@ -911,11 +918,11 @@ export function FifoDemo(props: { model: Model }) {
       selectable={false}
       onLayout={(e) => width.set(e.bounds.size.width)}
       style={{
-        borderRadius: t.component.experiment.corner,
+        borderRadius: pilot() ? stageCorner(width()) : t.component.experiment.corner,
         borderCurve: "continuous",
         backgroundColor: ink("experiment"),
         paddingHorizontal: inset(),
-        paddingVertical: narrow() ? t.space[12] : t.space[16],
+        paddingVertical: pilot() ? inset() : narrow() ? t.space[12] : t.space[16],
       }}
     >
       <View class="flex-row items-center justify-between">
@@ -928,7 +935,10 @@ export function FifoDemo(props: { model: Model }) {
               testID="fifo-access"
               accessibilityLabel={announcement()}
               accessibilityLiveRegion="polite"
-              style={{ ...t.type.compact.body, fontWeight: t.weight.strong, color: ink("title") }}
+              style={{
+                ...(pilot() ? tool.prompt : { ...t.type.compact.body, fontWeight: t.weight.strong }),
+                color: ink("title"),
+              }}
             >
               {title()}
             </Text>

@@ -3,7 +3,6 @@ import {
   PanResponder,
   Text,
   View,
-  colorScheme,
   createAnimatedValue,
   signal,
   type PanResponderInstance,
@@ -11,7 +10,7 @@ import {
 } from "nsh";
 import { Button } from "nsh/base";
 import { travel, settle, wave } from "../../ui/design/motion";
-import { ink, reduced, ring, t, tint } from "../../ui/design/theme";
+import { depth, ink, over, reduced, ring, t, tint, tool } from "../../ui/design/theme";
 import { Mark } from "../../ui/design/choice";
 import { Bench, inside, pigmentInk, pigments, scaled, useTask, type Box } from "./kit";
 
@@ -90,11 +89,24 @@ function Linker(props: { spec: Spec }) {
     >
       {(width) => {
         const head = () => scaled(t.type.caption.lineHeight) + t.space[8];
-        const height = () => scaled(width() < t.container.sequence / 2 + 80 ? 64 : 48);
-        const pitch = () => height() + t.space[12];
+        const tight = () => width() < t.container.sequence / 2 + 80;
         // The gulf between the columns belongs to the lines.
-        const leftWidth = () => Math.floor(width() * (spec.directed ? 0.3 : 0.28));
+        const leftWidth = () => Math.floor(width() * (spec.directed ? 0.3 : tight() ? 0.36 : 0.28));
         const rightWidth = () => Math.floor(width() * (spec.directed ? 0.3 : 0.44));
+        // The longest label sets one height for every row. A full-width glyph is one em,
+        // and the left column also keeps room for its mark.
+        const lines = () => {
+          const mark = t.component.icon.size + t.space[4];
+          const rows = (labels: readonly string[], room: number) =>
+            labels.map((text) => Math.ceil(text.length / Math.max(1, Math.floor(room / scaled(tool.content.fontSize)))));
+          return Math.max(
+            ...rows(spec.left, leftWidth() - 2 * t.space[12] - mark),
+            ...rows(spec.right, rightWidth() - 2 * t.space[12]),
+          );
+        };
+        const height = () =>
+          Math.max(scaled(tight() ? 64 : 48), scaled(lines() * tool.content.lineHeight) + t.space[16]);
+        const pitch = () => height() + t.space[12];
         const leftBox = (i: number): Box => ({ x: 0, y: head() + i * pitch(), w: leftWidth(), h: height() });
         const rightBox = (i: number): Box => ({
           x: width() - rightWidth(),
@@ -283,6 +295,14 @@ function Linker(props: { spec: Spec }) {
             side === "left"
               ? held() === i || live() === i || aimLeft() === i
               : heldRight() === i || liveRight() === i || aim() === i;
+          // The row is judged once, at the end the reader draws from.
+          const graded = () => checked() && side === "left";
+          const edge = () => {
+            const line = (width: number, name: "action" | "success" | "error") =>
+              depth("rest") + ", inset 0 0 0 " + width + "px " + ink(name);
+            if (graded()) return line(t.optical.step, ok(i) ? "success" : "error");
+            return active() ? line(t.component.focus.width, "action") : depth("rest");
+          };
           const partner = () =>
             side === "left"
               ? links()[i] === null
@@ -315,15 +335,14 @@ function Linker(props: { spec: Spec }) {
                   paddingHorizontal: t.space[12],
                   borderRadius: t.radius.control,
                   borderCurve: "continuous",
-                  backgroundColor: tint("tile"),
-                  boxShadow:
-                    t.pilot.shadow[colorScheme()].rest +
-                    (active() ? ", inset 0 0 0 " + t.component.focus.width + "px " + ink("action") : ""),
+                  backgroundColor: graded() && ok(i) ? ink("correctSurface") : tint("tile"),
+                  boxShadow: edge(),
                 }}
-                hoverStyle={{ backgroundColor: ink("hover") }}
-                focusVisibleStyle={{ boxShadow: ring() }}
+                hoverStyle={checked() ? {} : { backgroundColor: over("tile", "hover") }}
+                activeStyle={checked() ? {} : { backgroundColor: over("tile", "pressed") }}
+                focusVisibleStyle={{ boxShadow: ring(edge()) }}
               >
-                <Text style={{ ...t.type.control, flexShrink: 1, flexGrow: 1, color: ink("title") }}>
+                <Text style={{ ...tool.content, flexShrink: 1, flexGrow: 1, color: ink("title") }}>
                   {label}
                 </Text>
                 <If when={checked() && side === "left"}>

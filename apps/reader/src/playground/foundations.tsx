@@ -1,5 +1,5 @@
-import { Text, View, signal, windowSize } from "nsh";
-import { compact, ink, t, type } from "../ui/design/theme";
+import { Text, View, signal } from "nsh";
+import { chosen, compact, depth, digit, ink, over, roomy, t, tint, tool, type } from "../ui/design/theme";
 import { Heading, Note, Paragraph, Section } from "../ui/design/type";
 import { Modes, Swatch, SymbolSample } from "../ui/design/samples";
 import { SymbolIcon } from "../ui/design/symbols";
@@ -24,7 +24,7 @@ export function Foundations(props: { page: string }) {
 }
 
 function Typography() {
-  const weights = [t.weight.regular, t.weight.medium, t.weight.strong, t.weight.bold];
+  const weights = [t.weight.regular, t.weight.medium, t.weight.strong];
   const weight = signal(0);
   return (
     <>
@@ -66,12 +66,44 @@ function Typography() {
           </View>
           <View style={{ gap: t.gap.label }}>
             <Note>
-              图注　{t.type.caption.fontSize} / {t.type.caption.lineHeight}
+              图注、标签　{t.type.caption.fontSize} / {t.type.caption.lineHeight}
             </Note>
             <Text style={{ ...t.type.caption, color: ink("secondary") }}>
               初始页框为空，首次装入计为缺页。
             </Text>
           </View>
+        </View>
+      </Section>
+      <Section title="教具层级">
+        <Note>学习者要读、要判断的文字不小于 16，宽窄窗口一样大。</Note>
+        <View style={{ gap: t.gap.block }}>
+          <View style={{ gap: t.gap.label }}>
+            <Note>
+              题目　{tool.prompt.fontSize} / {tool.prompt.lineHeight}
+            </Note>
+            <Text style={{ ...tool.prompt, color: ink("title") }}>要访问的页不在内存里，先做什么？</Text>
+          </View>
+          <View style={{ gap: t.gap.label }}>
+            <Note>
+              内容　{tool.content.fontSize} / {tool.content.lineHeight}
+            </Note>
+            <Text style={{ ...tool.content, color: ink("title") }}>挑一页换出，再从磁盘读入这一页。</Text>
+          </View>
+          <View style={{ gap: t.gap.label }}>
+            <Note>
+              数字　{digit().fontSize} / {digit().lineHeight}
+            </Note>
+            <Text style={{ ...digit(), fontFamily: t.font.latin, fontVariant: "tabular-nums", color: ink("title") }}>
+              1 2 3 4 5
+            </Text>
+          </View>
+        </View>
+      </Section>
+      <Section title="界面层级">
+        <View style={{ gap: t.gap.inline }}>
+          <Text style={{ ...t.type.nav, color: ink("body") }}>说明与目录　14 / 20　400</Text>
+          <Text style={{ ...t.type.control, color: ink("title") }}>按钮　14 / 20　500</Text>
+          <Text style={{ ...chosen(), color: ink("title") }}>当前项　14 / 20　500，只换颜色和底</Text>
         </View>
       </Section>
       <Section title="等宽序列">
@@ -88,45 +120,56 @@ function Typography() {
 
 const palettes = [
   {
-    title: "阅读表面",
+    title: "表面",
+    note: "凹槽总比所在表面暗。纸片比面板亮，在白色页面上靠投影区分。",
     roles: [
-      ["canvas", "纸面"],
+      ["canvas", "页面"],
       ["sidebar", "侧栏"],
-      ["experiment", "教具"],
+      ["experiment", "面板"],
+      ["well", "凹槽"],
+      ["tile", "纸片"],
       ["floating", "浮层"],
     ],
   },
   {
-    title: "文字",
+    title: "状态",
+    note: "半透明，叠在任何表面上都朝同一方向变化。",
+    roles: [
+      ["hover", "悬停"],
+      ["pressed", "按下"],
+      ["disabled", "禁用文字"],
+      ["scrim", "遮罩"],
+    ],
+  },
+  {
+    title: "文字与线条",
+    note: "分隔线只作区分。控件边框更深，要能单独看清。",
     roles: [
       ["title", "标题"],
       ["body", "正文"],
       ["secondary", "辅助说明"],
+      ["divider", "分隔线"],
+      ["outline", "控件边框"],
     ],
   },
   {
-    title: "操作",
+    title: "含义",
+    note: "蓝色表示操作和选中，绿色正确，红色错误，黄色是学习者的标记。对错另有图标或文字。",
     roles: [
       ["action", "主操作"],
       ["onAction", "主操作文字"],
       ["selected", "选中"],
       ["onSelected", "选中文字"],
-      ["hover", "悬停"],
-      ["pressed", "按下"],
       ["focus", "焦点"],
-      ["outline", "轮廓"],
-    ],
-  },
-  {
-    title: "反馈",
-    roles: [
       ["success", "正确"],
       ["correctSurface", "正确答案底色"],
       ["error", "错误"],
+      ["marker", "学习者标记"],
     ],
   },
   {
     title: "按钮材质",
+    note: "只用于主按钮。",
     roles: [
       ["actionGlint", "上沿高光"],
       ["actionTop", "悬停表面"],
@@ -135,6 +178,53 @@ const palettes = [
     ],
   },
 ] as const;
+
+const surfaces = [
+  ["页面", ["canvas"]],
+  ["侧栏", ["sidebar"]],
+  ["面板", ["experiment"]],
+  ["页面上的凹槽", ["canvas", "well"]],
+  ["面板里的凹槽", ["experiment", "well"]],
+  ["纸片", ["tile"]],
+  ["浮层", ["floating"]],
+] as const;
+const states = [
+  ["静止", []],
+  ["悬停", ["hover"]],
+  ["按下", ["pressed"]],
+] as const;
+
+// Every surface under every state, each cell carrying the faintest text allowed on it.
+function Layers() {
+  return (
+    <View testID="color-layers" style={{ gap: t.gap.label }}>
+      {surfaces.map(([label, [base, ...rest]]) => (
+        <View class="flex-row items-center" style={{ gap: t.gap.inline }}>
+          <Text style={{ ...t.type.caption, width: 88, color: ink("secondary") }}>{label}</Text>
+          <View
+            class="flex-1 flex-row"
+            style={{
+              overflow: "hidden",
+              borderRadius: t.radius.control,
+              borderCurve: "continuous",
+              boxShadow: "inset 0 0 0 " + t.optical.step + "px " + tint("divider"),
+            }}
+          >
+            {states.map(([state, layers]) => (
+              <View
+                class="flex-1 items-center justify-center"
+                style={{ minHeight: t.component.primary.height, backgroundColor: over(base, ...rest, ...layers) }}
+              >
+                <Text style={{ ...t.type.caption, color: ink("secondary") }}>{state}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 function Colors() {
   const width = signal(0);
   return (
@@ -144,6 +234,10 @@ function Colors() {
       <View onLayout={(e) => width.set(e.bounds.size.width)} style={{ gap: t.gap.section }}>
         {palettes.map((group) => (
           <Section title={group.title}>
+            <Note>{group.note}</Note>
+            <If when={group.title === "状态"}>
+              <Layers />
+            </If>
             <View class="flex-row flex-wrap" style={{ rowGap: t.gap.label, columnGap: t.gap.block }}>
               {group.roles.map(([name, label]) => (
                 <View
@@ -162,7 +256,7 @@ function Colors() {
 
 function GridSample() {
   const grid = () =>
-    compact() ? t.grid.compact : windowSize().width < t.window.expanded ? t.grid.medium : t.grid.expanded;
+    compact() ? t.grid.compact : roomy() ? t.grid.expanded : t.grid.medium;
   const columns = Array.from({ length: t.grid.expanded.columns }, (_, i) => i);
   return (
     <Section title="响应式栅格">
@@ -196,13 +290,14 @@ function Geometry() {
   const insets = [t.space[4], t.space[8], t.space[12], t.space[16]];
   const picked = signal(1);
   const inset = () => insets[picked()];
-  const radius = () => Math.max(0, t.radius.experiment - inset());
+  const radius = () => Math.max(0, t.pilot.stage.corner - inset());
   const roles = [
     ["图标与文字", t.gap.inline],
     ["段落之间", t.gap.paragraph],
-    ["独立教具", t.gap.block],
-    ["小节之前", t.gap.section],
-    ["正式测评之前", t.gap.assessment],
+    ["教具上下", t.pilot.gap.tool],
+    ["小节之前", t.pilot.gap.section],
+    ["教具内边距", t.pilot.stage.inset],
+    ["教具内边距，窄屏", t.pilot.stage.compactInset],
   ] as const;
   return (
     <>
@@ -215,7 +310,7 @@ function Geometry() {
               width: 128,
               height: 128,
               backgroundColor: ink("selected"),
-              borderRadius: t.radius.experiment,
+              borderRadius: t.pilot.stage.corner,
               borderCurve: "continuous",
               padding: inset(),
             }}
@@ -230,7 +325,7 @@ function Geometry() {
           </View>
           <View style={{ gap: t.gap.inline }}>
             <Note>
-              外圆角 {t.radius.experiment} px　内缩 {inset()} px
+              外圆角 {t.pilot.stage.corner} px　内缩 {inset()} px
             </Note>
             <Modes
               id="inset"
@@ -240,6 +335,68 @@ function Geometry() {
               choose={(i) => picked.set(i)}
             />
           </View>
+        </View>
+      </Section>
+      <Section title="圆角">
+        <View class="flex-row flex-wrap" style={{ gap: t.gap.block }}>
+          {(
+            [
+              [t.pilot.stage.corner, "教具"],
+              [t.radius.panel, "收纳框、菜单"],
+              [t.radius.control, "按钮、纸片"],
+              [t.radius.small, "小件"],
+            ] as const
+          ).map(([corner, name]) => (
+            <View class="items-center" style={{ gap: t.gap.inline }}>
+              <View
+                style={{
+                  width: 80,
+                  height: 64,
+                  backgroundColor: tint("well"),
+                  borderRadius: corner,
+                  borderCurve: "continuous",
+                }}
+              />
+              <Note>
+                {corner}　{name}
+              </Note>
+            </View>
+          ))}
+        </View>
+      </Section>
+      <Section title="阴影">
+        <View
+          class="flex-row flex-wrap"
+          style={{
+            gap: t.gap.block,
+            padding: t.pilot.stage.inset,
+            backgroundColor: ink("experiment"),
+            borderRadius: t.pilot.stage.corner,
+            borderCurve: "continuous",
+          }}
+        >
+          {(
+            [
+              [undefined, "固定不动"],
+              ["rest", "静置"],
+              ["lift", "拿起"],
+              ["float", "浮层"],
+            ] as const
+          ).map(([level, name]) => (
+            <View class="items-center" style={{ gap: t.gap.action }}>
+              <View
+                style={{
+                  width: 80,
+                  height: 64,
+                  backgroundColor: level ? tint("tile") : tint("well"),
+                  borderRadius: t.radius.control,
+                  borderCurve: "continuous",
+                  boxShadow: level ? depth(level) : undefined,
+                }}
+              />
+              <Note>{name}</Note>
+            </View>
+          ))}
         </View>
       </Section>
       <Section title="间距刻度">
@@ -329,14 +486,14 @@ function Icons() {
             width: 96,
             height: 96,
             backgroundColor: ink("experiment"),
-            borderRadius: t.radius.experiment,
+            borderRadius: t.radius.panel,
             borderCurve: "continuous",
           }}
         >
           <SymbolIcon name={current()[0]} active size={scale() * 3} />
         </View>
         <View style={{ gap: t.gap.inline }}>
-          <Text style={{ ...t.type.navSelected, color: ink("title") }}>
+          <Text style={{ ...chosen(), color: ink("title") }}>
             {current()[1]}　{current()[0]}
           </Text>
           <Modes

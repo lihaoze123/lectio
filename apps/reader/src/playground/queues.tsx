@@ -5,7 +5,7 @@ import { Icon } from "../ui/icons";
 import { Phrases } from "../ui/design/type";
 import { sample } from "../lab/sample.generated";
 import { respond } from "../ui/design/motion";
-import { ink, reduced, ring, t, type } from "../ui/design/theme";
+import { depth, ink, reduced, ring, t, type } from "../ui/design/theme";
 
 const trace = sample.blocks.find((block) => block.kind === "fifo")!;
 const rows = [
@@ -77,7 +77,7 @@ export function QueueSnapshot(props: { step: 7 | 8 | 9 | 11 }) {
                       borderCurve: "continuous",
                       backgroundColor: dark() ? pigment.darkPaper : pigment.paper,
                       backgroundImage: "linear-gradient(135deg, " + paper().lit + ", " + paper().shade + ")",
-                      boxShadow: paper().shadow,
+                      boxShadow: depth("rest"),
                     }}
                   >
                     <Text

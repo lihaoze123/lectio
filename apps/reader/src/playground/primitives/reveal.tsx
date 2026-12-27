@@ -1,6 +1,6 @@
-import { PanResponder, Text, View, colorScheme, createAnimatedValue, signal } from "nsh";
+import { PanResponder, Text, View, createAnimatedValue, signal } from "nsh";
 import { glide } from "../../ui/design/motion";
-import { compact, ink, t, tint } from "../../ui/design/theme";
+import { compact, depth, ink, over, t, tint, tool } from "../../ui/design/theme";
 import { Bench, scaled } from "./kit";
 
 const lines = [
@@ -81,7 +81,7 @@ export function Reveal() {
             borderRadius: t.radius.control,
             borderCurve: "continuous",
             backgroundColor: tint("tile"),
-            boxShadow: t.pilot.shadow[colorScheme()].rest,
+            boxShadow: depth("rest"),
           }}
         >
           {lines.map(([name, value], i) => {
@@ -105,10 +105,10 @@ export function Reveal() {
                 <Text
                   accessible={false}
                   style={{
-                    ...t.type.compact.body,
+                    ...tool.content,
                     flexShrink: 1,
                     fontVariant: "tabular-nums",
-                    fontWeight: i === lines.length - 1 ? t.weight.strong : t.weight.regular,
+                    fontWeight: i === lines.length - 1 ? t.weight.medium : t.weight.regular,
                     color: ink("title"),
                   }}
                 >
@@ -128,8 +128,9 @@ export function Reveal() {
               top: 0,
               height: lines.length * row() + lip,
               cursor: dragging() ? "grabbing" : "grab",
-              backgroundColor: tint("well"),
-              boxShadow: t.pilot.shadow[colorScheme()][dragging() ? "lift" : "rest"],
+              // Opaque: a translucent cover would show the answer.
+              backgroundColor: over("tile", "pressed"),
+              boxShadow: depth(dragging() ? "lift" : "rest"),
               transform: [{ translateY: y }],
             }}
           >

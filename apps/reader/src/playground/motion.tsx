@@ -1,4 +1,4 @@
-import { Text, View, colorScheme, signal, type JSX } from "nsh";
+import { Text, View, signal, type JSX } from "nsh";
 import { Menu, MenuItem } from "nsh/base";
 import { sample } from "../lab/sample.generated";
 import { Action, StepActions } from "../ui/design/button";
@@ -8,7 +8,8 @@ import { PageQueue, fifoModel } from "../ui/design/fifo";
 import { menuMotion, menuSurface, respond, wave } from "../ui/design/motion";
 import { Modes } from "../ui/design/samples";
 import { Note, Paragraph, Section } from "../ui/design/type";
-import { compact, hit, ink, ring, t, tint } from "../ui/design/theme";
+import { depth, hit, ink, over, ring, stageCorner, stageInset, t, tint, tool } from "../ui/design/theme";
+import { Stage } from "./stage";
 import { Piece, inside, scaled, type Box } from "./primitives/kit";
 
 // One small thing to try for each reason a motion exists.
@@ -39,23 +40,24 @@ export function MotionKinds() {
 
 function Panel(props: { id: string; children: (width: () => number) => JSX.Element }) {
   const width = signal(0);
-  const inset = () => (compact() ? t.space[12] : t.space[24]);
+  const inset = () => stageInset(width());
   return (
-    <View
-      testID={props.id}
-      selectable={false}
-      onLayout={(e) => width.set(e.bounds.size.width)}
-      style={{
-        backgroundColor: ink("experiment"),
-        borderRadius: t.radius.experiment,
-        borderCurve: "continuous",
-        gap: t.gap.action,
-        paddingHorizontal: inset(),
-        paddingVertical: t.space[16],
-      }}
-    >
-      <If when={width() > 0}>{props.children(() => Math.max(0, width() - 2 * inset()))}</If>
-    </View>
+    <Stage>
+      <View
+        testID={props.id}
+        selectable={false}
+        onLayout={(e) => width.set(e.bounds.size.width)}
+        style={{
+          backgroundColor: ink("experiment"),
+          borderRadius: stageCorner(width()),
+          borderCurve: "continuous",
+          gap: t.gap.action,
+          padding: inset(),
+        }}
+      >
+        <If when={width() > 0}>{props.children(() => Math.max(0, width() - 2 * inset()))}</If>
+      </View>
+    </Stage>
   );
 }
 
@@ -259,7 +261,7 @@ function Comings() {
                 borderCurve: "continuous",
                 padding: t.space[4],
                 backgroundColor: ink("floating"),
-                boxShadow: t.shadow[colorScheme()].menu,
+                boxShadow: depth("float"),
                 ...menuSurface("top left"),
               }}
               {...menuMotion()}
@@ -278,8 +280,8 @@ function Comings() {
                     transitionProperty: "background-color",
                     transitionDuration: respond(),
                   }}
-                  hoverStyle={{ backgroundColor: ink("hover") }}
-                  activeStyle={{ backgroundColor: ink("pressed") }}
+                  hoverStyle={{ backgroundColor: over("experiment", "well", "hover") }}
+                  activeStyle={{ backgroundColor: over("experiment", "well", "pressed") }}
                   focusVisibleStyle={{ boxShadow: ring() }}
                 >
                   <Text style={{ ...t.type.control, color: ink("title") }}>菜单，{picked()}</Text>
@@ -317,7 +319,7 @@ function Comings() {
           <View>
             <Disclosure open={open()} id="kind-detail">
               <View style={{ paddingBottom: t.gap.inline }}>
-                <Text style={{ ...t.type.compact.body, color: ink("body") }}>
+                <Text style={{ ...tool.content, color: ink("body") }}>
                   第 7 步访问第 5 页，三个页框里没有它，所以换出最早进来的一页。
                 </Text>
               </View>

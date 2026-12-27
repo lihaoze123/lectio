@@ -12,7 +12,7 @@ import { Radio, RadioGroup } from "nsh/base";
 import check from "../icons/check.svg";
 import cross from "../icons/close.svg";
 import { finale, respond, teach, teaching } from "./motion";
-import { ink, pilot, reduced, ring, t } from "./theme";
+import { ink, over, pilot, reduced, ring, t, tint, tool } from "./theme";
 
 type Props = {
   id: string;
@@ -116,14 +116,22 @@ export function ChoiceList(props: Props) {
     return "你的选择";
   };
   const tone = (i: number) =>
-    graded() ? (right(i) ? "success" : "body") : selected(i) ? "onSelected" : "body";
+    pilot() ? "title" : graded() ? (right(i) ? "success" : "body") : selected(i) ? "onSelected" : "body";
+  const edge = (i: number) => {
+    const line = (width: number, color: string) => "inset 0 0 0 " + width + "px " + color;
+    if (!pilot()) return undefined;
+    if (!selected(i)) return line(t.optical.step, tint("divider"));
+    if (graded()) return line(t.optical.step, ink(right(i) ? "success" : "error"));
+    return line(t.component.focus.width, ink("action"));
+  };
   const fill = (i: number) => {
+    if (pilot()) return selected(i) && graded() && right(i) ? ink("correctSurface") : tint("tile");
     if (!selected(i)) return "transparent";
     if (!graded()) return ink("selected");
     return ink(right(i) ? "correctSurface" : "experiment");
   };
   return (
-    <RadioGroup axis="vertical" accessibilityLabel={props.prompt} style={{ gap: t.space[4] }}>
+    <RadioGroup axis="vertical" accessibilityLabel={props.prompt} style={{ gap: pilot() ? t.space[8] : t.space[4] }}>
       {props.options.map((label, i) => (
         <Radio
           ref={(node) => {
@@ -177,13 +185,22 @@ export function ChoiceList(props: Props) {
             borderRadius: t.component.option.corner,
             borderCurve: "continuous",
             backgroundColor: fill(i),
-            transitionProperty: "background-color",
+            boxShadow: edge(i),
+            transitionProperty: pilot() ? "background-color, box-shadow" : "background-color",
             transitionDuration:
               graded() ? (pilot() && right(i) && !props.silent ? teach() : 0) : props.value === null ? 0 : respond(),
           }}
-          hoverStyle={{ backgroundColor: selected(i) ? ink("selected") : ink("hover") }}
-          activeStyle={{ backgroundColor: ink("pressed") }}
-          focusVisibleStyle={{ boxShadow: ring() }}
+          hoverStyle={{
+            backgroundColor: pilot()
+              ? graded()
+                ? fill(i)
+                : over("tile", "hover")
+              : selected(i)
+                ? ink("selected")
+                : ink("hover"),
+          }}
+          activeStyle={{ backgroundColor: pilot() ? (graded() ? fill(i) : over("tile", "pressed")) : ink("pressed") }}
+          focusVisibleStyle={{ boxShadow: ring(edge(i)) }}
         >
           <View
             class="items-center justify-center"
@@ -219,9 +236,9 @@ export function ChoiceList(props: Props) {
           <Text
             class="flex-1"
             style={{
-              ...t.type.compact.body,
+              ...(pilot() ? tool.content : t.type.compact.body),
               color: ink(tone(i)),
-              fontWeight: right(i) ? t.weight.medium : t.weight.regular,
+              fontWeight: right(i) && !pilot() ? t.weight.medium : t.weight.regular,
             }}
           >
             {label}

@@ -18,7 +18,7 @@ import menu from "./icons/menu.svg";
 import { Action } from "./button";
 import { SymbolIcon, type SymbolName } from "./symbols";
 import { respond } from "./motion";
-import { ink, isSmall, pilot, ring, shellHit, t } from "./theme";
+import { depth, Ground, ink, isSmall, pilot, ring, shellHit, t, tint } from "./theme";
 
 type Entry = { id: string; title: string; book?: string; icon: SymbolName };
 type Group = { label: string; items: readonly Entry[] };
@@ -93,7 +93,8 @@ function Destination(props: {
     !props.overlay &&
     platform.desktop &&
     (props.pointed ? props.pointed === item.id : focus() && inputModality() === "keyboard");
-  const selectedFill = () => !pilot() && props.active && !item.book;
+  const selectedFill = () => props.active && !item.book;
+  const chosenFill = () => (pilot() ? tint("hover") : ink("selected"));
   return (
     <Button
       ref={props.buttonRef}
@@ -124,12 +125,12 @@ function Destination(props: {
         gap: t.gap.intro,
         borderRadius: t.component.nav.corner,
         borderCurve: "continuous",
-        backgroundColor: selectedFill() ? ink("selected") : "transparent",
+        backgroundColor: selectedFill() ? chosenFill() : "transparent",
         transitionProperty: "background-color",
         transitionDuration: respond(),
       }}
       focusVisibleStyle={{ boxShadow: ring() }}
-      hoverStyle={{ backgroundColor: selectedFill() ? ink("selected") : ink("hover") }}
+      hoverStyle={{ backgroundColor: selectedFill() ? chosenFill() : ink("hover") }}
       activeStyle={{ backgroundColor: ink("pressed") }}
     >
       <If when={!!item.book} else={<SymbolIcon name={item.icon} active={props.active} />}>
@@ -146,9 +147,13 @@ function Destination(props: {
       <View class="flex-1">
         <Text
           style={{
-            ...(item.book || (props.active && !pilot()) ? t.type.navSelected : t.type.nav),
+            ...(item.book || (props.active && !pilot())
+              ? t.type.navSelected
+              : pilot() && !props.overlay && !isSmall()
+                ? t.pilot.type.nav
+                : t.type.nav),
             fontWeight:
-              pilot() && props.active && !item.book
+              pilot() && (props.active || !!item.book)
                 ? t.weight.medium
                 : item.book || props.active
                   ? t.weight.strong
@@ -212,85 +217,87 @@ export function Rail(props: RailProps) {
     );
   }
   return (
-    <View testID="design-nav" class="flex-1" style={{ backgroundColor: ink("sidebar") }}>
-      <View
-        class="items-center justify-between"
-        style={{
-          flexDirection: "row-reverse",
-          gap: t.gap.intro,
-          paddingLeft: short() ? t.space[12] : t.space[24],
-          paddingRight: props.overlay ? t.space[12] : t.space[16],
-          paddingVertical: short() ? t.space[4] : 0,
-          minHeight: props.overlay && tight() ? t.hit.touch : t.component.toolbar.height,
-          marginTop: props.overlay && tight() ? 0 : t.space[8],
-        }}
-      >
-        <If
-          when={props.overlay}
-          else={
-            <Action
-              id="nav-hide"
-              shell
-              label="收起侧栏"
-              hint={"收起侧栏  " + shortcut("B")}
-              icon="panel"
-              expanded
-              iconOnly
-              onPress={props.onHide}
-              buttonRef={(node) => props.closeRef?.(node)}
-            />
-          }
+    <Ground.Provider value="sidebar">
+      <View testID="design-nav" class="flex-1" style={{ backgroundColor: ink("sidebar") }}>
+        <View
+          class="items-center justify-between"
+          style={{
+            flexDirection: "row-reverse",
+            gap: t.gap.intro,
+            paddingLeft: short() ? t.space[12] : t.space[24],
+            paddingRight: props.overlay ? t.space[12] : t.space[16],
+            paddingVertical: short() ? t.space[4] : 0,
+            minHeight: props.overlay && tight() ? t.hit.touch : t.component.toolbar.height,
+            marginTop: pilot() || (props.overlay && tight()) ? 0 : t.space[8],
+          }}
         >
-          <MenuTrigger open close onPress={props.onHide} />
-        </If>
-        <If
-          when={short()}
-          else={
-            <View testID="nav-brand" class="flex-row items-center" style={{ gap: t.gap.inline }}>
-              <Image
-                src={mark}
-                accessible={false}
-                style={{ width: t.space[24], height: t.space[24], tintColor: ink("action") }}
+          <If
+            when={props.overlay}
+            else={
+              <Action
+                id="nav-hide"
+                shell
+                label="收起侧栏"
+                hint={"收起侧栏  " + shortcut("B")}
+                icon="panel"
+                expanded
+                iconOnly
+                onPress={props.onHide}
+                buttonRef={(node) => props.closeRef?.(node)}
               />
-              <Text style={{ ...t.type.compact.heading, fontFamily: t.font.latin, color: ink("title") }}>
-                Lectio
-              </Text>
-            </View>
-          }
+            }
+          >
+            <MenuTrigger open close onPress={props.onHide} />
+          </If>
+          <If
+            when={short()}
+            else={
+              <View testID="nav-brand" class="flex-row items-center" style={{ gap: t.gap.inline }}>
+                <Image
+                  src={mark}
+                  accessible={false}
+                  style={{ width: t.space[24], height: t.space[24], tintColor: ink("action") }}
+                />
+                <Text style={{ ...t.type.compact.heading, ...(pilot() ? { fontWeight: t.weight.strong } : {}), fontFamily: t.font.latin, color: ink("title") }}>
+                  Lectio
+                </Text>
+              </View>
+            }
+          >
+            <View class="flex-1">{entry(props.lecture)}</View>
+          </If>
+        </View>
+        <Scroll
+          testID="nav-scroll"
+          onLayout={(e) => viewportHeight.set(e.bounds.size.height)}
+          class="flex-1"
+          contentStyle={{
+            gap: short() ? t.gap.inline : tight() ? t.gap.intro : t.gap.block,
+            paddingHorizontal: t.space[12],
+            paddingTop: short() ? t.space[4] : tight() ? t.space[8] : t.space[12],
+            paddingBottom: short() ? t.space[4] : tight() ? t.space[8] : t.space[32],
+          }}
         >
-          <View class="flex-1">{entry(props.lecture)}</View>
-        </If>
+          <If when={!short()}>{entry(props.lecture)}</If>
+          {props.groups.map((group) => (
+            <View style={{ gap: tight() ? 0 : t.gap.label }}>
+              <Text
+                style={{
+                  ...t.type.caption,
+                  fontWeight: t.weight.medium,
+                  color: ink("secondary"),
+                  marginLeft: t.space[12],
+                  marginBottom: short() ? 0 : t.space[4],
+                }}
+              >
+                {group.label}
+              </Text>
+              {group.items.map(entry)}
+            </View>
+          ))}
+        </Scroll>
       </View>
-      <Scroll
-        testID="nav-scroll"
-        onLayout={(e) => viewportHeight.set(e.bounds.size.height)}
-        class="flex-1"
-        contentStyle={{
-          gap: short() ? t.gap.inline : tight() ? t.gap.intro : t.gap.block,
-          paddingHorizontal: t.space[12],
-          paddingTop: short() ? t.space[4] : tight() ? t.space[8] : t.space[12],
-          paddingBottom: short() ? t.space[4] : tight() ? t.space[8] : t.space[32],
-        }}
-      >
-        <If when={!short()}>{entry(props.lecture)}</If>
-        {props.groups.map((group) => (
-          <View style={{ gap: tight() ? 0 : t.gap.label }}>
-            <Text
-              style={{
-                ...t.type.caption,
-                fontWeight: t.weight.medium,
-                color: ink("secondary"),
-                marginLeft: t.space[12],
-                marginBottom: short() ? 0 : t.space[4],
-              }}
-            >
-              {group.label}
-            </Text>
-            {group.items.map(entry)}
-          </View>
-        ))}
-      </Scroll>
-    </View>
+    </Ground.Provider>
   );
 }
 
@@ -307,9 +314,9 @@ export function TemporaryRail(props: RailProps & { open: boolean; width: number;
       popupStyle={{
         width: props.width,
         backgroundColor: ink("sidebar"),
-        boxShadow: t.shadow[colorScheme()].sheet,
+        boxShadow: pilot() ? depth("float") : t.shadow[colorScheme()].sheet,
       }}
-      backdropStyle={{ backgroundColor: t.component.nav.scrim }}
+      backdropStyle={{ backgroundColor: pilot() ? tint("scrim") : t.component.nav.scrim }}
     >
       <Rail {...props} />
     </Sheet>

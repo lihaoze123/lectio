@@ -1,7 +1,7 @@
-import { PanResponder, Text, View, colorScheme, createAnimatedValue, effect, signal, type Signal } from "nsh";
+import { PanResponder, Text, View, createAnimatedValue, effect, signal, type Signal } from "nsh";
 import { Radio, RadioGroup } from "nsh/base";
 import { respond, glide } from "../../ui/design/motion";
-import { compact, ink, reduced, ring, t, tint } from "../../ui/design/theme";
+import { compact, depth, ink, reduced, ring, t, tint } from "../../ui/design/theme";
 import { Bench, scaled, useTask } from "./kit";
 
 const levels = [
@@ -110,7 +110,7 @@ function Groove(props: { width: () => number; value: Signal<number>; locked: () 
               borderRadius: t.radius.control,
               borderCurve: "continuous",
               backgroundColor: tint("thumb"),
-              boxShadow: t.pilot.shadow[colorScheme()][dragging() ? "lift" : "rest"],
+              boxShadow: depth(dragging() ? "lift" : "rest"),
               transform: [stacked() ? { translateY: at } : { translateX: at }],
             }}
           />
@@ -140,7 +140,7 @@ function Groove(props: { width: () => number; value: Signal<number>; locked: () 
                 borderCurve: "continuous",
                 cursor: props.locked() ? "default" : dragging() ? "grabbing" : "pointer",
               }}
-              focusVisibleStyle={{ boxShadow: ring() }}
+              focusVisibleStyle={{ boxShadow: ring(undefined, true) }}
             >
               <Bars level={i} on={props.value() === i} />
               <Text
@@ -148,7 +148,7 @@ function Groove(props: { width: () => number; value: Signal<number>; locked: () 
                   ...t.type.control,
                   flexShrink: 1,
                   textAlign: stacked() ? "left" : "center",
-                  color: ink(props.value() === i ? "title" : props.locked() ? "secondary" : "body"),
+                  color: ink(props.value() === i ? "title" : "body"),
                 }}
               >
                 {label}
@@ -171,7 +171,7 @@ function Bars(props: { level: number; on: boolean }) {
             width: t.space[4],
             height: t.space[8] + i * t.space[4],
             borderRadius: t.optical.limit,
-            backgroundColor: i > props.level ? ink("pressed") : ink(props.on ? "action" : "outline"),
+            backgroundColor: i > props.level ? tint("divider") : ink(props.on ? "action" : "outline"),
             transitionProperty: "background-color",
             transitionDuration: respond(),
           }}

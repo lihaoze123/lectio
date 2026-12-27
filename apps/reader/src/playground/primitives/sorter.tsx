@@ -1,7 +1,7 @@
 import { Text, View, signal, type ViewRef } from "nsh";
 import { Button } from "nsh/base";
 import { respond, wave } from "../../ui/design/motion";
-import { ink, ring, t, tint } from "../../ui/design/theme";
+import { ink, over as tone, ring, t, tint } from "../../ui/design/theme";
 import { Bench, Piece, inside, pigments, scaled, useTask, type Box } from "./kit";
 
 type Item = { label: string; answer: number | null; pigment?: number };
@@ -144,6 +144,17 @@ function Sorter(props: { spec: Spec }) {
             ...tile(),
           };
         };
+        // Every bin that would take the piece shows its rim. The one under it turns blue.
+        const rim = (i: number) => {
+          if (held() === null && over() !== i) return undefined;
+          const aimed = over() === i;
+          return (
+            "inset 0 0 0 " +
+            (aimed ? t.component.focus.width : t.optical.step) +
+            "px " +
+            ink(aimed ? "action" : "outline")
+          );
+        };
         const find = (x: number, y: number) => {
           const i = spec.bins.findIndex((_, n) => inside(bin(n), x, y));
           return i < 0 ? null : i;
@@ -187,16 +198,14 @@ function Sorter(props: { spec: Spec }) {
                   paddingHorizontal: t.space[12],
                   borderRadius: t.radius.panel,
                   borderCurve: "continuous",
-                  backgroundColor: over() === i ? ink("selected") : tint("well"),
-                  boxShadow:
-                    held() !== null || over() === i
-                      ? "inset 0 0 0 " + t.optical.step + "px " + ink(over() === i ? "action" : "outline")
-                      : undefined,
+                  backgroundColor: over() === i ? tone("experiment", "well", "hover") : tint("well"),
+                  boxShadow: rim(i),
                   transitionProperty: "background-color",
                   transitionDuration: respond(),
                 }}
-                hoverStyle={{ backgroundColor: held() !== null ? ink("selected") : tint("well") }}
-                focusVisibleStyle={{ boxShadow: ring() }}
+                hoverStyle={{ backgroundColor: held() !== null ? tone("experiment", "well", "hover") : tint("well") }}
+                activeStyle={{ backgroundColor: tone("experiment", "well", "pressed") }}
+                focusVisibleStyle={{ boxShadow: ring(rim(i)) }}
               >
                 <Text
                   style={{

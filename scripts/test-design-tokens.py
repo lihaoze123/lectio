@@ -66,6 +66,56 @@ class DesignTokensTest(unittest.TestCase):
                     low, high = sorted(map(luminance, (colors[paper], colors[ink])))
                     self.assertGreaterEqual((high + 0.05) / (low + 0.05), 4.5)
 
+    def test_pilot_depth_is_neutral_and_steps_up(self):
+        for theme, levels in self.root["pilot"]["shadow"].items():
+            reach = []
+            for name in ("rest", "lift", "float"):
+                layers = levels[name]["$value"]
+                self.assertTrue(all(layer["color"]["components"] == [0, 0, 0] for layer in layers), (theme, name))
+                reach.append(max(layer["blur"]["value"] for layer in layers))
+            self.assertLess(reach[0], reach[1], theme)
+            self.assertLess(reach[0], reach[2], theme)
+
+    def test_pilot_layers_keep_direction_and_contrast(self):
+        def rgba(color):
+            raw = bytes.fromhex(color[1:])
+            return raw[:3], (raw[3] / 255 if len(raw) > 3 else 1)
+
+        def over(below, *layers):
+            result = rgba(below)[0]
+            for layer in layers:
+                rgb, a = rgba(layer)
+                result = tuple(x * (1 - a) + y * a for x, y in zip(result, rgb))
+            return result
+
+        def luminance(rgb):
+            def linear(n):
+                c = n / 255
+                return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+            return sum(w * linear(n) for w, n in zip((0.2126, 0.7152, 0.0722), rgb))
+
+        def contrast(a, b):
+            low, high = sorted((luminance(a), luminance(b)))
+            return (high + 0.05) / (low + 0.05)
+
+        for theme in ("light", "dark"):
+            c = {**self.tokens["color"][theme], **self.tokens["pilot"]["color"][theme]}
+            solid = ["canvas", "sidebar", "experiment", "tile", "floating"]
+            for base in solid:
+                rest = over(c[base])
+                well = over(c[base], c["well"])
+                self.assertLess(luminance(well), luminance(rest))
+                for surface, layers in ((rest, ()), (well, (c["well"],))):
+                    hover = over(c[base], *layers, c["hover"])
+                    pressed = over(c[base], *layers, c["pressed"])
+                    order = [luminance(x) for x in (surface, hover, pressed)]
+                    self.assertEqual(order, sorted(order, reverse=theme == "light"))
+                    for state, on in zip(("rest", "hover", "pressed"), (surface, hover, pressed)):
+                        with self.subTest(theme=theme, base=base, state=state, layers=len(layers)):
+                            self.assertGreaterEqual(contrast(rgba(c["secondary"])[0], on), 4.5)
+                with self.subTest(theme=theme, outline=base):
+                    self.assertGreaterEqual(contrast(rgba(c["outline"])[0], rest), 3)
+
     def test_broken_references(self):
         for target, reason in (("missing", "找不到令牌"), ("b", "循环引用")):
             with self.subTest(target=target), self.assertRaisesRegex(ValueError, reason):

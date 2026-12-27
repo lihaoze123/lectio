@@ -11,14 +11,17 @@ import {
   type ScrollRef,
   type ViewRef,
 } from "nsh";
-import { compact, ink, isSmall, narrowPreview, t } from "../ui/design/theme";
+import { compact, ink, isSmall, narrowPreview, roomy, t, tint } from "../ui/design/theme";
 import { Rail, TemporaryRail, MenuTrigger, shortcut } from "../ui/design/navigation";
+import { respond } from "../ui/design/motion";
 import { PreviewTools } from "../ui/design/toolbar";
 import { Action } from "../ui/design/button";
 import { Lesson } from "./lesson";
 import { Foundations } from "./foundations";
 import { Interactions } from "./interactions";
 import { Primitive, primitives } from "./primitives";
+import { Skeleton } from "./skeleton";
+import { Room } from "./stage";
 
 const lecture = { id: "lesson", title: "交互讲义", book: "虚拟内存", icon: "book" } as const;
 const groups = [
@@ -36,6 +39,7 @@ const groups = [
     items: [
       { id: "actions", title: "按钮与动效", icon: "cursor" },
       { id: "choice", title: "选择与反馈", icon: "quiz" },
+      { id: "skeleton", title: "页面骨架", icon: "panel" },
     ],
   },
   { label: "交互原语", items: primitives },
@@ -47,7 +51,7 @@ export function Playground() {
   const expanded = signal(true);
   const overlay = signal(false);
   const toolsFocused = signal(false);
-  const wide = () => windowSize().width >= t.window.expanded && windowSize().height >= t.window.short;
+  const wide = () => roomy() && windowSize().height >= t.window.short;
   // Resize events may be coalesced before the next layout callback.
   // A docked window must discard its temporary narrow-window drawer.
   effect(()=>{if(wide() && overlay()) overlay.set(false);});
@@ -59,6 +63,8 @@ export function Playground() {
   let openButton: ViewRef | undefined;
   let restoreToggle = false;
   let scroll!: ScrollRef;
+  const scrolled = signal(false);
+  const room = () => (narrowPreview() && !isSmall() ? 390 : windowSize().width - (dock() ? t.reader.side : 0));
   void Storage.getItem(key)
     .then((value) => {
       if (!changed && value === "collapsed") expanded.set(false);
@@ -101,6 +107,7 @@ export function Playground() {
   function select(id: string) {
     if (id !== active()) {
       active.set(id);
+      scrolled.set(false);
       scroll.scrollTo({ y: 0, animated: false });
     }
     if (overlay()) rail(false);
@@ -113,9 +120,10 @@ export function Playground() {
   const inset = () =>
     compact()
       ? t.reader.compactInset
-      : windowSize().width < t.window.expanded
-        ? t.grid.medium.margin
-        : t.reader.wideInset;
+      : roomy()
+        ? t.reader.wideInset
+        : t.grid.medium.margin;
+  const top = () => t.pilot.page.top[compact() ? "compact" : roomy() ? "wide" : "medium"];
   return (
     <View
       testID="playground"
@@ -144,7 +152,6 @@ export function Playground() {
             gap: t.gap.action,
             paddingLeft: !wide() ? t.space[8] : dock() ? t.reader.wideInset : t.space[16],
             paddingRight: isSmall() ? t.space[8] : t.space[24],
-            marginTop: isSmall() ? t.space[4] : t.space[8],
           }}
         >
           <View class="flex-row items-center flex-1" style={{ gap: t.gap.inline }}>
@@ -187,9 +194,25 @@ export function Playground() {
           <View onFocusIn={() => toolsFocused.set(true)} onFocusOut={() => toolsFocused.set(false)}>
             <PreviewTools />
           </View>
+          <View
+            testID="toolbar-line"
+            accessible={false}
+            style={{
+              position: "absolute",
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 1,
+              pointerEvents: "none",
+              backgroundColor: scrolled() ? tint("divider") : "transparent",
+              transitionProperty: "background-color",
+              transitionDuration: respond(),
+            }}
+          />
         </View>
         <Scroll
           testID="specimen-scroll"
+          onScroll={(e) => scrolled.set(e.offset.y > 0)}
           class="flex-1"
           ref={(node) => {
             scroll = node;
@@ -204,22 +227,27 @@ export function Playground() {
               maxWidth: compact() && !isSmall() ? 390 : t.reader.measure + 2 * inset(),
               minHeight: windowSize().height - t.component.toolbar.height,
               paddingHorizontal: inset(),
-              paddingTop: compact() ? t.space[16] : t.space[24],
-              paddingBottom: t.space[48],
+              paddingTop: top(),
+              paddingBottom: t.pilot.page.end,
             }}
           >
+            <Room.Provider value={room}>
             <If when={active() === "lesson"}>
               <Lesson menuOpen={overlay()} />
             </If>
             <If when={groups[0].items.some((item) => item.id === active())}>
               <Foundations page={active()} />
             </If>
-            <If when={groups[1].items.some((item) => item.id === active())}>
+            <If when={active() === "actions" || active() === "choice"}>
               <Interactions page={active()} shortcuts={!overlay() && !toolsFocused()} />
             </If>
             <If when={primitives.some((item) => item.id === active())}>
               <Primitive page={active()} />
             </If>
+            <If when={active() === "skeleton"}>
+              <Skeleton />
+            </If>
+            </Room.Provider>
           </View>
         </Scroll>
       </View>

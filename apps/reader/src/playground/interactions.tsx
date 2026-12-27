@@ -2,9 +2,11 @@ import { Text, View, keymap, platform, reduceMotion, signal } from "nsh";
 import { Action, StepActions } from "../ui/design/button";
 import { Modes } from "../ui/design/samples";
 import { Heading, Note, Paragraph, Section } from "../ui/design/type";
-import { compact, ink, quietMotion, reduced, t, type } from "../ui/design/theme";
+import { chosen, compact, digit, ink, quietMotion, reduced, stageCorner, stageInset, t, type } from "../ui/design/theme";
+import { Stage } from "./stage";
 import { slowMotion } from "../ui/design/motion";
 import { MotionKinds } from "./motion";
+import { StateSheet } from "./states";
 import { Checkpoint } from "./practice";
 
 export function Interactions(props: { page: string; shortcuts: boolean }) {
@@ -67,70 +69,72 @@ function Actions(props: { shortcuts: boolean }) {
                 : "动效按原因分五类。先试手感，想看细节再放慢。"}
         </Note>
       </View>
-      <View
-        testID="step-sample"
-        onLayout={(e) => width.set(e.bounds.size.width)}
-        style={{
-          backgroundColor: ink("experiment"),
-          borderRadius: t.radius.experiment,
-          borderCurve: "continuous",
-          gap: t.gap.action,
-          paddingHorizontal: narrow() ? t.space[12] : t.space[24],
-          paddingVertical: t.space[16],
-        }}
-      >
-        <View class="flex-row items-center justify-between">
-          <Text style={{ ...t.type.navSelected, color: ink("body") }}>访问序列</Text>
-          <Action id="press-reset" label="重置" icon="reset" disabled={!step()} onPress={reset} />
-        </View>
+      <Stage>
         <View
-          class="flex-row items-center justify-center self-center w-full"
-          style={{ maxWidth: t.container.sequence }}
+          testID="step-sample"
+          onLayout={(e) => width.set(e.bounds.size.width)}
+          style={{
+            backgroundColor: ink("experiment"),
+            borderRadius: stageCorner(width()),
+            borderCurve: "continuous",
+            gap: t.gap.action,
+            padding: stageInset(width()),
+          }}
         >
-          {sequence.map((page, i) => (
-            <View class="items-center justify-center flex-1" style={{ gap: t.gap.label }}>
-              <Text
-                style={{
-                  ...type().title,
-                  fontVariant: "tabular-nums",
-                  color: ink(i === step() ? "onSelected" : "secondary"),
-                  fontWeight: i === step() ? t.weight.bold : t.weight.regular,
-                }}
-              >
-                {page}
-              </Text>
-              <View
-                style={{
-                  width: t.space[16],
-                  height: t.space[4],
-                  borderRadius: t.radius.small,
-                  borderCurve: "continuous",
-                  backgroundColor: i === step() ? ink("action") : "transparent",
-                }}
-              />
-            </View>
-          ))}
-        </View>
-        <View
-          class="items-center justify-between"
-          style={{ flexDirection: narrow() ? "column" : "row", gap: t.gap.inline, marginTop: t.space[8] }}
-        >
-          <Text
-            testID="press-result"
-            accessibilityLiveRegion="polite"
-            style={{ ...t.type.nav, color: ink("body"), fontVariant: "tabular-nums" }}
+          <View class="flex-row items-center justify-between">
+            <Text style={{ ...chosen(), color: ink("body") }}>访问序列</Text>
+            <Action id="press-reset" label="重置" icon="reset" disabled={!step()} onPress={reset} />
+          </View>
+          <View
+            class="flex-row items-center justify-center self-center w-full"
+            style={{ maxWidth: t.container.sequence }}
           >
-            第 {step() + 1} 步，访问页面 {sequence[step()]}。
-          </Text>
-          <StepActions id="press" first={!step()} last={last()} previous={previous} next={next} />
+            {sequence.map((page, i) => (
+              <View class="items-center justify-center flex-1" style={{ gap: t.gap.label }}>
+                <Text
+                  style={{
+                    ...digit(),
+                    fontVariant: "tabular-nums",
+                    color: ink(i === step() ? "onSelected" : "secondary"),
+                    fontWeight: i === step() ? t.weight.strong : t.weight.regular,
+                  }}
+                >
+                  {page}
+                </Text>
+                <View
+                  style={{
+                    width: t.space[16],
+                    height: t.space[4],
+                    borderRadius: t.radius.small,
+                    borderCurve: "continuous",
+                    backgroundColor: i === step() ? ink("action") : "transparent",
+                  }}
+                />
+              </View>
+            ))}
+          </View>
+          <View
+            class="items-center justify-between"
+            style={{ flexDirection: narrow() ? "column" : "row", gap: t.gap.inline, marginTop: t.space[8] }}
+          >
+            <Text
+              testID="press-result"
+              accessibilityLiveRegion="polite"
+              style={{ ...t.type.nav, color: ink("body"), fontVariant: "tabular-nums" }}
+            >
+              第 {step() + 1} 步，访问页面 {sequence[step()]}。
+            </Text>
+            <StepActions id="press" first={!step()} last={last()} previous={previous} next={next} />
+          </View>
         </View>
-      </View>
+      </Stage>
       <Section title="回应">
         <Paragraph markdown="在上面按住“下一步”，按钮立即下沉，松开才前进。移出再松开即可取消。" />
         <If when={platform.desktop && !compact()}>
           <Note>用左右方向键切换步骤，按 Home 回到开头。</Note>
         </If>
       </Section>
+      <StateSheet />
       <MotionKinds />
     </>
   );

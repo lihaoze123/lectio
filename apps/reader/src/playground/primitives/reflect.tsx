@@ -1,7 +1,7 @@
-import { Text, View, colorScheme, signal } from "nsh";
+import { Text, View, signal } from "nsh";
 import { Input } from "nsh/base";
 import { place } from "../../ui/design/motion";
-import { ink, t, tint } from "../../ui/design/theme";
+import { depth, ink, over, t, tint, tool } from "../../ui/design/theme";
 import { Tile } from "./choose";
 import { Bench, scaled, useTask } from "./kit";
 
@@ -33,7 +33,7 @@ function Draft(props: {
       onFocus={() => focused.set(true)}
       onBlur={() => focused.set(false)}
       style={{
-        ...t.type.compact.body,
+        ...tool.content,
         height: scaled(props.height),
         paddingHorizontal: t.space[12],
         paddingVertical: t.space[12],
@@ -42,7 +42,7 @@ function Draft(props: {
         borderRadius: t.radius.control,
         borderCurve: "continuous",
         boxShadow:
-          t.pilot.shadow[colorScheme()].rest +
+          depth("rest") +
           (focused() && !props.locked ? ", inset 0 0 0 " + t.component.focus.width + "px " + ink("action") : ""),
       }}
     />
@@ -103,10 +103,10 @@ export function Recall() {
                   borderRadius: t.radius.control,
                   borderCurve: "continuous",
                   backgroundColor: tint("tile"),
-                  boxShadow: t.pilot.shadow[colorScheme()].rest,
+                  boxShadow: depth("rest"),
                 }}
               >
-                <Text accessible={false} style={{ ...t.type.compact.body, color: ink("title") }}>
+                <Text accessible={false} style={{ ...tool.content, color: ink("title") }}>
                   {reference}
                 </Text>
                 {/* The same cover sheet as in Reveal. It slides off once there is something to compare. */}
@@ -118,7 +118,7 @@ export function Recall() {
                     right: 0,
                     top: 0,
                     bottom: 0,
-                    backgroundColor: tint("well"),
+                    backgroundColor: over("tile", "pressed"),
                     transform: [{ translateY: checked() ? sheet() : 0 }],
                     transitionProperty: "transform",
                     transitionDuration: place(),

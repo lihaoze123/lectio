@@ -1,6 +1,6 @@
 import { Text, View, signal } from "nsh";
 import { wave } from "../../ui/design/motion";
-import { compact, ink, t, tint } from "../../ui/design/theme";
+import { compact, ink, t, tint, tool } from "../../ui/design/theme";
 import { Bench, Piece, scaled, useTask, type Box } from "./kit";
 
 const words = ["页内偏移", "×", "页框号", "+", "虚拟页号", "页大小"];
@@ -38,8 +38,8 @@ export function Assemble() {
         const gap = t.space[8];
         const pad = () => (compact() ? t.space[8] : t.space[12]);
         const height = () => scaled(44);
-        // Every glyph here is one em wide at most, so the text never clips.
-        const size = (id: number) => scaled(words[id].length * t.type.control.fontSize) + t.space[32];
+        // Every glyph here is about one em wide at most, so the text never clips.
+        const size = (id: number) => scaled(words[id].length * tool.content.fontSize) + t.space[32];
         function flow(ids: readonly number[], top: number, room: number, left: number) {
           const boxes = new Map<number, Box>();
           let x = 0;

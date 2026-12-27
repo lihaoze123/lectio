@@ -17,7 +17,8 @@ import { Action } from "../../ui/design/button";
 import { Mark } from "../../ui/design/choice";
 import { Heading } from "../../ui/design/type";
 import { respond, glide, settle, teach } from "../../ui/design/motion";
-import { compact, ink, reduced, ring, t, tint } from "../../ui/design/theme";
+import { compact, depth, digit, ink, mix, reduced, ring, type Shown, stageCorner, stageInset, t, tint, tool } from "../../ui/design/theme";
+import { Stage } from "../stage";
 
 export type Box = { x: number; y: number; w: number; h: number };
 export type Verdict = "right" | "wrong" | undefined;
@@ -55,6 +56,8 @@ type PieceProps = {
   // Live only while the piece is held, wherever the focus went.
   keys?: Record<string, () => void>;
   nodeRef?: (node: ViewRef) => void;
+  // State sheet only.
+  show?: Shown;
 };
 
 // A piece of paper on the board. It follows the pointer one to one, and springs
@@ -144,6 +147,8 @@ export function Piece(props: PieceProps) {
     if (mark) return ", inset 0 0 0 " + t.optical.step + "px " + ink(mark === "right" ? "success" : "error");
     return props.held() ? ", inset 0 0 0 " + t.component.focus.width + "px " + ink("action") : "";
   };
+  const depths = () => depth(up() ? "lift" : "rest") + edge();
+  const pressed = () => (props.locked() ? {} : { backgroundColor: mix(paper(), tint("pressed")) });
   return (
     <View
       testID={props.id + "-place"}
@@ -190,20 +195,22 @@ export function Piece(props: PieceProps) {
               t.fifo.paper[colorScheme()].shade +
               ")"
             : undefined,
-          boxShadow: t.pilot.shadow[colorScheme()][up() ? "lift" : "rest"] + edge(),
+          boxShadow: depths(),
           transform: [{ scale: up() && !reduced() ? 1 + t.pilot.lift / props.box().w : 1 }],
           transitionProperty: won() ? "transform, box-shadow, background-color" : "transform, box-shadow",
           transitionDuration: won() ? teach() : respond(),
           transitionDelay: won() ? (props.turn?.() ?? 0) : 0,
+          ...(props.show === "active" ? pressed() : props.show === "focus" ? { boxShadow: ring(depths()) } : {}),
         }}
-        focusVisibleStyle={{ boxShadow: ring() }}
+        focusable={props.show ? false : undefined}
+        activeStyle={pressed()}
+        focusVisibleStyle={{ boxShadow: ring(depths()) }}
       >
         <Text
           style={{
-            ...(props.centered && props.pigment ? t.type.compact.title : t.type.control),
-            ...(props.glyph ? { fontSize: t.type.compact.heading.fontSize } : {}),
-            fontWeight: props.pigment ? t.weight.strong : t.weight.medium,
-            fontVariant: "tabular-nums",
+            ...(props.centered && props.pigment ? digit(props.box().w < t.fifo.width) : tool.content),
+            ...(props.glyph ? { fontSize: t.pilot.type.regular.heading.fontSize } : {}),
+                        fontVariant: "tabular-nums",
             flexGrow: props.centered ? 0 : 1,
             flexShrink: 1,
             color: props.pigment ? pigmentInk(props.pigment) : ink("title"),
@@ -277,71 +284,72 @@ export function Bench(props: {
   children: (width: () => number) => JSX.Element;
 }) {
   const width = signal(0);
-  const inset = () => (compact() ? t.space[12] : t.space[24]);
+  const inset = () => stageInset(width());
   const inner = () => Math.max(0, width() - 2 * inset());
   return (
     <View style={{ gap: t.gap.block }}>
       <Heading title={props.title} label="交互原语" id="primitive-title" />
-      <View
-        testID={props.id}
-        selectable={false}
-        onLayout={(e) => width.set(e.bounds.size.width)}
-        style={{
-          gap: t.gap.paragraph,
-          paddingHorizontal: inset(),
-          paddingVertical: compact() ? t.space[16] : t.space[24],
-          borderRadius: t.radius.experiment,
-          borderCurve: "continuous",
-          backgroundColor: ink("experiment"),
-        }}
-      >
-        <Text
-          testID={props.id + "-task"}
-          style={{ ...t.type.compact.body, fontWeight: t.weight.medium, color: ink("title") }}
-        >
-          {props.task}
-        </Text>
-        <If when={inner() > 0}>{props.children(inner)}</If>
+      <Stage>
         <View
-          class="flex-row items-center justify-between"
-          style={{ gap: t.gap.inline, minHeight: t.component.primary.height }}
+          testID={props.id}
+          selectable={false}
+          onLayout={(e) => width.set(e.bounds.size.width)}
+          style={{
+            gap: t.gap.paragraph,
+            padding: inset(),
+            borderRadius: stageCorner(width()),
+            borderCurve: "continuous",
+            backgroundColor: ink("experiment"),
+          }}
         >
           <Text
-            testID={props.id + "-status"}
-            accessibilityLiveRegion="polite"
-            style={{
-              ...t.type.nav,
-              flexShrink: 1,
-              color: ink(props.checked ? (props.passed ? "success" : "title") : "secondary"),
-            }}
+            testID={props.id + "-task"}
+            style={{ ...tool.prompt, color: ink("title") }}
           >
-            {props.status}
+            {props.task}
           </Text>
-          <View class="flex-row items-center" style={{ gap: t.gap.label }}>
-            <If when={props.dirty && !props.checked && !!props.onClear}>
-              <Action
-                id={props.id + "-clear"}
-                label="从头开始"
-                icon="reset"
-                iconOnly
-                onPress={() => props.onClear?.()}
-              />
-            </If>
-            <If when={!!props.onCheck}>
-              <Action
-                id={props.id + "-check"}
-                swapLabel
-                size="large"
-                variant={props.checked ? "quiet" : "primary"}
-                icon={(props.icons ?? ["check", "reset"])[props.checked ? 1 : 0]}
-                label={(props.labels ?? ["检查答案", "再试一次"])[props.checked ? 1 : 0]}
-                disabled={!props.ready && !props.checked}
-                onPress={() => (props.checked ? props.onRetry?.() : props.onCheck?.())}
-              />
-            </If>
+          <If when={inner() > 0}>{props.children(inner)}</If>
+          <View
+            class="flex-row items-center justify-between"
+            style={{ gap: t.gap.inline, minHeight: t.component.primary.height }}
+          >
+            <Text
+              testID={props.id + "-status"}
+              accessibilityLiveRegion="polite"
+              style={{
+                ...t.type.nav,
+                flexShrink: 1,
+                color: ink(props.checked ? (props.passed ? "success" : "title") : "secondary"),
+              }}
+            >
+              {props.status}
+            </Text>
+            <View class="flex-row items-center" style={{ gap: t.gap.label }}>
+              <If when={props.dirty && !props.checked && !!props.onClear}>
+                <Action
+                  id={props.id + "-clear"}
+                  label="从头开始"
+                  icon="reset"
+                  iconOnly
+                  onPress={() => props.onClear?.()}
+                />
+              </If>
+              <If when={!!props.onCheck}>
+                <Action
+                  id={props.id + "-check"}
+                  swapLabel
+                  size="large"
+                  variant={props.checked ? "quiet" : "primary"}
+                  icon={(props.icons ?? ["check", "reset"])[props.checked ? 1 : 0]}
+                  label={(props.labels ?? ["检查答案", "再试一次"])[props.checked ? 1 : 0]}
+                  disabled={!props.ready && !props.checked}
+                  onPress={() => (props.checked ? props.onRetry?.() : props.onCheck?.())}
+                />
+              </If>
+            </View>
           </View>
         </View>
-      </View>
+      </Stage>
     </View>
   );
 }

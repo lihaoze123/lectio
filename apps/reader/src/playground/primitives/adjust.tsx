@@ -1,7 +1,7 @@
 import { Text, View, signal } from "nsh";
 import { Slider } from "nsh/base";
 import { teach } from "../../ui/design/motion";
-import { ink, ring, t, tint } from "../../ui/design/theme";
+import { chosen, depth, digit, ink, ring, t, tint } from "../../ui/design/theme";
 import { Action } from "../../ui/design/button";
 import { Bench, scaled } from "./kit";
 
@@ -54,7 +54,7 @@ export function Adjust() {
                 accessibilityLiveRegion="polite"
                 accessibilityLabel={frames() + " 个页框，缺页 " + total() + " 次"}
                 style={{
-                  ...t.type.regular.title,
+                  ...digit(),
                   fontFamily: t.font.latin,
                   fontVariant: "tabular-nums",
                   color: ink("title"),
@@ -114,7 +114,7 @@ export function Adjust() {
                           transform: [{ scaleY: shown() ? 1 : t.optical.limit / barHeight(i) }],
                           borderRadius: t.radius.small,
                           borderCurve: "continuous",
-                          backgroundColor: now() ? ink("action") : shown() ? ink("outline") : tint("well"),
+                          backgroundColor: now() ? ink("action") : shown() ? ink("outline") : tint("divider"),
                           transitionProperty: "transform, background-color",
                           transitionDuration: teach(),
                         }}
@@ -138,14 +138,14 @@ export function Adjust() {
                 indicatorStyle={{
                   height: t.space[4],
                   borderRadius: t.radius.small,
-                  backgroundColor: ink("pressed"),
+                  backgroundColor: tint("divider"),
                 }}
                 thumbStyle={{
                   width: t.space[24],
                   height: t.space[24],
                   borderRadius: t.space[12],
                   backgroundColor: tint("thumb"),
-                  boxShadow: "0 0 0 " + t.optical.step + "px " + ink("outline") + ", " + t.shadow.light.menu,
+                  boxShadow: "0 0 0 " + t.optical.step + "px " + ink("outline") + ", " + depth("rest"),
                   cursor: "grab",
                 }}
                 focusVisibleStyle={{ boxShadow: ring() }}
@@ -157,7 +157,7 @@ export function Adjust() {
                     accessible={false}
                     class="flex-1"
                     style={{
-                      ...(frames() === i + 1 ? t.type.navSelected : t.type.nav),
+                      ...(frames() === i + 1 ? chosen() : t.type.nav),
                       textAlign: "center",
                       fontVariant: "tabular-nums",
                       color: ink(frames() === i + 1 ? "title" : "secondary"),

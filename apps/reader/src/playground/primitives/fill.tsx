@@ -1,7 +1,7 @@
 import { Text, View, signal, type InputRef } from "nsh";
 import { Input } from "nsh/base";
 import { wave } from "../../ui/design/motion";
-import { ink, t, tint } from "../../ui/design/theme";
+import { ink, t, tint, tool } from "../../ui/design/theme";
 import { Mark } from "../../ui/design/choice";
 import { Bench, scaled, useTask } from "./kit";
 
@@ -21,7 +21,7 @@ export function Fill() {
   const passed = () => ok(0) && ok(1);
   const score = () => Number(ok(0)) + Number(ok(1));
   const word = (text: string) => (
-    <Text style={{ ...t.type.regular.body, lineHeight: t.hit.touch, color: ink("body") }}>{text}</Text>
+    <Text style={{ ...tool.content, lineHeight: t.hit.touch, color: ink("body") }}>{text}</Text>
   );
   const blank = (i: number, label: string) => (
     <View class="flex-row items-center" style={{ gap: t.space[4] }}>
@@ -45,21 +45,20 @@ export function Fill() {
           else if (ready()) checked.set(true);
         }}
         style={{
-          ...t.type.regular.body,
+          ...tool.content,
           width: scaled(80),
           height: scaled(40),
           textAlign: "center",
           fontVariant: "tabular-nums",
-          fontWeight: t.weight.medium,
-          color: ink(checked() ? (ok(i) ? "success" : "error") : "title"),
-          backgroundColor: tint("tile"),
+          color: ink("title"),
+          backgroundColor: checked() && ok(i) ? ink("correctSurface") : tint("tile"),
           borderRadius: t.radius.control,
           borderCurve: "continuous",
           boxShadow:
             "inset 0 0 0 " +
             (focused() === i ? t.component.focus.width : t.optical.step) +
             "px " +
-            ink(checked() ? (ok(i) ? "success" : "error") : focused() === i ? "action" : "pressed"),
+            (checked() ? ink(ok(i) ? "success" : "error") : focused() === i ? ink("action") : tint("divider")),
         }}
       />
       <If when={checked()}>

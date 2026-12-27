@@ -3,7 +3,6 @@ import {
   PanResponder,
   Text,
   View,
-  colorScheme,
   createAnimatedValue,
   signal,
   type JSX,
@@ -12,7 +11,7 @@ import { Checkbox, Radio, RadioGroup } from "nsh/base";
 import tick from "../../ui/icons/check.svg";
 import { Mark } from "../../ui/design/choice";
 import { respond, settle, teach } from "../../ui/design/motion";
-import { compact, ink, reduced, ring, t, tint } from "../../ui/design/theme";
+import { compact, depth, ink, over, reduced, ring, type Shown, t, tint, tool } from "../../ui/design/theme";
 import { Bench, scaled, useTask, type Verdict } from "./kit";
 
 type TileProps = {
@@ -29,6 +28,8 @@ type TileProps = {
   centered?: boolean;
   // An answer about the whole list sits outside the papers.
   plain?: boolean;
+  // State sheet only.
+  show?: Shown;
   onChange: (on: boolean) => void;
 };
 
@@ -40,13 +41,13 @@ export function Tile(props: TileProps) {
       return "inset 0 0 0 " + t.optical.step + "px " + ink(props.verdict === "right" ? "success" : "error");
     if (props.aimed || (props.on && !props.locked))
       return "inset 0 0 0 " + t.component.focus.width + "px " + ink("action");
-    return "inset 0 0 0 " + t.optical.step + "px " + (props.plain ? "transparent" : ink("pressed"));
+    return "inset 0 0 0 " + t.optical.step + "px " + (props.plain ? "transparent" : tint("divider"));
   };
   const won = () => props.verdict === "right" && props.on;
   const speed = () => respond();
   const shared = {
     class: "flex-row items-center",
-    focusVisibleStyle: { boxShadow: ring() },
+    focusable: props.show ? false : undefined,
   };
   const style = () => ({
     minHeight: scaled(48),
@@ -61,7 +62,9 @@ export function Tile(props: TileProps) {
     boxShadow: edge(),
     transitionProperty: "background-color, box-shadow",
     transitionDuration: won() ? teach() : speed(),
+    ...(props.show ? { hover: hover(), active: active(), focus: focused() }[props.show] : {}),
   });
+  const focused = () => ({ boxShadow: ring(edge()) });
   const hover = () => ({
     backgroundColor: won()
       ? ink("correctSurface")
@@ -69,11 +72,11 @@ export function Tile(props: TileProps) {
       ? props.plain
         ? "transparent"
         : tint("tile")
-      : colorScheme() === "dark" && !props.plain
-        ? tint("thumb")
-        : ink("hover"),
+      : props.plain
+        ? ink("hover")
+        : over("tile", "hover"),
   });
-  const active = () => (props.locked ? {} : { backgroundColor: ink("pressed") });
+  const active = () => (props.locked ? {} : { backgroundColor: props.plain ? ink("pressed") : over("tile", "pressed") });
   const name = () => props.label + (props.note ? "，" + props.note : "");
   const box = (): JSX.Element => (
     <View
@@ -89,7 +92,7 @@ export function Tile(props: TileProps) {
           style={{
             borderRadius: props.many ? t.radius.small : t.component.icon.size / 2,
             borderWidth: props.on ? (props.many ? 0 : t.component.focus.width) : t.optical.step,
-            borderColor: ink(props.on ? "action" : props.locked ? "pressed" : "outline"),
+            borderColor: props.on ? ink("action") : props.locked ? tint("divider") : ink("outline"),
             backgroundColor: props.many && props.on ? ink("action") : "transparent",
           }}
         >
@@ -129,7 +132,7 @@ export function Tile(props: TileProps) {
     <>
       <Text
         style={{
-          ...t.type.compact.body,
+          ...tool.content,
           flexGrow: props.centered ? 0 : 1,
           flexShrink: 1,
           color: ink(props.plain ? "secondary" : "title"),
@@ -160,6 +163,7 @@ export function Tile(props: TileProps) {
           style={{ ...style(), ...(props.centered ? { flexGrow: 1, flexBasis: 0 } : {}) }}
           hoverStyle={hover()}
           activeStyle={active()}
+          focusVisibleStyle={focused()}
         >
           {box()}
           {words()}
@@ -176,6 +180,7 @@ export function Tile(props: TileProps) {
         style={style()}
         hoverStyle={hover()}
         activeStyle={active()}
+        focusVisibleStyle={focused()}
         indicator={box()}
       >
         {words()}
@@ -256,12 +261,12 @@ export function Judge() {
                 borderRadius: t.radius.control,
                 borderCurve: "continuous",
                 backgroundColor: tint("tile"),
-                boxShadow: t.pilot.shadow[colorScheme()][lifted() ? "lift" : "rest"],
+                boxShadow: depth(lifted() ? "lift" : "rest"),
                 transitionProperty: "box-shadow",
                 transitionDuration: respond(),
               }}
             >
-              <Text style={{ ...t.type.regular.body, textAlign: "center", color: ink("title") }}>{claim}</Text>
+              <Text style={{ ...tool.content, textAlign: "center", color: ink("title") }}>{claim}</Text>
             </View>
           </View>
           <RadioGroup axis="horizontal" accessibilityLabel={claim} class="flex-row" style={{ gap: t.space[12] }}>

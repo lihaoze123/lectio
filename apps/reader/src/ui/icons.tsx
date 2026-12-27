@@ -44,6 +44,8 @@ export type Glyph = keyof typeof glyphs;
 export function Icon(props: {
   name: Glyph;
   size?: number;
+  // Overrides `ink` where no theme name fits.
+  color?: string;
   ink?: "foreground" | "primary" | "primary-foreground" | "muted-foreground";
 }) {
   return (
@@ -54,7 +56,7 @@ export function Icon(props: {
         width: props.size ?? 19,
         height: props.size ?? 19,
         objectFit: "contain",
-        tintColor: token(props.ink ?? "foreground"),
+        tintColor: props.color ?? token(props.ink ?? "foreground"),
       }}
     />
   );

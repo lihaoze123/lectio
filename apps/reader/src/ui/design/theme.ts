@@ -1,5 +1,5 @@
 // This module belongs to the new UI only. Prototype.tsx and M1.tsx keep their frozen theme.
-import { colorScheme, platform, reduceMotion, setTheme, signal, windowSize } from "nsh";
+import { context, colorScheme, platform, reduceMotion, setTheme, signal, windowSize } from "nsh";
 import geist from "./fonts/Geist.woff2";
 import mono from "./fonts/GeistMono.woff2";
 import { tokens as t } from "./tokens.generated";
@@ -15,6 +15,19 @@ export const ink = (name: Ink): string => {
   return tuned[name] ?? t.color[colorScheme()][name];
 };
 export const tint = (name: keyof typeof t.pilot.color.light) => t.pilot.color[colorScheme()][name];
+// Hover, press and wells are translucent, so they shift any surface the same way.
+// A control that owns an opaque surface replaces it on hover: hand it the mix.
+export type Tint = keyof typeof t.pilot.color.light;
+export type Shade = Ink | Tint;
+export const shade = (name: Shade): string => (name in t.color.light ? ink(name as Ink) : tint(name as Tint));
+export const over = (surface: Shade, ...layers: Shade[]) =>
+  layers.reduce((below, name) => mix(below, shade(name)), shade(surface));
+export function mix(below: string, above: string) {
+  const part = (hex: string, at: number) => parseInt(hex.slice(at, at + 2), 16);
+  const alpha = above.length > 7 ? part(above, 7) / 255 : 1;
+  const both = [1, 3, 5].map((at) => Math.round(part(below, at) * (1 - alpha) + part(above, at) * alpha));
+  return "#" + both.map((n) => n.toString(16).padStart(2, "0").toUpperCase()).join("");
+}
 export const quietMotion = signal(false);
 export const reduced = () => reduceMotion() || quietMotion();
 export const narrowPreview = signal(false);
@@ -24,13 +37,47 @@ export const type = () => {
   const size = compact() ? "compact" : "regular";
   return trial ? { ...t.type[size], ...t.pilot.type[size] } : t.type[size];
 };
+// Text inside a teaching tool keeps its size in every window. Only digits step
+// down, with the card that carries them.
+export const tool = t.pilot.type.tool;
+export const digit = (small = compact()) => (small ? tool.digitSmall : tool.digit);
+// One inset on all four sides of a teaching tool, stepping down with its width.
+export const stageInset = (width: number) =>
+  width < t.container.sequence ? t.pilot.stage.compactInset : t.pilot.stage.inset;
+export const stageCorner = (width: number) =>
+  width < t.container.sequence ? t.pilot.stage.compactCorner : t.pilot.stage.corner;
+// `room` is the page beside the docked rail. The panel must not touch its edges.
+export const stageOutset = (column: number, room: number) =>
+  column < t.reader.measure || room < t.reader.measure + 2 * (t.pilot.stage.inset + t.pilot.page.clear)
+    ? 0
+    : t.pilot.stage.inset;
+// The rail docks only where a full text column still fits beside it.
+export const roomy = () => windowSize().width >= t.pilot.page.dock;
 export const hit = (size: number, small = compact()) =>
   small || !platform.desktop ? Math.max(t.hit.touch, size) : size;
 // A content preview never moves the toolbar control that exits it.
 export const shellHit = (size: number) => hit(size, isSmall());
-export const ring = () => "0 0 0 " + t.component.focus.width + "px " + ink("focus");
+// Only what can move has depth: at rest, picked up, or floating over the page.
+export const depth = (level: keyof typeof t.pilot.shadow.light) => t.pilot.shadow[colorScheme()][level];
+// What a control lies on. A focus ring leaves a gap, and the gap shows this.
+export const Ground = context<Shade>("canvas");
+// Keyboard focus. Hand it the control's own edge and shadow, or the ring replaces them.
+// Inside a track the inset thumb already leaves the gap, so the ring is `snug`.
+export const ring = (own?: string, snug = false) => {
+  const line = t.component.focus.width;
+  const around = "0 0 0 " + line + "px " + ink("focus");
+  if (!trial) return around;
+  const parts = snug
+    ? [around]
+    : ["0 0 0 " + line + "px " + shade(Ground()), "0 0 0 " + 2 * line + "px " + ink("focus")];
+  return [...parts, ...(own ? [own] : [])].join(", ");
+};
+// The current item changes ink and ground, never weight, so its words hold still.
+export const chosen = () => (trial ? t.type.control : t.type.navSelected);
+// Lets the state sheet draw a state nobody is causing.
+export type Shown = "hover" | "active" | "focus";
 
-function colors(c: Record<Ink, string>) {
+function colors(c: Record<Ink, string>, divider = c.pressed) {
   return {
     background: c.canvas,
     foreground: c.title,
@@ -44,7 +91,7 @@ function colors(c: Record<Ink, string>) {
     "accent-foreground": c.onSelected,
     sidebar: c.sidebar,
     "sidebar-foreground": c.body,
-    border: c.pressed,
+    border: divider,
     input: c.outline,
     ring: c.focus,
     destructive: c.error,
@@ -59,8 +106,8 @@ export function installDesign(options?: { pilot?: boolean }) {
   }
   setTheme({
     cssVars: {
-      light: colors({ ...t.color.light, ...(trial ? t.pilot.color.light : {}) }),
-      dark: colors({ ...t.color.dark, ...(trial ? t.pilot.color.dark : {}) }),
+      light: colors({ ...t.color.light, ...(trial ? t.pilot.color.light : {}) }, trial ? t.pilot.color.light.divider : undefined),
+      dark: colors({ ...t.color.dark, ...(trial ? t.pilot.color.dark : {}) }, trial ? t.pilot.color.dark.divider : undefined),
     },
   });
 }

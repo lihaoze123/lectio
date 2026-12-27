@@ -2,7 +2,7 @@ import { signal, Text, View, type ViewRef } from "nsh";
 import { Button, Tooltip } from "nsh/base";
 import { Icon, type Glyph } from "../icons";
 import { press, tipMotion } from "./motion";
-import { compact, hit, ink, isSmall, reduced, t } from "./theme";
+import { compact, hit, ink, isSmall, pilot, reduced, ring, type Shown, t, tint } from "./theme";
 
 type Props = {
   id: string;
@@ -29,13 +29,16 @@ type Props = {
   buttonRef?: (v: ViewRef) => void;
   onFocusIn?: () => void;
   onFocusOut?: () => void;
+  // State sheet only.
+  show?: Shown;
   onPress: () => void;
 };
 
 // Pressing moves the face inside the hit area. Only the native button may commit.
 export function Action(props: Props) {
   const down = signal(false);
-  const held = () => down() && !props.disabled;
+  const held = () => (down() || props.show === "active") && !props.disabled;
+  const off = () => pilot() && !!props.disabled;
   const primary = () => props.variant === "primary";
   const raised = () => primary() && !props.disabled;
   const filled = () => primary() || props.variant === "secondary";
@@ -85,8 +88,28 @@ export function Action(props: Props) {
     t.component.focus.width * 2 +
     "px " +
     ink("focus");
+  const hover = () => ({
+    backgroundColor: off()
+      ? surface()
+      : held()
+        ? pressed()
+        : raised()
+          ? ink("actionTop")
+          : secondary()
+            ? ink("selected")
+            : ink("hover"),
+    ...(secondary() ? { boxShadow: "inset 0 0 0 " + t.optical.step + "px " + ink("action") } : {}),
+  });
+  const focused = () => ({
+    boxShadow: pilot()
+      ? ring(raised() ? bevel() : undefined)
+      : raised()
+        ? bevel() + ", " + focusRing()
+        : focusRing(),
+  });
   return (
     <Button
+      focusable={props.show ? false : undefined}
       ref={props.buttonRef}
       testID={props.id}
       onFocusIn={() => props.onFocusIn?.()}
@@ -112,19 +135,10 @@ export function Action(props: Props) {
         </Tooltip>
       }
       class="items-center justify-center"
-      hoverStyle={{
-        backgroundColor: held()
-          ? pressed()
-          : raised()
-            ? ink("actionTop")
-            : secondary()
-              ? ink("selected")
-              : ink("hover"),
-        boxShadow: secondary() ? "inset 0 0 0 " + t.optical.step + "px " + ink("action") : undefined,
-      }}
-      activeStyle={{ backgroundColor: pressed() }}
-      focusVisibleStyle={{ boxShadow: raised() ? bevel() + ", " + focusRing() : focusRing() }}
-      disabledStyle={{ opacity: filled() ? 1 : t.state.disabledOpacity }}
+      hoverStyle={hover()}
+      activeStyle={off() ? {} : { backgroundColor: pressed() }}
+      focusVisibleStyle={focused()}
+      disabledStyle={{ opacity: filled() || pilot() ? 1 : t.state.disabledOpacity }}
       style={{
         flexShrink: props.truncate ? 1 : 0,
         maxWidth: "100%",
@@ -140,6 +154,7 @@ export function Action(props: Props) {
         transitionProperty: "background-color, box-shadow",
         transitionDuration:
           props.swapLabel ? 0 : press(held()),
+        ...(props.show === "hover" ? hover() : props.show === "focus" ? focused() : {}),
       }}
     >
       <View
@@ -157,6 +172,7 @@ export function Action(props: Props) {
             name={props.icon!}
             size={props.iconOnly ? t.component.icon.size : t.component.icon.inline}
             ink={face()}
+            color={off() ? tint("disabled") : undefined}
           />
         </If>
         <If when={!props.iconOnly}>
@@ -165,15 +181,15 @@ export function Action(props: Props) {
               ...t.type.control,
               flexShrink: 1,
               numberOfLines: props.truncate ? 1 : undefined,
-              fontWeight: filled() ? t.weight.strong : t.weight.medium,
-              color: ink(label()),
+              fontWeight: filled() && !pilot() ? t.weight.strong : t.weight.medium,
+              color: off() ? tint("disabled") : ink(label()),
             }}
           >
             {props.label}
           </Text>
         </If>
         <If when={props.icon && trailing()}>
-          <Icon name={props.icon!} size={t.component.icon.inline} ink={face()} />
+          <Icon name={props.icon!} size={t.component.icon.inline} ink={face()} color={off() ? tint("disabled") : undefined} />
         </If>
       </View>
     </Button>

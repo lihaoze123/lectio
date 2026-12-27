@@ -348,17 +348,17 @@ test("移出按钮松手取消，减少动态不影响单步前进", async () =>
 test("样例联动字重、主题色、同心圆角与图标", async () => {
   const app = await open("./Playground.tsx", { width: 1200, height: 960, platform: "linux" });
   await app.press("nav-type");
-  await app.press("weight-3");
-  expect(app.spanStyle("id:type-example >> text:页面大小").fontWeight).toBe(700);
+  await app.press("weight-2");
+  expect(app.spanStyle("id:type-example >> text:页面大小").fontWeight).toBe(600);
   await app.press("nav-colors");
   const original = app.accessibility("color-canvas")?.name;
   await app.press("theme-dark");
   expect(app.accessibility("color-canvas")?.name === original).toBe(false);
   await app.press("nav-space");
   await app.press("inset-2");
-  expect(app.texts("inner-radius")).toEqual(["4 px"]);
+  expect(app.texts("inner-radius")).toEqual(["12 px"]);
   await app.press("inset-3");
-  expect(app.texts("inner-radius")).toEqual(["0 px"]);
+  expect(app.texts("inner-radius")).toEqual(["8 px"]);
   await app.press("nav-icons");
   await app.press("icon-type");
   expect(app.accessibility("icon-type")?.selected).toBe(true);
@@ -369,7 +369,10 @@ test("讲义正文和三步推演共用起点，标题和问题按可用宽度�
   await app.waitFor("lecture-title");
   expect(app.accessibility("lecture-title")?.name).toBe("页框越多，缺页越少吗？");
   expect(app.shows("lecture-art")).toBe(true);
-  expect(app.spanStyle("id:lecture-intro >> text:装入顺序").fontWeight >= 600).toBe(true);
+  // Emphasis stands out from the text around it and never outweighs a heading.
+  expect(app.spanStyle("id:lecture-intro >> text:读到已有的页").fontWeight).toBe(400);
+  expect(app.spanStyle("id:lecture-intro >> text:装入顺序").fontWeight).toBe(500);
+  expect(app.spanStyle("text:页框越多").fontWeight).toBe(500);
   expect(app.spanStyle("id:lecture-guide >> text:第 6 步").underline).toBe(true);
   expect(app.shows("lecture-finish")).toBe(false);
   const steps = app
@@ -377,13 +380,12 @@ test("讲义正文和三步推演共用起点，标题和问题按可用宽度�
     .join("")
     .match(/第 \d+ 步/g);
   expect(steps).toEqual(["第 7 步", "第 8 步", "第 9 步"]);
-  for (const width of [1180, 840, 600, 390, 320]) {
+  for (const width of [1180, 1048, 1047, 784, 783, 600, 390, 320]) {
     await app.setViewport(width, 960);
     const start = app.layout("lecture-title")!.x;
     for (const id of [
       "lecture-intro",
       "lecture-guide",
-      "fifo-demo",
       "lecture-three",
       "lecture-four",
       "linked-steps",
@@ -395,8 +397,17 @@ test("讲义正文和三步推演共用起点，标题和问题按可用宽度�
     ]) {
       expect(app.layout(id)!.x).toBe(start);
     }
+    // The panel reaches past a full text column, so its content shares the text's edge.
+    const demo = app.layout("fifo-demo")!;
+    const column = app.layout("lecture-three")!.width;
+    const outset = width >= 784 ? 24 : 0;
+    expect(demo.x).toBe(start - outset);
+    expect(demo.width).toBe(column + 2 * outset);
+    if (width >= 736) expect(column).toBe(688);
+    if (outset) expect(width - demo.x - demo.width >= 24).toBe(true);
+    expect(app.layout("fifo-capacity-3")!.x).toBe(start - outset + (demo.width < 576 ? 16 : 24));
     expect(app.layout("lecture-title")!.height).toBe(width < 600 ? 34 : 40);
-    expect(app.shows("lecture-art")).toBe(width === 1180);
+    expect(app.shows("lecture-art")).toBe(width >= 736);
     const first = app.layout("prompt-7")!.x;
     for (const step of [7, 8, 9]) {
       const prompt = app.layout("prompt-" + step)!;
@@ -547,14 +558,15 @@ test("栅格与侧栏按边界切换，短窗口也能访问目录", async () =>
   const app = await open("./Playground.tsx", { width: 1200, height: 920, platform: "linux" });
   await app.press("nav-space");
   for (const [width, columns] of [
-    [840, 12],
-    [839, 8],
+    [1048, 12],
+    [1047, 8],
+    [840, 8],
     [600, 8],
     [599, 4],
     [320, 4],
   ]) {
     await app.setViewport(width, 980);
-    expect(app.shows("design-nav")).toBe(width >= 840);
+    expect(app.shows("design-nav")).toBe(width >= 1048);
     expect(
       app
         .texts("grid-count")
@@ -802,4 +814,28 @@ test("大字下轨迹列与页号和缺页次数对齐，窄屏保留全部 12 �
     }
     expect(end < total.x && total.x + total.width <= width).toBe(true);
   }
+});
+
+test("内容滚到顶栏下才出现细线，换页后撤去，骨架示意按窗口切换导航", async () => {
+  const app = await open("./Playground.tsx", { width: 1200, height: 760, platform: "linux" });
+  await app.waitFor("toolbar-line");
+  const line = () => app.viewStyle("toolbar-line")!.backgroundColor;
+  const rest = line();
+  await app.scroll("specimen-scroll", 200);
+  await app.wait(320);
+  expect(line() === rest).toBe(false);
+  await app.press("nav-skeleton");
+  await app.wait(320);
+  expect(line()).toBe(rest);
+  expect(app.shows("skeleton-tabs")).toBe(false);
+  await app.press("skeleton-size-1");
+  expect(app.shows("skeleton-drawer")).toBe(false);
+  await app.press("skeleton-toggle");
+  expect(app.shows("skeleton-drawer")).toBe(true);
+  await app.press("skeleton-size-2");
+  expect(app.shows("skeleton-drawer")).toBe(false);
+  expect(app.shows("skeleton-tabs")).toBe(false);
+  await app.press("skeleton-page-0");
+  expect(app.shows("skeleton-tabs")).toBe(true);
+  expect(app.enabled("skeleton-toggle")).toBe(false);
 });

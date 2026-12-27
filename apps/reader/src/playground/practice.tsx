@@ -16,7 +16,7 @@ import { Action } from "../ui/design/button";
 import { ChoiceList } from "../ui/design/choice";
 import { Paragraph } from "../ui/design/type";
 import { afterthought, respond, reveal } from "../ui/design/motion";
-import { compact, hit, ink, reduced, ring, t, type } from "../ui/design/theme";
+import { chosen, compact, hit, ink, reduced, ring, t, tint, tool, type } from "../ui/design/theme";
 
 // NSH removes these bindings when this specimen is hidden by the menu
 // or unmounted. The embedded exercise keeps normal scrolling.
@@ -128,7 +128,7 @@ function AccessMark(props: { fault: boolean; highlight?: boolean }) {
           maxWidth: props.fault ? t.space[24] : t.space[8],
           borderRadius: t.radius.small,
           borderCurve: "continuous",
-          backgroundColor: ink(!props.fault ? "outline" : props.highlight ? "action" : "pressed"),
+          backgroundColor: !props.fault ? ink("outline") : props.highlight ? ink("action") : tint("divider"),
           boxShadow: props.fault
             ? "inset 0 -" + t.optical.step + "px 0 " + ink(props.highlight ? "actionEdge" : "outline")
             : undefined,
@@ -192,7 +192,7 @@ function Evidence(props: { prediction: boolean; visible: boolean; opacity: Anima
             >
               <Text
                 style={{
-                  ...(i + 1 === lastStep ? t.type.navSelected : t.type.nav),
+                  ...(i + 1 === lastStep ? chosen() : t.type.nav),
                   fontVariant: "tabular-nums",
                   color: ink(i + 1 === lastStep ? "onSelected" : "secondary"),
                 }}
@@ -210,7 +210,7 @@ function Evidence(props: { prediction: boolean; visible: boolean; opacity: Anima
           {[misses3, misses4].map((n, i) => (
             <Text
               style={{
-                ...t.type.navSelected,
+                ...chosen(),
                 fontVariant: "tabular-nums",
                 color: ink(i ? "onSelected" : "body"),
               }}
@@ -301,7 +301,7 @@ export function Checkpoint(props: {
       >
         <Text
           testID="answer-question"
-          style={{ ...type().body, fontWeight: t.weight.medium, color: ink("title") }}
+          style={{ ...tool.prompt, color: ink("title") }}
         >
           {question}
         </Text>

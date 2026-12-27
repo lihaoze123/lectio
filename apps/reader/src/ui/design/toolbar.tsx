@@ -1,7 +1,7 @@
 import { View, Text, colorScheme, setColorScheme, signal, effect, inputModality, type ViewRef } from "nsh";
 import { Button, Radio, RadioGroup, Tooltip, Menu, MenuItem } from "nsh/base";
 import { menuMotion, menuSurface, respond, tipMotion } from "./motion";
-import { ink, isSmall, narrowPreview, pilot, ring, shellHit, t } from "./theme";
+import { depth, ink, isSmall, narrowPreview, pilot, ring, shellHit, t, tint } from "./theme";
 import { slidingThumb } from "./thumb";
 import { SymbolIcon } from "./symbols";
 
@@ -34,14 +34,14 @@ function WidthPreview(props: { buttonRef: (node: ViewRef) => void }) {
         ...control(),
         gap: t.gap.inline,
         paddingHorizontal: t.space[12],
-        backgroundColor: narrowPreview() ? ink("selected") : "transparent",
+        backgroundColor: narrowPreview() ? (pilot() ? tint("hover") : ink("selected")) : "transparent",
       }}
       hoverStyle={{ backgroundColor: ink("hover") }}
       activeStyle={{ backgroundColor: ink("pressed") }}
       focusVisibleStyle={{ boxShadow: ring() }}
     >
       <SymbolIcon name="phone" active={narrowPreview()} size={t.component.icon.inline} />
-      <Text style={{ ...t.type.control, color: ink(narrowPreview() ? "onSelected" : "body") }}>
+      <Text style={{ ...t.type.control, color: ink(narrowPreview() ? (pilot() ? "title" : "onSelected") : "body") }}>
         {title()}
       </Text>
     </Button>
@@ -83,7 +83,7 @@ export function PreviewTools() {
             accessibilityLabel="外观"
             class="flex-row items-center"
             style={{
-              backgroundColor: ink("experiment"),
+              backgroundColor: pilot() ? tint("well") : ink("experiment"),
               borderRadius: t.radius.panel,
               borderCurve: "continuous",
               padding: t.space[4],
@@ -156,7 +156,7 @@ export function PreviewTools() {
           borderCurve: "continuous",
           padding: t.space[4],
           backgroundColor: ink("floating"),
-          boxShadow: t.shadow[colorScheme()].menu,
+          boxShadow: pilot() ? depth("float") : t.shadow[colorScheme()].menu,
           ...menuSurface("top right"),
         }}
         {...menuMotion()}
@@ -193,7 +193,7 @@ export function PreviewTools() {
           >
             <SymbolIcon name={item.icon} active={current(item)} />
             <Text
-              style={{ ...t.type.control, flexGrow: 1, color: ink(current(item) ? "onSelected" : "body") }}
+              style={{ ...t.type.control, flexGrow: 1, color: ink(current(item) ? (pilot() ? "title" : "onSelected") : "body") }}
             >
               {item.label}
             </Text>

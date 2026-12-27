@@ -354,14 +354,17 @@ export const tokens = {
         "sidebar": "#F9F9F9",
         "experiment": "#F5F5F4",
         "title": "#1C1C1E",
-        "body": "#3A3A3C",
-        "secondary": "#6A6A6E",
-        "hover": "#EFEFEE",
-        "pressed": "#E3E3E2",
+        "body": "#4A4A4C",
+        "secondary": "#5A5A5E",
+        "hover": "#00000010",
+        "pressed": "#00000017",
         "outline": "#87878A",
+        "disabled": "#8A8A8F",
+        "scrim": "#00000066",
         "thumb": "#FFFFFF",
+        "divider": "#0000001C",
         "tile": "#FFFFFF",
-        "well": "#EBEBEA",
+        "well": "#0000000E",
         "marker": "#FBE7A1"
       },
       "dark": {
@@ -370,25 +373,30 @@ export const tokens = {
         "sidebar": "#1D1D1F",
         "experiment": "#242426",
         "title": "#F5F5F6",
-        "body": "#DADADC",
-        "secondary": "#AFAFB4",
-        "hover": "#333336",
-        "pressed": "#3D3D40",
+        "body": "#CECED1",
+        "secondary": "#B9B9BE",
+        "hover": "#FFFFFF0E",
+        "pressed": "#FFFFFF17",
         "outline": "#8E8E93",
-        "thumb": "#48484C",
+        "disabled": "#7E7E84",
+        "scrim": "#00000099",
+        "thumb": "#38383B",
+        "divider": "#FFFFFF2B",
         "tile": "#38383B",
-        "well": "#1C1C1E",
+        "well": "#00000048",
         "marker": "#66562A"
       }
     },
     "shadow": {
       "light": {
         "rest": "0px 1px 2px 0px #00000024, 0px 3px 6px -3px #0000001A",
-        "lift": "0px 2px 4px 0px #0000001F, 0px 14px 24px -8px #0000003D"
+        "lift": "0px 2px 4px 0px #0000001F, 0px 14px 24px -8px #0000003D",
+        "float": "0px 1px 3px 0px #00000014, 0px 8px 24px -6px #00000033"
       },
       "dark": {
         "rest": "0px 1px 2px 0px #00000066, 0px 3px 6px -3px #00000057",
-        "lift": "0px 2px 4px 0px #00000066, 0px 14px 24px -8px #00000099"
+        "lift": "0px 2px 4px 0px #00000066, 0px 14px 24px -8px #00000099",
+        "float": "0px 1px 3px 0px #00000066, 0px 8px 24px -6px #00000099"
       }
     },
     "lift": 6,
@@ -424,19 +432,79 @@ export const tokens = {
     "nav": {
       "height": 32
     },
+    "weight": {
+      "heading": 500
+    },
+    "gap": {
+      "tool": 32,
+      "section": 64
+    },
+    "page": {
+      "dock": 1048,
+      "clear": 24,
+      "top": {
+        "wide": 48,
+        "medium": 24,
+        "compact": 16
+      },
+      "end": 64
+    },
+    "stage": {
+      "inset": 24,
+      "compactInset": 16,
+      "corner": 24,
+      "compactCorner": 16
+    },
     "type": {
-      "regular": {
-        "title": {
+      "nav": {
+        "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+        "fontSize": 13,
+        "fontWeight": 400,
+        "lineHeight": 20,
+        "letterSpacing": 0
+      },
+      "tool": {
+        "prompt": {
+          "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+          "fontSize": 16,
+          "fontWeight": 500,
+          "lineHeight": 28,
+          "letterSpacing": 0
+        },
+        "content": {
+          "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+          "fontSize": 16,
+          "fontWeight": 400,
+          "lineHeight": 24,
+          "letterSpacing": 0
+        },
+        "digit": {
           "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
           "fontSize": 28,
           "fontWeight": 600,
           "lineHeight": 40,
           "letterSpacing": 0
         },
+        "digitSmall": {
+          "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+          "fontSize": 24,
+          "fontWeight": 600,
+          "lineHeight": 34,
+          "letterSpacing": 0
+        }
+      },
+      "regular": {
+        "title": {
+          "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+          "fontSize": 28,
+          "fontWeight": 500,
+          "lineHeight": 40,
+          "letterSpacing": 0
+        },
         "heading": {
           "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
           "fontSize": 20,
-          "fontWeight": 600,
+          "fontWeight": 500,
           "lineHeight": 30,
           "letterSpacing": 0
         }
@@ -445,14 +513,14 @@ export const tokens = {
         "title": {
           "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
           "fontSize": 24,
-          "fontWeight": 600,
+          "fontWeight": 500,
           "lineHeight": 34,
           "letterSpacing": 0
         },
         "heading": {
           "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
           "fontSize": 19,
-          "fontWeight": 600,
+          "fontWeight": 500,
           "lineHeight": 28,
           "letterSpacing": 0
         }

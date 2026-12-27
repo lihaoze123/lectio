@@ -1,6 +1,7 @@
 import { Image } from "nsh";
 import { Icon, type Glyph } from "../icons";
 import { ink, t } from "./theme";
+import menu from "./icons/menu.svg";
 import book from "./icons/book.svg";
 import palette from "./icons/palette.svg";
 import shape from "./icons/shape.svg";
@@ -28,6 +29,7 @@ import reveal from "./icons/reveal.svg";
 import rate from "./icons/rate.svg";
 import rubric from "./icons/rubric.svg";
 const paths = {
+  menu,
   sort,
   match,
   assemble,

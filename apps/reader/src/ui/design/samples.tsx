@@ -1,6 +1,6 @@
 import { Clipboard, Text, View, signal } from "nsh";
 import { Button, Radio, RadioGroup } from "nsh/base";
-import { hit, ink, pilot, ring, t, tint, type Ink } from "./theme";
+import { chosen, hit, ink, pilot, ring, shade, type Shade, t, tint } from "./theme";
 import { slidingThumb } from "./thumb";
 import { SymbolIcon, type SymbolName } from "./symbols";
 
@@ -47,14 +47,14 @@ export function Modes(props: {
             backgroundColor: pilot() ? "transparent" : props.value === index ? ink("selected") : ink("experiment"),
           }}
           hoverStyle={{
-            backgroundColor: pilot() ? "transparent" : props.value === index ? ink("selected") : ink("hover"),
+            backgroundColor: props.value === index ? (pilot() ? "transparent" : ink("selected")) : ink("hover"),
           }}
-          focusVisibleStyle={{ boxShadow: ring() }}
+          focusVisibleStyle={{ boxShadow: ring(undefined, true) }}
           activeStyle={{ backgroundColor: ink("pressed") }}
         >
           <Text
             style={{
-              ...(props.value === index ? t.type.navSelected : t.type.control),
+              ...(props.value === index ? chosen() : t.type.control),
               color: ink(props.value === index ? (pilot() ? "title" : "onSelected") : "body"),
             }}
           >
@@ -66,9 +66,9 @@ export function Modes(props: {
   );
 }
 
-export function Swatch(props: { name: Ink; label: string }) {
+export function Swatch(props: { name: Shade; label: string }) {
   const report = signal("");
-  const hex = () => ink(props.name);
+  const hex = () => shade(props.name);
   const status = () => (report().startsWith(hex()) ? report().slice(hex().length) : "");
   let latest = 0;
   async function copy() {
@@ -149,14 +149,14 @@ export function SymbolSample(props: {
         gap: t.gap.inline,
         borderRadius: t.radius.panel,
         borderCurve: "continuous",
-        backgroundColor: props.selected ? ink("selected") : "transparent",
+        backgroundColor: props.selected ? (pilot() ? tint("hover") : ink("selected")) : "transparent",
       }}
       focusVisibleStyle={{ boxShadow: ring() }}
-      hoverStyle={{ backgroundColor: props.selected ? ink("selected") : ink("hover") }}
+      hoverStyle={{ backgroundColor: props.selected && !pilot() ? ink("selected") : ink("hover") }}
       activeStyle={{ backgroundColor: ink("pressed") }}
     >
       <SymbolIcon name={props.name} active={props.selected} size={props.size} />
-      <Text style={{ ...t.type.caption, color: ink(props.selected ? "onSelected" : "body") }}>
+      <Text style={{ ...t.type.caption, color: ink(props.selected ? (pilot() ? "title" : "onSelected") : "body") }}>
         {props.label}
       </Text>
     </Button>

@@ -1,6 +1,6 @@
-import { View, colorScheme, createAnimatedValue, effect, signal } from "nsh";
+import { View, createAnimatedValue, effect, signal } from "nsh";
 import { glide } from "./motion";
-import { reduced, t, tint } from "./theme";
+import { depth, reduced, t, tint } from "./theme";
 
 type Bounds = { x: number; y: number; width: number; height: number };
 
@@ -40,10 +40,10 @@ export function slidingThumb(active: () => number) {
             width: Math.max(0, (box()?.width ?? 0) - 2 * inset),
             height: Math.max(0, (box()?.height ?? 0) - 2 * inset),
             transform: [{ translateX: x }],
-            borderRadius: t.radius.control - inset / 2,
+            borderRadius: Math.max(0, t.radius.control - inset),
             borderCurve: "continuous",
             backgroundColor: tint("thumb"),
-            boxShadow: t.pilot.shadow[colorScheme()].rest,
+            boxShadow: depth("rest"),
           }}
         />
       </If>

@@ -8,7 +8,7 @@ python3 scripts/test-design-tokens.py
 python3 scripts/check-motion.py
 cd apps/reader
 nsh check
-nsh test Playground.test.tsx Playground.touch.test.tsx Primitives.test.tsx Motion.test.tsx
+nsh test Playground.test.tsx Playground.focus.test.tsx Playground.touch.test.tsx Primitives.test.tsx Motion.test.tsx
 out=$(mktemp -d)
 trap 'rm -rf -- "$out"' EXIT
 nsh build Playground.tsx --out "$out"

@@ -1,6 +1,6 @@
 import { Text, View, type JSX } from "nsh";
 import { TextView, type TextViewCustomNode, type TextViewDocument } from "nsh/base";
-import { type Ink, ink, t, type } from "./theme";
+import { type Ink, ink, pilot, t, type } from "./theme";
 
 // A short heading can offer phrase boundaries. Keep a single accessible
 // heading and let the native layout decide how many phrases fit per line.
@@ -90,10 +90,10 @@ export function Paragraph(props: {
       }}
       styles={{
         paragraph: { ...type().body, color: ink("body") },
-        strong: { color: ink("title"), fontWeight: t.weight.strong },
+        strong: { color: ink("title"), fontWeight: pilot() ? t.pilot.weight.heading : t.weight.strong },
         link: {
           color: ink("onSelected"),
-          fontWeight: t.weight.medium,
+          fontWeight: pilot() ? t.weight.regular : t.weight.medium,
           textDecorationLine: "underline",
           textUnderlineOffset: t.space[4],
         },

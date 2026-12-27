@@ -6,6 +6,7 @@ import { compact, reduced, t } from "../ui/design/theme";
 import memory from "./memory.svg";
 import { Walkthrough, QueueSnapshot } from "./queues";
 import { Checkpoint } from "./practice";
+import { Stage } from "./stage";
 
 // Let an open table of contents handle Escape before the inline comparison.
 function ComparisonKeys(props: { close: () => void }) {
@@ -57,11 +58,13 @@ export function Lesson(props: { menuOpen: boolean }) {
         ref={(node) => {
           experiment = node;
         }}
-        style={{ marginTop: t.gap.block }}
+        style={{ marginTop: t.pilot.gap.tool }}
       >
-        <FifoDemo model={model} />
+        <Stage>
+          <FifoDemo model={model} />
+        </Stage>
       </View>
-      <View style={{ marginTop: t.gap.block, gap: t.gap.paragraph }}>
+      <View style={{ marginTop: t.pilot.gap.tool, gap: t.gap.paragraph }}>
         <Paragraph
           id="lecture-three"
           prose
@@ -75,7 +78,7 @@ export function Lesson(props: { menuOpen: boolean }) {
           markdown="换成[四个页框](#four)，第 5、6 步都命中，省下两次缺页。可第 1 页也因此一直留在**队首**。"
         />
       </View>
-      <View style={{ marginTop: t.gap.section }}>
+      <View style={{ marginTop: t.pilot.gap.section }}>
         <Section title={["省下的两次缺页", "去哪了？"]}>
           <Walkthrough seek={model.seek} />
           <Paragraph
@@ -85,7 +88,7 @@ export function Lesson(props: { menuOpen: boolean }) {
           />
         </Section>
       </View>
-      <View style={{ marginTop: t.gap.assessment }}>
+      <View style={{ marginTop: t.pilot.gap.section }}>
         <Section title="最后一步会怎样？" id="lecture-exercise">
           <Paragraph
             id="lecture-total"

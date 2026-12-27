@@ -1,7 +1,7 @@
 import { PanResponder, Text, View, signal } from "nsh";
 import { Button } from "nsh/base";
 import { teach } from "../../ui/design/motion";
-import { ink, ring, t, tint } from "../../ui/design/theme";
+import { ink, ring, t, tint, tool } from "../../ui/design/theme";
 import { Bench, inside, scaled, useTask, type Box } from "./kit";
 
 // Phrases wrap as the sentence does. Answers name phrases, never coordinates.
@@ -125,7 +125,7 @@ export function MarkText() {
                 />
                 <Text
                   style={{
-                    ...t.type.regular.body,
+                    ...tool.content,
                     color: ink(wrong() ? "error" : "title"),
                     textDecorationLine: wrong() ? "line-through" : missed() || !checked() ? "underline" : "none",
                     textDecorationStyle: missed() || wrong() ? "solid" : "dotted",
