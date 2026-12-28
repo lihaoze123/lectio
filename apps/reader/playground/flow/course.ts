@@ -24,6 +24,7 @@ type Before = { point: string; done: boolean; memory?: Memory };
 // What the reader said last about a point, whichever page asked. Reading its
 // lesson again settles nothing: only another question does.
 export type Said = "known" | "unknown" | "reread";
+export type Mark = "known" | "missed" | "new";
 // Points opened from a list lead on to the next one in it, and back to it.
 export type Trail = { points: string[]; back: Route };
 export type Answer = {
@@ -42,6 +43,8 @@ export type Round = {
   answers: Answer[];
   index: number;
   finished: boolean;
+  // The result was shown once. It does not play again.
+  seen?: boolean;
   // Where it was opened, and so where it returns. Left out: the map.
   back?: Route;
 };
@@ -123,6 +126,11 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
     own().done.includes(s.id) ||
     (s.kind === "drill" && written(s) && s.questions.every((q) => own().knew[q] !== undefined));
   const known = (point: string) => own().said[point] === "known";
+  // How a point is drawn wherever it stands among others.
+  const mark = (point: string): Mark => {
+    const said = own().said[point];
+    return said === "known" || (!said && own().done.includes(point)) ? "known" : said ? "missed" : "new";
+  };
   // Learnt once, and not known when it was last asked.
   const again = (s: Step) => (isPoint(s) && isDone(s) && !known(s.id) ? own().said[s.id] : undefined);
   // What a set still owes: questions the reader did not know, unless the point has
@@ -378,6 +386,17 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
     const ids = now.questions.map((q) => owner(q.id)!);
     return ids.filter((p, i) => own().said[p.id] && !known(p.id) && ids.findIndex((x) => x.id === p.id) === i);
   };
+  // The points a round was about, in its order, each once.
+  const covered = (now: Round) => now.questions.map((q) => owner(q.id)!).filter((p, i, all) => all.findIndex((x) => x.id === p.id) === i);
+  // Which questions of a set were right when it was handed in.
+  const marks = (set: string) => {
+    const now = own().rounds["set-" + set];
+    return now?.finished ? now.questions.map((q, i) => passed(q.task, now.answers[i].given)) : [];
+  };
+  function seen(id: string) {
+    const now = own().rounds[id];
+    if (now?.finished && !now.seen) change({ rounds: { ...own().rounds, [id]: { ...now, seen: true } } });
+  }
   // Leaving in the middle keeps the round. Leaving its result goes on.
   function leave() {
     const now = round()!;
@@ -402,6 +421,7 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
     following,
     begun,
     isDone,
+    mark,
     again,
     owed,
     finish,
@@ -425,6 +445,9 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
     openSet,
     pending,
     unknown,
+    covered,
+    seen,
+    marks,
     unsure,
     retest,
     wait: (days: number) => ahead.update((n) => n + days),

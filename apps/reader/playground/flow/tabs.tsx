@@ -1,13 +1,15 @@
 import { Scroll, Text, View, setColorScheme, signal, type InputRef } from "nsh";
-import { Radio, RadioGroup } from "nsh/base";
+import { Button, Radio, RadioGroup } from "nsh/base";
 import { Action } from "../../src/ui/design/button";
 import { SearchBox } from "../../src/ui/design/search";
 import { slidingThumb } from "../../src/ui/design/thumb";
 import { compact, hit, ink, quietMotion, ring, t, tint, tool, type } from "../../src/ui/design/theme";
-import { Bar, Caption, Column, Flush, Keys, Row, Rows, Title, top } from "./parts";
+import { Bar, Bleed, Caption, Column, Flush, Keys, Row, Rows, Title, inner, top } from "./parts";
 import { BookRows } from "./map";
+import { respond } from "../../src/ui/design/motion";
 import type { Flow, Route } from "./course";
-import { Unsure, onward } from "./drill";
+import { Named, Strip, Tile, Tiles } from "./blocks";
+import { Marks, learn, onward } from "./drill";
 import { find, type Exam, type Hit } from "./outline";
 
 function Heading(props: { children: string }) {
@@ -20,13 +22,55 @@ function Heading(props: { children: string }) {
 // On a phone the main button is as wide as the column.
 const wideButton = () => ({ alignItems: compact() ? ("stretch" as const) : ("flex-start" as const) });
 
+// What fits without turning the page into a list.
+const shown = 4;
+
+// A set is a sheet of its own, handed in as a whole. It keeps the marks it came back with.
+function Sheet(props: { set: Exam; note?: string; right: boolean[]; onPress: () => void }) {
+  const { set } = props;
+  const line = () => "inset 0 0 0 " + t.optical.step + "px " + tint("divider");
+  return (
+    <Button
+      testID={"set-" + set.id}
+      accessibilityLabel={[set.title, props.note].filter(Boolean).join("，")}
+      onPress={props.onPress}
+      class="justify-between"
+      style={{
+        flexGrow: 1,
+        flexBasis: 0,
+        minWidth: t.space[32] * 4,
+        maxWidth: t.reader.side,
+        minHeight: t.space[32] * 4,
+        padding: t.space[16],
+        gap: t.gap.block,
+        borderRadius: t.radius.panel,
+        borderCurve: "continuous",
+        backgroundColor: ink("canvas"),
+        boxShadow: line(),
+        transitionProperty: "background-color",
+        transitionDuration: respond(),
+      }}
+      hoverStyle={{ backgroundColor: ink("hover") }}
+      activeStyle={{ backgroundColor: ink("pressed") }}
+      focusVisibleStyle={{ boxShadow: ring(line()) }}
+    >
+      <Text style={{ ...tool.prompt, color: ink("title") }}>{set.title}</Text>
+      <View style={{ gap: t.gap.inline }}>
+        <Marks count={set.questions.length} right={props.right} />
+        <If when={!!props.note}>
+          <Caption>{props.note}</Caption>
+        </If>
+      </View>
+    </Button>
+  );
+}
+
 export function PracticeTab(props: { flow: Flow }) {
   const { flow } = props;
   const pending = () => flow.pending("review");
-  const names = () => {
+  const waiting = () => {
     const now = pending();
-    const all = now ? now.questions.filter((_, i) => now.answers[i].knew === undefined).map((q) => flow.owner(q.id)!.title) : flow.due().map((p) => p.title);
-    return all.slice(0, 3).join("、") + (all.length > 3 ? " 等 " + all.length + " 个" : "");
+    return now ? now.questions.filter((_, i) => now.answers[i].knew === undefined).map((q) => flow.owner(q.id)!) : flow.due();
   };
   const score = (set: Exam) => {
     const last = flow.own().results[set.id];
@@ -38,22 +82,37 @@ export function PracticeTab(props: { flow: Flow }) {
         <View style={{ gap: t.space[32] }}>
           <Title>练习</Title>
           {/* Nothing to go over is nothing to talk about. */}
-          <If when={!!names()}>
+          <If when={waiting().length > 0}>
             <View testID="review" style={{ gap: t.gap.paragraph }}>
-              <View style={{ gap: t.gap.inline }}>
-                <Heading>复习</Heading>
-                <Text testID="review-names" style={{ ...type().body, color: ink("body") }}>
-                  {names()}
-                </Text>
-              </View>
-              <View style={wideButton()}>
-                <Action
-                  id="review-start"
-                  variant="primary"
-                  label={pending() ? "继续复习" : "开始复习"}
-                  onPress={flow.reviewDue}
-                />
-              </View>
+              <Heading>复习</Heading>
+              <Bleed>
+                <View
+                  style={{
+                    backgroundColor: ink("experiment"),
+                    borderRadius: compact() ? 0 : t.pilot.stage.corner,
+                    borderCurve: "continuous",
+                    padding: inner(),
+                    gap: t.gap.block,
+                  }}
+                >
+                  <View testID="review-names" class="flex-row flex-wrap" style={{ columnGap: t.space[32], rowGap: t.space[12] }}>
+                    <Each of={waiting().slice(0, shown)} key={(p) => p.id}>
+                      {(p) => <Named mark={flow.mark(p().id)} title={p().title} />}
+                    </Each>
+                  </View>
+                  <If when={waiting().length > shown}>
+                    <Caption>{"还有 " + (waiting().length - shown) + " 个"}</Caption>
+                  </If>
+                  <View style={wideButton()}>
+                    <Action
+                      id="review-start"
+                      variant="primary"
+                      label={pending() ? "继续复习" : "开始复习"}
+                      onPress={flow.reviewDue}
+                    />
+                  </View>
+                </View>
+              </Bleed>
             </View>
           </If>
           <View style={{ gap: t.gap.inline }}>
@@ -63,6 +122,8 @@ export function PracticeTab(props: { flow: Flow }) {
                 <Row
                   id={"chapter-" + i}
                   title={"第 " + (i + 1) + " 章 " + chapter.title}
+                  below={<View style={{ paddingTop: t.space[4] }}><Strip flow={flow} chapter={i} /></View>}
+                  spoken={flow.unsure(i).length ? flow.unsure(i).length + " 个还不会" : undefined}
                   right={flow.pending("pass-" + i) ? "没做完" : undefined}
                   trailing
                   onPress={() => flow.route.set({ page: "chapter", index: i })}
@@ -73,13 +134,12 @@ export function PracticeTab(props: { flow: Flow }) {
           <If when={flow.book().sets.length > 0}>
             <View style={{ gap: t.gap.inline }}>
               <Heading>题集</Heading>
-              <Rows>
+              <View class="flex-row flex-wrap" style={{ gap: t.space[12] }}>
                 {flow.book().sets.map((set) => (
-                  <Row
-                    id={"set-" + set.id}
-                    title={set.title}
-                    right={score(set)}
-                    trailing
+                  <Sheet
+                    set={set}
+                    note={score(set)}
+                    right={flow.own().rounds["set-" + set.id]?.finished ? flow.marks(set.id) : []}
                     onPress={() => {
                       if (flow.pending("set-" + set.id)) flow.openSet(set);
                       // Done before: what came of it, with the way to do it again.
@@ -88,7 +148,7 @@ export function PracticeTab(props: { flow: Flow }) {
                     }}
                   />
                 ))}
-              </Rows>
+              </View>
             </View>
           </If>
         </View>
@@ -105,7 +165,7 @@ export function ChapterPage(props: { flow: Flow; index: number }) {
   const back = () => flow.go("practice");
   const list: Route = { page: "chapter", index };
   const points = flow.unsure(index);
-  const next = onward(flow, points, list, list);
+  const next = onward(flow, points, list, list, true);
   return (
     <View class="flex-1" testID="chapter">
       <Keys map={{ escape: back }} />
@@ -120,44 +180,46 @@ export function ChapterPage(props: { flow: Flow; index: number }) {
             <View style={{ gap: t.gap.block }}>
               <Title>{"第 " + (index + 1) + " 章 " + chapter.title}</Title>
               <If when={sections.length > 0} else={<Caption>样张里还没写这一章的题。</Caption>}>
-                <View style={{ gap: t.gap.inline, ...wideButton() }}>
-                  <Action
-                    id="chapter-start"
-                    variant="primary"
-                    label={flow.pending("pass-" + index) ? "接着做" : "整章做一遍"}
-                    onPress={() => flow.passChapter(index)}
-                  />
+                <View style={{ gap: t.gap.paragraph }}>
+                  <View style={{ gap: t.gap.action, flexDirection: compact() ? "column" : "row" }}>
+                    <Action
+                      id="chapter-start"
+                      variant="primary"
+                      label={flow.pending("pass-" + index) ? "接着做" : "整章做一遍"}
+                      onPress={() => flow.passChapter(index)}
+                    />
+                    <If when={!!next}>
+                      <View testID="unsure">
+                        <Action id="unsure-next" variant="secondary" label={next?.label ?? ""} onPress={() => next?.go()} />
+                      </View>
+                    </If>
+                  </View>
                   <Caption>每个知识点一道题。会的直接过，不会的再去学。</Caption>
                 </View>
               </If>
             </View>
-            <If when={points.length > 0}>
-              <View testID="unsure" style={{ gap: t.gap.inline }}>
-                <Heading>还不会</Heading>
-                <Unsure flow={flow} points={points} list={list} />
-                <If when={!!next}>
-                  <View style={wideButton()}>
-                    <Action id="unsure-next" variant="secondary" label={next?.label ?? ""} onPress={() => next?.go()} />
+            {sections.map((section) => (
+              <View style={{ gap: t.gap.paragraph }}>
+                <View class="flex-row items-center justify-between" style={{ gap: t.gap.inline }}>
+                  <View class="flex-1">
+                    <Heading>{section.number + " " + section.title}</Heading>
                   </View>
-                </If>
-              </View>
-            </If>
-            <If when={sections.length > 0}>
-              <View style={{ gap: t.gap.inline }}>
-                <Heading>只做一节</Heading>
-                <Rows>
-                  {sections.map((section) => (
-                    <Row
+                  <View style={{ marginRight: -t.component.control.padX }}>
+                    <Action
                       id={"pass-" + section.id}
-                      title={section.number + " " + section.title}
-                      right={flow.pending("pass-" + section.id) ? "没做完" : undefined}
-                      trailing
+                      label={flow.pending("pass-" + section.id) ? "接着做" : "只做这节"}
+                      accessibilityLabel={(flow.pending("pass-" + section.id) ? "接着做 " : "只做 ") + section.title}
                       onPress={() => flow.passSection(section)}
                     />
+                  </View>
+                </View>
+                <Tiles>
+                  {flow.asks(section.steps).map((point) => (
+                    <Tile flow={flow} point={point} onPress={() => learn(flow, point, points, list)} />
                   ))}
-                </Rows>
+                </Tiles>
               </View>
-            </If>
+            ))}
           </View>
         </Column>
       </Scroll>

@@ -457,7 +457,7 @@ test("练习首页三块：该复习的、按章做题、题集。没有要复�
     const app = await open("../../playground/Flow.tsx", size);
     await app.press("tab-practice");
     await app.waitFor("review-names");
-    expect(app.texts("review-names")).toEqual(["地址转换、缺页处理"]);
+    expect(app.texts("review-names")).toEqual(["地址转换缺页处理"]);
     // A wrong number says what went wrong, and the right one is shown.
     await app.press("review-start");
     await app.waitFor("ask-blank-0");
@@ -490,6 +490,7 @@ test("练习首页三块：该复习的、按章做题、题集。没有要复�
     await app.press("result-next");
     await app.waitFor("chapter-start");
     expect(app.shows("unsure")).toBe(false);
+    expect(app.accessibility("learn-translation")?.name).toBe("地址转换，会");
   }
 });
 
@@ -563,8 +564,11 @@ test("题集里各种作答都能先填着，320 宽时填空和图不越出底�
   inside("ask-blank-0");
   await app.press("proceed");
   await app.waitFor("答对 2 题，共 6 题");
-  await app.press("again-0");
-  await app.press("again-0-explain");
+  // It opens at the first one that went wrong. Any other is one press away.
+  expect(app.texts("answer")[0]).toContain("三个页框一开始是空的");
+  await app.press("answer-0");
+  await app.waitUntil(() => app.texts("answer")[0].includes("每页 4096 字节"));
+  await app.press("answer-explain");
   await app.waitFor("explained");
   await app.keyboard.press("escape");
   await app.waitUntil(() => !app.shows("explained"));

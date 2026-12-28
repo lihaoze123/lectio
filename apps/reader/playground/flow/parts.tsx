@@ -115,6 +115,9 @@ export function Row(props: {
   icon?: SymbolName;
   selected?: boolean;
   trailing?: boolean;
+  // Drawn under the title, and what a reader who cannot see it hears instead.
+  below?: JSX.Element;
+  spoken?: string;
   // Set on a row that opens what lies under it.
   expanded?: boolean;
   dense?: boolean;
@@ -128,7 +131,7 @@ export function Row(props: {
       testID={props.id}
       selected={props.selected}
       expanded={props.expanded}
-      accessibilityLabel={[props.title, props.hint, props.right].filter(Boolean).join("，")}
+      accessibilityLabel={[props.title, props.hint, props.spoken, props.right].filter(Boolean).join("，")}
       onPress={props.onPress}
       class="flex-row items-center"
       style={{
@@ -162,6 +165,7 @@ export function Row(props: {
         <If when={!!props.hint}>
           <Text style={{ ...t.type.nav, color: ink("secondary") }}>{props.hint}</Text>
         </If>
+        {props.below}
       </View>
       <If when={!!props.right}>
         <Text style={{ ...t.type.nav, color: ink("secondary"), fontVariant: "tabular-nums" }}>{props.right}</Text>
