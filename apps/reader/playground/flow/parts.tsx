@@ -1,0 +1,306 @@
+// What every screen of the flow shares: the column, the top bar, a list row, a panel.
+import { Text, View, createAnimatedValue, effect, inputModality, keymap, safeArea, signal, windowSize, type JSX, type ViewRef } from "nsh";
+import { Button, Sheet } from "nsh/base";
+import { Action } from "../../src/ui/design/button";
+import { glide, respond, reveal } from "../../src/ui/design/motion";
+import { SymbolIcon, type SymbolName } from "../../src/ui/design/symbols";
+import { compact, depth, hit, ink, reduced, ring, roomy, t, tint, tool, type } from "../../src/ui/design/theme";
+
+export const wide = () => roomy() && windowSize().height >= t.window.short;
+export const inset = () =>
+  compact() ? t.reader.compactInset : roomy() ? t.reader.wideInset : t.grid.medium.margin;
+export const top = () => t.pilot.page.top[compact() ? "compact" : roomy() ? "wide" : "medium"];
+
+// Every page of the flow fits the reading column.
+export function Column(props: { children: JSX.Element; top?: number; bottom?: number; id?: string; narrow?: boolean }) {
+  return (
+    <View
+      testID={props.id}
+      class="w-full self-center"
+      style={{
+        // The path is as wide as its bends, not as a paragraph.
+        maxWidth: (props.narrow ? t.window.short : t.reader.measure) + 2 * inset(),
+        paddingHorizontal: inset(),
+        paddingTop: props.top ?? 0,
+        paddingBottom: props.bottom ?? 0,
+      }}
+    >
+      {props.children}
+    </View>
+  );
+}
+
+// A new page fades in where it stands. Nothing slides under the reader's eyes.
+export function Arrive(props: { children: JSX.Element }) {
+  const opacity = createAnimatedValue(reduced() ? 1 : 0);
+  if (!reduced()) void opacity.timing(1, reveal(true));
+  return (
+    <View class="flex-1" style={{ opacity }}>
+      {props.children}
+    </View>
+  );
+}
+
+export function Bar(props: {
+  line?: boolean;
+  title?: string;
+  // Where a title without a button before it begins.
+  lead?: number;
+  left?: JSX.Element;
+  right?: JSX.Element;
+  children?: JSX.Element;
+}) {
+  return (
+    <View
+      testID="flow-bar"
+      class="flex-row items-center"
+      style={{
+        minHeight: t.component.toolbar.height,
+        paddingLeft: props.lead ?? t.space[8],
+        paddingRight: t.space[8],
+        gap: t.gap.inline,
+      }}
+    >
+      {props.left}
+      <View class="flex-1 justify-center">
+        <If when={!!props.title}>
+          <Text style={{ ...t.type.control, color: ink("title"), numberOfLines: 1 }}>{props.title}</Text>
+        </If>
+        {props.children}
+      </View>
+      {props.right}
+      <View
+        accessible={false}
+        class="absolute left-0 right-0 bottom-0"
+        style={{
+          height: t.optical.step,
+          pointerEvents: "none",
+          backgroundColor: props.line ? tint("divider") : "transparent",
+          transitionProperty: "background-color",
+          transitionDuration: respond(),
+        }}
+      />
+    </View>
+  );
+}
+
+// Mounted only while no panel lies over the page. Otherwise one Escape would
+// close the panel and leave the page behind it as well.
+export function Keys(props: { map: Record<string, () => void> }) {
+  keymap.bind(props.map, { when: "notEditing" });
+  return <></>;
+}
+
+// Inside the column, the glyph and not its hit area starts on the line of the text.
+export function Flush(props: { children: JSX.Element }) {
+  return <View style={{ marginLeft: compact() ? -t.space[12] : -t.space[16], marginRight: -t.space[8] }}>{props.children}</View>;
+}
+
+export function Row(props: {
+  id: string;
+  title: string;
+  hint?: string;
+  right?: string;
+  icon?: SymbolName;
+  selected?: boolean;
+  trailing?: boolean;
+  // Set on a row that opens what lies under it.
+  expanded?: boolean;
+  dense?: boolean;
+  tone?: "error";
+  buttonRef?: (node: ViewRef) => void;
+  onPress: () => void;
+}) {
+  return (
+    <Button
+      ref={(node) => props.buttonRef?.(node)}
+      testID={props.id}
+      selected={props.selected}
+      expanded={props.expanded}
+      accessibilityLabel={[props.title, props.hint, props.right].filter(Boolean).join("，")}
+      onPress={props.onPress}
+      class="flex-row items-center"
+      style={{
+        minHeight: hit(props.dense ? t.component.nav.height : t.hit.touch),
+        paddingHorizontal: t.space[12],
+        paddingVertical: props.dense ? t.space[4] : t.space[12],
+        gap: t.gap.intro,
+        borderRadius: t.radius.control,
+        borderCurve: "continuous",
+        backgroundColor: props.selected ? tint("hover") : "transparent",
+        transitionProperty: "background-color",
+        transitionDuration: respond(),
+      }}
+      hoverStyle={{ backgroundColor: ink("hover") }}
+      activeStyle={{ backgroundColor: ink("pressed") }}
+      focusVisibleStyle={{ boxShadow: ring() }}
+    >
+      <If when={!!props.icon}>
+        <SymbolIcon name={props.icon!} active={props.selected} />
+      </If>
+      <View class="flex-1" style={{ gap: t.gap.label }}>
+        <Text
+          style={{
+            ...(props.dense ? (compact() ? t.type.control : t.type.nav) : tool.content),
+            fontWeight: t.weight.regular,
+            color: ink(props.tone ?? (props.selected || !props.dense ? "title" : "body")),
+          }}
+        >
+          {props.title}
+        </Text>
+        <If when={!!props.hint}>
+          <Text style={{ ...t.type.nav, color: ink("secondary") }}>{props.hint}</Text>
+        </If>
+      </View>
+      <If when={!!props.right}>
+        <Text style={{ ...t.type.nav, color: ink("secondary"), fontVariant: "tabular-nums" }}>{props.right}</Text>
+      </If>
+      <If when={props.trailing}>
+        <SymbolIcon name="right" size={t.component.icon.inline} />
+      </If>
+      <If when={props.expanded !== undefined}>
+        <SymbolIcon name={props.expanded ? "down" : "right"} size={t.component.icon.inline} />
+      </If>
+    </Button>
+  );
+}
+// Text in a row starts on the same line as the text above it.
+export function Rows(props: { children: JSX.Element }) {
+  return <View style={{ marginHorizontal: -t.space[12] }}>{props.children}</View>;
+}
+export function Title(props: { children: JSX.Element }) {
+  return (
+    <Text role="header" style={{ ...type().title, color: ink("title") }}>
+      {props.children}
+    </Text>
+  );
+}
+export function Caption(props: { children: JSX.Element }) {
+  return <Text style={{ ...t.type.nav, color: ink("secondary") }}>{props.children}</Text>;
+}
+
+// From the bottom on a phone, from the side where there is room.
+export function Panel(props: {
+  open: boolean;
+  title: string;
+  side?: "left";
+  close: () => void;
+  children: JSX.Element;
+}) {
+  const low = () => !wide() && !(props.side && !compact());
+  const limit = () => windowSize().height - safeArea().top - t.space[24];
+  return (
+    <Sheet
+      open={props.open}
+      side={low() ? "bottom" : (props.side ?? "right")}
+      closeOnSwipe={low()}
+      autoFocus={inputModality() === "keyboard"}
+      accessibilityLabel={props.title}
+      onOpenChange={(e) => {
+        if (!e.open) props.close();
+      }}
+      backdropStyle={{ backgroundColor: tint("scrim") }}
+      popupStyle={{
+        backgroundColor: ink("floating"),
+        boxShadow: depth("float"),
+        ...(low()
+          ? {
+              maxHeight: limit(),
+              borderTopLeftRadius: t.radius.panel,
+              borderTopRightRadius: t.radius.panel,
+              borderCurve: "continuous" as const,
+            }
+          : { width: props.side ? t.reader.side : t.window.short }),
+      }}
+    >
+      <View
+        testID="flow-panel"
+        class={low() ? "" : "flex-1"}
+        style={{ maxHeight: low() ? limit() : undefined, paddingBottom: safeArea().bottom }}
+      >
+        <View
+          class="flex-row items-center justify-between"
+          style={{ minHeight: t.component.toolbar.height, paddingLeft: t.space[24], paddingRight: t.space[8] }}
+        >
+          <Text role="header" style={{ ...t.type.control, color: ink("title") }}>
+            {props.title}
+          </Text>
+          <Action id="panel-close" shell icon="close" iconOnly label="关闭" onPress={props.close} />
+        </View>
+        {props.children}
+      </View>
+    </Sheet>
+  );
+}
+
+// The one button that moves the reader on never leaves this place.
+export function Foot(props: { children: JSX.Element }) {
+  return (
+    <Column top={t.space[12]} bottom={t.space[16]} id="foot">
+      <View class="flex-row items-center justify-end" style={{ gap: t.gap.action }}>
+        {props.children}
+      </View>
+    </Column>
+  );
+}
+// The way out sits at the start of the row, its words on the line of the text.
+export function Side(props: { children: JSX.Element }) {
+  return (
+    <View class={compact() ? "" : "flex-1 items-start"} style={{ marginLeft: -t.component.primary.padX }}>
+      {props.children}
+    </View>
+  );
+}
+// On a phone the main button takes the width that is left.
+export function Main(props: { children: JSX.Element }) {
+  return (
+    <View class={compact() ? "flex-1" : ""} style={{ minWidth: t.space[48] * 3, alignItems: "stretch" }}>
+      {props.children}
+    </View>
+  );
+}
+
+export function Progress(props: { filled: number; total: number; label: string; count?: string }) {
+  const width = signal(0);
+  const x = createAnimatedValue(0);
+  let shown = 0;
+  effect(() => {
+    const to = -width() * (1 - props.filled / props.total);
+    // A resize goes straight to place. Only an answer moves the bar.
+    if (shown !== width()) x.set(to);
+    else glide(x, to);
+    shown = width();
+  });
+  return (
+    <View class="flex-row items-center" style={{ gap: t.gap.intro }}>
+      <View
+        class="flex-1"
+        accessible
+        role="progressbar"
+        onLayout={(e) => width.set(e.bounds.size.width)}
+        accessibilityLabel={props.label + "，" + props.filled + " / " + props.total}
+        style={{
+          height: t.space[8],
+          borderRadius: t.radius.small,
+          borderCurve: "continuous",
+          backgroundColor: tint("well"),
+          overflow: "hidden",
+        }}
+      >
+        <View
+          style={{
+            height: "100%",
+            width: "100%",
+            transform: [{ translateX: x }],
+            borderRadius: t.radius.small,
+            borderCurve: "continuous",
+            backgroundColor: ink("action"),
+          }}
+        />
+      </View>
+      <If when={!!props.count}>
+        <Text style={{ ...t.type.nav, color: ink("secondary"), fontVariant: "tabular-nums" }}>{props.count}</Text>
+      </If>
+    </View>
+  );
+}

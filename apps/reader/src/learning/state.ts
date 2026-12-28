@@ -812,7 +812,7 @@ export function createSession(storage: Storage, books: Book[], preferences?: (va
     } catch {
       locked = true;
       error.set(
-        "无法读取学习记录，已停止写入。请检查" + (storage.desktop ? "个人数据目录。" : "原型数据目录。"),
+        "无法读取学习记录，已停止写入。请检查个人数据目录。",
       );
     }
   }

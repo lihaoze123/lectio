@@ -12,12 +12,12 @@ npm run -s playground --prefix packages/compiler -- --check
 (cd packages/compiler && node --test test/lesson.test.ts test/page.test.ts)
 cd apps/reader
 nsh check
-nsh test Compose.test.tsx Content.test.tsx Flow.test.tsx Playground.test.tsx Playground.focus.test.tsx Playground.touch.test.tsx Primitives.test.tsx Motion.test.tsx
+nsh test tests/playground/*.test.tsx
 out=$(mktemp -d)
 trap 'rm -rf -- "$out"' EXIT
 nsh build Playground.tsx --out "$out"
-nsh build Flow.tsx --out "$out/flow"
+nsh build playground/Flow.tsx --out "$out/flow"
 if [[ ${1:-} == --linux ]]; then
   env -u WAYLAND_DISPLAY -u WAYLAND_SOCKET GDK_BACKEND=x11 GDK_SCALE=1 \
-    nsh test --target linux --headless Compose.test.tsx Content.test.tsx Flow.test.tsx Playground.test.tsx Primitives.test.tsx Motion.test.tsx
+    nsh test --target linux --headless tests/playground/{Compose,Content,Flow,Playground,Primitives,Motion}.test.tsx
 fi

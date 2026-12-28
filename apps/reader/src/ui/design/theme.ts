@@ -1,4 +1,3 @@
-// This module belongs to the new UI only. Prototype.tsx and M1.tsx keep their frozen theme.
 import { context, colorScheme, platform, reduceMotion, setTheme, signal, windowSize } from "nsh";
 import geist from "./fonts/Geist.woff2";
 import mono from "./fonts/GeistMono.woff2";

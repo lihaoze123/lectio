@@ -5,7 +5,7 @@ import { buildLesson, buildSdk, LessonError, type Built as Whole } from "./lesso
 import { words } from "./words.ts";
 
 export const home = resolve(import.meta.dirname, "../../../examples/lessons");
-const made = resolve(import.meta.dirname, "../../../apps/reader/src/playground/compose");
+const made = resolve(import.meta.dirname, "../../../apps/reader/playground/compose");
 type Built = Omit<Whole, "handout" | "notices">;
 
 

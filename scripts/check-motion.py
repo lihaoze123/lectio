@@ -4,7 +4,7 @@ import re
 import sys
 from pathlib import Path
 
-READER = Path(__file__).resolve().parents[1] / "apps/reader/src"
+READER = Path(__file__).resolve().parents[1] / "apps/reader"
 SKIP = {"motion.ts", "tokens.generated.ts"}
 # 只有能拖动后松手的对象可以回弹。
 LOOSE = {"kit.tsx", "link.tsx", "choose.tsx"}
@@ -32,7 +32,7 @@ def problems(name, text):
 def main():
     files = [
         path
-        for folder in ("ui/design", "playground")
+        for folder in ("src/ui/design", "playground", "page")
         for path in sorted((READER / folder).rglob("*.ts*"))
         if path.name not in SKIP and ".nsh" not in path.parts
     ]
@@ -42,7 +42,7 @@ def main():
     for path in files:
         for line, reason in problems(path.name, path.read_text(encoding="utf-8")):
             failed = True
-            print(f"{path.relative_to(READER)}:{line}　{reason}，请改用 ui/design/motion.ts", file=sys.stderr)
+            print(f"{path.relative_to(READER)}:{line}　{reason}，请改用 src/ui/design/motion.ts", file=sys.stderr)
     if failed:
         sys.exit(1)
 
