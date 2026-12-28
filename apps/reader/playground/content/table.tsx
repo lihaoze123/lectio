@@ -117,7 +117,7 @@ function Grid(props: Props & { width: number }) {
             at={i}
             right={column.number}
             id={props.id + "-" + id + "-" + column.id}
-            style={cell(i === 0)}
+            style={cell(i === 0 && !slot.test(cells[i]))}
             box={box(i)}
           />
         ),

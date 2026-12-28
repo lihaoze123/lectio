@@ -1,5 +1,5 @@
 import { expect, open, test } from "nsh/test";
-import { lines, parts } from "../../src/ui/design/lines";
+import { lines, parts, stiff } from "../../src/ui/design/lines";
 import { TextView } from "nsh/base";
 
 const shape = (markdown: string) =>
@@ -27,6 +27,14 @@ test("两端对齐时，中文旁边的空格换成固定宽度，西文之间�
   expect(even("在 Linux 里读第 3 页，一项 4 KiB。")).toContain('"在","_","Linux","_","里读第","=","3","=","页，一项","_","4","=","KiB。"');
   expect(even("见 Operating Systems 一书")).toContain('"Operating Systems"');
   expect(even("一共 $2^{20}$ 页在这里")).toContain('"一共","_",{"tex":"2^{20}","type":"math"},"=","页在这');
+});
+
+test("公式里有一段很长又断不开时，这一段不两端对齐", () => {
+  const is = (markdown: string) => stiff(TextView.parse(markdown, { math: true }).blocks);
+  expect(is("每次多花 $10000000 \\div 1000 = 10000$ 纳秒。")).toBe(true);
+  expect(is("加起来，$100 + 10000 = 10100$ 纳秒。")).toBe(false);
+  expect(is("设读一次内存要 $m$。")).toBe(false);
+  expect(is("- 每次多花 $10000000 \\div 1000$ 纳秒。")).toBe(true);
 });
 
 test("屏幕上读到的文字里没有多余的字符", async () => {

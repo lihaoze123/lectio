@@ -30,6 +30,17 @@ export function lines(blocks: readonly TextViewBlock[], even = false): TextViewB
   });
 }
 
+/** A formula folds only before = and +. One with a long piece leaves too much to share out in the line before it. */
+export function stiff(blocks: readonly TextViewBlock[]): boolean {
+  const long = (node: TextViewInline): boolean =>
+    node.type === "math"
+      ? node.tex.replace(/\\[a-z]+/gi, "x").split(/[=+-]/).some((piece) => piece.replace(/[\s{}\\]/g, "").length > 6)
+      : "content" in node && !!node.content && node.content.some(long);
+  return blocks.some((block) =>
+    block.type === "paragraph" ? block.content.some(long) : block.type === "list" && block.items.some((item) => stiff(item.children)),
+  );
+}
+
 // A number stays with its unit: 4 页, 第 3 页, 12 位.
 function tied(text: string, even: boolean, counted = false): TextViewInline[] {
   const out: TextViewInline[] = [];

@@ -297,7 +297,7 @@ function Draw(props: { node: Live; room: Room }) {
       const id = room.name + "-" + untracked(() => p<string>("name"));
       return (
         <View class="flex-row flex-wrap items-center justify-between" style={{ gap: t.gap.inline }}>
-          <Text testID={id + "-label"} accessibilityLiveRegion="polite" style={{ ...tool.content, color: ink("title") }}>
+          <Text testID={id + "-label"} accessibilityLiveRegion="polite" style={{ ...tool.content, flexShrink: 1, color: ink("title") }}>
             {p<string>("text")}
           </Text>
           <View class="ml-auto">

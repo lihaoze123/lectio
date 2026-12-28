@@ -1,6 +1,6 @@
 import { Text, View, computed, context, fontScale, windowSize, openUrl, type JSX } from "nsh";
 import { TextView, type TextViewCustomNode, type TextViewDocument } from "nsh/base";
-import { lines, parts, space, tie } from "./lines";
+import { lines, parts, space, stiff, tie } from "./lines";
 import { type Ink, ink, pilot, t, type } from "./theme";
 
 // A short heading can offer phrase boundaries. Keep a single accessible
@@ -95,12 +95,11 @@ export function Paragraph(props: {
   id?: string;
 }) {
   const formula = Formulas();
-  const even = () => !!props.prose && !props.narrow && pilot() && roomy();
-  const document = computed(() => {
-    if (!props.prose || !pilot()) return props.document;
-    const { blocks } = props.document ?? TextView.parse(props.markdown ?? "", { html: false, math: true });
-    return { blocks: lines(blocks, even()) };
-  });
+  const blocks = computed(() =>
+    props.prose && pilot() ? (props.document ?? TextView.parse(props.markdown ?? "", { html: false, math: true })).blocks : undefined,
+  );
+  const even = () => !props.narrow && roomy() && !!blocks() && !stiff(blocks()!);
+  const document = computed(() => (blocks() ? { blocks: lines(blocks()!, even()) } : props.document));
   return (
     <TextView
       testID={props.id}
