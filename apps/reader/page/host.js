@@ -144,11 +144,13 @@ const functions = new Map([
   ["lesson.download", download],
 ]);
 export function createHost() {
-  return {
+  const host = {
     async call(name, args) {
       const run = functions.get(name);
       if (!run) throw Error("没有 " + name);
       return (await run(args)) ?? null;
     },
   };
+  // Only the preview for authors puts something here. See packages/compiler/preview.
+  return globalThis.lectioPreview?.(host) ?? host;
 }

@@ -3,7 +3,7 @@
     "module": "NodeNext", "target": "ES2023", "strict": true,
     "allowImportingTsExtensions": true, "noEmit": true, "skipLibCheck": true,
     "erasableSyntaxOnly": true, "jsx": "react-jsx", "jsxImportSource": "preact",
-    "paths": { "lectio": ["./sdk/index.ts"], "preact/*": ["./node_modules/preact/*"] }
+    "paths": { "lectio": ["./sdk/index.ts"], "preact/jsx-runtime": ["./node_modules/preact/jsx-runtime/src/index.d.ts"], "preact/*": ["./node_modules/preact/*"] }
   },
-  "include": ["src", "test", "sdk", "../../examples/lessons"]
+  "include": ["src", "test", "sdk", "preview", "../../examples/lessons"]
 }

@@ -38,66 +38,155 @@ type Room = {
   formulas: Readonly<Record<string, Plan>>;
 };
 
-type Runs = { program: string; manifest: { questions: readonly Question[]; formulas: Readonly<Record<string, Plan>> } };
+export type Runs = { program: string; manifest: { questions: readonly Question[]; formulas: Readonly<Record<string, Plan>> } };
 
 /** One running lesson. Pages come and go, what the reader did in it stays. */
-export type Reading = { room: Room; roots: () => Live[]; broken: () => string };
+export type Reading = {
+  room: Room;
+  roots: () => Live[];
+  broken: () => string;
+  /** The author saved it. What did not change stays as it stands, answers too. */
+  swap: (lesson: Runs) => void;
+};
+
+// Which nodes of the page go on as nodes of the changed lesson: the longest run
+// of the same kinds in the same order.
+function pair(old: readonly string[], now: readonly string[]) {
+  const best = old.map(() => now.map(() => 0));
+  const at = (i: number, j: number) => best[i]?.[j] ?? 0;
+  for (let i = old.length - 1; i >= 0; i--)
+    for (let j = now.length - 1; j >= 0; j--) best[i][j] = old[i] === now[j] ? 1 + at(i + 1, j + 1) : Math.max(at(i + 1, j), at(i, j + 1));
+  const found = new Map<number, number>();
+  for (let i = 0, j = 0; i < old.length && j < now.length; )
+    if (old[i] === now[j]) found.set(j++, i++);
+    else if (at(i + 1, j) >= at(i, j + 1)) i++;
+    else j++;
+  return found;
+}
 
 /** Starts a lesson. It ends with the component that called this. */
 export function read(id: string, lesson: Runs): Reading {
   const roots = signal<Live[]>([]);
   const broken = signal("");
-  const known = new Map<number, Live>();
+  // By the number in the program. Another program numbers from the top again.
+  let known = new Map<number, Live>();
+  let past = 0;
   const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-  const keep = (raw: Raw): Live => {
-    let node = known.get(raw.id);
-    if (!node) known.set(raw.id, (node = { id: raw.id, type: raw.type, props: signal(raw.props), kids: signal<Live[]>([]) }));
+  const keep = (raw: Raw, was?: Live, anew?: ReadonlySet<string>): Live => {
+    let node = was ?? known.get(raw.id);
+    if (!node) node = { id: past + raw.id, type: raw.type, props: signal(raw.props), kids: signal<Live[]>([]) };
     else if (!same(untracked(node.props), raw.props)) node.props.set(raw.props);
-    list(node.kids, raw.children);
+    known.set(raw.id, node);
+    list(node.kids, raw.children, anew);
     return node;
   };
-  const list = (into: Signal<Live[]>, raw: Raw[]) => {
-    const next = raw.map(keep);
+  // What a view reads only once has to be the same for the view to stay.
+  const kind = (type: string, p: Props) => JSON.stringify([type, ["Steps", "Board", "Question", "Choose"].includes(type) ? p.name : type === "Part" ? p.part : ["Formula", "Example"].includes(type) ? p : ""]);
+  /** `anew`: the first tree of a changed lesson, with the questions that changed. */
+  const list = (into: Signal<Live[]>, raw: Raw[], anew?: ReadonlySet<string>) => {
     const now = untracked(into);
+    const from = anew && pair(now.map((n) => kind(n.type, untracked(n.props))), raw.map((r) => (r.type === "Question" && anew.has(String(r.props.name)) ? "" : kind(r.type, r.props))));
+    const next = raw.map((r, i) => keep(r, now[from?.get(i) ?? -1], anew));
     if (now.length !== next.length || next.some((n, i) => n !== now[i])) into.set(next);
   };
-  const vm = start(
+  let vm = start(
     lesson.program,
     (tree) => batch(() => list(roots, tree)),
     (why) => broken.set(why),
   );
-  cleanup(vm.close);
-  const tell = vm.send;
+  const tell = (event: object) => vm.send(event);
 
   const parts: Record<string, () => readonly string[]> = {};
-  const runs: Record<string, Run> = {};
-  for (const task of lesson.manifest.questions) runs[task.name] = behaviours[task.use](task, () => parts[task.name]?.() ?? [], task.name);
-  const solved = computed(() => JSON.stringify(Object.fromEntries(Object.entries(runs).map(([name, run]) => [name, run.passed()]))));
+  const formulas = { ...lesson.manifest.formulas };
+  const make = (task: Question) => behaviours[task.use](task, () => parts[task.name]?.() ?? [], task.name);
+  const runs = signal<Record<string, Run>>(Object.fromEntries(lesson.manifest.questions.map((task) => [task.name, make(task)])));
+  const solved = computed(() => JSON.stringify(Object.fromEntries(Object.entries(runs()).map(([name, run]) => [name, run.passed()]))));
   let told = untracked(solved);
-  effect(() => {
-    const now = solved();
+  const report = () => {
+    const now = untracked(solved);
     if (now === told) return;
     told = now;
-    untracked(() => tell({ results: JSON.parse(now) }));
+    tell({ results: JSON.parse(now) });
+  };
+  effect(() => {
+    solved();
+    untracked(report);
+  });
+
+  // The changed lesson starts beside the old one and takes over with its first
+  // tree, so the page is never empty and keeps its place.
+  let coming: typeof vm | undefined;
+  const swap = (next: Runs) => {
+    coming?.close();
+    let here = false;
+    const mine = start(
+      next.program,
+      (tree) => {
+        if (here) return batch(() => list(roots, tree));
+        here = true;
+        const before = new Map(lesson.manifest.questions.map((q) => [q.name, q]));
+        const anew = new Set(next.manifest.questions.filter((q) => !same(before.get(q.name), q)).map((q) => q.name));
+        vm.close();
+        vm = mine;
+        coming = undefined;
+        lesson = next;
+        known = new Map();
+        past += 1_000_000;
+        batch(() => {
+          Object.assign(formulas, next.manifest.formulas);
+          const old = untracked(runs);
+          // It may think a question solved that has changed, or not know of one that is.
+          told = "";
+          runs.set(Object.fromEntries(next.manifest.questions.map((q) => [q.name, anew.has(q.name) ? make(q) : old[q.name]])));
+          list(roots, tree, anew);
+          broken.set("");
+        });
+        report();
+      },
+      (why) => {
+        coming = undefined;
+        broken.set(why);
+      },
+    );
+    coming = mine;
+  };
+  cleanup(() => {
+    vm.close();
+    coming?.close();
   });
   const room: Room = {
     name: id,
     send: (call, ...args) => tell({ ...call, args }),
     run(name, of) {
       parts[name] = of;
-      return runs[name];
+      return untracked(runs)[name];
     },
     note: (n) => (roots().findLast((node) => node.type === "Notes")?.props().items as string[] | undefined)?.[n - 1],
-    formulas: lesson.manifest.formulas,
+    formulas,
   };
-  return { room, roots, broken };
+  return { room, roots, broken, swap };
 }
 
-export function LessonView(props: { id: string; lesson: Runs }) {
+/** Another `lesson` takes the place of the one that runs. `attempt` starts it afresh. */
+export function LessonView(props: { id: string; lesson: Runs; attempt?: number; onRestart?: () => void }) {
   const attempt = signal(0);
   return (
-    <Each of={[attempt()]} key={String}>
-      {() => <LessonPage id={props.id} reading={read(props.id, props.lesson)} restart={() => attempt.update((n) => n + 1)} />}
+    <Each of={[attempt() + "-" + (props.attempt ?? 0)]} key={String}>
+      {() => {
+        let now = untracked(() => props.lesson);
+        const reading = read(props.id, now);
+        effect(() => {
+          const next = props.lesson;
+          if (next === now) return;
+          now = next;
+          untracked(() => reading.swap(next));
+        });
+        const restart = () => {
+          props.onRestart?.();
+          attempt.update((n) => n + 1);
+        };
+        return <LessonPage id={props.id} reading={reading} restart={restart} />;
+      }}
     </Each>
   );
 }

@@ -19,8 +19,8 @@ const book = z.strictObject({
 });
 const pretty = (value: unknown) => JSON.stringify(value, null, 1) + "\n";
 
-export async function pack(folder: string) {
-  const home = resolve(folder);
+export type Shelf = z.infer<typeof book>;
+export function readBook(home: string): Shelf {
   const path = resolve(home, "book.json");
   if (!existsSync(path)) throw Error("找不到 " + path);
   let given: unknown;
@@ -31,28 +31,46 @@ export async function pack(folder: string) {
   }
   const read = book.safeParse(given);
   if (!read.success) throw Error(read.error.issues.map((i) => "book.json 的 " + (i.path.join(".") || "内容") + "：" + (i.code === "unrecognized_keys" ? "不认识 " + i.keys.join("、") : i.message)).join("\n"));
-  const { chapters, source, ...about } = read.data;
+  return read.data;
+}
+/** Every lesson the table of contents names, with its number, or what is wrong with it. */
+export function shelve(home: string, { chapters }: Shelf) {
+  const ids = new Set<string>();
+  return chapters.map((chapter, c) => ({
+    title: chapter.title,
+    lessons: chapter.lessons.map((entry, l) => {
+      const path = resolve(home, entry.file);
+      const id = basename(path, ".mdx");
+      let wrong: string | undefined;
+      if (relative(home, path).startsWith("..") || !existsSync(path)) wrong = "找不到讲义 " + entry.file;
+      else if (!/^[A-Za-z0-9][\w-]*$/.test(id)) wrong = entry.file + " 的文件名只能用字母、数字、横线和下划线";
+      else if (ids.has(id)) wrong = entry.file + " 和另一份讲义重名";
+      else ids.add(id);
+      return { ...entry, path, id, number: c + 1 + "." + (l + 1), wrong };
+    }),
+  }));
+}
+export const untitled = (file: string) => file + " 没有一级标题，请写上，或在 book.json 里给它 title";
+
+export async function pack(folder: string) {
+  const home = resolve(folder);
+  const shelf = readBook(home);
+  const { chapters: _, source, ...about } = shelf;
   const files: Record<string, string> = {};
   const notices: string[] = [];
   const failed: string[] = [];
-  const ids = new Set<string>();
   const outline = await Promise.all(
-    chapters.map(async (chapter, c) => ({
+    shelve(home, shelf).map(async (chapter) => ({
       title: chapter.title,
       lessons: await Promise.all(
-        chapter.lessons.map(async (entry, l) => {
-          const file = resolve(home, entry.file);
-          const number = c + 1 + "." + (l + 1);
-          const id = basename(file, ".mdx");
+        chapter.lessons.map(async ({ path: file, id, number, wrong, ...entry }) => {
           const none = { number, id, title: "", headed: false, headings: [], questions: [], text: [], formulas: {} };
-          if (relative(home, file).startsWith("..") || !existsSync(file)) return failed.push("book.json：找不到讲义 " + entry.file), none;
-          if (!/^[A-Za-z0-9][\w-]*$/.test(id) || ids.has(id)) return failed.push("book.json：" + entry.file + (ids.has(id) ? " 和另一份讲义重名" : " 的文件名只能用字母、数字、横线和下划线")), none;
-          ids.add(id);
+          if (wrong) return failed.push("book.json：" + wrong), none;
           try {
             const made = await buildLesson(file);
             const { sdk: _, title: own, ...rest } = made.manifest;
             const title = own ?? entry.title;
-            if (!title) return failed.push(entry.file + " 没有一级标题，请写上，或在 book.json 里给它 title"), none;
+            if (!title) return failed.push(untitled(entry.file)), none;
             files["lessons/" + id + ".js"] = made.program;
             files["handout/" + id + ".json"] = pretty(made.handout);
             if (source) for (const f of made.files) files["source/" + relative(home, resolve(dirname(file), f.name))] = f.source + "\n";
@@ -67,16 +85,18 @@ export async function pack(folder: string) {
     })),
   );
   if (failed.length) throw Error(failed.join("\n"));
-  if (source) files["source/book.json"] = readFileSync(path, "utf8");
+  if (source) files["source/book.json"] = readFileSync(resolve(home, "book.json"), "utf8");
   files["manifest.json"] = pretty({ format: "lectio-trial-1", sdk: SDK_VERSION, ...about, source });
   files["outline.json"] = pretty({ chapters: outline });
   return { files, notices };
 }
 
+// Without a top-level await, which a config that is not a module could not load.
 if (import.meta.main)
-  try {
-    process.stdout.write(JSON.stringify(await pack(process.argv[2] ?? ".")));
-  } catch (error) {
-    console.error((error as Error).message);
-    process.exitCode = 1;
-  }
+  pack(process.argv[2] ?? ".").then(
+    (made) => void process.stdout.write(JSON.stringify(made)),
+    (error) => {
+      console.error((error as Error).message);
+      process.exitCode = 1;
+    },
+  );

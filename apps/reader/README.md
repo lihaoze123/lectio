@@ -8,7 +8,7 @@
 | `Playground.tsx` | 设计样张，用 `nsh run Playground.tsx` 打开，说明见 [Playground](../../docs/design/PLAYGROUND.md)。不写学习记录 |
 | `src/` | 正式应用的代码。`desktop` 管书库和预览，`learning` 管讲义、地图和练习，`ui` 是[共用的界面层](src/ui/README.md) |
 | `playground/` | 样张的代码。定稿并同意接入后，才搬进 `src/` |
-| `page/` | 导出的单文件网页，由 `scripts/build-page.sh` 单独打包 |
+| `page/` | 导出的单文件网页，也是作者预览的壳，由 `scripts/build-page.sh` 单独打包 |
 | `ext/` | Rust 扩展，各是独立的工作区。`reader-native` 管文件和预览，`lesson-native` 接讲义沙盒 |
 | `tests/` | `app` 测正式应用，`playground` 测样张 |
 

@@ -27,7 +27,8 @@
 2. 用新写法重写[“分页”](../examples/lessons/paging.mdx)。已定稿，接进了地图。
 3. 写其余两节，[请求分页](../examples/lessons/demand.mdx)和[页框分配与抖动](../examples/lessons/allotment.mdx)。已定稿，接进了地图。自动播放和折线图这两节用不上，还没做。演示可以自动播放，默认不自动开始，读者一动手就停。
 4. 让没看过项目的模型只凭说明试写一节。2026-12-28 试写了“多级页表”，只给说明、两篇范例和 OSTEP 第 20 章，讲义和练习都是第一次编译就通过，数字重算无误，桌面、手机和 PDF 都正常。它指出的问题已改进说明和编译器。同一天又换一个模型试写“堆的插入和删除”，用上了两处分步演示、一处滑块和自写的树，编译只报过一次错，每一步都和另外推演的一致。两次试写稿都没有收进项目。
-5. 做 Vite 插件，最后谈正式格式和接入。
+5. 做 Vite 插件。2026-12-28 设计已同意，已做完，**等用户试过定稿**，见[边写边看](design/PLAYGROUND.md#边写边看)。
+6. 谈正式格式和接入。练习怎么装进包，也在这时定。
 
 写进正式协议、重构阅读器都要另行同意。
 
@@ -40,6 +41,7 @@
 | 样张 | `apps/reader/Playground.tsx`、`apps/reader/playground`，各页说明见 [Playground](design/PLAYGROUND.md) |
 | 讲义的写法、沙盒 | `packages/compiler`、`crates/lesson-vm`、`apps/reader/playground/compose`、`examples/lessons` |
 | 导出网页和 PDF | `crates/press`、`apps/reader/page` |
+| 作者的预览和打包 | `packages/compiler/src/vite.ts`、`packages/compiler/preview`、`apps/reader/page/preview.tsx` |
 
 各目录的分工见[阅读器说明](../apps/reader/README.md)。
 

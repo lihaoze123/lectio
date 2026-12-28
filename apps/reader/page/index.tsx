@@ -1,16 +1,17 @@
 // The exported page: a contents list and the lessons. No map, no records.
-import { Scroll, Text, View, host, openUrl, signal, windowSize, type ScrollRef } from "nsh";
+import { Scroll, Text, View, batch, host, openUrl, signal, untracked, windowSize, type ScrollRef } from "nsh";
 import { Button, Sheet } from "nsh/base";
 import { Action } from "../src/ui/design/button";
 import { respond } from "../src/ui/design/motion";
 import { MenuTrigger } from "../src/ui/design/navigation";
 import { Ground, compact, depth, ink, ring, roomy, t, tint } from "../src/ui/design/theme";
 import { Heading } from "../src/ui/design/type";
-import { LessonView } from "../playground/compose/lesson";
+import { LessonView, type Runs } from "../playground/compose/lesson";
 import type { Plan, Question } from "../playground/compose/manifest";
 import { Room } from "../playground/stage";
+import { Faults, type Draft } from "./preview";
 
-type Entry = { number: string; id: string; title: string; headed: boolean };
+type Entry = { number: string; id: string; title: string; headed: boolean; practice?: boolean };
 type Book = {
   title: string;
   authors: string[];
@@ -22,6 +23,8 @@ type Book = {
   file?: string | null;
   chapters: { title: string; lessons: Entry[] }[];
   lessons: Record<string, { program: string; questions: Question[]; formulas: Record<string, Plan> }>;
+  /** Only while it is being written. */
+  preview?: Draft;
 };
 const save = (book: Book) => void host.call("lesson.download", { file: book.file });
 
@@ -33,12 +36,11 @@ function Whole(props: { book: Book }) {
   );
 }
 
-function Contents(props: { book: Book; current: string; onSelect: (id: string) => void; onHide?: () => void }) {
-  const { book } = props;
+function Contents(props: { book: Book; current?: string; onSelect: (id: string) => void; onRestart: () => void; onHide?: () => void }) {
   const row = (entry: Entry) => (
     <Button
       testID={"go-" + entry.id}
-      accessibilityLabel={entry.number + " " + entry.title}
+      accessibilityLabel={(entry.number + " " + entry.title).trim()}
       selected={props.current === entry.id}
       onPress={() => props.onSelect(entry.id)}
       class="flex-row"
@@ -58,10 +60,13 @@ function Contents(props: { book: Book; current: string; onSelect: (id: string) =
       focusVisibleStyle={{ boxShadow: ring() }}
     >
       {/* A long title wraps, and the number stays with its first line. */}
-      <View class="flex-1 flex-row items-start" style={{ gap: t.gap.inline }}>
-        <Text accessible={false} style={{ ...t.type.nav, color: ink("secondary"), fontVariant: "tabular-nums" }}>
-          {entry.number}
-        </Text>
+      <View class="flex-1 flex-row items-start" style={{ gap: t.gap.inline, paddingLeft: entry.practice && !entry.number ? t.space[16] : 0 }}>
+        <If when={entry.number}>
+          {/* A practice stands under the words of its lesson. */}
+          <Text accessible={false} style={{ ...t.type.nav, color: ink("secondary"), fontVariant: "tabular-nums", opacity: entry.practice ? 0 : 1 }}>
+            {entry.number}
+          </Text>
+        </If>
         <Text style={{ ...t.type.nav, flex: 1, fontWeight: props.current === entry.id ? t.weight.medium : t.weight.regular, color: ink(props.current === entry.id ? "title" : "secondary") }}>
           {entry.title}
         </Text>
@@ -82,11 +87,11 @@ function Contents(props: { book: Book; current: string; onSelect: (id: string) =
         >
           <View style={{ paddingHorizontal: t.space[12], gap: t.space[4] }}>
             <Text testID="book-title" style={{ ...t.type.compact.heading, color: ink("title") }}>
-              {book.title}
+              {props.book.title}
             </Text>
-            <Text style={{ ...t.type.caption, color: ink("secondary") }}>{[book.authors.join("、"), book.license].filter(Boolean).join(" · ")}</Text>
+            <Text style={{ ...t.type.caption, color: ink("secondary") }}>{[props.book.authors.join("、"), props.book.license].filter(Boolean).join(" · ")}</Text>
           </View>
-          {book.chapters.map((chapter) => (
+          {props.book.chapters.map((chapter) => (
             <View style={{ gap: t.gap.label }}>
               <Text style={{ ...t.type.caption, fontWeight: t.weight.medium, color: ink("secondary"), marginLeft: t.space[12], marginBottom: t.space[4] }}>{chapter.title}</Text>
               {chapter.lessons.map(row)}
@@ -94,9 +99,12 @@ function Contents(props: { book: Book; current: string; onSelect: (id: string) =
           ))}
         </Scroll>
         <View style={{ padding: t.space[12], gap: t.space[4], borderTopWidth: 1, borderColor: tint("divider"), alignItems: "flex-start" }}>
-          <Whole book={book} />
-          <If when={book.file}>
-            <Action id="download" label="下载 .lectio" variant="quiet" onPress={() => save(book)} />
+          <Whole book={props.book} />
+          <If when={props.book.file}>
+            <Action id="download" label="下载 .lectio" variant="quiet" onPress={() => save(props.book)} />
+          </If>
+          <If when={props.book.preview}>
+            <Action id="again" label="重新开始这一节" icon="reset" variant="quiet" onPress={props.onRestart} />
           </If>
         </View>
       </View>
@@ -105,32 +113,66 @@ function Contents(props: { book: Book; current: string; onSelect: (id: string) =
 }
 
 export function Page() {
-  const book = host.params as unknown as Book;
-  const all = book.chapters.flatMap((c) => c.lessons);
-  const current = signal(all[0]);
+  const book = signal(host.params as unknown as Book);
+  const all = () => book().chapters.flatMap((c) => c.lessons);
+  const wanted = signal(untracked(book).preview?.open || untracked(all)[0]?.id);
+  // It may be gone after a save.
+  const current = () => all().find((l) => l.id === wanted()) ?? (all()[0] as Entry | undefined);
+  const attempt = signal(0);
   const menu = signal(false);
-  const docked = () => !book.cut && roomy();
+  const docked = () => !book().cut && roomy();
   let scroll!: ScrollRef;
+  const fresh = (id: string) => {
+    if (book().preview) void host.call("lesson.fresh", { id });
+  };
   const go = (id: string) => {
     menu.set(false);
-    if (id === current().id) return;
-    current.set(all.find((l) => l.id === id)!);
+    if (id === current()?.id) return;
+    fresh(id);
+    wanted.set(id);
     scroll.scrollTo({ y: 0, animated: false });
   };
-  const beside = (by: number) => all[all.indexOf(current()) + by] as Entry | undefined;
+  const restart = () => {
+    menu.set(false);
+    fresh(current()!.id);
+    attempt.update((n) => n + 1);
+  };
+  // A lesson that is still the same stays the same object, so it goes on running.
+  const held = new Map<string, { text: string; runs: Runs }>();
+  const runs = (id: string) => {
+    const made = book().lessons[id];
+    if (!made) return undefined;
+    const text = JSON.stringify(made);
+    if (held.get(id)?.text !== text) held.set(id, { text, runs: { program: made.program, manifest: made } });
+    return held.get(id)!.runs;
+  };
+  const follow = async () => {
+    for (;;) {
+      const next = (await host.call("lesson.next", { version: untracked(book).preview!.version })) as Book;
+      // Where one is does not change because a file was added before it.
+      batch(() => {
+        const id = untracked(current)?.id;
+        if (id) wanted.set(id);
+        book.set(next);
+      });
+    }
+  };
+  if (untracked(book).preview) void follow();
+  const beside = (by: number) => all()[all().findIndex((l) => l.id === current()?.id) + by] as Entry | undefined;
   const inset = () => (compact() ? t.reader.compactInset : roomy() ? t.reader.wideInset : t.grid.medium.margin);
   return (
-    <View testID="page" class="flex-1 flex-row" style={{ backgroundColor: ink("canvas") }}>
+    <View testID="page" class="flex-1" style={{ backgroundColor: ink("canvas") }}>
+    <View class="flex-1 flex-row">
       <If when={docked()}>
         <View style={{ width: t.reader.side }}>
-          <Contents book={book} current={current().id} onSelect={go} />
+          <Contents book={book()} current={current()?.id} onSelect={go} onRestart={restart} />
         </View>
       </If>
       <View class="flex-1">
-        <If when={!book.cut && !docked()}>
+        <If when={!book().cut && !docked()}>
           <View class="flex-row items-center" style={{ minHeight: t.component.toolbar.height, gap: t.gap.inline, paddingHorizontal: t.space[8], borderBottomWidth: 1, borderColor: tint("divider") }}>
             <MenuTrigger open={menu()} onPress={() => menu.set(true)} />
-            <Text style={{ ...t.type.control, color: ink("body"), numberOfLines: 1, flexShrink: 1 }}>{book.title}</Text>
+            <Text style={{ ...t.type.control, color: ink("body"), numberOfLines: 1, flexShrink: 1 }}>{book().title}</Text>
           </View>
         </If>
         <Scroll testID="page-scroll" class="flex-1" ref={(node) => { scroll = node; }}>
@@ -145,26 +187,28 @@ export function Page() {
             }}
           >
             <Room.Provider value={() => windowSize().width - (docked() ? t.reader.side : 0)}>
-              <Each of={[current()]} key={(l) => l.id}>
-                {(l) => {
-                  const entry = l();
-                  return (
-                    <View style={{ gap: t.gap.paragraph }}>
-                      <If when={!entry.headed}>
-                        <Heading title={entry.title} />
-                      </If>
-                      <LessonView id={entry.id} lesson={{ program: book.lessons[entry.id].program, manifest: book.lessons[entry.id] }} />
-                    </View>
-                  );
-                }}
+              <Each of={current() ? [current()!] : []} key={(l) => l.id}>
+                {(l) => (
+                  <View style={{ gap: t.gap.paragraph }}>
+                    <If when={!l().headed}>
+                      <Heading title={l().title} />
+                    </If>
+                    <If when={!!runs(l().id)} else={<Text testID="not-yet" style={{ ...t.type.regular.body, color: ink("secondary") }}>这一节还没有编译通过。照下面的提示改好并保存，就会出现在这里。</Text>}>
+                      {() => <LessonView id={untracked(l).id} lesson={runs(l().id) ?? held.get(untracked(l).id)!.runs} attempt={attempt()} onRestart={() => fresh(untracked(l).id)} />}
+                    </If>
+                  </View>
+                )}
               </Each>
+              <If when={!current()}>
+                <Text testID="empty" style={{ ...t.type.regular.body, color: ink("secondary") }}>这个文件夹里还没有讲义。新建一个 .mdx 文件，保存后就会出现在这里。</Text>
+              </If>
             </Room.Provider>
             <If
-              when={!book.cut}
+              when={!book().cut}
               else={
                 <View style={{ gap: t.space[4], alignItems: "flex-start" }}>
-                  <Text style={{ ...t.type.caption, color: ink("secondary") }}>{"节选自《" + book.title + "》，" + book.authors.join("、")}</Text>
-                  <Whole book={book} />
+                  <Text style={{ ...t.type.caption, color: ink("secondary") }}>{"节选自《" + book().title + "》，" + book().authors.join("、")}</Text>
+                  <Whole book={book()} />
                 </View>
               }
             >
@@ -185,7 +229,7 @@ export function Page() {
           </View>
         </Scroll>
       </View>
-      <If when={!book.cut && !docked()}>
+      <If when={!book().cut && !docked()}>
         <Sheet
           open={menu()}
           side="left"
@@ -194,9 +238,13 @@ export function Page() {
           popupStyle={{ width: Math.min(t.reader.side, windowSize().width - t.space[32]), backgroundColor: ink("sidebar"), boxShadow: depth("float") }}
           backdropStyle={{ backgroundColor: tint("scrim") }}
         >
-          <Contents book={book} current={current().id} onSelect={go} onHide={() => menu.set(false)} />
+          <Contents book={book()} current={current()?.id} onSelect={go} onRestart={restart} onHide={() => menu.set(false)} />
         </Sheet>
       </If>
+    </View>
+    <If when={book().preview}>
+      <Faults draft={book().preview!} current={current()?.id} />
+    </If>
     </View>
   );
 }

@@ -6,7 +6,7 @@ import { words } from "./words.ts";
 
 export const home = resolve(import.meta.dirname, "../../../examples/lessons");
 const made = resolve(import.meta.dirname, "../../../apps/reader/playground/compose");
-type Built = Omit<Whole, "handout" | "notices">;
+type Built = Omit<Whole, "handout" | "notices" | "trial">;
 
 
 if (import.meta.main) {
@@ -15,7 +15,7 @@ if (import.meta.main) {
   const lessons: Record<string, Built> = {};
   built.forEach((r, i) => {
     if (r.status === "fulfilled") {
-      const { handout: _, notices: __, ...lesson } = r.value;
+      const { handout: _, notices: __, trial: ___, ...lesson } = r.value;
       return void (lessons[names[i].slice(0, -4)] = lesson);
     }
     if (!(r.reason instanceof LessonError)) throw r.reason;

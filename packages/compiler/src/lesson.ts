@@ -61,7 +61,7 @@ export type Manifest = {
   // Every formula, set already: $…$ in running text, $$…$$ on a line of its own.
   formulas: Record<string, Plan>;
 };
-export type Built = { files: { name: string; source: string }[]; program: string; manifest: Manifest; handout: Paper[]; notices: string[] };
+export type Built = { files: { name: string; source: string }[]; program: string; manifest: Manifest; handout: Paper[]; notices: string[]; trial: { program: string; map: string } };
 
 type Position = { start: { line: number; column: number; offset?: number }; end: { line: number; column: number; offset?: number } };
 type Tree = { type: string; [field: string]: unknown };
@@ -567,6 +567,17 @@ async function bundle(file: string, development: boolean) {
   }
 }
 
+/** The first line of an error's stack that the author wrote. The rest is ours. */
+export function whereIn(source: string, error: string) {
+  const [message, ...stack] = error.trim().split("\n");
+  const map = new SourceMap(JSON.parse(source));
+  const from = stack
+    .map((l) => /\(eval_script:(\d+):/.exec(l)?.[1])
+    .map((l) => (l ? (map.findEntry(Number(l) - 1, 9999) as { originalSource?: string; originalLine?: number }) : {}))
+    .find((e) => e.originalSource);
+  return { file: from && basename(from.originalSource!), line: (from?.originalLine ?? 0) + 1, message: message.replace(/^Error: /, "") };
+}
+
 let sdk: Promise<string> | undefined;
 /** The app's half of a lesson. It is not part of the package an author makes. */
 export const buildSdk = () =>
@@ -609,14 +620,8 @@ export async function buildLesson(path: string): Promise<Built> {
       if (!reader.problems.some((q) => q.file === it.file && q.line === it.line && q.message === it.message)) reader.problems.push(it);
     }
     if (!run.error) return;
-    // The first line of the stack that the author wrote. The rest is ours.
-    const [message, ...stack] = run.error.trim().split("\n");
-    const map = new SourceMap(JSON.parse(trial.map!));
-    const from = stack
-      .map((l) => /\(eval_script:(\d+):/.exec(l)?.[1])
-      .map((l) => (l ? (map.findEntry(Number(l) - 1, 9999) as { originalSource?: string; originalLine?: number }) : {}))
-      .find((e) => e.originalSource);
-    reader.problems.push({ file: from ? basename(from.originalSource!) : reader.file, line: (from?.originalLine ?? 0) + 1, column: 1, message: when + "到这附近时出错：" + message.replace(/^Error: /, "") });
+    const { file: name, line, message } = whereIn(trial.map!, run.error);
+    reader.problems.push({ file: name ?? reader.file, line, column: 1, message: when + "到这附近时出错：" + message });
   };
   const [run, set] = await Promise.all([tryOut(kit, trial.program, names), typeset(reader.formulas)]);
   report(run, "试运行");
@@ -704,6 +709,8 @@ export async function buildLesson(path: string): Promise<Built> {
     notices: [...paper.notices, ...(practice ? [] : made.filter((q) => q.hint)).map((q) => "“" + q.name + "” 的 <Hint> 只在练习里出现，讲义和打印版都不显示")].map((n) => reader.file + " " + n),
     files: trial.files.filter((f) => !f.includes(":")).sort((a, b) => Number(b.endsWith(".mdx")) - Number(a.endsWith(".mdx"))).map((name) => ({ name, source: readFileSync(resolve(dirname(file), name), "utf8").trimEnd() })),
     program: release.program,
+    // The same with the lines it came from.
+    trial: { program: trial.program, map: trial.map! },
     manifest: {
       sdk: SDK_VERSION,
       ...(reader.headings[0]?.level === 1 && { title: reader.headings[0].text }),
