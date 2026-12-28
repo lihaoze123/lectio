@@ -1,7 +1,7 @@
 // The rules of the learning flow, without any view. Everything lives in memory:
 // the specimen never touches a reader's records.
 import { batch, signal } from "nsh";
-import { passed, type Given } from "../compose/judge";
+import { empty, passed, type Given } from "../compose/judge";
 import { isTold, quizzes, type Quiz } from "./quizzes";
 import { dayOf, review, type Memory } from "./memory";
 import {
@@ -24,7 +24,9 @@ type Before = { point: string; done: boolean; memory?: Memory };
 // What the reader said last about a point, whichever page asked. Reading its
 // lesson again settles nothing: only another question does.
 export type Said = "known" | "unknown" | "reread";
-export type Mark = "known" | "missed" | "new";
+export type Mark = "known" | "missed" | "reread" | "new";
+// One question of a set. Until it is handed in, only whether it was answered.
+export type Scored = "right" | "wrong" | "blank" | "given" | "open";
 // Points opened from a list lead on to the next one in it, and back to it.
 export type Trail = { points: string[]; back: Route };
 export type Answer = {
@@ -129,7 +131,7 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
   // How a point is drawn wherever it stands among others.
   const mark = (point: string): Mark => {
     const said = own().said[point];
-    return said === "known" || (!said && own().done.includes(point)) ? "known" : said ? "missed" : "new";
+    return said === "known" || (!said && own().done.includes(point)) ? "known" : said === "unknown" ? "missed" : (said ?? "new");
   };
   // Learnt once, and not known when it was last asked.
   const again = (s: Step) => (isPoint(s) && isDone(s) && !known(s.id) ? own().said[s.id] : undefined);
@@ -274,15 +276,17 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
   const asks = (list: Step[]) => list.filter(isPoint).filter((p) => askedOf(p.id).length);
 
   // What was learnt and is about to be forgotten, the longest due first.
+  // Only as many as one round takes.
   function due(): Point[] {
     const at = (p: Point) => own().memory[p.id]?.due ?? Infinity;
     return asks(steps())
       .filter((p) => at(p) <= today())
-      .sort((a, b) => at(a) - at(b));
+      .sort((a, b) => at(a) - at(b))
+      .slice(0, reviewSize);
   }
   const practicePage: Route = { page: "practice" };
   const reviewDue = () =>
-    begin("review", "review", "复习", due().slice(0, reviewSize).map((p) => oneOf(p.id)), practicePage);
+    begin("review", "review", "复习", due().map((p) => oneOf(p.id)), practicePage);
   // One question for each point, learnt or not. Whoever knows them is through in no time.
   function pass(list: Step[], id: string, title: string) {
     const points = asks(list);
@@ -388,11 +392,12 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
   };
   // The points a round was about, in its order, each once.
   const covered = (now: Round) => now.questions.map((q) => owner(q.id)!).filter((p, i, all) => all.findIndex((x) => x.id === p.id) === i);
-  // Which questions of a set were right when it was handed in.
-  const marks = (set: string) => {
-    const now = own().rounds["set-" + set];
-    return now?.finished ? now.questions.map((q, i) => passed(q.task, now.answers[i].given)) : [];
-  };
+  const scores = (now: Round): Scored[] =>
+    now.questions.map((q, i) => {
+      const { given } = now.answers[i];
+      if (!now.finished) return empty(given) ? "open" : "given";
+      return passed(q.task, given) ? "right" : empty(given) ? "blank" : "wrong";
+    });
   function seen(id: string) {
     const now = own().rounds[id];
     if (now?.finished && !now.seen) change({ rounds: { ...own().rounds, [id]: { ...now, seen: true } } });
@@ -447,7 +452,7 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
     unknown,
     covered,
     seen,
-    marks,
+    scores,
     unsure,
     retest,
     wait: (days: number) => ahead.update((n) => n + days),

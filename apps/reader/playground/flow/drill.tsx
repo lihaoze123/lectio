@@ -3,7 +3,7 @@ import { Action } from "../../src/ui/design/button";
 import { Button } from "nsh/base";
 import { Mark } from "../../src/ui/design/choice";
 import { respond, wave } from "../../src/ui/design/motion";
-import { Block, Tile, Tiles, Turn, third } from "./blocks";
+import { Block, Named, Tile, Tiles, Turn, half, third } from "./blocks";
 import { Disclosure } from "../../src/ui/design/disclosure";
 import { compact, ink, ring, t, tint, tool, type } from "../../src/ui/design/theme";
 import { empty, filled, passed, slip } from "../compose/judge";
@@ -25,7 +25,7 @@ import {
   Title,
   top,
 } from "./parts";
-import type { Answer, Flow, Route } from "./course";
+import type { Answer, Flow, Route, Scored } from "./course";
 import { isTold, type Quiz } from "./quizzes";
 import type { Exam, Point } from "./outline";
 
@@ -250,8 +250,14 @@ function Explained(props: { point: Point | undefined; close: () => void }) {
   );
 }
 
-// One small square for each question of a set. Filled is right, a ring is wrong.
-export function Marks(props: { count: number; right: boolean[] }) {
+// One small square for each question of a set. Filled is right, hollow is not.
+// Before it is handed in, dark gray says only that something was answered.
+export function Marks(props: { count: number; scores?: Scored[] }) {
+  const missed = (i: number) => props.scores?.[i] === "wrong" || props.scores?.[i] === "blank";
+  const face = (i: number) => {
+    const score = props.scores?.[i];
+    return score === "right" ? ink("action") : score === "given" ? ink("secondary") : missed(i) ? "transparent" : ink("pressed");
+  };
   return (
     <View accessible={false} class="flex-row flex-wrap" style={{ gap: t.space[4], pointerEvents: "none" }}>
       {Array.from({ length: props.count }, (_, i) => (
@@ -260,8 +266,8 @@ export function Marks(props: { count: number; right: boolean[] }) {
             width: t.space[8],
             height: t.space[8],
             borderRadius: t.optical.limit,
-            backgroundColor: props.right[i] ? ink("action") : props.right[i] === false ? "transparent" : ink("pressed"),
-            boxShadow: props.right[i] === false ? "inset 0 0 0 " + t.optical.limit + "px " + ink("action") : undefined,
+            backgroundColor: face(i),
+            boxShadow: missed(i) ? "inset 0 0 0 " + t.optical.step + "px " + ink("action") : undefined,
           }}
         />
       ))}
@@ -272,7 +278,7 @@ export function Marks(props: { count: number; right: boolean[] }) {
 // A question of a set that was handed in: what was answered, and what is right.
 function Looked(props: { id: string; quiz: Quiz; answer: Answer; point: Point; explain: (point: Point) => void }) {
   const { quiz, answer, point } = props;
-  const held: Held = { given: () => answer.given, set: () => {}, checked: () => true, check: () => {}, final: true };
+  const held: Held = { given: () => answer.given, set: () => {}, checked: () => true, check: () => {}, final: true, asLeft: true };
   return (
     <View testID={props.id} style={{ gap: t.gap.block }}>
       <View style={{ gap: t.gap.label }}>
@@ -281,7 +287,10 @@ function Looked(props: { id: string; quiz: Quiz; answer: Answer; point: Point; e
       </View>
       <Body id={props.id + "-shown"} quiz={quiz} held={held} />
       <View style={{ gap: t.gap.label }}>
-        <If when={!!quiz.task.blanks && !empty(answer.given) && !passed(quiz.task, answer.given)}>
+        <If when={empty(answer.given)}>
+          <Text style={{ ...tool.content, color: ink("title") }}>这题没答。</Text>
+        </If>
+        <If when={!!quiz.task.blanks && !passed(quiz.task, answer.given)}>
           <Fits task={quiz.task} />
         </If>
         <Text style={{ ...tool.content, color: ink("body") }}>{quiz.task.right ?? ""}</Text>
@@ -325,8 +334,8 @@ function Known(props: { flow: Flow }) {
   const points = flow.unknown(round);
   const next = onward(flow, points, list, round.back);
   const home = round.back ? "完成" : "回地图";
-  // What is known turns first, what is not stays for the end.
-  const row = [...flow.covered(round)].sort((a, b) => Number(points.includes(a)) - Number(points.includes(b)));
+  const known = flow.covered(round).filter((p) => !points.some((x) => x.id === p.id));
+  const turn = (index: number) => ({ index, count: points.length + known.length, still: round.seen });
   requestAnimationFrame(() => flow.seen(round.id));
   const go = next?.go ?? flow.leave;
   return (
@@ -336,35 +345,43 @@ function Known(props: { flow: Flow }) {
         <Scroll class="flex-1">
           <Column top={top() + t.space[48]} bottom={t.space[24]}>
             <View style={{ gap: t.gap.block }}>
-              <View testID="turned" accessible={false} class="flex-row flex-wrap" style={{ columnGap: points.length ? t.space[8] : 0, rowGap: points.length ? t.space[8] : t.space[16] }}>
-                {row.map((point, i) => (
-                  // With nothing left to learn, what is known gets the room and its names.
-                  <View style={points.length ? {} : { width: third(), paddingRight: t.space[8], gap: t.space[8] }}>
-                    <View>
-                      <Block mark="new" size={points.length ? t.hit.touch : undefined} />
-                      <Turn index={i} count={row.length} still={round.seen}>
-                        <Block mark={flow.mark(point.id)} size={points.length ? t.hit.touch : undefined} />
-                      </Turn>
-                    </View>
-                    <If when={!points.length}>
-                      <Text style={{ ...t.type.nav, color: ink("title") }}>{point.title}</Text>
-                    </If>
-                  </View>
-                ))}
-              </View>
               <View style={{ gap: t.gap.inline }}>
-                <Title>{points.length ? "这 " + points.length + " 个还不会" : "都会了"}</Title>
-                <If when={!points.length}>
-                  <Caption>{round.title}</Caption>
-                </If>
+                <Title>
+                  {!points.length
+                    ? "都会了"
+                    : known.length
+                      ? "会 " + known.length + " 个，还有 " + points.length + " 个不会"
+                      : "这 " + points.length + " 个还不会"}
+                </Title>
+                <Caption>{round.title}</Caption>
               </View>
               <If when={points.length > 0}>
                 <Tiles>
-                  {points.map((point) => (
-                    <Tile flow={flow} point={point} onPress={() => learn(flow, point, points, list)} />
+                  {points.map((point, i) => (
+                    <Tile flow={flow} point={point} turn={turn(i)} onPress={() => learn(flow, point, points, list)} />
                   ))}
                 </Tiles>
               </If>
+              {/* What is known steps back, unless there is nothing else to show. */}
+              <View testID="known" class="flex-row flex-wrap" style={{ rowGap: points.length ? t.space[12] : t.space[16] }}>
+                {known.map((point, i) => (
+                  <View style={{ width: points.length ? half() : third(), paddingRight: t.space[8] }}>
+                    <Turn {...turn(points.length + i)} alone>
+                      <If
+                        when={points.length > 0}
+                        else={
+                          <View style={{ gap: t.space[8] }}>
+                            <Block mark="known" />
+                            <Text style={{ ...t.type.nav, color: ink("title") }}>{point.title}</Text>
+                          </View>
+                        }
+                      >
+                        <Named small mark="known" title={point.title} />
+                      </If>
+                    </Turn>
+                  </View>
+                ))}
+              </View>
             </View>
           </Column>
         </Scroll>
@@ -388,7 +405,8 @@ function SetResult(props: { flow: Flow }) {
   const { flow } = props;
   const round = flow.round()!;
   const list = flow.route();
-  const right = round.questions.map((q, i) => passed(q.task, round.answers[i].given));
+  const scores = flow.scores(round);
+  const right = scores.map((score) => score === "right");
   const wrong = right.filter((good) => !good).length;
   // It opens at the first one that needs looking at.
   const at = signal(Math.max(0, right.indexOf(false)));
@@ -415,7 +433,7 @@ function SetResult(props: { flow: Flow }) {
                   <Button
                     testID={"answer-" + i}
                     selected={at() === i}
-                    accessibilityLabel={"第 " + (i + 1) + " 题，" + (good ? "答对了" : "没答对")}
+                    accessibilityLabel={"第 " + (i + 1) + " 题，" + (good ? "答对了" : scores[i] === "blank" ? "没答" : "答错了")}
                     onPress={() => at.set(i)}
                     class="items-center justify-center"
                     style={{
@@ -432,8 +450,13 @@ function SetResult(props: { flow: Flow }) {
                     focusVisibleStyle={{ boxShadow: ring() }}
                   >
                     <Text style={{ ...tool.content, color: ink("title"), fontVariant: "tabular-nums" }}>{i + 1}</Text>
-                    <View style={{ width: t.component.icon.size, height: t.component.icon.size }}>
-                      <Mark id={"mark-" + i} correct={good} chosen={!round.seen} delay={wave(i, total)} />
+                    <View class="items-center justify-center" style={{ width: t.component.icon.size, height: t.component.icon.size }}>
+                      <If
+                        when={scores[i] !== "blank"}
+                        else={<View style={{ width: t.space[12], height: t.optical.limit, borderRadius: t.optical.step, backgroundColor: ink("secondary") }} />}
+                      >
+                        <Mark id={"mark-" + i} correct={good} chosen={!round.seen} delay={wave(i, total)} />
+                      </If>
                     </View>
                   </Button>
                 ))}

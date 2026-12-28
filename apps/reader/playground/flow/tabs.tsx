@@ -1,4 +1,4 @@
-import { Scroll, Text, View, setColorScheme, signal, type InputRef } from "nsh";
+import { Scroll, Text, View, setColorScheme, signal, type InputRef, type JSX } from "nsh";
 import { Button, Radio, RadioGroup } from "nsh/base";
 import { Action } from "../../src/ui/design/button";
 import { SearchBox } from "../../src/ui/design/search";
@@ -7,10 +7,10 @@ import { compact, hit, ink, quietMotion, ring, t, tint, tool, type } from "../..
 import { Bar, Bleed, Caption, Column, Flush, Keys, Row, Rows, Title, inner, top } from "./parts";
 import { BookRows } from "./map";
 import { respond } from "../../src/ui/design/motion";
-import type { Flow, Route } from "./course";
+import type { Flow, Route, Scored } from "./course";
 import { Named, Strip, Tile, Tiles } from "./blocks";
 import { Marks, learn, onward } from "./drill";
-import { find, type Exam, type Hit } from "./outline";
+import { find, type Exam, type Hit, type Point } from "./outline";
 
 function Heading(props: { children: string }) {
   return (
@@ -26,7 +26,7 @@ const wideButton = () => ({ alignItems: compact() ? ("stretch" as const) : ("fle
 const shown = 4;
 
 // A set is a sheet of its own, handed in as a whole. It keeps the marks it came back with.
-function Sheet(props: { set: Exam; note?: string; right: boolean[]; onPress: () => void }) {
+function Sheet(props: { set: Exam; note?: string; scores?: Scored[]; onPress: () => void }) {
   const { set } = props;
   const line = () => "inset 0 0 0 " + t.optical.step + "px " + tint("divider");
   return (
@@ -56,12 +56,41 @@ function Sheet(props: { set: Exam; note?: string; right: boolean[]; onPress: () 
     >
       <Text style={{ ...tool.prompt, color: ink("title") }}>{set.title}</Text>
       <View style={{ gap: t.gap.inline }}>
-        <Marks count={set.questions.length} right={props.right} />
+        <Marks count={set.questions.length} scores={props.scores} />
         <If when={!!props.note}>
           <Caption>{props.note}</Caption>
         </If>
       </View>
     </Button>
+  );
+}
+
+function First(props: { id: string; title: string; flow: Flow; points: Point[]; children: JSX.Element }) {
+  return (
+    <View testID={props.id} style={{ gap: t.gap.paragraph }}>
+      <Heading>{props.title}</Heading>
+      <Bleed>
+        <View
+          style={{
+            backgroundColor: ink("experiment"),
+            borderRadius: compact() ? 0 : t.pilot.stage.corner,
+            borderCurve: "continuous",
+            padding: inner(),
+            gap: t.gap.block,
+          }}
+        >
+          <View testID={props.id + "-names"} class="flex-row flex-wrap" style={{ columnGap: t.space[32], rowGap: t.space[12] }}>
+            <Each of={props.points.slice(0, shown)} key={(p) => p.id}>
+              {(p) => <Named mark={props.flow.mark(p().id)} title={p().title} />}
+            </Each>
+          </View>
+          <If when={props.points.length > shown}>
+            <Caption>{"还有 " + (props.points.length - shown) + " 个"}</Caption>
+          </If>
+          <View style={wideButton()}>{props.children}</View>
+        </View>
+      </Bleed>
+    </View>
   );
 }
 
@@ -72,6 +101,9 @@ export function PracticeTab(props: { flow: Flow }) {
     const now = pending();
     return now ? now.questions.filter((_, i) => now.answers[i].knew === undefined).map((q) => flow.owner(q.id)!) : flow.due();
   };
+  const unsure = () => flow.book().chapters.flatMap((_, c) => flow.unsure(c));
+  const here: Route = { page: "practice" };
+  const next = () => onward(flow, unsure(), here, here, true);
   const score = (set: Exam) => {
     const last = flow.own().results[set.id];
     return flow.pending("set-" + set.id) ? "没做完" : last ? "上次 " + last.right + " / " + last.total : undefined;
@@ -81,39 +113,25 @@ export function PracticeTab(props: { flow: Flow }) {
       <Column top={top()} bottom={t.pilot.page.end}>
         <View style={{ gap: t.space[32] }}>
           <Title>练习</Title>
-          {/* Nothing to go over is nothing to talk about. */}
-          <If when={waiting().length > 0}>
-            <View testID="review" style={{ gap: t.gap.paragraph }}>
-              <Heading>复习</Heading>
-              <Bleed>
-                <View
-                  style={{
-                    backgroundColor: ink("experiment"),
-                    borderRadius: compact() ? 0 : t.pilot.stage.corner,
-                    borderCurve: "continuous",
-                    padding: inner(),
-                    gap: t.gap.block,
-                  }}
-                >
-                  <View testID="review-names" class="flex-row flex-wrap" style={{ columnGap: t.space[32], rowGap: t.space[12] }}>
-                    <Each of={waiting().slice(0, shown)} key={(p) => p.id}>
-                      {(p) => <Named mark={flow.mark(p().id)} title={p().title} />}
-                    </Each>
-                  </View>
-                  <If when={waiting().length > shown}>
-                    <Caption>{"还有 " + (waiting().length - shown) + " 个"}</Caption>
-                  </If>
-                  <View style={wideButton()}>
-                    <Action
-                      id="review-start"
-                      variant="primary"
-                      label={pending() ? "继续复习" : "开始复习"}
-                      onPress={flow.reviewDue}
-                    />
-                  </View>
-                </View>
-              </Bleed>
-            </View>
+          {/* The one thing most worth doing now. With nothing to say, it is not there. */}
+          <If
+            when={waiting().length > 0}
+            else={
+              <If when={!!next()}>
+                <First id="unsure" title="还不会" flow={flow} points={unsure()}>
+                  <Action id="unsure-next" variant="primary" label={next()?.label ?? ""} onPress={() => next()?.go()} />
+                </First>
+              </If>
+            }
+          >
+            <First id="review" title="复习" flow={flow} points={waiting()}>
+              <Action
+                id="review-start"
+                variant="primary"
+                label={pending() ? "继续复习" : "开始复习"}
+                onPress={flow.reviewDue}
+              />
+            </First>
           </If>
           <View style={{ gap: t.gap.inline }}>
             <Heading>做题</Heading>
@@ -139,7 +157,7 @@ export function PracticeTab(props: { flow: Flow }) {
                   <Sheet
                     set={set}
                     note={score(set)}
-                    right={flow.own().rounds["set-" + set.id]?.finished ? flow.marks(set.id) : []}
+                    scores={flow.own().rounds["set-" + set.id] && flow.scores(flow.own().rounds["set-" + set.id])}
                     onPress={() => {
                       if (flow.pending("set-" + set.id)) flow.openSet(set);
                       // Done before: what came of it, with the way to do it again.

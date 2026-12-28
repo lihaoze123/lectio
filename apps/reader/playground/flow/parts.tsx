@@ -153,21 +153,28 @@ export function Row(props: {
         <SymbolIcon name={props.icon!} active={props.selected} />
       </If>
       <View class="flex-1" style={{ gap: t.gap.label }}>
-        <Text
-          style={{
-            ...(props.dense ? (compact() ? t.type.control : t.type.nav) : tool.content),
-            fontWeight: t.weight.regular,
-            color: ink(props.tone ?? (props.selected || !props.dense ? "title" : "body")),
-          }}
-        >
-          {props.title}
-        </Text>
+        <View class="flex-row items-center" style={{ gap: t.gap.intro }}>
+          <Text
+            style={{
+              ...(props.dense ? (compact() ? t.type.control : t.type.nav) : tool.content),
+              fontWeight: t.weight.regular,
+              color: ink(props.tone ?? (props.selected || !props.dense ? "title" : "body")),
+              flex: 1,
+            }}
+          >
+            {props.title}
+          </Text>
+          {/* What is drawn below keeps its width, whatever is said beside the title. */}
+          <If when={!!props.below && !!props.right}>
+            <Text style={{ ...t.type.nav, color: ink("secondary") }}>{props.right}</Text>
+          </If>
+        </View>
         <If when={!!props.hint}>
           <Text style={{ ...t.type.nav, color: ink("secondary") }}>{props.hint}</Text>
         </If>
         {props.below}
       </View>
-      <If when={!!props.right}>
+      <If when={!!props.right && !props.below}>
         <Text style={{ ...t.type.nav, color: ink("secondary"), fontVariant: "tabular-nums" }}>{props.right}</Text>
       </If>
       <If when={props.trailing}>

@@ -471,7 +471,7 @@ test("练习首页三块：该复习的、按章做题、题集。没有要复�
     await app.press("proceed");
     await app.press("proceed");
     await app.press("proceed");
-    await app.waitFor("这 1 个还不会");
+    await app.waitFor("会 1 个，还有 1 个不会");
     await app.press("result-next");
     await app.waitFor("程序给出的地址，");
     // From a list, and back to it.
@@ -481,6 +481,8 @@ test("练习首页三块：该复习的、按章做题、题集。没有要复�
     await app.press("result-leave");
     await app.waitFor("chapter-2");
     expect(app.shows("review")).toBe(false);
+    // With nothing due, what is not known takes its place.
+    expect(app.texts("unsure-names")).toEqual(["地址转换"]);
     // The list stays with its chapter until the point is known.
     await app.press("chapter-2");
     await app.waitFor("learn-translation");
@@ -513,7 +515,7 @@ test("复习先看答案再说会不会，点错了两边都能改", async () =>
   await app.press("knew");
   await app.press("proceed");
   await app.press("proceed");
-  await app.waitFor("这 1 个还不会");
+  await app.waitFor("会 1 个，还有 1 个不会");
 });
 
 test("整章闪过：全说会，一路点完，回来全打勾", async () => {
@@ -566,6 +568,10 @@ test("题集里各种作答都能先填着，320 宽时填空和图不越出底�
   await app.waitFor("答对 2 题，共 6 题");
   // It opens at the first one that went wrong. Any other is one press away.
   expect(app.texts("answer")[0]).toContain("三个页框一开始是空的");
+  // Left out is not wrong, and what belongs there is never put down as the reader's.
+  expect(app.accessibility("answer-2")?.name).toBe("第 3 题，没答");
+  expect(app.texts("answer")[0]).toContain("这题没答。正确答案：3，0");
+  expect(app.accessibility("answer-shown-blank-0")?.name).toBe("第 1 处空");
   await app.press("answer-0");
   await app.waitUntil(() => app.texts("answer")[0].includes("每页 4096 字节"));
   await app.press("answer-explain");

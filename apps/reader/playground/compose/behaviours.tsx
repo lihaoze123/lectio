@@ -37,6 +37,8 @@ export type Held = {
   check: (yes: boolean) => void;
   // There is no second try, so the right answer is shown beside a wrong one.
   final?: boolean;
+  // Handed in as it was: what was left empty stays empty, and is not called wrong.
+  asLeft?: boolean;
 };
 const hold = (): Held => {
   const given = signal<Given>([]);
@@ -97,13 +99,14 @@ const fill: Behaviour = (task, _, id, held = hold()) => {
   const { given, checked } = held;
   const typed = (i: number) => given()[i] ?? "";
   // Asked for without a try: the answers stand in the blanks.
-  const shown = () => !!held.final && checked() && empty(given());
+  const shown = () => !!held.final && !held.asLeft && checked() && empty(given());
   const value = (i: number) => (shown() ? blanks[i].answer : typed(i));
   const put = (at: number, text: string) => held.set(blanks.map((_, i) => (i === at ? text : typed(i))));
   const refs: InputRef[] = [];
   const focused = signal(-1);
   const ok = (i: number) => fits(value(i), blanks[i].answer);
   const right = () => blanks.filter((_, i) => ok(i)).length;
+  const judged = () => checked() && !(held.asLeft && empty(given()));
   const all = () => checked() && right() === blanks.length;
   return {
     label: task.label,
@@ -122,7 +125,7 @@ const fill: Behaviour = (task, _, id, held = hold()) => {
                 refs[i] = node;
               }}
               testID={id + "-blank-" + i}
-              accessibilityLabel={"第 " + (i + 1) + " 处空" + (checked() ? (ok(i) ? "，正确" : "，不对") : "")}
+              accessibilityLabel={"第 " + (i + 1) + " 处空" + (judged() ? (ok(i) ? "，正确" : "，不对") : "")}
               value={value(i)}
               onChange={(e) => put(i, e.value)}
               readonly={checked()}
@@ -147,17 +150,17 @@ const fill: Behaviour = (task, _, id, held = hold()) => {
                 textAlign: "center",
                 fontVariant: "tabular-nums",
                 color: ink("title"),
-                backgroundColor: checked() && ok(i) ? ink("correctSurface") : tint("tile"),
+                backgroundColor: judged() && ok(i) ? ink("correctSurface") : tint("tile"),
                 borderRadius: whole ? t.radius.control : t.radius.small,
                 borderCurve: "continuous",
                 boxShadow:
                   "inset 0 0 0 " +
                   (focused() === i ? t.component.focus.width : t.optical.step) +
                   "px " +
-                  (checked() ? ink(ok(i) ? "success" : "error") : focused() === i ? ink("action") : tint("divider")),
+                  (judged() ? ink(ok(i) ? "success" : "error") : focused() === i ? ink("action") : tint("divider")),
               }}
             />
-              <If when={checked()}>
+              <If when={judged()}>
                 <View
                   accessible={false}
                   class="absolute justify-center"

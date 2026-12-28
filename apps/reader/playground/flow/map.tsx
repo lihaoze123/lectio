@@ -84,7 +84,7 @@ function Node(props: {
   // would turn the path into a list.
   const fill = () => {
     if (props.current) return ink(down() ? "actionPressed" : hovered() ? "actionTop" : "action");
-    const rest = done() && !note() ? "selected" : "experiment";
+    const rest = done() && (!note() || flow.again(step) === "reread") ? "selected" : "experiment";
     return down() ? over(rest, "pressed") : hovered() ? over(rest, "hover") : ink(rest);
   };
   const travel = () => (down() && !reduced() ? t.component.primary.travel : 0);
@@ -178,7 +178,7 @@ function Node(props: {
               }}
             >
               <SymbolIcon
-                name={note() ? "reset" : done() ? "check" : isPoint(step) ? "book" : "quiz"}
+                name={flow.again(step) === "reread" ? "book" : note() ? "reset" : done() ? "check" : isPoint(step) ? "book" : "quiz"}
                 active={done()}
                 on={props.current}
               />
