@@ -1,0 +1,387 @@
+---
+name: lectio-lesson
+description: 用标准 MDX 写一节带教具、插图、公式和练习的 Lectio 讲义（.mdx），写完用编译器核对。这套写法还在试用，只用于 examples/lessons 里的样张。改正式教材（examples/courses，lectio 命令）请用 lectio-authoring。
+---
+
+# 写一节讲义
+
+一节讲义是一个 `.mdx` 文件：正文用标准 Markdown，组件从 `lectio` 引入，需要会动的地方写普通的 JavaScript。排版、颜色、留白、判分和打印都由应用负责，不用写。
+
+照着写之前，先读一篇写完的：[分页](../../examples/lessons/paging.mdx)以正文、图和公式为主，[页面置换](../../examples/lessons/replacement.mdx)多了分步演示和共用的变量。
+
+## 先想清楚怎么讲
+
+1. **正文是主线。**　把教具和题目全部遮住，剩下的文字也要读得通。
+2. **全节用同一个例子。**　先定好一组数字或一串数据，从头用到尾，最后可以用一张表收住。
+3. **能不做交互就不做。**　一段话、一张图或一张表说得清，就用它。要让读者亲眼看到一步步怎么变，才做分步演示。要让读者自己调一个量才明白，才做能调的教具。
+4. **题目只问最容易弄混的地方。**　一节两三道，放在刚讲完的那一段后面。每个常见的错都写一句 `<Feedback>`，说它错在哪，不要只说“不对”。
+5. **先说事，再给名字。**　术语第一次出现时加粗，后面一直用同一个词。
+6. 事实和数字要有出处，写成脚注。没有把握的不写。
+
+标题写成读者会问的问题或一句结论，例如“多给一个页框，反而更糟”。全文只有一个 `#`，小节用 `##`。
+
+## 按要做的事选
+
+| 要做的事 | 用什么 | 不要这样用 |
+| --- | --- | --- |
+| 讲一件事 | 段落、列表、加粗 | 每句话都加粗 |
+| 列几项数据来比较 | Markdown 表格 | 拿表格排版 |
+| 写算式 | `$…$`、`$$…$$` | 把公式截成图 |
+| 说明话从哪来 | 脚注 `[^名字]` | 正文里放外部链接 |
+| 画结构、位置、形状 | `<Drawing>` | 画只有几个格子连几条线的流程，那用 `<Diagram>` |
+| 画先后和分支 | `<Diagram>` | 画坐标、比例有意义的图 |
+| 放一段代码 | 代码块，要点亮某一行时套 `<Code>` | |
+| 放一串按顺序排的数 | `<Sequence>` | |
+| 提醒一个常见的错 | `<Pitfall>`，一节至多一两处 | 当成“小贴士”，放补充知识 |
+| 把一道题算给读者看 | `<Example>` | 让读者自己做，那是题目 |
+| 看着它一步步变 | `<Board>` 加 `<Steps>` | 一张图就能看出来的过程 |
+| 比几种情况 | `<Board>` 加 `<Choose>` | 情况可以并排写进一张表时 |
+| 调一个量看结果 | `<Board>` 加 `<Slider>`、`<Button>` | 只是为了让页面能动 |
+| 问一句 | `<Pick>`、`<Mark>`、`<Fill>`、`<Reveal>`、`<Write>` | 问正文里刚写过的原话 |
+
+## 正文
+
+公式写在行内用 `$…$`，单独一行用 `$$…$$`。行内公式里只能写数学符号，中文写在外面。标题和题目的文字里不写公式，简单的直接写成 2 × 4096 + 13。
+
+脚注按出现的先后编号，读者点一下数字就看到内容。要注明的话写完就跟脚注，再写句号。一条脚注写一段，里面的链接要用 http 或 https。
+
+````mdx
+# 8205 在哪一页？
+
+每页 4096 字节，其中 $4096 = 2^{12}$[^paging]。拿地址去除：
+
+$$
+8205 = 2 \times 4096 + 13
+$$
+
+商是**页号**，余数是**页内偏移**。
+
+| 地址 | 页号 | 页内偏移 |
+| --: | --: | --: |
+| 8205 | 2 | 13 |
+
+[^paging]: [《Operating Systems: Three Easy Pieces》第 18 章](https://pages.cs.wisc.edu/~remzi/OSTEP/vm-paging.pdf)，18.1 节。
+````
+
+## 内容
+
+下面几种内容都可以直接写在正文里。只有要配步骤、选择或按钮时，才放进 `<Board>`。
+
+`<Drawing>`　放标准 SVG。`alt` 说给看不见图的人听，`caption` 是图下面的一句话，只说图里是什么，结论写在正文里。
+
+- 可以用数组和函数生成，坐标算出来比手写可靠。
+- 不写颜色，应用会配浅色和深色。只在 `fill="none"` 和 `fill="currentColor"` 里选。
+- 宽度以 340 左右为宜，手机上才不用缩小。小字写 `fontSize="13"`。
+- 能用 `rect`、`circle`、`ellipse`、`line`、`polyline`、`polygon`、`path`、`text`、`g`，箭头用 `marker`。
+- 图形要能点亮或作答，就给它 `id`，里面加 `<title>` 写名字。
+
+````mdx
+import { Drawing } from "lectio";
+
+export const frames = ["第 3 页", "", "第 0 页"];
+
+<Drawing alt="三个页框，第 3 页在页框 0，第 0 页在页框 2，页框 1 空着" caption="三个页框里放着什么">
+  <svg viewBox="0 0 160 96">
+    {frames.map((page, n) => (
+      <g>
+        <rect x="0" y={n * 32} width="100" height="32" />
+        {page && <text x="50" y={n * 32 + 16} textAnchor="middle" dominantBaseline="central">{page}</text>}
+        <text x="116" y={n * 32 + 16} dominantBaseline="central" fontSize="13">{n}</text>
+      </g>
+    ))}
+  </svg>
+</Drawing>
+````
+
+`<Diagram>`　里面放一个 mermaid 代码块，写 `flowchart`，位置由工具排。只支持方框、连线、连线上的字和虚线，不写颜色、分组和点击。
+
+````mdx
+import { Diagram } from "lectio";
+
+<Diagram alt="先查快表，没有命中再查页表，最后读数据">
+```mermaid
+flowchart LR
+  tlb[快表] -->|命中| data[数据]
+  tlb -->|没有命中| table[页表]
+  table --> data
+```
+</Diagram>
+````
+
+`<Code>`　只在要给代码起 `id` 时套上，否则直接写代码块。行尾写 `// [!mark walk]` 给这一行起名，编译时会去掉。
+
+`<Table>`　只在要给表格起 `id`，或说明用法时套上。`use="lookup"` 是查一格，`use="compare"` 是比几行。
+
+`<Sequence>`　按顺序排的一串数或词，例如每次访问的页号。
+
+`<Use>`　把前面有 `id` 的内容再放一次。
+
+`<Pitfall>`　这里最容易犯的错，加上为什么错。只写文字、列表和行内公式。
+
+`<Example>`　算给读者看的一道题。依次写题目、`1. 2. 3.` 编号的步骤、一句结果，中间空行。
+
+````mdx
+import { Code, Example, Pitfall, Sequence, Table, Use } from "lectio";
+
+<Sequence id="visits" items={[1, 2, 3, 1]} />
+
+<Code id="load">
+```c
+int frame = page_table[page];  // [!mark walk]
+return memory[frame * PAGE_SIZE + offset];  // [!mark read]
+```
+</Code>
+
+<Table id="cost" use="compare">
+| 情况 | 用时 |
+| --- | --: |
+| 命中 | 110 纳秒 |
+| 没有命中 | 210 纳秒 |
+</Table>
+
+再看一眼刚才的访问。
+
+<Use id="visits" />
+
+<Pitfall>
+  快表里没有记录，不等于这一页不在内存里。它只说明最近没查过。
+</Pitfall>
+
+<Example>
+  查快表 10 纳秒，读内存 100 纳秒。快表里查到时要多久？
+
+  1. 查一次快表，10 纳秒。
+  2. 读一次数据，$10 + 100 = 110$ 纳秒。
+
+  一共 110 纳秒。
+</Example>
+````
+
+`<Pitfall>` 和 `<Example>` 直接写在正文里，不能放进 `<Board>`：
+
+````mdx 错
+import { Board, Pitfall } from "lectio";
+
+<Board>
+  看一看。
+
+  <Pitfall>放错了地方。</Pitfall>
+</Board>
+````
+
+## 会动的教具
+
+`<Board>`　放教具的底板。开头写一句话，告诉读者做什么、看什么。
+
+`<Steps>` 和 `<Step>`　一步步走。每步写一句话，`highlight` 写明这一步点亮哪份内容的哪几处。代码用行的记号，表格用 `行号-列号`，序列用第几个（从 1 数），图用图形的 `id`。
+
+`<Choose>` 和 `<Option>`　在几种情况里选一种。`<Option>` 也用来写 `<Pick>` 的文字选项。
+
+几处要一起变时，用 `signal` 存一个变量，传给 `value`，其他地方读 `变量.value`。
+
+````mdx
+import { Board, Choose, Code, Option, Sequence, Step, Steps, signal } from "lectio";
+
+export const at = signal("1");
+export const way = signal("hit");
+
+<Board name="walk">
+  往下走，看每次读的是哪一页。
+
+  <Sequence id="visits" items={[1, 2, 1]} />
+
+  <Steps value={at}>
+    <Step id="1" highlight={{ visits: ["1"] }}>读 1，缺页，放进空页框</Step>
+    <Step id="2" highlight={{ visits: ["2"] }}>读 2，缺页，放进空页框</Step>
+    <Step id="3" highlight={{ visits: ["3"] }}>读 1，已经在内存里</Step>
+  </Steps>
+</Board>
+
+已经走了 {at.value} 步。
+
+<Board name="ways">
+  比一比两种情况各要多久。
+
+  <Choose label="快表命中了吗" value={way}>
+    <Option id="hit">命中</Option>
+    <Option id="miss">没有命中</Option>
+  </Choose>
+
+  一共 {way.value === "hit" ? 110 : 210} 纳秒。
+</Board>
+````
+
+现成的内容拼不出来时，自己写组件，放在旁边的 `.tsx` 里或直接写在讲义里，用 `useState` 和下面几样：
+
+- `<Box>`　排版的方框。`direction`、`gap` 排队，写了 `left`、`top` 就按坐标放，值变了会平滑移过去。颜色只在 `tone` 里选。
+- `<Text>`　文字。会变的结果加 `live`，读屏会念。
+- `<Part>`　读者能指、能选、能点亮的一处。`name` 是读屏念的名字。
+- `<Button>`、`<Slider>`　按钮和滑块。
+
+长度按正常字号写，会随字号放大。整块在手机上要放得下，宽度不超过 280。
+
+````mdx
+import { Board, Box, Button, Part, Slider, Text, useState } from "lectio";
+
+export function Split() {
+  const [address, set] = useState(8205);
+  return (
+    <Box direction="column" gap={16}>
+      <Slider label="地址" min={0} max={16383} value={address} text={String(address)} onChange={set} />
+      <Box gap={8} wrap>
+        <Part id="page" name="页号"><Text size="title" live>{Math.floor(address / 4096)}</Text></Part>
+        <Part id="offset" name="页内偏移"><Text size="title" live>{address % 4096}</Text></Part>
+      </Box>
+      <Button onPress={() => set(8205)}>回到 8205</Button>
+    </Box>
+  );
+}
+
+<Board name="split">
+  拖动地址，看页号什么时候变。
+
+  <Split />
+</Board>
+````
+
+`<Show>`　条件成立才出现的一段，例如 `when={solved("first")}` 是答对名叫 first 的题以后。
+
+`<Link>`　正文里的一个词，点了就改变量，让旁边的教具走到那里。
+
+讲义拿不到网络、时钟、随机数和页面，也不能引入别的包。需要数据就写在文件里。
+
+## 题目
+
+题目要直接写在正文或 `<Show>` 里，不能由函数和循环生成，答案要写死，这样编译时就能核对。每道题开头是一句题干，然后放**一份**内容。写了 `name` 才能用 `solved("…")` 引用它。
+
+- `<Mark>`　标出几处。
+- `<Pick>`　选一处，或在几个 `<Option>` 里选一个。
+- `<Fill>`　填空。表格和序列里直接写 `<Blank answer="3" />`，代码写 `<Blank for="行的记号" answer="…" />`，会把那一行里的这个词挖掉。
+- `<Reveal>`　先自己想，再逐个揭开。不判对错。
+- `<Write>`　用自己的话写，再和 `<Right>` 里的参考说法对照。不判对错。
+
+题目里还可以写：`<Right>` 答对后的解析，`<Wrong>` 答错后的提示（不要直接说出答案），`<Feedback>` 针对某一个错。`<Hint>` 只在练习文件里显示。
+
+`among` 限定只在哪几处里选。指一处内容，代码写行的记号，图写 `id`，表格写 `{ row: "第一列的字", column: "表头" }`，序列写 `{ position: 3 }`。
+
+````mdx
+import { Blank, Feedback, Fill, Mark, Option, Pick, Reveal, Right, Sequence, Show, Write, Wrong, solved } from "lectio";
+
+<Pick name="victim" answer="first">
+  页框都满了，FIFO 换出哪一页？
+
+  <Option id="first">最早装入的那一页</Option>
+  <Option id="unused">最久没用过的那一页</Option>
+
+  <Right>只看装入的先后，不管刚才有没有用过。</Right>
+  <Feedback for="unused">这是 LRU 的选法。</Feedback>
+</Pick>
+
+<Show when={solved("victim")}>
+  接下来看它什么时候会选错。
+</Show>
+
+<Fill name="split">
+  每页 4096 字节，把地址拆开。
+
+  | 地址 | 页号 | 页内偏移 |
+  | --- | --- | --- |
+  | 8205 | <Blank answer="2" /> | <Blank answer="13" /> |
+
+  <Right>8205 = 2 × 4096 + 13。</Right>
+  <Wrong>先看里面有几个整页，剩下的就是偏移。</Wrong>
+  <Feedback for="3">编号从 0 开始，第三页的页号是 2。</Feedback>
+</Fill>
+
+<Mark name="again" answer={[{ position: 3 }]}>
+  三个页框，一开始都空着。标出命中的那一次。
+
+  <Sequence items={[1, 2, 1, 3]} />
+
+  <Right>只有第 3 次读的页已经在内存里。</Right>
+  <Wrong>命中，就是要读的页之前装入过，现在还在。</Wrong>
+</Mark>
+
+<Reveal parts={[{ position: 1 }, { position: 2 }]}>
+  地址 5000 和 100 各在第几页？
+
+  <Sequence items={[1, 0]} />
+
+  <Right>除以 4096，取整数部分。</Right>
+</Reveal>
+
+<Write name="why">
+  为什么偏移可以照抄？
+
+  <Right>一页是整块放进页框的，里面每个字节的先后都没变。</Right>
+</Write>
+````
+
+练习题写在同名的 `*.practice.mdx` 里，`##` 标题照抄讲义，应用靠它知道一道题属于哪一段。
+
+## 打印
+
+不写也能印：分步演示印最后一步的图，下面列出每一步。最后一步的图说明不了问题时，再指定：
+
+- `<Steps handout={["2", "5"]}>`　并排印这几步的图。
+- `<Board handout={[() => { way.value = "hit"; }, () => { way.value = "miss"; }]}>`　每个函数摆好一幅图。
+- `<Handout>` 里的话只印在纸上，`<Screen>` 里的话只在屏幕上出现。“点一下”“拖动”这类话放进 `<Screen>`。
+
+## 全部参数
+
+<!-- 参数由代码生成，不要手改。改完组件后运行 npm run guide --prefix packages/compiler -->
+
+```text
+<Handout> 没有属性
+<Screen> 没有属性
+<Board> name?: string; handout?: (() => void)[]
+<Show> when: unknown
+<Link> onPress: () => void
+<Step> id: string; when?: unknown; highlight?: string[] | Record<string, string[]>
+<Option> id: string; when?: unknown; highlight?: string[] | Record<string, string[]>
+<Steps> name?: string; value?: string | Signal<string>; onChange?: (id: string) => void; handout?: string[]
+<Choose> name?: string; value?: string | Signal<string>; onChange?: (id: string) => void; label: string
+<Use> id: string
+<Code> id?: string; language?: string
+<Diagram> id?: string; alt?: string; caption?: string
+<Table> id?: string; label?: string; use?: "lookup" | "compare"
+<Drawing> id?: string; alt: string; caption?: string
+<Sequence> id?: string; items: readonly (string | number)[]
+<Pitfall> 没有属性
+<Example> 没有属性
+<Part> id: string | number; name: string; note?: string; width?: number; height?: number; onPress?: () => void
+<Box> direction?: "row" | "column"; gap?: number; align?: "center" | "start" | "end" | "stretch"; justify?: "center" | "start" | "end" | "between"; wrap?: boolean; grow?: boolean; center?: boolean; width?: number; height?: number; left?: number; top?: number; rotate?: number; padding?: number; tone?: "line" | "plain" | "tile" | "muted" | "action" | "selected"; round?: "small" | "control" | "full"; label?: string
+<Text> size?: "body" | "small" | "title"; tone?: "line" | "plain" | "tile" | "muted" | "action" | "selected"; live?: boolean
+<Button> onPress: () => void; primary?: boolean; disabled?: boolean
+<Slider> label: string; min: number; max: number; step?: number; value: number; text?: string; onChange: (value: number) => void
+<Mark> name?: string; among?: Spot | Spot[]; answer: Spot | Spot[]
+<Pick> name?: string; among?: Spot | Spot[]; answer: Spot
+<Fill> name?: string
+<Reveal> name?: string; parts: Spot | Spot[]
+<Write> name?: string
+<Hint> 没有属性
+<Right> 没有属性
+<Wrong> 没有属性
+<Feedback> for: Spot
+<Blank> for?: string; answer: string | number
+```
+
+`Spot` 指内容里的一处，写法见“题目”。除 `<Sequence>`、`<Slider>`、`<Use>`、`<Blank>` 外，多数组件里面还能放内容。
+
+## 核对
+
+在仓库根进入 `nix develop`，把讲义放在 `examples/lessons`：
+
+```sh
+cargo build -p lectio-lesson-vm -p lectio-notation
+npm run playground --prefix packages/compiler
+```
+
+编译会一次报完所有错，带行号和可用的名字，照着改到没有报错为止。它还会从头走完每一步，算好打印版。
+
+编译过了不等于讲对了。再逐项看：
+
+- 每个数字重新算一遍，教具里、表格里和正文里的要一致。
+- 每道题自己做一遍，再按每个 `<Feedback>` 的错法做一遍。
+- 只读正文，看缺不缺一步。
+- 只读标题，看能不能看出这一节讲了什么。

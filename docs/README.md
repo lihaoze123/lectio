@@ -14,7 +14,7 @@ Lectio 让读者用同一份教材连续阅读、沿知识点探索和主动练�
 | 手机和桌面分别如何进入教材、切换任务、恢复上下文 | [信息架构与导航](design/NAVIGATION.md) |
 | 如何组织路径、跨讲义学习、显示当前位置与足迹 | [学习地图](product/MAP.md) |
 | 如何组题、判定、反馈、复盘，哪些作答会留下证据 | [练习与测评](product/PRACTICE.md)、[个人数据与恢复](protocol/VAULT.md) |
-| 知识包包含什么，如何发布和校验 | [知识包协议](protocol/PROTOCOL.md)、[《虚拟内存》样例](../examples/courses/virtual-memory)、[创作 Skill](../skills/authoring/SKILL.md) |
+| 知识包包含什么，如何发布和校验 | [知识包协议](protocol/PROTOCOL.md)、[《虚拟内存》样例](../examples/courses/virtual-memory)、[创作 Skill](../skills/authoring/SKILL.md)。试用中的新写法见[写讲义 Skill](../skills/lesson/SKILL.md) |
 | 如何选用原语、组合配方、关联轨迹、扩展或降级 | [教学内容与交互契约](protocol/TEACHING.md) |
 | 实现中哪些职责属于编译器、共享核心和宿主 | [工程架构](architecture/ARCHITECTURE.md)、[仓库协作约定](../AGENTS.md) |
 | 调整视觉和交互细节 | [硬性规则](../DESIGN.md)、[前端设计 Skill](../skills/frontend-design/SKILL.md)、[令牌](design/lectio.tokens.json)、[设计参考](design/REFERENCE.md) |
