@@ -159,6 +159,49 @@ const book = (more: object, lessons: object[] = [{ file: "a.mdx" }]) => {
   writeFileSync(join(home, "book.json"), JSON.stringify({ id: "a.b", title: "书", version: "1.0.0", authors: ["我"], chapters: [{ title: "章", lessons }], ...more }));
   return pack(home);
 };
+const point = (id: string) => '\n\n<Point id="' + id + '" />\n\n';
+const pick = (name: string) => '<Pick name="' + name + '" answer="b">\n  哪个？\n\n  <Option id="a">甲</Option>\n  <Option id="b">乙</Option>\n</Pick>\n\n';
+// Two lessons, one of them with three questions about its two points.
+const course = async (more: object = {}, drill?: string[], change?: (home: string) => void) => {
+  const home = join(dir, "c" + ++count);
+  mkdirSync(home);
+  const put = (name: string, text: string) => writeFileSync(join(home, name), 'import { Option, Pick, Point } from "lectio";\n\n' + text);
+  put("one.mdx", "# 一" + point("p") + "话。\n\n## 二" + point("q") + "话。\n");
+  put("one.practice.mdx", "## 二\n\n" + pick("x") + "## 一\n\n" + pick("y") + pick("z"));
+  put("two.mdx", "# 三" + point("r"));
+  writeFileSync(join(home, "book.json"), JSON.stringify({ id: "a.b", title: "书", version: "1.0.0", authors: ["我"], chapters: [{ title: "章", lessons: [{ file: "one.mdx", title: "短名", ...(drill && { drill }) }, { file: "two.mdx" }] }], ...more }));
+  change?.(home);
+  const made = await pack(home);
+  return { ...made, outline: JSON.parse(made.files["outline.json"]) };
+};
+const set = (...questions: string[]) => ({ sets: [{ id: "s", title: "测验", questions }] });
+test("练习、小节练习、题集和封面装进包里", async () => {
+  const { outline, files, notices, cover } = await course({ ...set("one/z", "one/x"), source: true }, undefined, (home) => writeFileSync(join(home, "cover.png"), "x"));
+  const [one, two] = outline.chapters[0].lessons;
+  assert.deepEqual([one.title, one.name, two.name], ["一", "短名", "三"]);
+  assert.deepEqual(one.points.map((p: { id: string }) => p.id), ["p", "q"]);
+  assert.deepEqual(one.practice.questions.map((q: { name: string }) => q.name), ["x", "y", "z"]);
+  // The first of each point, in the order they are taught.
+  assert.deepEqual([one.drill, two.drill, two.practice], [["y", "x"], [], undefined]);
+  assert.deepEqual(outline.sets, set("one/z", "one/x").sets);
+  assert.ok(files["practice/one.js"] && files["source/one.practice.mdx"] && !files["practice/two.js"]);
+  assert.deepEqual([notices, cover], [[], "cover.png"]);
+  assert.deepEqual((await course({}, ["z"])).outline.chapters[0].lessons[0].drill, ["z"]);
+});
+test("名字对不上、重名和用不了的封面会报出来", async () => {
+  await assert.rejects(course({}, ["w"]), /one\.mdx 的 drill 里写了 “w”.*x、y、z/);
+  await assert.rejects(course({}, ["x", "x"]), /写了两遍/);
+  await assert.rejects(course(set("x")), /“讲义\/题名”/);
+  await assert.rejects(course(set("no/x")), /没有讲义 no/);
+  await assert.rejects(course(set("one/w")), /one\/w：练习里没有这道题.*x、y、z/);
+  await assert.rejects(course(set("two/x")), /two 还没有练习/);
+  await assert.rejects(course({ sets: [...set("one/x").sets, ...set("one/y").sets] }), /两套题集都叫 “s”/);
+  await assert.rejects(course({}, undefined, (home) => writeFileSync(join(home, "two.mdx"), 'import { Point } from "lectio";\n\n# 三' + point("p"))), /two\.mdx:5:1 知识点 “p” 在 one\.mdx 里已经有了/);
+  await assert.rejects(course({}, undefined, (home) => writeFileSync(join(home, "cover.svg"), "")), /cover\.svg 不行/);
+  await assert.rejects(course({ chapters: [{ title: "章", lessons: [{ file: "one.practice.mdx" }] }] }), /自动收进去/);
+  const { notices } = await course({}, undefined, (home) => writeFileSync(join(home, "two.mdx"), "# 三\n"));
+  assert.match(notices.join(), /two\.mdx 没有 <Point>/);
+});
 test("原文默认不放，写明才放", async () => {
   const names = async (more: object) => Object.keys((await book(more)).files).sort();
   const own = ["handout/a.json", "lessons/a.js", "manifest.json", "outline.json"];

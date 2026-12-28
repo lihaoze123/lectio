@@ -1,4 +1,4 @@
-import { Blank, Board, Box, Feedback, Fill, Option, Pick, Pitfall, Right, Sequence, Step, Steps, Wrong, signal } from "lectio";
+import { Blank, Board, Box, Feedback, Fill, Option, Pick, Pitfall, Point, Right, Sequence, Step, Steps, Wrong, signal } from "lectio";
 import { Queue, replay } from "./frames.tsx";
 import { Working, recent } from "./working.tsx";
 
@@ -10,6 +10,8 @@ export const at = signal("4");
 export const now = signal("5");
 
 # 少给一个页框，会差多少？
+
+<Point id="allotment" title="分给每个进程几个页框" goal="看看少一个页框，为什么会处处缺页" />
 
 看图程序把一幅大图分成四块，每块的数据占一页。它一遍遍重画，依次读第 1、2、3、4 页，读完再从头来，一共读三圈。
 
@@ -51,6 +53,8 @@ export const now = signal("5");
 换个算法帮不上忙，这时该问的是给它几个页框。
 
 ## 最近在用哪几页
+
+<Point id="working-set" title="工作集" goal="学会估计程序眼下要几个页框" aliases="驻留集 窗口" />
 
 程序需要几个页框，看它最近在用哪几页就知道。从现在往回数几次访问，这一段叫**窗口**。窗口里出现过的不同的页，合起来就是这一刻的**工作集**[^working]。
 
@@ -95,6 +99,8 @@ export const now = signal("5");
 </Pitfall>
 
 ## 都不够用，就谁也画不完
+
+<Point id="thrashing" title="抖动" goal="认出抖动，知道怎么停下来" aliases="颠簸" />
 
 现在有两个程序同时画图。甲的工作集有 4 页，乙有 3 页，互不共用。都留住要 7 个页框，可是一共只有 6 个：
 

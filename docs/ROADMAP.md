@@ -8,7 +8,7 @@
 | --- | --- |
 | 工程与 CLI | Nix 固定工具链。[作者工具](author/README.md)可建工程、检查、测试、打包和检查[发行物](protocol/PACKAGE.md)。默认 App 从本地导入、管理、阅读、恢复，见[交接](HANDOFF.md)和[验收记录](VERIFICATION.md)。设计与 MVP 终验另议 |
 | [讲义程序](architecture/ARCHITECTURE.md#讲义程序和沙盒) | 标准 MDX 编译成程序，在沙盒里运行。只有 Playground 的“内容与行为”四页使用，未进正式协议和阅读器 |
-| [分发试验版](architecture/ARCHITECTURE.md#分发试验版) | `lectio-press` 把讲义打成 zip 式的 `.lectio`，再导出单文件网页或 PDF，整本和单节都行。应用还不能导入，正式格式没有改 |
+| [新的打包和导出](architecture/ARCHITECTURE.md#新的打包和导出) | `lectio-press` 把讲义打成 zip 式的 `.lectio`，再导出单文件网页或 PDF，整本和单节都行。这是[新格式](protocol/FORMAT.md)第 1 版，应用还不能导入 |
 | [Design Playground](design/PLAYGROUND.md) | 独立评审设计令牌、原生控件、侧栏、顶栏、排版、FIFO 和随文反馈。样例不写学习记录 |
 
 早期实验的结论见 [M1](experiments/M1.md) 和[学习原型](experiments/LEARNING.md)，代码已删除。

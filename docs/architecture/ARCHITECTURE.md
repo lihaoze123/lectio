@@ -1,6 +1,6 @@
 # 工程架构与验证边界
 
-正式的单文件工程使用 Rust 作者工具与共享校验器，桌面端使用 NSH 0.11 和 Rust 扩展。TypeScript 编译器处理新的讲义写法，只供 Playground 和分发试验版使用。协议与学习规则独立于平台。下图为目标依赖，箭头表示调用或输入，不代表当前均已实现。
+正式的单文件工程使用 Rust 作者工具与共享校验器，桌面端使用 NSH 0.11 和 Rust 扩展。TypeScript 编译器处理新的讲义写法，只供 Playground 和新格式使用。协议与学习规则独立于平台。下图为目标依赖，箭头表示调用或输入，不代表当前均已实现。
 
 ~~~text
 Skill / 编辑器 / 未来 MCP
@@ -21,7 +21,7 @@ Skill / 编辑器 / 未来 MCP
 | packages/compiler | 把标准 MDX 讲义编译成程序和清单，讲义用的 SDK 在 `sdk/`。Node 只存在于开发侧 |
 | crates/lesson-vm | 运行编译后讲义的沙盒。一份讲义一个线程和一个解释器，只吃进程序和事件，吐出核对过的界面树。只有 Playground 在用 |
 | crates/notation | 把 TeX 公式排成图形。正式阅读器在运行时用，讲义编译器在构建时经 `lectio-notation` 命令用 |
-| crates/press | 试验命令 `lectio-press`，打包新的 `.lectio`，再从它导出网页和 PDF。正式的 `lectio` 命令没有改 |
+| crates/press | 命令 `lectio-press`，打包新的 `.lectio`，再从它导出网页和 PDF。正式的 `lectio` 命令没有改 |
 | apps/reader | TSX 负责界面与瞬时状态。`src` 是正式应用，`playground` 是样张，`page` 是导出网页的外壳。ext/reader-native 为独立 Cargo 工作区，通过 nshm 暴露类型化接口 |
 | 后续 engine、vault、runtime | 分别管理证据解释、用户文件和包执行。需要时拆 crate，不预建空模块 |
 
@@ -43,9 +43,9 @@ Skill / 编辑器 / 未来 MCP
 
 解释器和应用在同一个进程里。2026-12-28 用户决定保持这样：解释器自身出漏洞几乎不会遇到，不为它另开进程。阅读器程序会链接这个模块，但正式入口还没有调用。
 
-## 分发试验版
+## 新的打包和导出
 
-2026-12-28 同意，**只有试验命令，未进正式协议**。`lectio build`、`lectio inspect` 和阅读器仍用[旧的 JSON 格式](../protocol/PACKAGE.md)，应用还不能导入新包。早期不承诺兼容：包里记下构建时的版本，对不上就请作者重新构建，不迁移，也不带多套 SDK。
+2026-12-28 定为第 1 版，将取代[旧的 JSON 格式](../protocol/PACKAGE.md)。**应用还不能导入**，`lectio build`、`lectio inspect` 和正式阅读器仍用旧的，步骤见[交接](../HANDOFF.md)。
 
 ~~~text
 讲义文件夹 ─ build ─→ 书.lectio ─ export ─→ 书.html（浏览器隔离运行）
@@ -54,17 +54,7 @@ Skill / 编辑器 / 未来 MCP
 
 作者也可以用 Vite：`vite` 在浏览器里预览，`vite build` 调用同一个 `lectio-press build`，产出的字节一样。预览用导出网页的同一个壳，讲义同样在隔离的框架里运行，壳仍不能联网，由外面的窗口转交改动。插件只在仓库里用，没有发布，见[编译器说明](../../packages/compiler/README.md)。
 
-`.lectio` 是 zip，同样的内容打出同样的字节。读包时逐项核对，多一个不认识的文件就拒绝。单个文件上限 8 MB，解开后合计 64 MB。
-
-| 包里 | 内容 |
-| --- | --- |
-| `manifest.json` | 书名、作者、版本、许可、主页、需要的 SDK 版本 |
-| `outline.json` | 章节、题目与答案、可查找的全文。不运行程序就能读 |
-| `lessons/*.js` | 编译好的讲义程序 |
-| `handout/*.json` | 打印版内容，构建时在沙盒里算好。导出 PDF 时不再运行讲义 |
-| `source/` | 讲义原文，默认没有，`book.json` 写 `"source": true` 才放 |
-
-正文和答案解压就能看到，不放原文也不等于保密。
+包里有什么、`book.json` 怎么写、读者的进度认什么，见[新格式](../protocol/FORMAT.md)。
 
 **网页**　外观 2026-12-28 定稿。[空壳](../../scripts/build-page.sh)事先构建好，导出时只填讲义。整本带目录和“下载 .lectio”，节选两样都没有，也不含其他讲义的内容。没有地图、“我的”和学习记录。
 

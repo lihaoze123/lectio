@@ -9,16 +9,33 @@
       "title": "从地址到数据",
       "lessons": [
         { "file": "split.mdx", "title": "地址拆成两半" },
-        { "file": "lookup.mdx" },
-        { "file": "book/practice.mdx" },
-        { "file": "paging.mdx" },
-        { "file": "demand.mdx" }
+        { "file": "lookup.mdx", "title": "快表与页表" },
+        { "file": "book/practice.mdx", "title": "地址和用时" },
+        { "file": "paging.mdx", "title": "分页", "drill": ["offset", "lookup", "table-walk"] },
+        { "file": "demand.mdx", "title": "请求分页", "drill": ["first-read", "kind", "effective"] }
       ]
     },
     {
       "title": "内存不够时",
-      "lessons": [{ "file": "clock.mdx" }, { "file": "replacement.mdx", "title": "页面置换" }, { "file": "allotment.mdx" }]
+      "lessons": [
+        { "file": "clock.mdx", "title": "时钟算法" },
+        { "file": "replacement.mdx", "title": "页面置换", "drill": ["fifo-victim", "oldest", "empty", "future", "tell-difference"] },
+        { "file": "allotment.mdx", "title": "页框分配与抖动" }
+      ]
     },
-    { "title": "附：作者画的图", "lessons": [{ "file": "route.mdx" }] }
+    { "title": "附：作者画的图", "lessons": [{ "file": "route.mdx", "title": "最短路" }] }
+  ],
+  "sets": [
+    {
+      "id": "memory",
+      "title": "内存管理测验",
+      "questions": ["paging/lookup", "paging/absent", "replacement/empty", "replacement/fifo-victim", "replacement/oldest", "allotment/window"]
+    },
+    {
+      "id": "sample",
+      "title": "综合真题（示例）",
+      "note": "这一套是样张拼的，不是真的考题。",
+      "questions": ["paging/translate", "replacement/fifo-hit", "replacement/lru-hit", "replacement/belady-any", "replacement/clock-zero"]
+    }
   ]
 }

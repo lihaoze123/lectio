@@ -6,7 +6,7 @@ import { basename, dirname, relative, resolve, sep } from "node:path";
 import { lastly, redo, Stopped, type Did } from "../preview/replay.ts";
 import type { Book, Entry, Fault } from "../preview/server.ts";
 import { buildLesson, buildSdk, LessonError, whereIn, type Built, type Problem } from "./lesson.ts";
-import { readBook, shelve, untitled, type Shelf } from "./pack.ts";
+import { practiceOf, readBook, relate, shelve, untitled, type Shelf } from "./pack.ts";
 import { Trial, type Turn } from "./trial.ts";
 
 type Lesson = {
@@ -28,6 +28,7 @@ export class Workshop {
   private about: Pick<Shelf, "title" | "authors" | "version" | "license" | "homepage"> = { title: "未命名的教材", authors: [], version: "" };
   private shelves: ReturnType<typeof shelve> = [];
   private bookFaults: Fault[] = [];
+  private bookNotices: string[] = [];
   private saved = new Set<string>();
   private work: Promise<void> | undefined;
   private changed: () => void;
@@ -109,6 +110,12 @@ export class Workshop {
       this.bookFaults = this.shelves.flatMap((c) =>
         c.lessons.flatMap((l) => (l.wrong ? [say(l.wrong)] : !l.title && this.lessons.get(l.path)?.made && !this.lessons.get(l.path)!.made!.manifest.title ? [say(untitled(l.file))] : [])),
       );
+      const { troubles, notices } = relate(this.home, book, this.shelves, (path) => this.lessons.get(path)?.made);
+      this.bookNotices = notices;
+      for (const t of troubles) {
+        const lesson = t.path && this.lessons.get(t.path);
+        this.bookFaults.push(lesson ? this.fault({ file: basename(lesson.path), line: t.line ?? 1, column: 1, message: t.message }, lesson, []) : say(t.message));
+      }
     } catch (error) {
       // The last table of contents that could be read stays.
       const { message } = error as Error;
@@ -162,7 +169,7 @@ export class Workshop {
       }
     return [...this.bookFaults, ...out];
   }
-  notices = () => [...this.lessons.values()].flatMap((l) => l.made?.notices ?? []);
+  notices = () => [...this.bookNotices, ...[...this.lessons.values()].flatMap((l) => l.made?.notices ?? [])];
 
   /** The files no table of contents names, practices of a lesson aside. */
   unlisted(shelves = this.shelves) {
@@ -183,7 +190,7 @@ export class Workshop {
     };
     const both = (path: string, number: string, title?: string) => [
       ...entry(path, number, title),
-      ...entry(path.slice(0, -4) + practice, number).map((e) => ({ ...e, title: "练习", practice: true })),
+      ...entry(practiceOf(path), number).map((e) => ({ ...e, title: "练习", practice: true })),
     ];
     const chapters = this.shelves.map((c) => ({ title: c.title, lessons: c.lessons.flatMap((l) => (l.wrong ? [] : both(l.path, l.number, l.title))) }));
     const rest = this.unlisted().flatMap((p) => both(p, ""));

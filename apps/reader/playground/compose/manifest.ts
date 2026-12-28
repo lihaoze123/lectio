@@ -17,6 +17,8 @@ export type Question = {
   // What to say about one wrong part, in place of `wrong`. For a blank, by what was filled in.
   notes?: Readonly<Record<string, string>>;
 };
+// One thing to learn, written under the heading that teaches it.
+export type Taught = { id: string; title: string; goal?: string; aliases?: string; under: string };
 // One paragraph, heading, table row or line of code, as it is found by its words.
 export type Passage = {
   text: string;
@@ -46,6 +48,7 @@ export type Built = {
     sdk: string;
     title?: string;
     headings: readonly { level: number; text: string }[];
+    points: readonly Taught[];
     questions: readonly Question[];
     // The words of the page and of its walks. No question is in it.
     text: readonly Passage[];

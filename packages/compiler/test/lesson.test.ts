@@ -179,7 +179,7 @@ test("填空可以针对某个错误的数说一句，写一写要有参考", as
   await says(write("  <Right>好</Right>\n  <Wrong>差</Wrong>"), top + 5, /不判对错/);
 });
 test("练习的标题要照抄讲义，提示在练习里不算问题", async () => {
-  writeFileSync(join(dir, "own.mdx"), "# 一节\n\n话。\n\n## 第一段\n\n话。\n");
+  writeFileSync(join(dir, "own.mdx"), 'import { Point } from "lectio";\n\n# 一节\n\n<Point id="a" />\n\n话。\n\n## 第一段\n\n<Point id="b" />\n\n话。\n\n## 余话\n\n话。\n');
   const path = join(dir, "own.practice.mdx");
   const practice = async (heading: string) => {
     writeFileSync(path, more + heading + '<Pick answer="b">\n  哪个对？\n\n  <Option id="a">甲</Option>\n  <Option id="b">乙</Option>\n\n  <Hint>想想</Hint>\n</Pick>');
@@ -188,5 +188,27 @@ test("练习的标题要照抄讲义，提示在练习里不算问题", async ()
   assert.deepEqual(await practice("## 第一段\n\n"), []);
   assert.deepEqual(await practice("## 一节\n\n"), []);
   assert.match(String(await practice("## 第二段\n\n")), /“第二段” 不在讲义 own\.mdx 里.*一节、第一段/);
+  assert.match(String(await practice("## 余话\n\n")), /“余话” 下面没有 <Point>/);
   assert.match(String(await practice("")), /没有标题.*own\.mdx/);
+  writeFileSync(path, 'import { Point } from "lectio";\n\n## 第一段\n\n<Point id="c" />\n');
+  await assert.rejects(buildLesson(path), /练习里不写 <Point>/);
+});
+test("知识点写在标题下面，不出现在讲义里", async () => {
+  const head = 'import { Point } from "lectio";\n\n';
+  const { manifest, program, handout, lines: at } = await build(head + '# 谁先走？\n\n<Point id="fifo" title="先进先出" goal="学会换出" aliases="队列" />\n\n话。\n\n## 没有知识点\n\n## 第二个\n<Point id="next" />\n');
+  assert.deepEqual(manifest.points, [
+    { id: "fifo", title: "先进先出", goal: "学会换出", aliases: "队列", under: "谁先走？" },
+    { id: "next", title: "第二个", under: "第二个" },
+  ]);
+  assert.deepEqual(at, { fifo: 5, next: 12 });
+  assert.ok(!(program + JSON.stringify([handout, manifest.text])).includes("学会换出"));
+  await says(head + '# 甲\n\n话。\n\n<Point id="a" />\n', 7, /紧跟在 # 或 ## 标题下面/);
+  await says(head + '### 甲\n\n<Point id="a" />\n', 5, /紧跟在/);
+  await says(head + '# 甲\n\n一句 <Point id="a" />\n', 5, /紧跟在/);
+  await says(head + '# 甲\n\n<Point title="甲" />\n', 5, /缺少属性 id/);
+  await says(head + '# 甲\n\n<Point id="a" title="" />\n', 5, /title 不能空着/);
+  await says(head + '# 甲\n\n<Point id={1 + 1} />\n', 5, /id 要写死/);
+  await says(head + '# 甲\n\n<Point id="a" />\n\n## 乙\n\n<Point id="a" />\n', 9, /都叫 “a”/);
+  await says(head + '# 甲\n\n<Point id="a" />\n\n## 甲\n', 5, /两个标题都叫 “甲”/);
+  await says('# 甲\n\n<Point id="a" />\n', 3, /没有引入 <Point>/);
 });

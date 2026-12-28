@@ -9,16 +9,16 @@ type Files = BTreeMap<String, String>;
 fn files() -> Files {
     let lesson = |n: u8, id: &str| {
         format!(
-            r#"{{"number":"1.{n}","id":"{id}","title":"题{id}</script>","headed":false,"headings":[],"questions":[],"text":[{{"text":"题","under":"题"}},{{"text":"图","board":"b"}}],"formulas":{{"a<b":{{"paths":["M0,0 L1,1 Z"],"terms":[{{"width":1,"height":0.7,"depth":0.2,"shapes":[{{"x":0,"y":0.7,"path":0,"scale":-0.5,"stroke":false}}],"rules":[],"labels":[{{"x":0,"y":0.7,"scale":1,"text":"甲"}}]}}]}}}}}}"#
+            r#"{{"number":"1.{n}","id":"{id}","title":"题{id}</script>","name":"{id}","headed":false,"headings":[],"points":[{{"id":"p-{id}","title":"点","under":"题"}}],"questions":[],"text":[{{"text":"题","under":"题"}},{{"text":"图","board":"b"}}],"formulas":{{"a<b":{{"paths":["M0,0 L1,1 Z"],"terms":[{{"width":1,"height":0.7,"depth":0.2,"shapes":[{{"x":0,"y":0.7,"path":0,"scale":-0.5,"stroke":false}}],"rules":[],"labels":[{{"x":0,"y":0.7,"scale":1,"text":"甲"}}]}}]}}}},"drill":[]}}"#
         )
     };
     let outline = format!(
-        r#"{{"chapters":[{{"title":"章","lessons":[{},{}]}}]}}"#,
+        r#"{{"chapters":[{{"title":"章","lessons":[{},{}]}}],"sets":[]}}"#,
         lesson(1, "a"),
         lesson(2, "b")
     );
     [
-        ("manifest.json", r#"{"format":"lectio-trial-1","sdk":"0.1","id":"x","title":"书 <!--","version":"1.0.0","authors":["我"],"source":false}"#),
+        ("manifest.json", r#"{"format":"lectio-1","sdk":"0.1","id":"x","title":"书 <!--","version":"1.0.0","authors":["我"],"source":false}"#),
         ("outline.json", &outline),
         ("lessons/a.js", "甲的程序</script><script>"),
         ("lessons/b.js", "乙的程序"),
@@ -34,14 +34,14 @@ fn with(name: &str, text: &str) -> Files {
     all
 }
 fn refused(files: &Files, words: &str) {
-    let error = pack(files).expect_err(words);
+    let error = pack(files, None).expect_err(words);
     assert!(error.contains(words), "{error} / {words}");
 }
 
 #[test]
 fn the_same_files_give_the_same_bytes() {
-    let bytes = pack(&files()).unwrap();
-    assert_eq!(bytes, pack(&files()).unwrap());
+    let bytes = pack(&files(), None).unwrap();
+    assert_eq!(bytes, pack(&files(), None).unwrap());
     let book = Book::read(bytes).unwrap();
     assert_eq!(book.program("b"), "乙的程序");
 }
@@ -90,6 +90,75 @@ fn a_package_that_is_not_whole_or_holds_more_is_refused() {
     );
 }
 
+// Lesson a with a question to practise.
+fn practised() -> Files {
+    let outline = &files()["outline.json"];
+    let mut all = with(
+        "outline.json",
+        &outline
+            .replacen(
+                "\"drill\":[]",
+                r#""practice":{"questions":[{"name":"q","under":"题"}],"formulas":{}},"drill":["q"]"#,
+                1,
+            )
+            .replace(
+                "\"sets\":[]",
+                r#""sets":[{"id":"s","title":"测验","questions":["a/q"]}]"#,
+            ),
+    );
+    all.insert("practice/a.js".into(), "练习的程序".into());
+    all
+}
+
+#[test]
+fn practice_goes_along_and_every_name_leads_somewhere() {
+    let book = Book::read(pack(&practised(), None).unwrap()).unwrap();
+    assert_eq!(book.practice("a"), Some("练习的程序"));
+    assert_eq!(book.practice("b"), None);
+    let names: Vec<_> = book.names().into_iter().collect();
+    assert_eq!(names, ["知识点 p-a", "知识点 p-b", "题目 a/q"]);
+    let part = book.only("1.1").unwrap();
+    assert!(part.practice("a").is_none() && part.outline.sets.is_empty());
+    let broken = |from: &str, to: &str, words: &str| {
+        let mut all = practised();
+        let outline = &all["outline.json"];
+        assert!(outline.contains(from), "{from}");
+        let outline = outline.replace(from, to);
+        all.insert("outline.json".into(), outline);
+        refused(&all, words);
+    };
+    broken("p-b", "p-a", "知识点 p-a 出现了两次");
+    broken("[\"q\"]", "[\"w\"]", "a/w 找不到");
+    broken("a/q", "b/q", "b/q 找不到");
+    broken(
+        "\"q\",\"under\":\"题\"",
+        "\"q\",\"under\":\"无\"",
+        "没有对应的知识点",
+    );
+    broken("\"name\":\"q\",", "", "练习不对");
+    let mut less = practised();
+    less.remove("practice/a.js");
+    refused(&less, "缺少 practice/a.js");
+}
+
+#[test]
+fn a_cover_is_the_picture_its_name_says() {
+    let png = b"\x89PNG\r\n\x1a\n....".to_vec();
+    let cover = |name: &str, bytes: &[u8]| pack(&files(), Some(&(name.into(), bytes.to_vec())));
+    let book = Book::read(cover("cover.png", &png).unwrap()).unwrap();
+    assert_eq!(book.cover(), Some(&("cover.png".into(), png.clone())));
+    assert!(book.only("1.1").unwrap().cover().is_none());
+    assert!(cover("cover.webp", b"RIFF1234WEBP").is_ok());
+    assert!(cover("cover.jpg", &png).unwrap_err().contains("扩展名"));
+    assert!(
+        cover("cover.svg", b"<svg/>")
+            .unwrap_err()
+            .contains("cover.svg")
+    );
+    let big = [&png[..], &vec![0; 5 << 20]].concat();
+    assert!(cover("cover.png", &big).unwrap_err().contains("4 MB"));
+}
+
 #[test]
 fn many_large_files_do_not_add_up() {
     let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
@@ -113,7 +182,7 @@ fn a_book_is_set_with_its_answers_at_the_end() {
     let question = r##"[{"type":"Prose","props":{"blocks":[{"runs":[{"text":"#panic() $x$ *a*"}]}]},"children":[]},
       {"type":"Question","props":{"name":"q","n":1,"use":"pick","label":"选","among":[],"answers":["第 1 行"],"right":"对","notes":[],"after":[]},
        "children":[{"type":"Code","props":{"id":"c","language":"c","lines":[{"id":"1","text":"  a();"}]},"children":[]}]}]"##;
-    let book = |files: &Files| Book::read(pack(files).unwrap()).unwrap();
+    let book = |files: &Files| Book::read(pack(files, None).unwrap()).unwrap();
     let set = |b: &Book| paper(b, folders.iter().map(|p| p.as_path()));
     let whole = book(&with("handout/a.json", question));
     let pdf = set(&whole).unwrap();
@@ -128,7 +197,7 @@ const SHELL: &str = "<title><!--lectio:title--></title><p id=a><!--lectio:params
 
 #[test]
 fn a_page_holds_the_whole_book_and_nothing_in_it_ends_a_script() {
-    let html = page(&Book::read(pack(&files()).unwrap()).unwrap(), SHELL).unwrap();
+    let html = page(&Book::read(pack(&files(), None).unwrap()).unwrap(), SHELL).unwrap();
     assert!(!html.contains("</script"));
     assert!(html.contains("书 &lt;!--</title>"));
     assert!(html.contains("乙的程序") && !html.contains("<p id=b></p>"));
@@ -136,14 +205,14 @@ fn a_page_holds_the_whole_book_and_nothing_in_it_ends_a_script() {
 
 #[test]
 fn a_part_holds_nothing_of_the_rest() {
-    let book = Book::read(pack(&files()).unwrap())
+    let book = Book::read(pack(&files(), None).unwrap())
         .unwrap()
         .only("1.1")
         .unwrap();
     let html = page(&book, SHELL).unwrap();
     assert!(html.contains("甲的程序") && !html.contains("乙的程序") && !html.contains("题b"));
     assert!(html.contains("<p id=b></p>") && html.contains("\"file\":null"));
-    let error = Book::read(pack(&files()).unwrap())
+    let error = Book::read(pack(&files(), None).unwrap())
         .unwrap()
         .only("9")
         .unwrap_err();

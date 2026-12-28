@@ -7,7 +7,7 @@ use std::{
     process::{Command, ExitCode, Stdio},
 };
 
-const HELP: &str = "试验版的打包和导出。正式的 lectio 命令没有改。
+const HELP: &str = "新格式的打包和导出。lectio 命令仍用旧格式。
   lectio-press build <讲义文件夹> -o <教材.lectio>
   lectio-press export <教材.lectio> --to html|pdf [--only 1.2] [-o 文件]
 讲义文件夹里要有 book.json，写法见 examples/lessons/book.json。
@@ -66,6 +66,7 @@ fn build(a: Args) -> Result<(), String> {
     struct Made {
         files: BTreeMap<String, String>,
         notices: Vec<String>,
+        cover: Option<String>,
     }
     let out = a.out.ok_or("用 -o 写明要存成哪个文件")?;
     let run = Command::new("node")
@@ -81,9 +82,42 @@ fn build(a: Args) -> Result<(), String> {
     for notice in &made.notices {
         eprintln!("提示：{notice}");
     }
-    write(&out, &pack(&made.files)?)?;
+    let cover = match made.cover {
+        Some(name) => Some((name.clone(), read(&a.input.join(name))?)),
+        None => None,
+    };
+    let bytes = pack(&made.files, cover.as_ref())?;
+    // The file about to be replaced is the version readers may have.
+    if let Ok(before) = fs::read(&out)
+        .map_err(drop)
+        .and_then(|b| Book::read(b).map_err(drop))
+    {
+        warn_of_lost(&before, &Book::read(bytes.clone())?);
+    }
+    write(&out, &bytes)?;
     eprintln!("提示：正文和答案解压就能看到，不要放隐私和密钥。");
     Ok(())
+}
+
+/// Readers go on in a new version by these names.
+fn warn_of_lost(before: &Book, now: &Book) {
+    let (old, new) = (&before.manifest.id, &now.manifest.id);
+    if old != new {
+        eprintln!("提示：书的 id 从 {old} 改成了 {new}，读者那里会成为另一本书，进度接不上。");
+        return;
+    }
+    let names = now.names();
+    let lost: Vec<_> = before
+        .names()
+        .into_iter()
+        .filter(|n| !names.contains(n))
+        .collect();
+    if !lost.is_empty() {
+        eprintln!(
+            "提示：上次打包有、这次没有：{}。读者在上面的进度会接不上，如果只是改了名字，请改回去。",
+            lost.join("、")
+        );
+    }
 }
 
 fn export(a: Args) -> Result<(), String> {

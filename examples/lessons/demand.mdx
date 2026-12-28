@@ -1,9 +1,11 @@
-import { Blank, Drawing, Example, Feedback, Fill, Option, Pick, Right, Wrong } from "lectio";
+import { Blank, Drawing, Example, Feedback, Fill, Option, Pick, Point, Right, Wrong } from "lectio";
 
 export const cell = 28;
 export const left = [60, 212];
 
 # 看一幅插图，要装入整本图册吗？
+
+<Point id="demand" title="用到才装入" goal="看看不装入整个文件，程序怎样照样能读" aliases="请求调页 按需调页" />
 
 一本图册的文件有 400 KiB，按 4 KiB 一页来分，正好 100 页。看图程序打开它，只看其中一幅插图。要是先把 100 页都读进内存，既要等磁盘，又要占 100 个页框，大部分却根本用不上。
 
@@ -32,6 +34,8 @@ export const left = [60, 212];
 </Fill>
 
 ## 用到才装，为什么不慢
+
+<Point id="locality" title="局部性原理" goal="知道怎样读内存才少缺页" aliases="时间局部性 空间局部性" />
 
 每一页第一次读到时，都要等一次磁盘。如果每次读的都是新的一页，这样装反而更慢。好在程序的访问往往集中在几处，这叫**局部性**[^locality]。看一段把像素加起来的循环：
 
@@ -83,6 +87,8 @@ for (int i = 0; i < n; i++) {
 算出来的和是一样的，快慢却差得很远。所以处理大图时，要顺着像素在内存里存放的次序读。
 
 ## 缺页要多少见才行
+
+<Point id="access-time" title="有效访问时间" goal="算出缺页会让程序慢多少" aliases="平均访问时间 EAT AMAT 预读" />
 
 缺页一次有多贵？读一次内存约 100 纳秒，从机械硬盘读一页约 10 毫秒，差了 10 万倍。
 

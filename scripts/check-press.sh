@@ -15,6 +15,13 @@ $press build examples/lessons -o "$out/samples.lectio"
 $press build examples/lessons -o "$out/again.lectio"
 cmp "$out/samples.lectio" "$out/again.lectio"
 rm "$out/again.lectio"
+# A name that is gone is told, against the file about to be replaced.
+work=$(mktemp -d)
+cp -r examples/lessons/{*.mdx,*.tsx,book,book.json} "$work"
+$press build "$work" -o "$work/a.lectio"
+sed -i 's/<Point id="fifo"/<Point id="queue"/' "$work/replacement.mdx"
+$press build "$work" -o "$work/a.lectio" 2>&1 | grep '这次没有：知识点 fifo。'
+rm -r -- "$work"
 for to in html pdf; do
   $press export "$out/samples.lectio" --to $to
   $press export "$out/samples.lectio" --to $to --only 2.1

@@ -1,4 +1,4 @@
-import { Board, Feedback, Pick, Right, Show, Step, Steps, Wrong, signal, solved } from "lectio";
+import { Board, Feedback, Pick, Point, Right, Show, Step, Steps, Wrong, signal, solved } from "lectio";
 import { Clock } from "./clock.tsx";
 
 export const pages = [3, 1, 7, 5, 2, 8];
@@ -6,6 +6,8 @@ export const used = [3, 1, 5, 8];
 export const hand = signal("0");
 
 # 时钟算法会换出谁？
+
+<Point id="clock-walk" title="时钟指针怎么走" goal="跟着指针找出要换出的页" />
 
 **时钟算法**把页框排成一圈。要换出一页时，指针挨个看过去：最近用过的，抹掉记号先放过。没用过的，就换出它。
 

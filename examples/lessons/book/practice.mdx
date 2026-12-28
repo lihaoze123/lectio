@@ -1,4 +1,4 @@
-import { Blank, Feedback, Fill, Handout, Mark, Pick, Reveal, Right, Screen, Sequence, Wrong } from "lectio";
+import { Blank, Feedback, Fill, Handout, Mark, Pick, Point, Reveal, Right, Screen, Sequence, Wrong } from "lectio";
 
 # 练一练：地址和用时
 
@@ -6,6 +6,8 @@ import { Blank, Feedback, Fill, Handout, Mark, Pick, Reveal, Right, Screen, Sequ
 <Handout>先自己做，再翻到最后对答案。</Handout>
 
 ## 地址在第几页
+
+<Point id="which-page" title="算出页号" goal="由地址算出页号" />
 
 <Fill name="page">
   依次访问地址 0、4096、8192、100、12288、5000，每页 4096 字节。补上最后两次的页号。
@@ -40,6 +42,8 @@ import { Blank, Feedback, Fill, Handout, Mark, Pick, Reveal, Right, Screen, Sequ
 </Fill>
 
 ## 时间花在哪里
+
+<Point id="access-cost" title="算出访问用时" goal="由命中率算出平均用时" />
 
 <Mark
   name="memory"

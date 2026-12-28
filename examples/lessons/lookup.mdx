@@ -1,9 +1,11 @@
-import { Board, Choose, Code, Diagram, Feedback, Link, Mark, Option, Right, Screen, Show, Step, Steps, Use, Wrong, signal, solved } from "lectio";
+import { Board, Choose, Code, Diagram, Feedback, Link, Mark, Option, Point, Right, Screen, Show, Step, Steps, Use, Wrong, signal, solved } from "lectio";
 
 export const way = signal("miss");
 export const at = signal("find");
 
 # 快表没有命中，要多走哪一步？
+
+<Point id="lookup-path" title="访问一次内存的过程" goal="分清命中和没有命中各走哪几步" />
 
 同一次读取，代码在走，图上也在走。快表<Link onPress={() => { way.value = "hit"; at.value = "read"; }}>命中</Link>时直接去读数据，<Link onPress={() => { way.value = "miss"; at.value = "walk"; }}>没有命中</Link>就要绕一趟页表。
 

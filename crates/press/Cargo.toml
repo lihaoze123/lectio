@@ -3,7 +3,7 @@ name = "lectio-press"
 version = "0.1.0"
 edition = "2024"
 publish = false
-description = "Trial of the new .lectio: packs compiled lessons, exports a page or a PDF"
+description = "The new .lectio: packs compiled lessons, exports a page or a PDF"
 
 [dependencies]
 base64 = "0.22"

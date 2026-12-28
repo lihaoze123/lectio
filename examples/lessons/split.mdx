@@ -1,4 +1,4 @@
-import { Board, Box, Slider, Text, signal } from "lectio";
+import { Board, Box, Point, Slider, Text, signal } from "lectio";
 
 export const address = 12388;
 export const power = signal(12);
@@ -25,6 +25,8 @@ export function Split() {
 }
 
 ## 每页变大，地址怎么拆？
+
+<Point id="address-split" title="页号与页内偏移" goal="看看页大小怎样决定地址拆在哪里" />
 
 地址 {address} 没有变，变的是从哪里切开。前面的几位是**页号**，后面的是**页内偏移**。
 

@@ -63,6 +63,23 @@ $$
 [^paging]: [《Operating Systems: Three Easy Pieces》第 18 章](https://pages.cs.wisc.edu/~remzi/OSTEP/vm-paging.pdf)，18.1 节。
 ````
 
+## 知识点
+
+地图、练习和复习都按知识点来。讲一件新东西的小节，在标题下面紧接着写一行 `<Point>`：
+
+````mdx
+import { Point } from "lectio";
+
+## 谁先来，谁先走
+
+<Point id="fifo" title="先进先出 FIFO" goal="学会按装入的先后换出" aliases="FIFO算法 队列" />
+````
+
+- `id` 是读者的进度认的名字，整本书里不能重复。**定了就不要改**，标题可以随便改。换成讲另一件事，就换一个新 `id`。
+- `title` 是地图上的名字，写术语。不写就用小节标题。
+- `goal` 用一句话说学完会什么。`aliases` 是查找时的别名，用空格隔开。
+- 开场、小结这类不讲新东西的小节不写。讲义里照常显示，只是不上地图。整节一个都没有，读者在地图上就看不到这一节。
+
 ## 内容
 
 下面几种内容都可以直接写在正文里。只有要配步骤、选择或按钮时，才放进 `<Board>`。
@@ -325,7 +342,7 @@ import { Blank, Feedback, Fill, Mark, Option, Pick, Reveal, Right, Sequence, Sho
 </Write>
 ````
 
-练习题写在同名的 `*.practice.mdx` 里，例如 `paging.mdx` 的练习是 `paging.practice.mdx`。每道题上面写它属于哪一段，`##` 标题照抄讲义。第一段的题放在讲义的 `#` 标题下面，这个标题在练习里也可以写成 `##`。对不上时编译会报错。除了标题和题目，不写别的，要画图可以引入讲义旁边的 `.tsx`。判对错的题都写 `<Hint>` 和 `<Right>`，再写 `<Wrong>` 或 `<Feedback>`，单选的每个错项都写一条 `<Feedback>`。
+练习题写在同名的 `*.practice.mdx` 里，例如 `paging.mdx` 的练习是 `paging.practice.mdx`。每道题上面写它属于哪一段，`##` 标题照抄讲义。第一段的题放在讲义的 `#` 标题下面，这个标题在练习里也可以写成 `##`。讲义的这个标题下要有 `<Point>`，练习里不再写。对不上时编译会报错。除了标题和题目，不写别的，要画图可以引入讲义旁边的 `.tsx`。判对错的题都写 `<Hint>` 和 `<Right>`，再写 `<Wrong>` 或 `<Feedback>`，单选的每个错项都写一条 `<Feedback>`。
 
 ````mdx
 import { Blank, Feedback, Fill, Hint, Right, Wrong } from "lectio";
@@ -345,6 +362,8 @@ import { Blank, Feedback, Fill, Hint, Right, Wrong } from "lectio";
   <Feedback for="12">12 是余数，要填在偏移那里。</Feedback>
 </Fill>
 ````
+
+每个知识点的第一道题会排进小节练习，所以把最该做的放在最前面。想自己挑，在 `book.json` 那一节写 `"drill": ["translate"]`。整章的测验写在 `book.json` 的 `sets` 里，写法见[新格式](../../docs/protocol/FORMAT.md)。题名和知识点的 `id` 一样，定了就不要改。
 
 ## 打印
 
@@ -381,6 +400,7 @@ import { Blank, Feedback, Fill, Hint, Right, Wrong } from "lectio";
 <Text> size?: "body" | "small" | "title"; tone?: "line" | "plain" | "tile" | "muted" | "action" | "selected"; live?: boolean
 <Button> onPress: () => void; primary?: boolean; disabled?: boolean
 <Slider> label: string; min: number; max: number; step?: number; value: number; text?: string; onChange: (value: number) => void
+<Point> id: string; title?: string; goal?: string; aliases?: string
 <Mark> name?: string; among?: Spot | Spot[]; answer: Spot | Spot[]
 <Pick> name?: string; among?: Spot | Spot[]; answer: Spot
 <Fill> name?: string

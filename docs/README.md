@@ -4,7 +4,7 @@ Lectio 让读者用同一份教材连续阅读、沿知识点探索和主动练�
 
 先读[交接](HANDOFF.md)，看现在做到哪、下一步是什么。怎样检查、哪些没验证见[验收记录](VERIFICATION.md)，阶段安排见[路线图](ROADMAP.md)。
 
-[Linux 阅读器](linux/RUN.md)　[制作教材](author/README.md)　[边写边预览](author/PREVIEW.md)　[打包格式](protocol/PACKAGE.md)　[个人文件](protocol/VAULT.md)
+[Linux 阅读器](linux/RUN.md)　[制作教材](author/README.md)　[边写边预览](author/PREVIEW.md)　[打包格式](protocol/PACKAGE.md)　[新格式](protocol/FORMAT.md)　[个人文件](protocol/VAULT.md)
 
 ## 按任务阅读
 

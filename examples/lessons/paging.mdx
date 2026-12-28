@@ -1,10 +1,12 @@
-import { Blank, Drawing, Example, Feedback, Fill, Option, Pick, Pitfall, Right, Wrong } from "lectio";
+import { Blank, Drawing, Example, Feedback, Fill, Option, Pick, Pitfall, Point, Right, Wrong } from "lectio";
 
 export const pages = [3, undefined, 7, 1];
 export const row = (n) => 30 + n * 30;
 export const seat = (n) => 62 + n * 50;
 
 # 程序给出的地址，数据在哪里？
+
+<Point id="pages" title="页与页框" goal="知道程序的页放在内存的哪里" aliases="虚拟地址 物理地址 页表" />
 
 看图程序要读图册里的一个字节，给出的地址是 8205。这个数并不是字节在内存里的真实位置。程序用的是**虚拟地址**，每个程序都像独占着一整片从 0 开始的内存。真实的位置叫**物理地址**，要查过才知道。
 
@@ -37,6 +39,8 @@ export const seat = (n) => 62 + n * 50;
 页放进内存时不用挨在一起，也不用全都放进去，图里的第 1 页就还没装入。哪一页放在哪个页框，由**页表**记着[^paging]。
 
 ## 页号查表，偏移照抄
+
+<Point id="translation" title="地址转换" goal="把程序给出的地址，换算成内存里的位置" aliases="页号 页内偏移 物理地址 虚拟地址" />
 
 先看 8205 在哪一页。第 0 页是 0 到 4095，第 1 页是 4096 到 8191，第 2 页从 8192 开始。8205 就在第 2 页里，离开头 13 个字节。
 
@@ -96,6 +100,8 @@ $$
 
 ## 每读一次，都要先查页表
 
+<Point id="tlb" title="快表" goal="看看怎样少读一次内存" aliases="TLB 联想存储器" />
+
 页表有多大？32 位的地址去掉 12 位偏移，还剩 20 位页号，一共 $2^{20}$ 页。每页记一项，一项 4 字节，整张表就是 4 MiB。这么大的表只能放在内存里。
 
 于是每读一个字节，都要访问两次内存：先读页表，再读数据。
@@ -131,6 +137,8 @@ $$
 </Pick>
 
 ## 查到了，页却不在内存里
+
+<Point id="fault" title="缺页处理" goal="知道缺页以后，系统依次做什么" aliases="缺页中断 存在位" />
 
 图里的第 1 页还没有装入。页表里同样有它的一项[^present]，只是其中的**存在位**是 0。
 

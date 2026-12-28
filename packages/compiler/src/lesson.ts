@@ -42,6 +42,15 @@ export type Question = {
   // By part. For a blank, by what was filled in.
   notes?: Record<string, string>;
 };
+/** One thing to learn. What a reader has done is kept by its id, so the title may change. */
+export type Point = {
+  id: string;
+  title: string;
+  goal?: string;
+  aliases?: string;
+  // The heading it is written under.
+  under: string;
+};
 /** One paragraph, heading, table row or line of code, as it is found by its words. */
 export type Passage = {
   text: string;
@@ -54,6 +63,7 @@ export type Manifest = {
   sdk: string;
   title?: string;
   headings: { level: number; text: string }[];
+  points: Point[];
   questions: Question[];
   // For search: the words of the page and of its walks. No question, nothing an
   // answer opens, nothing a program works out.
@@ -61,7 +71,7 @@ export type Manifest = {
   // Every formula, set already: $…$ in running text, $$…$$ on a line of its own.
   formulas: Record<string, Plan>;
 };
-export type Built = { files: { name: string; source: string }[]; program: string; manifest: Manifest; handout: Paper[]; notices: string[]; trial: { program: string; map: string } };
+export type Built = { files: { name: string; source: string }[]; program: string; manifest: Manifest; handout: Paper[]; notices: string[]; lines: Record<string, number>; trial: { program: string; map: string } };
 
 type Position = { start: { line: number; column: number; offset?: number }; end: { line: number; column: number; offset?: number } };
 type Tree = { type: string; [field: string]: unknown };
@@ -91,8 +101,10 @@ type Asked = Omit<Question, "among" | "answer" | "blanks" | "notes"> & {
 
 const word = z.string().regex(/^[A-Za-z][\w-]*$/, "名字要以字母开头，只含字母、数字、横线和下划线");
 const ref = z.union([z.union([z.string(), z.number()]).transform(String), z.strictObject({ row: z.string(), column: z.string() }), z.strictObject({ position: z.int() })]);
+const phrase = z.string("要写一段文字").trim().min(1, "不能空着").max(100, "太长，最多 100 字");
 const refs = z.union([ref.transform((r) => [r]), z.array(ref).min(1)]);
 export const shapes: Record<string, z.ZodObject> = {
+  Point: z.strictObject({ id: word, title: phrase.optional(), goal: phrase.optional(), aliases: phrase.optional() }),
   Mark: z.strictObject({ name: word.optional(), among: refs.optional(), answer: refs }),
   Pick: z.strictObject({ name: word.optional(), among: refs.optional(), answer: ref.transform((r) => [r]) }),
   Fill: z.strictObject({ name: word.optional() }),
@@ -150,6 +162,7 @@ class Reader {
   problems: Problem[] = [];
   asked: Asked[] = [];
   headings: Manifest["headings"] = [];
+  points: (Point & { line: number })[] = [];
   text: Passage[] = [];
   formulas: { tex: string; inline: boolean; line: number }[] = [];
   private notes: Node[] = [];
@@ -183,6 +196,8 @@ class Reader {
     tree.children = tree.children!.filter((n) => n.type !== "footnoteDefinition");
     this.body(tree, false);
     this.close();
+    for (const p of this.points)
+      if (this.headings.filter((h) => h.level <= 2 && h.text === p.under).length > 1) this.problems.push({ file: this.file, line: p.line, column: 1, message: "有两个标题都叫 “" + p.under + "”，分不清题目属于哪一个" });
     this.sources(tree);
     tree.children!.unshift({
       type: "mdxjsEsm",
@@ -231,7 +246,8 @@ class Reader {
   }
   private body(parent: Node, inShow: boolean) {
     if (!parent.children) return;
-    parent.children = parent.children.map((n) => {
+    parent.children = parent.children.flatMap((n, i, all) => {
+      if (isTag(n) && n.name === "Point") return this.point(n, parent.type === "root" ? all[i - 1] : undefined), [];
       if (inline.includes(n.type)) return this.piece(n, parent, inShow);
       this.close();
       const [only, ...rest] = n.type === "paragraph" ? n.children! : [];
@@ -241,6 +257,15 @@ class Reader {
       this.close();
       return made;
     });
+  }
+  private point(n: Node, over: Node | undefined) {
+    const p = this.take<Omit<Point, "under">>(n, this.attrs(n));
+    if (this.file.endsWith(".practice.mdx")) return this.say(n, "练习里不写 <Point>，写在讲义里");
+    if (over?.type !== "heading" || over.depth! > 2) return this.say(n, "<Point> 要紧跟在 # 或 ## 标题下面");
+    if (!p) return;
+    if (this.points.some((x) => x.id === p.id)) this.say(n, "两个知识点都叫 “" + p.id + "”");
+    const under = this.headings.at(-1)!.text;
+    this.points.push({ ...p, title: p.title ?? under, under, line: n.position!.start.line });
   }
   private piece(n: Node, parent: Node, inShow: boolean): Node {
     if (n.type === "heading") {
@@ -381,14 +406,14 @@ class Reader {
     const out: Record<string, unknown> = {};
     for (const a of n.attributes ?? []) {
       const where = a.position ? a : n;
-      if (a.type !== "mdxJsxAttribute") return void this.say(where, "题目的属性要逐个写出来，不能用 {...}");
+      if (a.type !== "mdxJsxAttribute") return void this.say(where, "<" + n.name + "> 的属性要逐个写出来，不能用 {...}");
       const v = a.value as string | null | undefined | { data?: { estree?: { body: { expression: Tree }[] } } };
       if (v == null || typeof v === "string") out[a.name] = v ?? true;
       else
         try {
           out[a.name] = still(v.data!.estree!.body[0].expression);
         } catch {
-          return void this.say(where, "题目的 " + a.name + " 要写死，不能用变量、函数和算式，否则没法提前核对");
+          return void this.say(where, "<" + n.name + "> 的 " + a.name + " 要写死，不能用变量、函数和算式，否则没法提前核对");
         }
     }
     return out;
@@ -606,9 +631,11 @@ export async function buildLesson(path: string): Promise<Built> {
   const lesson = file.replace(/\.practice\.mdx$/, ".mdx");
   if (practice && existsSync(lesson)) {
     // A lesson that does not compile says so itself.
-    const told = await bundle(lesson, false).then((l) => l.reader.headings.filter((h) => h.level <= 2).map((h) => h.text), () => undefined);
+    const taught = await bundle(lesson, false).then((l) => l.reader, () => undefined);
+    const told = taught?.headings.filter((h) => h.level <= 2).map((h) => h.text);
     for (const q of reader.asked)
-      if (told && !told.includes(q.under ?? ""))
+      if (told?.includes(q.under ?? "") && !taught!.points.some((p) => p.under === q.under)) say(q.line, "讲义 " + basename(lesson) + " 的标题 “" + q.under + "” 下面没有 <Point>，看不出这道题考哪个知识点");
+      else if (told && !told.includes(q.under ?? ""))
         say(q.line, (q.under ? "这道题上面的标题 “" + q.under + "” 不在" : "这道题上面没有标题，看不出属于") + "讲义 " + basename(lesson) + (q.under ? " 里" : " 的哪一段") + "。标题要照抄，可用的有：" + list(told));
   }
 
@@ -709,12 +736,15 @@ export async function buildLesson(path: string): Promise<Built> {
     notices: [...paper.notices, ...(practice ? [] : made.filter((q) => q.hint)).map((q) => "“" + q.name + "” 的 <Hint> 只在练习里出现，讲义和打印版都不显示")].map((n) => reader.file + " " + n),
     files: trial.files.filter((f) => !f.includes(":")).sort((a, b) => Number(b.endsWith(".mdx")) - Number(a.endsWith(".mdx"))).map((name) => ({ name, source: readFileSync(resolve(dirname(file), name), "utf8").trimEnd() })),
     program: release.program,
+    // Where its points were written.
+    lines: Object.fromEntries(reader.points.map((p) => [p.id, p.line])),
     // The same with the lines it came from.
     trial: { program: trial.program, map: trial.map! },
     manifest: {
       sdk: SDK_VERSION,
       ...(reader.headings[0]?.level === 1 && { title: reader.headings[0].text }),
       headings: reader.headings,
+      points: reader.points.map(({ line: _, ...point }) => point),
       questions: made,
       text: reader.text,
       formulas: Object.fromEntries([

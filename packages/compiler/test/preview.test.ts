@@ -100,6 +100,20 @@ test("保存、出错、改好、新建和删除", async () => {
   book = shop.book();
   assert.deepEqual([shop.faults().map((f) => f.file), book.title, book.chapters.length], [["book.json"], "书", 1]);
 });
+test("别的讲义里已经有的知识点，指到后写的那一行", async () => {
+  const home = join(dir, "twice");
+  mkdirSync(home);
+  const lesson = (name: string, id: string) => writeFileSync(join(home, name), 'import { Point } from "lectio";\n\n# ' + name + '\n\n<Point id="' + id + '" />\n');
+  lesson("a.mdx", "p");
+  lesson("b.mdx", "p");
+  writeFileSync(join(home, "book.json"), JSON.stringify({ id: "x", title: "书", version: "1.0.0", authors: ["我"], chapters: [{ title: "一", lessons: [{ file: "a.mdx" }, { file: "b.mdx" }] }] }));
+  const shop = new Workshop(home);
+  await shop.touch();
+  assert.deepEqual(shop.faults().map((f) => [f.file, f.line, f.source, f.of]), [["b.mdx", 5, '<Point id="p" />', ["b"]]]);
+  lesson("b.mdx", "q");
+  await shop.touch("b.mdx");
+  assert.deepEqual([shop.faults(), shop.notices()], [[], []]);
+});
 test("点了才出错，指到那一行", async () => {
   const home = join(dir, "stop");
   mkdirSync(home);

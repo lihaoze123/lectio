@@ -1,4 +1,4 @@
-import { Board, Drawing, Feedback, Mark, Right, Show, Step, Steps, Wrong, solved } from "lectio";
+import { Board, Drawing, Feedback, Mark, Point, Right, Show, Step, Steps, Wrong, solved } from "lectio";
 
 export const points = { a: [36, 92], b: [170, 28], c: [170, 156], d: [304, 92] };
 export const roads = [
@@ -32,6 +32,8 @@ export function Graph() {
 }
 
 # 一步步走最短路
+
+<Point id="shortest-path" title="最短路" goal="学会每次确定一个最近的点" aliases="Dijkstra 迪杰斯特拉" />
 
 **最短路**要一个点一个点地定。每次在还没定的点里挑最近的一个，它的距离就不会再变了。线旁边的数是走这条路的代价。
 

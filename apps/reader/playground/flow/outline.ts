@@ -2,6 +2,7 @@
 // the size of a real one, so finding the way is tested at full length. Points
 // without a lesson are titles only, and say so.
 import systemCover from "./system.svg";
+import { lessons } from "../compose/lessons.generated";
 import { quizzes, type Quiz } from "./quizzes";
 
 export type Point = {
@@ -27,9 +28,8 @@ export type Book = { id: string; title: string; cover?: typeof systemCover; chap
 // Made by the author as a whole, and done as one.
 export type Exam = { id: string; title: string; note?: string; questions: string[] };
 
-type Written = { id: string; title: string; goal?: string; aliases?: string; part?: string };
-// A section has one lesson. Its points are the parts of it.
-type Source = { title: string; lesson?: string; practice?: string; points: (string | Written)[]; questions?: string[] };
+// A section has one lesson, which names its points. The ones listed here are not written yet.
+type Source = { title: string; lesson?: string; practice?: string; points: string[]; questions?: string[] };
 
 function build(id: string, title: string, chapters: { title: string; sections: Source[] }[], sets: Exam[] = []): Book {
   return {
@@ -47,20 +47,12 @@ function build(id: string, title: string, chapters: { title: string; sections: S
           title: source.title,
           chapter: c,
           steps: [
-            ...source.points.map((p, i): Point => {
-              const written = typeof p === "string" ? { id: section + "-" + i, title: p } : p;
-              return {
-                kind: "point",
-                goal: "",
-                aliases: "",
-                part: "",
-                ...written,
-                lesson: written.part ? source.lesson : undefined,
-                practice: source.practice,
-                chapter: c,
-                section,
-              };
-            }),
+            ...(source.lesson ? lessons[source.lesson].manifest.points : []).map(
+              ({ under, ...p }): Point => ({ kind: "point", goal: "", aliases: "", ...p, part: under, lesson: source.lesson, practice: source.practice, chapter: c, section }),
+            ),
+            ...source.points.map(
+              (title, i): Point => ({ kind: "point", id: section + "-" + i, title, goal: "", aliases: "", part: "", practice: source.practice, chapter: c, section }),
+            ),
             {
               kind: "drill",
               id: section + "-drill",
@@ -113,54 +105,28 @@ const system = build(
           title: "分页与分段",
           lesson: "paging",
           practice: "paging.practice",
-          points: [
-            { id: "pages", title: "页与页框", part: "程序给出的地址，数据在哪里？", goal: "知道程序的页放在内存的哪里", aliases: "虚拟地址 物理地址 页表" },
-            { id: "translation", title: "地址转换", part: "页号查表，偏移照抄", goal: "把程序给出的地址，换算成内存里的位置", aliases: "页号 页内偏移 物理地址 虚拟地址" },
-            { id: "tlb", title: "快表", part: "每读一次，都要先查页表", goal: "看看怎样少读一次内存", aliases: "TLB 联想存储器" },
-            { id: "fault", title: "缺页处理", part: "查到了，页却不在内存里", goal: "知道缺页以后，系统依次做什么", aliases: "缺页中断 存在位" },
-            "多级页表",
-            "分段",
-            "段页式",
-          ],
+          points: ["多级页表", "分段", "段页式"],
           questions: ["offset", "lookup", "table-walk"],
         },
         {
           title: "请求分页",
           lesson: "demand",
           practice: "demand.practice",
-          points: [
-            { id: "demand", title: "用到才装入", part: "看一幅插图，要装入整本图册吗？", goal: "看看不装入整个文件，程序怎样照样能读", aliases: "请求调页 按需调页" },
-            { id: "locality", title: "局部性原理", part: "用到才装，为什么不慢", goal: "知道怎样读内存才少缺页", aliases: "时间局部性 空间局部性" },
-            { id: "access-time", title: "有效访问时间", part: "缺页要多少见才行", goal: "算出缺页会让程序慢多少", aliases: "平均访问时间 EAT AMAT 预读" },
-            "写时复制",
-          ],
+          points: ["写时复制"],
           questions: ["first-read", "kind", "effective"],
         },
         {
           title: "页面置换",
           lesson: "replacement",
           practice: "replacement.practice",
-          points: [
-            { id: "why", title: "为什么要换页", part: "内存满了，该换出谁？", goal: "知道什么时候要换出一页", aliases: "页面置换 置换算法" },
-            { id: "fifo", title: "先进先出 FIFO", part: "谁先来，谁先走", goal: "学会按装入的先后换出", aliases: "先进先出算法 FIFO算法 队列" },
-            { id: "belady", title: "Belady 异常", part: "多给一个页框，反而更糟", goal: "看看多给页框，为什么反而更糟" },
-            { id: "opt", title: "最佳置换 OPT", part: "要是能预知后面", goal: "找出理论上最好的选择" },
-            { id: "lru", title: "最近最久未使用 LRU", part: "用过去猜将来", goal: "学会按上次使用的先后换出", aliases: "最近最少使用 LRU算法" },
-            { id: "clock", title: "时钟算法", part: "记不起时间，就记一位", goal: "不记时间，也能找出很久没用的页", aliases: "CLOCK NRU 访问位 二次机会" },
-            { id: "compare", title: "三种算法对比", part: "放在一起看", goal: "同一串访问，比一比各缺页几次" },
-          ],
+          points: [],
           questions: ["fifo-victim", "oldest", "empty", "future", "tell-difference"],
         },
         {
           title: "页框分配与抖动",
           lesson: "allotment",
           practice: "allotment.practice",
-          points: [
-            { id: "allotment", title: "分给每个进程几个页框", part: "少给一个页框，会差多少？", goal: "看看少一个页框，为什么会处处缺页" },
-            { id: "working-set", title: "工作集", part: "最近在用哪几页", goal: "学会估计程序眼下要几个页框", aliases: "驻留集 窗口" },
-            { id: "thrashing", title: "抖动", part: "都不够用，就谁也画不完", goal: "认出抖动，知道怎么停下来", aliases: "颠簸" },
-            "内存映射文件",
-          ],
+          points: ["内存映射文件"],
           questions: ["loop", "window", "one-more"],
         },
       ],
@@ -202,10 +168,7 @@ const binary = build("binary", "二进制入门", [
         title: "位权",
         lesson: "binary",
         practice: "binary.practice",
-        points: [
-          { id: "weights", title: "位权", part: "为什么 1011 能表示十一？", goal: "把二进制换算成十进制" },
-          { id: "range", title: "能表示多大", part: "四位能表示多大的数？", goal: "算出几位能表示多少个数", aliases: "编码范围" },
-        ],
+        points: [],
       },
     ],
   },

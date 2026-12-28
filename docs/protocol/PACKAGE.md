@@ -1,6 +1,6 @@
 # Lectio 0.1 离线知识包
 
-本页是正式工具现在用的格式。zip 式的新格式只有[试验版](../architecture/ARCHITECTURE.md#分发试验版)，两者不能互读。
+本页是现在的正式阅读器用的旧格式，将由[新格式](FORMAT.md)取代，两者不能互读。
 
 一个 `.lectio` 文件就是一部教材。它是 UTF-8 JSON，顶层含 `format`、`manifest`、`book`、`assets` 四项。资源直接嵌入，读者可以只复制这个文件，不需要源工程、网络或额外依赖。个人位置、练习现场和证据归[学习者的 Vault](VAULT.md)。
 

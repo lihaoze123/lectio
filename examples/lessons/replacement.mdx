@@ -1,4 +1,4 @@
-import { Board, Box, Feedback, Mark, Pick, Right, Sequence, Step, Steps, Wrong, signal } from "lectio";
+import { Board, Box, Feedback, Mark, Pick, Point, Right, Sequence, Step, Steps, Wrong, signal } from "lectio";
 import { Clock } from "./clock.tsx";
 import { Full, Pages, Queue, replay } from "./frames.tsx";
 
@@ -10,6 +10,8 @@ export const both = signal("6");
 export const hand = signal("0");
 
 # 内存满了，该换出谁？
+
+<Point id="why" title="为什么要换页" goal="知道什么时候要换出一页" aliases="页面置换 置换算法" />
 
 程序要读的页不在内存里，就会发生**缺页**，系统得从磁盘把它读进来。只要还有空着的页框，放进去就行。麻烦在页框都占满的时候。
 
@@ -24,6 +26,8 @@ export const hand = signal("0");
 <Sequence items={visits} />
 
 ## 谁先来，谁先走
+
+<Point id="fifo" title="先进先出 FIFO" goal="学会按装入的先后换出" aliases="先进先出算法 FIFO算法 队列" />
 
 最容易想到的规则是排队。**先进先出**（FIFO）换出最早装入的那一页，不管它刚才有没有用过。
 
@@ -61,6 +65,8 @@ export const hand = signal("0");
 
 ## 多给一个页框，反而更糟
 
+<Point id="belady" title="Belady 异常" goal="看看多给页框，为什么反而更糟" />
+
 页框多了，能留下的页也多，缺页应该只会变少。还是这串访问，还是 FIFO，数一数：
 
 | 页框 | 1 个 | 2 个 | 3 个 | 4 个 | 5 个 |
@@ -94,6 +100,8 @@ export const hand = signal("0");
 
 ## 要是能预知后面
 
+<Point id="opt" title="最佳置换 OPT" goal="找出理论上最好的选择" />
+
 换出谁最好，其实取决于以后。**最佳置换**（OPT）往后看：谁最晚才再用到，就换出谁。再也用不到的，最先换出。
 
 回到 3 个页框、第 4 次访问的时候。内存里是 1、2、3，要装入 4。
@@ -117,6 +125,8 @@ export const hand = signal("0");
 可是程序运行时，没人知道后面会读什么，所以 OPT 没法真的用。它是一把尺子：别的算法和它比一比，就知道还差多少。
 
 ## 用过去猜将来
+
+<Point id="lru" title="最近最久未使用 LRU" goal="学会按上次使用的先后换出" aliases="最近最少使用 LRU算法" />
 
 看不到将来，还可以看过去。刚用过的页，往往很快又会用到。很久没用的页，多半暂时也用不上。**最近最久未使用**（LRU）就按这个来：谁最久没用过，就换出谁。
 
@@ -152,6 +162,8 @@ export const hand = signal("0");
 
 ## 记不起时间，就记一位
 
+<Point id="clock" title="时钟算法" goal="不记时间，也能找出很久没用的页" aliases="CLOCK NRU 访问位 二次机会" />
+
 真实的系统多用近似的办法。**时钟算法**给每个页框只配一个**访问位**：这一页被用到，硬件就给它做个记号。
 
 页框排成一圈。要换出一页时，指针挨个看过去：用过的，抹掉记号，先放过。没用过的，就换出它。
@@ -173,6 +185,8 @@ export const hand = signal("0");
 还有一笔账要算。改过的页，换出之前得先写回磁盘，没改过的可以直接丢掉。所以有的系统会在没用过的页里，先挑没改过的。
 
 ## 放在一起看
+
+<Point id="compare" title="三种算法对比" goal="同一串访问，比一比各缺页几次" />
 
 同一串访问，三种算法各缺页几次？时钟算法是 LRU 的近似，就不单独列了。
 
