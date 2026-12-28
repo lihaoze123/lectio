@@ -1,7 +1,7 @@
 // The rules of the learning flow, without any view. Everything lives in memory:
 // the specimen never touches a reader's records.
 import { batch, signal } from "nsh";
-import { quizzes, type Pick, type Quiz } from "./lessons";
+import { quizzes, type Pick, type Quiz } from "./quizzes";
 import {
   books,
   isPoint,
@@ -31,12 +31,8 @@ export type Round = {
   finished: boolean;
   origin: Origin;
 };
-// What the reader has done with one act of a lesson. `shown` is an answer they
-// asked to see. `wrong` waits for another try.
-export type Work = { value?: unknown; state: "open" | "wrong" | "right" | "shown" };
-export const settled = (work?: Work) => work?.state === "right" || work?.state === "shown";
-// How far a lesson has unfolded, and where the reader left it.
-export type Visit = { stage: number; y: number; work: Record<number, Work> };
+// Where the reader left a page.
+export type Visit = { y: number };
 type Progress = {
   done: string[];
   // Sets the reader passed over. They stay open on the map, and are not offered again.
@@ -58,7 +54,7 @@ export type Route =
   | { page: "drill"; round: string }
   | { page: "exam" };
 
-// An answer as it is graded, from a set or from the end of a lesson.
+// An answer as it is graded.
 type Given = { value: number | null; hint?: boolean };
 
 export const roundSize = 5;
@@ -83,6 +79,8 @@ function midway(): Progress {
 
 export function createFlow(start: "midway" | "empty" = "midway") {
   const active = signal(0);
+  // Goes up when the records are cleared, and with them what was done in the lessons.
+  const era = signal(0);
   const progress = signal<Record<string, Progress>>(start === "midway" ? { [books[0].id]: midway() } : {});
   const route = signal<Route>({ page: "learn" });
   // The step whose bubble the map should already show.
@@ -102,9 +100,8 @@ export function createFlow(start: "midway" | "empty" = "midway") {
   const isDone = (s: Step) =>
     own().done.includes(s.id) ||
     (s.kind === "drill" && written(s) && picks(s.questions).every((q) => own().outcomes[q] !== undefined));
-  // What a step still owes: questions answered, but not yet right.
-  const owed = (s: Step) =>
-    (isPoint(s) ? (s.check ? [s.check] : []) : s.questions).filter((q) => missed(own().outcomes[q]));
+  // What a set still owes: questions answered, but not yet right. Reading owes nothing.
+  const owed = (s: Step) => (isPoint(s) ? [] : s.questions.filter((q) => missed(own().outcomes[q])));
   const begun = (s: Step) => (isPoint(s) ? !!own().visits[s.id] : !!pending(s.id)) && !isDone(s);
 
   // Where "continue" leads: back to what was left unfinished, wherever that is.
@@ -129,9 +126,9 @@ export function createFlow(start: "midway" | "empty" = "midway") {
     if (!isDone(s) && !own().skipped.includes(s.id)) change({ skipped: [...own().skipped, s.id] });
   }
 
-  const visit = (id: string): Visit => own().visits[id] ?? { stage: 0, y: 0, work: {} };
-  function keep(id: string, values: Partial<Visit>) {
-    change({ visits: { ...own().visits, [id]: { ...visit(id), ...values } } });
+  const visit = (id: string): Visit => own().visits[id] ?? { y: 0 };
+  function keep(id: string, now: Visit) {
+    change({ visits: { ...own().visits, [id]: now } });
   }
 
   function begin(id: string, kind: Kind, title: string, ids: string[], origin: Origin) {
@@ -221,13 +218,9 @@ export function createFlow(start: "midway" | "empty" = "midway") {
   // Only what has been taught is asked.
   const reached = () => {
     const known = new Set<string>(Object.keys(own().outcomes));
-    for (const s of steps()) {
-      if (isPoint(s) && s.check && isDone(s)) known.add(s.check);
-      if (s.kind === "drill")
-        for (const q of picks(s.questions)) {
-          const from = owner(q);
-          if (from && written(from) && isDone(from)) known.add(q);
-        }
+    for (const q of Object.keys(quizzes)) {
+      const from = owner(q);
+      if (isPick(quizzes[q]) && from && written(from) && isDone(from)) known.add(q);
     }
     return [...known];
   };
@@ -251,9 +244,8 @@ export function createFlow(start: "midway" | "empty" = "midway") {
   const practice = () => begin("mix", "mix", "练习", mix(), "practice");
   const redo = (origin: Origin = "practice") =>
     begin("mistakes", "mistakes", "错题", mistakes().slice(0, roundSize), origin);
-  // Every question of a section, its lessons' own included.
   const ofSection = (section: Section) =>
-    section.steps.flatMap((s) => (isPoint(s) ? (s.check ? [s.check] : []) : picks(s.questions)));
+    picks(Object.keys(quizzes)).filter((q) => owner(q)?.section === section.id);
   const practiceSection = (section: Section) => {
     const ids = ofSection(section);
     const weight = (id: string) => (missed(own().outcomes[id]) ? 0 : own().outcomes[id] ? 2 : 1);
@@ -331,6 +323,7 @@ export function createFlow(start: "midway" | "empty" = "midway") {
   return {
     books,
     book,
+    era,
     steps,
     step,
     own,
@@ -399,6 +392,7 @@ export function createFlow(start: "midway" | "empty" = "midway") {
     clear: () => {
       batch(() => {
         progress.set({});
+        era.set(era() + 1);
         offered.set(undefined);
         chapter.set(next()?.chapter ?? 0);
       });

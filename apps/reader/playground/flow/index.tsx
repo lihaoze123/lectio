@@ -11,6 +11,7 @@ import { createFlow, type Flow, type Tab } from "./course";
 import { DrillPage, ExamIntro } from "./drill";
 import { LearnMap } from "./map";
 import { Arrive, Row, wide } from "./parts";
+import { Papers } from "./paper";
 import { PointPage } from "./point";
 import { isPoint } from "./outline";
 import { MineTab, PracticeTab, SearchPage } from "./tabs";
@@ -133,6 +134,7 @@ export function LearningFlow(props: { exit?: () => void }) {
       </If>
       <View class="flex-1">
         <Room.Provider value={room}>
+          <Papers flow={flow}>
           <Each of={visit()} key={key}>
             {(at) => {
               const here = at();
@@ -168,6 +170,7 @@ export function LearningFlow(props: { exit?: () => void }) {
               }
             }}
           </Each>
+          </Papers>
         </Room.Provider>
         <If when={!wide() && top()}>
           <BottomTabs flow={flow} />

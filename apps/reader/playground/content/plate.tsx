@@ -3,7 +3,7 @@
 // line as the paragraphs, on a phone it runs to both edges of the screen.
 import { View, type JSX } from "nsh";
 import { compact, ink, t, tint } from "../../src/ui/design/theme";
-import { Bleed, inner } from "../flow/figures";
+import { Bleed, inner } from "../flow/parts";
 
 export function Plate(props: { id: string; framed?: boolean; selectable?: boolean; children: JSX.Element }) {
   const line = () => (props.framed ? t.optical.step : 0);

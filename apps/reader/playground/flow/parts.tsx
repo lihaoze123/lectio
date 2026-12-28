@@ -4,12 +4,23 @@ import { Button, Sheet } from "nsh/base";
 import { Action } from "../../src/ui/design/button";
 import { glide, respond, reveal } from "../../src/ui/design/motion";
 import { SymbolIcon, type SymbolName } from "../../src/ui/design/symbols";
+import { Stage } from "../stage";
 import { compact, depth, hit, ink, reduced, ring, roomy, t, tint, tool, type } from "../../src/ui/design/theme";
 
 export const wide = () => roomy() && windowSize().height >= t.window.short;
 export const inset = () =>
   compact() ? t.reader.compactInset : roomy() ? t.reader.wideInset : t.grid.medium.margin;
 export const top = () => t.pilot.page.top[compact() ? "compact" : roomy() ? "wide" : "medium"];
+
+// A phone gives what is looked at the whole width of the screen.
+export const inner = () => (compact() ? inset() : t.pilot.stage.inset);
+export function Bleed(props: { children: JSX.Element }) {
+  return (
+    <If when={compact()} else={<Stage>{props.children}</Stage>}>
+      <View style={{ marginHorizontal: -inset() }}>{props.children}</View>
+    </If>
+  );
+}
 
 // Every page of the flow fits the reading column.
 export function Column(props: { children: JSX.Element; top?: number; bottom?: number; id?: string; narrow?: boolean }) {

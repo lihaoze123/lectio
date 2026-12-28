@@ -1,7 +1,7 @@
 // Book, chapter, section, point. The outline of the operating systems book has
 // the size of a real one, so finding the way is tested at full length. Points
 // without a lesson are titles only, and say so.
-import { lessons, quizzes, type Lesson } from "./lessons";
+import { quizzes } from "./quizzes";
 
 export type Point = {
   kind: "point";
@@ -9,9 +9,9 @@ export type Point = {
   title: string;
   goal: string;
   aliases: string;
-  lesson?: Lesson;
-  // The question that ends the lesson, if anything is worth asking.
-  check?: string;
+  // The lesson of its section, and the heading there under which it is taught.
+  lesson?: string;
+  part: string;
   chapter: number;
   section: string;
 };
@@ -21,8 +21,9 @@ export type Section = { id: string; number: string; title: string; chapter: numb
 export type Chapter = { title: string; sections: Section[] };
 export type Book = { id: string; title: string; chapters: Chapter[]; exam?: { title: string; questions: string[] } };
 
-type Written = { id: string; title: string; goal?: string; aliases?: string };
-type Source = { title: string; points: (string | Written)[]; questions?: string[] };
+type Written = { id: string; title: string; goal?: string; aliases?: string; part?: string };
+// A section has one lesson. Its points are the parts of it.
+type Source = { title: string; lesson?: string; points: (string | Written)[]; questions?: string[] };
 
 function build(id: string, title: string, chapters: { title: string; sections: Source[] }[], exam?: Book["exam"]): Book {
   return {
@@ -42,15 +43,13 @@ function build(id: string, title: string, chapters: { title: string; sections: S
           steps: [
             ...source.points.map((p, i): Point => {
               const written = typeof p === "string" ? { id: section + "-" + i, title: p } : p;
-              const lesson = lessons[written.id];
-              const last = lesson?.parts.at(-1);
               return {
                 kind: "point",
                 goal: "",
                 aliases: "",
+                part: "",
                 ...written,
-                lesson,
-                check: last?.kind === "check" ? last.quiz : undefined,
+                lesson: written.part ? source.lesson : undefined,
                 chapter: c,
                 section,
               };
@@ -105,9 +104,10 @@ const system = build(
         { title: "装入与分配", points: ["程序怎样装入内存", "连续分配", "碎片", "首次适应与最佳适应"] },
         {
           title: "分页与分段",
+          lesson: "translation",
           points: [
             "页与页框",
-            { id: "translation", title: "地址转换", goal: "把程序给出的地址，换算成内存里的位置", aliases: "页号 页内偏移 物理地址 虚拟地址" },
+            { id: "translation", title: "地址转换", part: "程序给出的地址，在内存的哪里？", goal: "把程序给出的地址，换算成内存里的位置", aliases: "页号 页内偏移 物理地址 虚拟地址" },
             "快表",
             "多级页表",
             "分段",
@@ -118,13 +118,15 @@ const system = build(
         { title: "请求分页", points: ["局部性原理", { id: "fault", title: "缺页处理", aliases: "缺页中断" }, "有效访问时间", "写时复制"] },
         {
           title: "页面置换",
+          lesson: "replacement",
           points: [
-            { id: "why", title: "为什么要换页", goal: "知道什么时候要换出一页", aliases: "页面置换 置换算法" },
-            { id: "fifo", title: "先进先出 FIFO", goal: "学会按装入的先后换出", aliases: "先进先出算法 队列" },
-            { id: "belady", title: "Belady 异常", goal: "看看多给页框，为什么反而更糟" },
-            { id: "opt", title: "最佳置换 OPT", goal: "找出理论上最好的选择" },
-            { id: "lru", title: "最近最久未使用 LRU", goal: "学会按上次使用的先后换出", aliases: "最近最少使用" },
-            { id: "clock", title: "时钟算法", goal: "不记时间，也能找出很久没用的页", aliases: "CLOCK NRU 访问位 二次机会" },
+            { id: "why", title: "为什么要换页", part: "内存满了，该换出谁？", goal: "知道什么时候要换出一页", aliases: "页面置换 置换算法" },
+            { id: "fifo", title: "先进先出 FIFO", part: "谁先来，谁先走", goal: "学会按装入的先后换出", aliases: "先进先出算法 队列" },
+            { id: "belady", title: "Belady 异常", part: "多给一个页框，反而更糟", goal: "看看多给页框，为什么反而更糟" },
+            { id: "opt", title: "最佳置换 OPT", part: "要是能预知后面", goal: "找出理论上最好的选择" },
+            { id: "lru", title: "最近最久未使用 LRU", part: "用过去猜将来", goal: "学会按上次使用的先后换出", aliases: "最近最少使用" },
+            { id: "clock", title: "时钟算法", part: "记不起时间，就记一位", goal: "不记时间，也能找出很久没用的页", aliases: "CLOCK NRU 访问位 二次机会" },
+            { id: "compare", title: "三种算法对比", part: "放在一起看", goal: "同一串访问，比一比各缺页几次" },
           ],
           questions: ["fifo-victim", "oldest", "empty", "future", "tell-difference"],
         },
@@ -161,9 +163,10 @@ const binary = build("binary", "二进制入门", [
     sections: [
       {
         title: "位权",
+        lesson: "binary",
         points: [
-          { id: "weights", title: "位权", goal: "把二进制换算成十进制" },
-          { id: "range", title: "能表示多大", goal: "算出几位能表示多少个数", aliases: "编码范围" },
+          { id: "weights", title: "位权", part: "为什么 1011 能表示十一？", goal: "把二进制换算成十进制" },
+          { id: "range", title: "能表示多大", part: "四位能表示多大的数？", goal: "算出几位能表示多少个数", aliases: "编码范围" },
         ],
       },
     ],

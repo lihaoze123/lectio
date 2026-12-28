@@ -5,7 +5,7 @@ import { Disclosure } from "../../src/ui/design/disclosure";
 import { ink, t, tool, type } from "../../src/ui/design/theme";
 import { Paragraph } from "../../src/ui/design/type";
 import { Draft } from "../primitives/reflect";
-import { Explained } from "./point";
+import { Paper } from "./paper";
 import {
   Arrive,
   Bar,
@@ -24,7 +24,7 @@ import {
   top,
 } from "./parts";
 import { isPick, type Flow } from "./course";
-import type { Pick } from "./lessons";
+import type { Pick } from "./quizzes";
 import { isPoint } from "./outline";
 
 export function DrillPage(props: { flow: Flow }) {
@@ -177,7 +177,9 @@ function Asking(props: { flow: Flow }) {
       <Panel open={explain()} title={lesson()?.title ?? ""} close={() => explain.set(false)}>
         <Scroll testID="explained" style={{ flexShrink: 1 }}>
           <View style={{ paddingHorizontal: t.space[24], paddingBottom: t.space[32] }}>
-            <If when={lesson()}>{(point) => <Explained point={point()} />}</If>
+            <Each of={[lesson()].flatMap((x) => (x && explain() ? [x] : []))} key={(x) => x.id}>
+              {(point) => <Paper point={point()} />}
+            </Each>
           </View>
         </Scroll>
       </Panel>

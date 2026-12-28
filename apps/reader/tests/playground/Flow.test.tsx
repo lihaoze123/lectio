@@ -1,7 +1,8 @@
 import { expect, open, test, type App } from "nsh/test";
 import { createFlow, isPick } from "../../playground/flow/course";
-import { lessons, quizzes, terms, type Pick } from "../../playground/flow/lessons";
-import { books, find, sectionsOf, stepsOf, type Drill } from "../../playground/flow/outline";
+import { quizzes, type Pick } from "../../playground/flow/quizzes";
+import { lessons } from "../../playground/compose/lessons.generated";
+import { books, find, isPoint, sectionsOf, stepsOf, type Drill } from "../../playground/flow/outline";
 
 const phone = { width: 390, height: 844, platform: "linux", reducedMotion: true } as const;
 const desktop = { ...phone, width: 1280, height: 860 } as const;
@@ -30,18 +31,7 @@ const chosen = (id: string) => {
   return quiz.options[quiz.correct];
 };
 
-test("讲义和题目的答案与重新推演的结果一致", () => {
-  const act = (id: string, kind: string) => lessons[id].parts.find((p) => p.kind === kind) as any;
-  const reads = [1, 2, 3, 4, 2, 1];
-  expect(act("fifo", "order").answer).toEqual(replay("fifo", 4, reads).queue);
-  expect(act("lru", "order").answer).toEqual(replay("lru", 4, reads).queue);
-  const mark = act("opt", "mark");
-  expect(mark.answer).toEqual(mark.held.map((p: number) => mark.next.indexOf(p)).sort((a: number, b: number) => a - b));
-  expect(mark.out).toBe(farthest(mark.held, mark.next));
-  const belady = [1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5];
-  expect([3, 4].map((n) => replay("fifo", n, belady).faults)).toEqual([9, 10]);
-  expect([3, 4].map((n) => replay("fifo", n, belady.slice(0, 7)).queue)).toEqual([[1, 2, 5], [2, 3, 4, 5]]);
-
+test("题目的答案与重新推演的结果一致", () => {
   const page = (n: number) => "第 " + n + " 页";
   expect(chosen("fifo-hit")).toBe(page(replay("fifo", 3, [2, 5, 3, 2, 6]).left[0]));
   expect(chosen("lru-hit")).toBe(page(replay("lru", 3, [2, 5, 3, 2, 6]).left[0]));
@@ -55,21 +45,23 @@ test("讲义和题目的答案与重新推演的结果一致", () => {
   expect(chosen("decimal")).toBe(String(parseInt("1101", 2)));
 });
 
-test("每道题都有出处和逐项反馈，讲义里的词都有解释，标识不重复", () => {
+test("每道题都有出处和逐项反馈，标识不重复", () => {
   const ids = books.flatMap(stepsOf).map((s) => s.id);
   expect(new Set(ids).size).toBe(ids.length);
   for (const quiz of Object.values(quizzes)) {
     expect(ids).toContain(quiz.point);
     if (isPick(quiz)) expect(quiz.feedback.length).toBe(quiz.options.length);
   }
-  for (const lesson of Object.values(lessons))
-    for (const part of lesson.parts)
-      if (part.kind === "text")
-        for (const [, id] of part.markdown.matchAll(/\(#([^)]+)\)/g)) expect(Object.keys(terms)).toContain(id);
-  // One main act a lesson, at most.
-  const acts = ["order", "frames", "mark", "clock", "build"];
-  for (const lesson of Object.values(lessons))
-    expect(lesson.parts.filter((p) => acts.includes(p.kind)).length <= 1).toBe(true);
+});
+
+test("知识点就是讲义里的一段：标题对得上，一段不漏，先后一致", () => {
+  for (const section of books.flatMap(sectionsOf)) {
+    const points = section.steps.filter(isPoint).filter((p) => p.lesson);
+    if (!points.length) continue;
+    expect(new Set(points.map((p) => p.lesson)).size).toBe(1);
+    const { headings } = lessons[points[0].lesson!].manifest;
+    expect(points.map((p) => p.part)).toEqual(headings.filter((h) => h.level <= 2).map((h) => h.text));
+  }
 });
 
 test("继续回到没学完的那一个，学完后接着往下，不拉回开头", () => {
@@ -81,6 +73,8 @@ test("继续回到没学完的那一个，学完后接着往下，不拉回开�
   f.finish("lru");
   expect(f.next()?.id).toBe("clock");
   f.finish("clock");
+  expect(f.next()?.id).toBe("compare");
+  f.finish("compare");
   const drill = f.next()!;
   expect(drill.kind).toBe("drill");
   f.skip(drill);
@@ -108,6 +102,17 @@ test("一道题只记一份：在练习页做完，地图上的小节练习也�
   f.check();
   f.advance();
   expect(f.owed(drill)).toEqual([]);
+});
+
+test("讲义里的题不进学习记录，练习只出学完的知识点的题", () => {
+  const f = createFlow();
+  expect(f.reached()).not.toContain("fifo-hit");
+  f.leavePoint(f.step("fifo") as Parameters<typeof f.leavePoint>[0]);
+  expect(f.reached()).toContain("fifo-hit");
+  expect(f.reached()).not.toContain("lru-hit");
+  expect(f.owed(f.step("fifo")!)).toEqual([]);
+  // Every question can be asked under its own name only.
+  for (const { manifest } of Object.values(lessons)) for (const q of manifest.questions) expect(q.name in quizzes).toBe(false);
 });
 
 test("做到一半的小节练习，回来停在第一道没做的题", () => {
@@ -145,17 +150,10 @@ test("搜索先给知识点再给小节，也认别名", () => {
   expect(sectionsOf(book).length > 15).toBe(true);
 });
 
-// Presses the main button until the part waiting for an answer is in view.
-async function ahead(app: App) {
-  for (let i = 0; i < 6 && app.shows("往下看"); i++) {
-    await app.press("proceed");
-    await app.wait(60);
-  }
-}
 async function enter(app: App, id: string) {
   await app.press("step-" + id);
   await app.press("bubble-start");
-  await app.waitFor("reading");
+  await app.waitFor("paper");
   await app.wait(60);
 }
 
@@ -163,108 +161,73 @@ for (const [name, size] of [
   ["手机", phone],
   ["桌面", desktop],
 ] as const)
-  test(name + "学完 FIFO：先猜，再排，做错可再试，答完接下一个", async () => {
+  test(name + "学 FIFO：只看讲义里的那一段，读完接下一段，回地图已打勾", async () => {
     const app = await open("../../playground/Flow.tsx", size);
     await enter(app, "fifo");
     expect(app.shows("tab-learn")).toBe(false);
-    expect(app.enabled("proceed")).toBe(false);
-    expect(app.shows("act-order")).toBe(false);
-    await app.press("guess-1");
+    expect(app.texts("reading").join("")).toContain("谁先来，");
+    expect(app.shows("lesson-victim-1") || app.shows("victim")).toBe(true);
+    expect(app.shows("belady")).toBe(false);
+    expect(app.texts("reading").join("")).not.toContain("最佳置换（");
     await app.press("proceed");
-    await app.waitFor("act-order");
-    await ahead(app);
-    await app.press("order-page-3");
-    await app.press("order-page-2");
-    await app.press("proceed");
-    expect(app.texts("act-order-note").join("")).toContain("装入的先后");
-    await app.press("proceed");
-    // 1 4 2 3 is now on the board. Two moves put it right.
-    await app.press("order-page-4");
-    await app.press("order-page-3");
-    await app.press("proceed");
-    expect(app.texts("act-order-note").join("")).toContain("先后没有变");
-    expect(app.shows("check")).toBe(false);
-    await app.press("proceed");
-    await app.waitFor("check");
-    await ahead(app);
-    await app.press("option-1");
-    await app.press("proceed");
-    expect(app.texts("reason").join("")).toContain("更早装入");
-    await app.press("proceed");
-    await app.waitFor("页框越多，缺页就越少吗？");
+    await app.waitFor("belady");
+    expect(app.shows("victim")).toBe(false);
     await app.press("point-back");
     await app.waitFor("learn");
-    expect(app.accessibility("step-fifo")?.name).toContain("再练练");
+    expect(app.accessibility("step-fifo")?.name).toContain("已完成");
     expect(app.accessibility("step-belady")?.name).toContain("现在学这里");
   });
 
-test("新出现的内容自动滚到眼前，之前的留在上面", async () => {
+test("讲义里做到哪，离开再回来还在，清空记录才没有", async () => {
   const app = await open("../../playground/Flow.tsx", phone);
-  await enter(app, "fifo");
-  const before = app.layout("part-0")!.y;
-  await app.press("guess-0");
-  await app.press("proceed");
-  await app.waitFor("part-1");
-  await app.waitUntil(() => app.layout("part-0")!.y < before - 100);
-  expect(app.layout("part-1")!.y > 0 && app.layout("part-1")!.y < 500).toBe(true);
-});
-
-test("中途退出回来，展开到哪一步、摆成什么样都还在", async () => {
-  const app = await open("../../playground/Flow.tsx", phone);
-  await enter(app, "opt");
-  await ahead(app);
-  await app.press("mark-next-0");
-  await app.press("mark-next-3");
+  await enter(app, "lru");
+  await app.press("unused-table-1-1");
+  await app.press("unused-check");
+  await app.waitFor("这是 FIFO 的选法。1 最早装入，可是第 5 次刚用过。");
   await app.press("point-back");
   await app.waitFor("learn");
-  expect(app.shows("bubble-start")).toBe(false);
-  expect(app.texts("continue").join("")).toContain("OPT");
+  expect(app.texts("continue").join("")).toContain("LRU");
   await app.press("continue");
-  await app.waitFor("reading");
-  expect(app.accessibility("mark-next-3")?.selected).toBe(true);
-  await ahead(app);
-  await app.press("proceed");
-  await app.press("proceed");
-  for (const i of [3, 1, 5]) await app.press("mark-next-" + i);
-  await app.press("proceed");
-  expect(app.texts("act-mark-note").join("")).toContain("第 3 页最晚");
+  await app.waitFor("paper");
+  expect(app.texts("paper").join("")).toContain("这是 FIFO 的选法");
+  await app.press("point-back");
+  await app.waitFor("learn");
+  await app.press("tab-mine");
+  await app.press("clear");
+  await app.press("clear-sure");
+  await app.press("tab-learn");
+  await app.press("open-search");
+  await app.type("search-field", "lru");
+  await app.press("hit-lru");
+  await app.waitFor("paper");
+  expect(app.texts("paper").join("")).not.toContain("这是 FIFO 的选法");
 });
 
-test("主按钮带着加页框和转指针，不用另外检查", async () => {
+test("最后一段可以先不做小节练习", async () => {
   const app = await open("../../playground/Flow.tsx", phone);
-  await enter(app, "belady");
-  await ahead(app);
-  await app.press("proceed");
-  expect(app.texts("frames-total")).toEqual(["9"]);
-  await app.press("proceed");
-  expect(app.texts("frames-total")).toEqual(["10"]);
-  expect(app.texts("proceed")).toEqual(["继续"]);
-  await app.press("point-back");
-  await enter(app, "clock");
-  await ahead(app);
-  for (let i = 0; i < 3; i++) await app.press("proceed");
-  expect(app.accessibility("clock-frame-2")?.name).toBe("第 5 页，访问位 1");
-  expect(app.accessibility("clock-frame-3")?.name).toContain("指针停在这里");
+  await enter(app, "compare");
+  expect(app.texts("proceed")).toEqual(["做小节练习"]);
+  await app.press("later");
+  await app.waitFor("learn");
+  expect(app.accessibility("step-compare")?.name).toContain("已完成");
 });
 
-test("没有值得问的就不问，学过的再打开是完整一页，可以重做", async () => {
+test("别的小节和另一本书也从讲义取", async () => {
   const app = await open("../../playground/Flow.tsx", phone);
-  await enter(app, "why");
-  await ahead(app);
-  expect(app.shows("check")).toBe(false);
-  await app.press("proceed");
-  await app.waitFor("刚刚用过的页，会先被换出吗？");
-  await app.press("point-back");
   await app.press("where");
   await app.press("section-os-3-2");
   await app.waitFor("step-translation");
   await enter(app, "translation");
-  expect(app.shows("check")).toBe(true);
-  expect(app.enabled("proceed")).toBe(true);
-  await app.press("redo-2");
-  for (const i of [5, 1, 2, 3, 0]) await app.press("build-word-" + i);
+  await app.waitFor("physical");
+  await app.press("point-back");
+  await app.press("book-name");
+  await app.press("二进制入门");
+  await app.waitFor("step-weights");
+  await enter(app, "weights");
+  expect(app.texts("paper").join("")).toContain("位权");
+  expect(app.texts("paper").join("")).not.toContain("16 个数");
   await app.press("proceed");
-  expect(app.texts("act-build-note").join("")).toContain("28685");
+  await app.waitUntil(() => app.texts("paper").join("").includes("16 个数"));
 });
 
 for (const [name, size] of [
@@ -349,17 +312,9 @@ async function drilling(app: App) {
   await app.waitFor("question");
 }
 
-test("键盘能走完：数字选，回车往下，Esc 先关浮层再退出", async () => {
+test("键盘能退出知识点页", async () => {
   const app = await open("../../playground/Flow.tsx", desktop);
   await enter(app, "fifo");
-  await app.keyboard.press("2");
-  await app.keyboard.press("enter");
-  await app.waitFor("act-order");
-  await app.press("命中");
-  await app.waitFor("term");
-  await app.keyboard.press("escape");
-  await app.waitUntil(() => !app.shows("term"));
-  expect(app.shows("reading")).toBe(true);
   await app.keyboard.press("escape");
   await app.waitFor("learn");
 });
@@ -376,26 +331,23 @@ test("地图节点的悬停只落在节点上，整行不变灰", async () => {
   expect(app.viewStyle("step-fifo")!.backgroundColor).toBe(row);
 });
 
-test("窄到 320、矮到 400，动手的部分不越界，主按钮在屏幕里", async () => {
+test("窄到 320、矮到 400，图和主按钮不越界", async () => {
   for (const [width, height] of [
     [320, 640],
     [844, 400],
   ] as const) {
     const app = await open("../../playground/Flow.tsx", { ...phone, width, height });
-    const inside = (id: string) => {
-      const box = app.layout(id)!;
-      return box.x >= 0 && box.x + box.width <= width;
-    };
-    for (const [id, parts] of [
-      ["belady", ["act-frames", "frames-slider"]],
-      ["opt", ["mark-next-0", "mark-next-5"]],
-      ["lru", ["order-page-1", "order-page-4"]],
-      ["clock", ["clock-frame-1", "clock-frame-3"]],
+    for (const [id, part] of [
+      ["fifo", "victim"],
+      ["opt", "next"],
+      ["lru", "unused"],
+      ["clock", "clock"],
     ] as const) {
       await enter(app, id);
-      for (const part of parts) expect(inside(part)).toBe(true);
-      const button = app.layout("proceed")!;
-      expect(inside("proceed") && button.y + button.height <= height).toBe(true);
+      for (const it of [part, "proceed"]) {
+        const box = app.layout(it)!;
+        expect(box.x >= 0 && box.x + box.width <= width).toBe(true);
+      }
       await app.press("point-back");
       await app.waitFor("learn");
     }

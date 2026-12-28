@@ -24,7 +24,7 @@ function Bubble(props: { flow: Flow; step: Step }) {
   const owed = () => flow.owed(step).length;
   const says = () => {
     if (!written(step)) return "样张里还没写这一个，先看看它在书里的位置。";
-    if (isPoint(step)) return owed() ? "最后的小检查还没做对。" : step.goal;
+    if (isPoint(step)) return step.goal;
     if (owed()) return "还有 " + owed() + " 题没掌握。";
     return step.questions.length + " 道题";
   };
@@ -63,8 +63,7 @@ function Node(props: {
   const done = () => flow.isDone(step);
   // Finished, but not everything was right. It says so instead of showing a check.
   const owed = () => (done() ? flow.owed(step).length : 0);
-  const note = () =>
-    owed() ? (isPoint(step) ? "再练练" : owed() + " 题没掌握") : "";
+  const note = () => (owed() ? owed() + " 题没掌握" : "");
   // The words stand on the side the path bends away from, where there is room.
   const left = () => swing(index) > 0;
   const margin = () => across() / 2 - Math.abs(swing(index)) - size / 2 - t.space[8];

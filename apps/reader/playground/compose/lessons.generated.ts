@@ -2,6 +2,31 @@
 import type { Built } from "./manifest";
 
 export const lessons: Record<string, Built> = {
+ "binary": {
+  "files": [
+   {
+    "name": "binary.mdx",
+    "source": "# 为什么 1011 能表示十一？\n\n二进制从右往左，每一位代表的大小依次是 1、2、4、8，每往左一位就翻倍。这个大小叫**位权**。\n\n| 位权 | 8 | 4 | 2 | 1 |\n| --- | --: | --: | --: | --: |\n| 这一位 | 1 | 0 | 1 | 1 |\n\n哪一位是 1，就加上那一位的位权。8 + 2 + 1，正好是 11。\n\n## 四位能表示多大的数？\n\n四位全是 1，就是 8 + 4 + 2 + 1，等于 15。再算上 0，一共能表示 16 个数。\n\n每多一位，能表示的个数就翻一倍。"
+   }
+  ],
+  "program": "var a=Object.create;var l=Object.defineProperty;var x=Object.getOwnPropertyDescriptor;var y=Object.getOwnPropertyNames;var p=Object.getPrototypeOf,f=Object.prototype.hasOwnProperty;var m=(n,t)=>{for(var r in t)l(n,r,{get:t[r],enumerable:!0})},c=(n,t,r,d)=>{if(t&&typeof t==\"object\"||typeof t==\"function\")for(let i of y(t))!f.call(n,i)&&i!==r&&l(n,i,{get:()=>t[i],enumerable:!(d=x(t,i))||d.enumerable});return n};var b=(n,t,r)=>(r=n!=null?a(p(n)):{},c(t||!n||!n.__esModule?l(r,\"default\",{value:n,enumerable:!0}):r,n)),_=n=>c(l({},\"__esModule\",{value:!0}),n);var u={};m(u,{default:()=>g});module.exports=_(u);var e=require(\"lectio/jsx-runtime\"),h=b(require(\"lectio\"));function o(n){let t={h1:\"h1\",h2:\"h2\",p:\"p\",strong:\"strong\",table:\"table\",tbody:\"tbody\",td:\"td\",th:\"th\",thead:\"thead\",tr:\"tr\",...n.components};return h||s(\"_lectio\",!1),h.Table||s(\"_lectio.Table\",!0),(0,e.jsxs)(e.Fragment,{children:[(0,e.jsx)(t.h1,{children:\"为什么 1011 能表示十一？\"}),`\n`,(0,e.jsxs)(t.p,{children:[\"二进制从右往左，每一位代表的大小依次是 1、2、4、8，每往左一位就翻倍。这个大小叫\",(0,e.jsx)(t.strong,{children:\"位权\"}),\"。\"]}),`\n`,(0,e.jsx)(h.Table,{children:(0,e.jsxs)(t.table,{children:[(0,e.jsx)(t.thead,{children:(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.th,{children:\"位权\"}),(0,e.jsx)(t.th,{style:{textAlign:\"right\"},children:\"8\"}),(0,e.jsx)(t.th,{style:{textAlign:\"right\"},children:\"4\"}),(0,e.jsx)(t.th,{style:{textAlign:\"right\"},children:\"2\"}),(0,e.jsx)(t.th,{style:{textAlign:\"right\"},children:\"1\"})]})}),(0,e.jsx)(t.tbody,{children:(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.td,{children:\"这一位\"}),(0,e.jsx)(t.td,{style:{textAlign:\"right\"},children:\"1\"}),(0,e.jsx)(t.td,{style:{textAlign:\"right\"},children:\"0\"}),(0,e.jsx)(t.td,{style:{textAlign:\"right\"},children:\"1\"}),(0,e.jsx)(t.td,{style:{textAlign:\"right\"},children:\"1\"})]})})]})}),`\n`,(0,e.jsx)(t.p,{children:\"哪一位是 1，就加上那一位的位权。8 + 2 + 1，正好是 11。\"}),`\n`,(0,e.jsx)(t.h2,{children:\"四位能表示多大的数？\"}),`\n`,(0,e.jsx)(t.p,{children:\"四位全是 1，就是 8 + 4 + 2 + 1，等于 15。再算上 0，一共能表示 16 个数。\"}),`\n`,(0,e.jsx)(t.p,{children:\"每多一位，能表示的个数就翻一倍。\"})]})}function g(n={}){let{wrapper:t}=n.components||{};return t?(0,e.jsx)(t,{...n,children:(0,e.jsx)(o,{...n})}):o(n)}function s(n,t){throw new Error(\"Expected \"+(t?\"component\":\"object\")+\" `\"+n+\"` to be defined: you likely forgot to import, pass, or provide it.\")}\n",
+  "manifest": {
+   "sdk": "0.1",
+   "title": "为什么 1011 能表示十一？",
+   "headings": [
+    {
+     "level": 1,
+     "text": "为什么 1011 能表示十一？"
+    },
+    {
+     "level": 2,
+     "text": "四位能表示多大的数？"
+    }
+   ],
+   "questions": [],
+   "text": "为什么 1011 能表示十一？ 二进制从右往左，每一位代表的大小依次是 1、2、4、8，每往左一位就翻倍。这个大小叫 位权 。 位权 8 4 2 1 这一位 1 0 1 1 哪一位是 1，就加上那一位的位权。8 + 2 + 1，正好是 11。 四位能表示多大的数？ 四位全是 1，就是 8 + 4 + 2 + 1，等于 15。再算上 0，一共能表示 16 个数。 每多一位，能表示的个数就翻一倍。"
+  }
+ },
  "clock": {
   "files": [
    {
@@ -507,6 +532,45 @@ export const lessons: Record<string, Built> = {
    ],
    "questions": [],
    "text": "每页变大，地址怎么拆？ 地址 没有变，变的是从哪里切开。前面的几位是 页号 ，后面的是 页内偏移 。 看切口随着每页的大小往哪边移。"
+  }
+ },
+ "translation": {
+  "files": [
+   {
+    "name": "translation.mdx",
+    "source": "import { Blank, Fill, Right, Wrong } from \"lectio\";\n\n# 程序给出的地址，在内存的哪里？\n\n程序用的是**虚拟地址**。它按固定大小分成页，物理内存也分成同样大小的页框。**页表**记着哪一页放在哪个页框。\n\n要找地址 8205，先把它拆成两段。每页 4096 字节，8205 里有 2 个整页，还剩 13。所以它在第 2 页，**页内偏移**是 13。\n\n再查页表。假如第 2 页放在页框 7，换掉的只是页号，偏移照抄：\n\n| | 虚拟地址 | 物理地址 |\n| --- | --- | --- |\n| 在哪一块 | 第 2 页 | 页框 7 |\n| 页内偏移 | 13 | 13 |\n| 算出来 | 2 × 4096 + 13 = 8205 | 7 × 4096 + 13 = 28685 |\n\n换一组数试试。每页 1024 字节，第 1 页放在页框 4。\n\n<Fill name=\"physical\">\n  虚拟地址 1054 对应哪个物理地址？\n\n  | 页内偏移 | 物理地址 |\n  | --- | --- |\n  | <Blank answer=\"30\" /> | <Blank answer=\"4126\" /> |\n\n  <Right>1054 = 1 × 1024 + 30，换成 4 × 1024 + 30 = 4126。</Right>\n  <Wrong>先从 1054 里去掉一个整页，剩下的是偏移。再从页框 4 的起点往后数。</Wrong>\n</Fill>"
+   }
+  ],
+  "program": "var m=Object.create;var l=Object.defineProperty;var p=Object.getOwnPropertyDescriptor;var _=Object.getOwnPropertyNames;var b=Object.getPrototypeOf,f=Object.prototype.hasOwnProperty;var u=(n,e)=>{for(var r in e)l(n,r,{get:e[r],enumerable:!0})},o=(n,e,r,h)=>{if(e&&typeof e==\"object\"||typeof e==\"function\")for(let d of _(e))!f.call(n,d)&&d!==r&&l(n,d,{get:()=>e[d],enumerable:!(h=p(e,d))||h.enumerable});return n};var g=(n,e,r)=>(r=n!=null?m(b(n)):{},o(e||!n||!n.__esModule?l(r,\"default\",{value:n,enumerable:!0}):r,n)),x=n=>o(l({},\"__esModule\",{value:!0}),n);var y={};u(y,{default:()=>s});module.exports=x(y);var t=require(\"lectio/jsx-runtime\"),i=g(require(\"lectio\")),M=require(\"lectio\");function a(n){let e={h1:\"h1\",p:\"p\",strong:\"strong\",table:\"table\",tbody:\"tbody\",td:\"td\",th:\"th\",thead:\"thead\",tr:\"tr\",...n.components};return i||c(\"_lectio\",!1),i.Question||c(\"_lectio.Question\",!0),i.Table||c(\"_lectio.Table\",!0),(0,t.jsxs)(t.Fragment,{children:[(0,t.jsx)(e.h1,{children:\"程序给出的地址，在内存的哪里？\"}),`\n`,(0,t.jsxs)(e.p,{children:[\"程序用的是\",(0,t.jsx)(e.strong,{children:\"虚拟地址\"}),\"。它按固定大小分成页，物理内存也分成同样大小的页框。\",(0,t.jsx)(e.strong,{children:\"页表\"}),\"记着哪一页放在哪个页框。\"]}),`\n`,(0,t.jsxs)(e.p,{children:[\"要找地址 8205，先把它拆成两段。每页 4096 字节，8205 里有 2 个整页，还剩 13。所以它在第 2 页，\",(0,t.jsx)(e.strong,{children:\"页内偏移\"}),\"是 13。\"]}),`\n`,(0,t.jsx)(e.p,{children:\"再查页表。假如第 2 页放在页框 7，换掉的只是页号，偏移照抄：\"}),`\n`,(0,t.jsx)(i.Table,{children:(0,t.jsxs)(e.table,{children:[(0,t.jsx)(e.thead,{children:(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.th,{}),(0,t.jsx)(e.th,{children:\"虚拟地址\"}),(0,t.jsx)(e.th,{children:\"物理地址\"})]})}),(0,t.jsxs)(e.tbody,{children:[(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.td,{children:\"在哪一块\"}),(0,t.jsx)(e.td,{children:\"第 2 页\"}),(0,t.jsx)(e.td,{children:\"页框 7\"})]}),(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.td,{children:\"页内偏移\"}),(0,t.jsx)(e.td,{children:\"13\"}),(0,t.jsx)(e.td,{children:\"13\"})]}),(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.td,{children:\"算出来\"}),(0,t.jsx)(e.td,{children:\"2 × 4096 + 13 = 8205\"}),(0,t.jsx)(e.td,{children:\"7 × 4096 + 13 = 28685\"})]})]})]})}),`\n`,(0,t.jsx)(e.p,{children:\"换一组数试试。每页 1024 字节，第 1 页放在页框 4。\"}),`\n`,(0,t.jsx)(i.Question,{name:\"physical\",children:(0,t.jsx)(i.Table,{children:(0,t.jsxs)(e.table,{children:[(0,t.jsx)(e.thead,{children:(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.th,{children:\"页内偏移\"}),(0,t.jsx)(e.th,{children:\"物理地址\"})]})}),(0,t.jsx)(e.tbody,{children:(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.td,{children:\"\"}),(0,t.jsx)(e.td,{children:\"\"})]})})]})})})]})}function s(n={}){let{wrapper:e}=n.components||{};return e?(0,t.jsx)(e,{...n,children:(0,t.jsx)(a,{...n})}):a(n)}function c(n,e){throw new Error(\"Expected \"+(e?\"component\":\"object\")+\" `\"+n+\"` to be defined: you likely forgot to import, pass, or provide it.\")}\n",
+  "manifest": {
+   "sdk": "0.1",
+   "title": "程序给出的地址，在内存的哪里？",
+   "headings": [
+    {
+     "level": 1,
+     "text": "程序给出的地址，在内存的哪里？"
+    }
+   ],
+   "questions": [
+    {
+     "name": "physical",
+     "use": "fill",
+     "label": "虚拟地址 1054 对应哪个物理地址？",
+     "right": "1054 = 1 × 1024 + 30，换成 4 × 1024 + 30 = 4126。",
+     "wrong": "先从 1054 里去掉一个整页，剩下的是偏移。再从页框 4 的起点往后数。",
+     "blanks": [
+      {
+       "part": "1-1",
+       "answer": "30"
+      },
+      {
+       "part": "1-2",
+       "answer": "4126"
+      }
+     ]
+    }
+   ],
+   "text": "程序给出的地址，在内存的哪里？ 程序用的是 虚拟地址 。它按固定大小分成页，物理内存也分成同样大小的页框。 页表 记着哪一页放在哪个页框。 要找地址 8205，先把它拆成两段。每页 4096 字节，8205 里有 2 个整页，还剩 13。所以它在第 2 页， 页内偏移 是 13。 再查页表。假如第 2 页放在页框 7，换掉的只是页号，偏移照抄： 虚拟地址 物理地址 在哪一块 第 2 页 页框 7 页内偏移 13 13 算出来 2 × 4096 + 13 = 8205 7 × 4096 + 13 = 28685 换一组数试试。每页 1024 字节，第 1 页放在页框 4。 虚拟地址 1054 对应哪个物理地址？ 页内偏移 物理地址"
   }
  },
  "visits-fill": {

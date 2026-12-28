@@ -34,16 +34,11 @@ type Room = {
 
 type Runs = { program: string; manifest: { questions: readonly Question[] } };
 
-export function LessonView(props: { id: string; lesson: Runs }) {
-  const attempt = signal(0);
-  return (
-    <Each of={[attempt()]} key={String}>
-      {() => <Running {...props} restart={() => attempt.update((n) => n + 1)} />}
-    </Each>
-  );
-}
+/** One running lesson. Pages come and go, what the reader did in it stays. */
+export type Reading = { room: Room; roots: () => Live[]; broken: () => string };
 
-function Running(props: { id: string; lesson: Runs; restart: () => void }) {
+/** Starts a lesson. It ends with the component that called this. */
+export function read(id: string, lesson: Runs): Reading {
   const roots = signal<Live[]>([]);
   const broken = signal("");
   const known = new Map<number, Live>();
@@ -61,7 +56,7 @@ function Running(props: { id: string; lesson: Runs; restart: () => void }) {
     if (now.length !== next.length || next.some((n, i) => n !== now[i])) into.set(next);
   };
   const vm = start(
-    props.lesson.program,
+    lesson.program,
     (tree) => batch(() => list(roots, tree)),
     (why) => broken.set(why),
   );
@@ -70,7 +65,7 @@ function Running(props: { id: string; lesson: Runs; restart: () => void }) {
 
   const parts: Record<string, () => readonly string[]> = {};
   const runs: Record<string, Run> = {};
-  for (const task of props.lesson.manifest.questions) runs[task.name] = behaviours[task.use](task, () => parts[task.name]?.() ?? [], task.name);
+  for (const task of lesson.manifest.questions) runs[task.name] = behaviours[task.use](task, () => parts[task.name]?.() ?? [], task.name);
   const solved = computed(() => JSON.stringify(Object.fromEntries(Object.entries(runs).map(([name, run]) => [name, run.passed()]))));
   let told = untracked(solved);
   effect(() => {
@@ -80,17 +75,45 @@ function Running(props: { id: string; lesson: Runs; restart: () => void }) {
     untracked(() => tell({ results: JSON.parse(now) }));
   });
   const room: Room = {
-    name: props.id,
-    first: () => roots()[0]?.id,
+    name: id,
     send: (call, ...args) => tell({ ...call, args }),
     run(name, of) {
       parts[name] = of;
       return runs[name];
     },
   };
+  return { room, roots, broken };
+}
+
+export function LessonView(props: { id: string; lesson: Runs }) {
+  const attempt = signal(0);
+  return (
+    <Each of={[attempt()]} key={String}>
+      {() => <LessonPage id={props.id} reading={read(props.id, props.lesson)} restart={() => attempt.update((n) => n + 1)} />}
+    </Each>
+  );
+}
+
+const opens = (node: Live) => {
+  const p = node.props();
+  return node.type === "Title" || (node.type === "Heading" && p.level === 2) ? String(p.text) : undefined;
+};
+// From one heading to the next. The heading itself is left to the page.
+function passage(nodes: Live[], title: string): Live[] {
+  const from = nodes.findIndex((node) => opens(node) === title);
+  if (from < 0) return [];
+  const rest = nodes.slice(from + 1);
+  const to = rest.findIndex((node) => opens(node) !== undefined);
+  return to < 0 ? rest : rest.slice(0, to);
+}
+
+/** The whole lesson, or only what stands under one of its headings. */
+export function LessonPage(props: { id: string; reading: Reading; part?: string; restart: () => void }) {
+  const { room, roots, broken } = props.reading;
+  const nodes = () => (props.part === undefined ? roots() : passage(roots(), props.part));
   return (
     <View testID={props.id} style={{ gap: t.gap.paragraph }}>
-      <Nodes of={roots()} room={room} />
+      <Nodes of={nodes()} room={{ ...room, first: () => (props.part === undefined ? roots()[0]?.id : undefined) }} />
       <If when={!!broken()}>
         <View testID={props.id + "-broken"} accessibilityLiveRegion="polite" class="flex-row flex-wrap items-center" style={{ gap: t.gap.inline }}>
           <Text style={{ ...t.type.control, color: ink("error"), flexShrink: 1 }}>{"这份讲义停下了：" + broken()}</Text>
