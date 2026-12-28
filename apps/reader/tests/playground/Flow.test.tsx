@@ -311,6 +311,12 @@ async function reach(app: App, id: string) {
   const at = app.layout(id)!, over = app.layout("continue")!;
   if (at.y + at.height > over.y - 8) await app.scroll("path", at.y + at.height - over.y + 100);
 }
+// A point counts as learnt once its end was in sight. A short one shows it from the start.
+async function readOn(app: App) {
+  await app.scroll("reading", 5000).catch(() => {});
+  await app.wait(60);
+  await app.press("proceed");
+}
 async function enter(app: App, id: string) {
   await reach(app, "step-" + id);
   await app.press("step-" + id);
@@ -331,7 +337,7 @@ for (const [name, size] of [
     expect(app.shows("lesson-victim-1") || app.shows("victim")).toBe(true);
     expect(app.shows("belady")).toBe(false);
     expect(app.texts("reading").join("")).not.toContain("最佳置换（");
-    await app.press("proceed");
+    await readOn(app);
     await app.waitFor("belady");
     expect(app.shows("victim")).toBe(false);
     await app.press("point-back");
@@ -515,7 +521,7 @@ test("练习首页三块：该复习的、按章做题、题集。没有要复�
     await app.waitFor("页号查表，");
     // From a list, and back to it.
     expect(app.texts("proceed")).toEqual(["看完了，回清单"]);
-    await app.press("proceed");
+    await readOn(app);
     await app.waitFor("看过了");
     await app.press("result-leave");
     await app.waitFor("chapter-2");
@@ -963,4 +969,24 @@ test("系统的返回键和左上角的返回一样，在地图上才离开", as
   await app.waitFor("practice");
   await app.back();
   await app.waitFor("learn");
+});
+test("没读到末尾就往后翻，不算学完", async () => {
+  const app = await held(390, 844);
+  await enter(app, "fifo");
+  await app.press("proceed");
+  await app.waitUntil(() => app.texts("reading").join("").includes("Belady"));
+  await app.press("point-back");
+  await app.waitFor("learn");
+  expect(app.accessibility("step-fifo")?.name).not.toContain("已完成");
+});
+test("小屏上看答案，讲解滚到看得见的地方", async () => {
+  const app = await held(320, 480);
+  await app.press("tab-practice");
+  await app.press("chapter-2");
+  await app.press("chapter-start");
+  await app.press("give-up");
+  await app.waitUntil(() => {
+    const said = app.layout("reason"), room = app.layout("question-scroll")!;
+    return !!said && said.y >= room.y - 1 && said.y + said.height <= room.y + room.height + 1;
+  });
 });

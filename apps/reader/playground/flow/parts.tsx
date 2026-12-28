@@ -62,14 +62,15 @@ export function Column(props: { children: JSX.Element; top?: number; bottom?: nu
   );
 }
 
-// On a tablet the buttons follow what they are about instead of waiting far below it.
+// On a tablet the buttons lie under what they are about instead of far below it. The room
+// kept for it holds most questions with their answers, so the buttons stay where they are.
 export const near = () => handheld() && !compact();
 // A new page fades in where it stands. Nothing slides under the reader's eyes.
 export function Arrive(props: { children: JSX.Element; snug?: boolean }) {
   const opacity = createAnimatedValue(reduced() ? 1 : 0);
   if (!reduced()) void opacity.timing(1, reveal(true));
   return (
-    <View class={props.snug ? "" : "flex-1"} style={{ opacity, ...(props.snug ? { flexShrink: 1, minHeight: windowSize().height * 0.4 } : {}) }}>
+    <View class={props.snug ? "" : "flex-1"} style={{ opacity, ...(props.snug ? { flexShrink: 1, minHeight: Math.min(t.window.short, windowSize().height / 2) } : {}) }}>
       {props.children}
     </View>
   );

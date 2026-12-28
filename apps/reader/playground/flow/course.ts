@@ -284,9 +284,10 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
     else route.set({ page: "practice" });
   }
   // The last button of a page: on to the next one, or back to the map with it lit.
-  function leavePoint(s: Point, trail?: Trail) {
+  // Leafed through before its end, it stays to be learnt.
+  function leavePoint(s: Point, trail?: Trail, read = true) {
     const after = following(s, trail);
-    finish(s.id);
+    if (read) finish(s.id);
     if (after) open(after, trail);
     else if (trail) route.set(trail.back);
     else home();

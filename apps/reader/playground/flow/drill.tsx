@@ -1,11 +1,11 @@
-import { Scroll, Text, View, batch, signal, untracked } from "nsh";
+import { Keyboard, Scroll, Text, View, batch, effect, signal, untracked, type ViewRef } from "nsh";
 import { Action } from "../../src/ui/design/button";
 import { Button } from "nsh/base";
 import { Mark } from "../../src/ui/design/choice";
 import { respond, wave } from "../../src/ui/design/motion";
 import { Block, Named, Tile, Tiles, Turn, half, third } from "./blocks";
 import { Disclosure } from "../../src/ui/design/disclosure";
-import { compact, ink, ring, t, tint, tool, type } from "../../src/ui/design/theme";
+import { compact, ink, reduced, ring, t, tint, tool, type } from "../../src/ui/design/theme";
 import { sentence } from "../../src/ui/design/type";
 import { inWords, empty, filled, passed, slip } from "../compose/judge";
 import { QuestionPart, read } from "../compose/lesson";
@@ -108,6 +108,17 @@ function Asking(props: { flow: Flow }) {
           const { task } = quiz;
           const mine = () => round().answers[i];
           const good = () => passed(task, mine().given);
+          // The answer may come up under the keyboard or below the edge. It is what one asked for.
+          let said: ViewRef | undefined;
+          let checked = untracked(mine).checked;
+          effect(() => {
+            const now = mine().checked;
+            if (now && !checked) {
+              Keyboard.dismiss();
+              requestAnimationFrame(() => said?.reveal({ vertical: "nearest", animated: !reduced() }));
+            }
+            checked = now;
+          });
           const held: Held = {
             given: () => mine().given,
             set: (value) => flow.answer({ given: value }),
@@ -144,7 +155,7 @@ function Asking(props: { flow: Flow }) {
                       </View>
                     </If>
                     <Disclosure open={mine().checked}>
-                      <View style={{ gap: t.gap.label }} accessibilityLiveRegion="polite">
+                      <View ref={(node) => { said = node; }} style={{ gap: t.gap.label }} accessibilityLiveRegion="polite">
                         <If when={isTold(quiz)}>
                           <Caption>参考说法</Caption>
                         </If>

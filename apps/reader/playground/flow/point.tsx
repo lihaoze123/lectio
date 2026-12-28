@@ -71,6 +71,10 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
   const rail = signal(true);
   const docked = () => nav() === "side" && rail();
   const go = () => flow.leavePoint(point, trail);
+  // The tools are there from the first line on. Only who has been at the end has read it.
+  let read = false;
+  const leaf = () => flow.leavePoint(point, trail, read || ended());
+  const short = !after ? (trail ? "回清单" : "回地图") : after.kind === "drill" ? "做练习" : "下一个";
   // The tools step aside for the one who reads on. At the end they are there with the way on.
   const away = signal(false);
   const reading = tide(away, (v) => away.set(v));
@@ -103,7 +107,7 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
         <RailFrame top={<Spot id="point-back" icon="back" title="返回" label={home} onPress={back} />}>
           <Spot id="point-contents" icon="stack" title="目录" label="这一小节的内容" popup onPress={list} />
           <Spot id="point-looks" icon="type" title="文字" label="文字和外观" popup onPress={style} />
-          <Spot id="next" icon="right" title="下一个" label={onward} onPress={go} />
+          <Spot id="next" icon="right" title={short} label={onward} onPress={leaf} />
         </RailFrame>
       </If>
       <View class="flex-1" style={{ paddingTop: safeArea().top }}>
@@ -132,6 +136,7 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
             onLayout={(e) => height.set(e.bounds.size.height)}
             onScroll={(e) => {
               y.set(Math.max(0, e.offset.y));
+              read ||= ended();
               reading.move(y(), ended());
             }}
             onScrollEnd={keepPlace}
@@ -159,7 +164,7 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
           </Scroll>
         </Arrive>
         <If when={nav() === "dock"}>
-          <Tools away={away()} show={reading.show} main={{ label: onward, last: ended(), onPress: go }}>
+          <Tools away={away()} show={reading.show} main={{ label: onward, last: ended(), onPress: leaf }}>
             <Spot id="point-contents" icon="stack" title="目录" label="这一小节的内容" popup onPress={list} />
             <Spot id="point-looks" icon="type" title="文字" label="文字和外观" popup onPress={style} />
           </Tools>
