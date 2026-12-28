@@ -14,13 +14,14 @@ import { Arrive, Row, wide } from "./parts";
 import { Papers } from "./paper";
 import { PointPage } from "./point";
 import { isPoint } from "./outline";
-import { MineTab, NoBooks } from "./shelf";
+import { SettingsRow } from "./settings";
+import { NoBooks, ShelfTab } from "./shelf";
 import { ChapterPage, PracticeTab, SearchPage } from "./tabs";
 
 const tabs: { id: Tab; title: string; icon: SymbolName }[] = [
   { id: "learn", title: "学习", icon: "path" },
   { id: "practice", title: "练习", icon: "quiz" },
-  { id: "mine", title: "我的", icon: "person" },
+  { id: "shelf", title: "书架", icon: "library" },
 ];
 
 function BottomTabs(props: { flow: Flow }) {
@@ -61,7 +62,7 @@ function BottomTabs(props: { flow: Flow }) {
   );
 }
 
-function Side(props: { flow: Flow }) {
+function Side(props: { flow: Flow; exit?: () => void }) {
   const { flow } = props;
   return (
     <Ground.Provider value="sidebar">
@@ -101,6 +102,10 @@ function Side(props: { flow: Flow }) {
             />
           ))}
         </View>
+        <View class="flex-1" />
+        <View style={{ paddingBottom: t.space[12] }}>
+          <SettingsRow flow={flow} exit={props.exit} />
+        </View>
       </View>
     </Ground.Provider>
   );
@@ -131,7 +136,7 @@ export function LearningFlow(props: { exit?: () => void }) {
       }}
     >
       <If when={wide() && top()}>
-        <Side flow={flow} />
+        <Side flow={flow} exit={props.exit} />
       </If>
       <View class="flex-1">
         <Room.Provider value={room}>
@@ -156,10 +161,10 @@ export function LearningFlow(props: { exit?: () => void }) {
                       </If>
                     </Arrive>
                   );
-                case "mine":
+                case "shelf":
                   return (
                     <Arrive>
-                      <MineTab flow={flow} exit={props.exit} />
+                      <ShelfTab flow={flow} exit={props.exit} />
                     </Arrive>
                   );
                 case "search":

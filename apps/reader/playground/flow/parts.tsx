@@ -121,6 +121,7 @@ export function Row(props: {
   // Set on a row that opens what lies under it.
   expanded?: boolean;
   dense?: boolean;
+  popup?: boolean;
   tone?: "error";
   buttonRef?: (node: ViewRef) => void;
   onPress: () => void;
@@ -131,6 +132,7 @@ export function Row(props: {
       testID={props.id}
       selected={props.selected}
       expanded={props.expanded}
+      hasPopup={props.popup}
       accessibilityLabel={[props.title, props.hint, props.spoken, props.right].filter(Boolean).join("，")}
       onPress={props.onPress}
       class="flex-row items-center"
@@ -183,6 +185,31 @@ export function Row(props: {
       <If when={props.expanded !== undefined}>
         <SymbolIcon name={props.expanded ? "down" : "right"} size={t.component.icon.inline} />
       </If>
+    </Button>
+  );
+}
+// A lone picture to press, its hit area around it.
+export function Glyph(props: { id: string; name: SymbolName; label: string; onPress: () => void }) {
+  return (
+    <Button
+      testID={props.id}
+      hasPopup
+      accessibilityLabel={props.label}
+      onPress={props.onPress}
+      class="items-center justify-center"
+      style={{
+        width: t.hit.touch,
+        height: t.hit.touch,
+        borderRadius: t.radius.control,
+        borderCurve: "continuous",
+        transitionProperty: "background-color",
+        transitionDuration: respond(),
+      }}
+      hoverStyle={{ backgroundColor: ink("hover") }}
+      activeStyle={{ backgroundColor: ink("pressed") }}
+      focusVisibleStyle={{ boxShadow: ring() }}
+    >
+      <SymbolIcon name={props.name} />
     </Button>
   );
 }

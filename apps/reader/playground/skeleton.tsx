@@ -14,7 +14,7 @@ const windows = [
 const views: readonly (readonly [string, SymbolName])[] = [
   ["学习", "path"],
   ["练习", "quiz"],
-  ["我的", "person"],
+  ["书架", "library"],
 ];
 const tall = 720;
 

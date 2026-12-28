@@ -324,7 +324,7 @@ test("讲义里做到哪，离开再回来还在，清空记录才没有", async
   expect(app.texts("paper").join("")).toContain("这是 FIFO 的选法");
   await app.press("point-back");
   await app.waitFor("learn");
-  await app.press("tab-mine");
+  await app.press("tab-shelf");
   await app.press("more-os");
   await app.press("clear");
   await app.press("ask-yes");
@@ -641,7 +641,7 @@ test("Playground 能进入完整流程，再退回样张", async () => {
   const app = await open("../../Playground.tsx", { ...desktop, height: 1000 });
   await app.press("nav-flow");
   await app.waitFor("learn");
-  await app.press("tab-mine");
+  await app.press("tab-shelf");
   await app.press("settings");
   await app.press("flow-exit");
   await app.waitFor("playground");
@@ -672,16 +672,17 @@ for (const [name, size] of [
   ["手机", phone],
   ["桌面", desktop],
 ] as const)
-  test(name + "书架：点封面接着学，先问清楚再移除，空了能再导入", async () => {
+  test(name + "书架：点封面接着学，先问清楚再移除，空了能再导入，设置哪页都打得开", async () => {
     const app = await open("../../playground/Flow.tsx", size);
-    await app.press("tab-mine");
-    await app.waitFor("mine");
-    expect(app.accessibility("open-os")?.name).toBe("操作系统，3.4 页面置换");
+    await app.press("tab-shelf");
+    await app.waitFor("shelf");
+    expect(app.accessibility("open-os")?.name).toBe("操作系统，正在学，3.4 页面置换");
     expect(app.accessibility("open-binary")?.name).toBe("二进制入门，还没开始");
-    // Another book comes in, in front.
+    // Another book comes in. The one being read keeps the top.
     await app.press("import");
     await app.waitFor("open-structures");
-    expect(app.layout("open-structures")!.x).toBeLessThan(app.layout("open-os")!.x);
+    const y = (id: string) => app.layout("open-" + id)!.y;
+    expect(y("os") < y("structures") && y("structures") < y("binary")).toBe(true);
     // Saying no changes nothing.
     await app.press("more-structures");
     await app.press("remove");
@@ -697,7 +698,7 @@ for (const [name, size] of [
     await app.waitUntil(() => !app.shows("ask-no"));
     await app.press("open-binary");
     await app.waitFor("step-weights");
-    await app.press("tab-mine");
+    await app.press("tab-shelf");
     for (const id of ["os", "binary", "structures"]) {
       await app.press("more-" + id);
       await app.press("remove");
@@ -709,4 +710,12 @@ for (const [name, size] of [
     await app.press("tab-learn");
     await app.press("import-first");
     await app.waitFor("step-why");
+    await app.press("book-name");
+    await app.press("import");
+    await app.waitFor("book-binary");
+    await app.press("panel-close");
+    // Beside the pages where there is room, on the shelf where there is not.
+    if (size === phone) await app.press("tab-shelf");
+    await app.press("settings");
+    await app.waitFor("scheme-0");
   });

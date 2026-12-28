@@ -6,6 +6,7 @@ import { menuMotion, menuSurface, press, respond } from "../../src/ui/design/mot
 import { SymbolIcon } from "../../src/ui/design/symbols";
 import { compact, depth, ink, over, reduced, ring, t, tint, tool, type } from "../../src/ui/design/theme";
 import { Caption, Column, Panel, Row, inset, wide } from "./parts";
+import { importer } from "./shelf";
 import type { Flow } from "./course";
 import { isPoint, written, type Section, type Step } from "./outline";
 
@@ -338,6 +339,7 @@ function Where(props: { flow: Flow; section: () => Section }) {
 export function LearnMap(props: { flow: Flow }) {
   const { flow } = props;
   const books = signal(false);
+  const { bring, Notice } = importer(flow);
   const current = () => flow.next();
   const label = () => {
     const step = current();
@@ -441,8 +443,10 @@ export function LearnMap(props: { flow: Flow }) {
       <Panel open={books()} title="我的教材" close={() => books.set(false)}>
         <View style={{ paddingHorizontal: t.space[12], paddingBottom: t.space[24] }}>
           <BookRows flow={flow} close={() => books.set(false)} />
+          <Row id="import" icon="add" title="导入教材" onPress={bring} />
         </View>
       </Panel>
+      <Notice />
     </View>
   );
 }

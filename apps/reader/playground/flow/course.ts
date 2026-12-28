@@ -73,7 +73,7 @@ type Progress = {
   // By set: the last result.
   results: Record<string, { right: number; total: number }>;
 };
-export type Tab = "learn" | "practice" | "mine";
+export type Tab = "learn" | "practice" | "shelf";
 export type Route =
   | { page: Tab }
   | { page: "search" }
@@ -109,7 +109,7 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
   const ahead = signal(0);
   const today = () => dayOf(clock()) + ahead();
   const active = signal(0);
-  // Books by their place in the list, the one last opened first.
+  // Books by their place in the list. The one being read comes first, then the last opened.
   const shelf = signal<number[]>([0, 1]);
   // Goes up when the records of a book are cleared, and with them what was done in its lessons.
   const eras = signal<Record<string, number>>({});
@@ -516,7 +516,8 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
       if (index < 0) return undefined;
       batch(() => {
         const first = !shelf().length;
-        shelf.set([index, ...shelf()]);
+        // The one being read keeps the top.
+        shelf.set([...shelf().slice(0, 1), index, ...shelf().slice(1)]);
         if (first) take(index);
       });
       return books[index];
