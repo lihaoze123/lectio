@@ -41,7 +41,7 @@
 
 ## 工程回归和交接物校验
 
-工程版本 `fce1c876`，交接变更 `zzrykptu`。按交接中的命令从 `outputs/Lectio-M4` 的压缩包重跑离线启动，`handoff-langs/window.png` 与 `linux/test-batch30-return/window.png` 逐字节相同。启动日志无语言环境回退。评审归档在交付目录中也通过严格回读。
+工程版本是 jj 变更 `tlzowszz`，交接变更 `zzrykptu`。按交接中的命令从 `outputs/Lectio-M4` 的压缩包重跑离线启动，`handoff-langs/window.png` 与 `linux/test-batch30-return/window.png` 逐字节相同。启动日志无语言环境回退。评审归档在交付目录中也通过严格回读。
 
 | 检查 | 结果 | 本机证据（相对 work/m4） |
 | --- | --- | --- |

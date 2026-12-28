@@ -8,7 +8,7 @@
 
 | 对象 | 标识 |
 | --- | --- |
-| 工程提交 | `fce1c876593b0f2a740113ef7d6ca7717c4478f6`，jj 变更 `tlzowszz`，父提交 `3fa0c986` |
+| 工程提交 | jj 变更 `tlzowszz`，父变更 `pzvoookw`。交接时的提交号是 `fce1c876593b0f2a740113ef7d6ca7717c4478f6`，父提交 `3fa0c986`。2026-12-28 统一提交说明的格式后提交号变了，代码没有变，请按变更号查找 |
 | 本文与停点记录 | jj 变更 `zzrykptuxyklqnyxtprynsqtqprktowp`。用 `jj log -r zzrykptu --no-graph -T commit_id` 读取本地提交号 |
 | 已测阅读器 | `batch30-return`，构建快照 `4f8ca53c5c3d082e1906dca0477a93a067d7bc97`。对应 Linux 归档的 SHA-256 为 `53b93a2228cafcbd1907833b33508af9a7894391bf524cb98e0ac36a199a1a0d` |
 | 已测作者工具 | `review-35`，CLI 0.1.0。交付副本重新解压，校验清单、初始化、测试、构建和两册重建通过 |
