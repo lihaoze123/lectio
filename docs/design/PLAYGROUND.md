@@ -1,6 +1,6 @@
 # Design Playground
 
-独立的 NSH 0.11 入口，使用《虚拟内存》的内容评审可复用控件。实验数据只在当前窗口内变化，不写学习记录。正式阅读器与 M1 保留各自入口。
+独立的 NSH 0.11 入口，使用《虚拟内存》的内容评审可复用控件。实验数据只在当前窗口内变化，不写学习记录。正式阅读器有自己的入口。
 
 ## 动效体系（2026-12-27 定稿，未接入正式阅读器）
 
@@ -75,7 +75,7 @@
 
 ## 定稿与接入
 
-以下各节与动效体系均已定稿，根目录 [DESIGN.md](../../DESIGN.md) 是规范，这里记录细则和理由。定稿值与“交互原语”各页目前只存在于 Playground。`installDesign({ pilot: true })` 打开 `pilot` 令牌，正式阅读器、Learning 原型和预览都不打开。十六个原语的手感已于 2026-12-27 由用户确认定稿，尚未接入正式阅读器。正式阅读器重构时整体换用，接入须另行确认。
+以下各节与动效体系均已定稿，根目录 [DESIGN.md](../../DESIGN.md) 是规范，这里记录细则和理由。定稿值与“交互原语”各页目前只存在于 Playground。`installDesign({ pilot: true })` 打开 `pilot` 令牌，正式阅读器和预览都不打开。十六个原语的手感已于 2026-12-27 由用户确认定稿，尚未接入正式阅读器。正式阅读器重构时整体换用，接入须另行确认。
 
 - 中性色去掉冷蓝偏色。主按钮、纸片颜色和正文 17/32 不变。字号与留白见下文。
 - 可移动的对象做成纸片，直接拖动。每种拖动都能用点选完成，按钮支持 Tab、回车和空格。排序拿起后可用上下键。
@@ -184,11 +184,11 @@
 
 ## 学习流程
 
-2026-12-27 起逐项对齐，样张已可走通，未接入正式阅读器。地图页已于 2026-12-28 定稿，其余页面等待试用，进度见[设计交接](../execution/PLAYGROUND-HANDOFF.md)。入口在目录的“从地图学到结果”，也可以单独打开窗口。进度只在内存里，关闭窗口就清空。
+2026-12-27 起逐项对齐，样张已可走通，未接入正式阅读器。地图页已于 2026-12-28 定稿，其余页面等待试用，进度见[设计交接](../HANDOFF.md)。入口在目录的“从地图学到结果”，也可以单独打开窗口。进度只在内存里，关闭窗口就清空。
 
 ```sh
-nsh run Flow.tsx --window-size 390x844
-nsh run Flow.tsx --window-size 1280x920 --port 8791  # 两个窗口同时开时，端口要不同
+nsh run playground/Flow.tsx --window-size 390x844
+nsh run playground/Flow.tsx --window-size 1280x920 --port 8791  # 两个窗口同时开时，端口要不同
 ```
 
 2026-12-28 按“教材、章、小节、知识点”重做，取代前一版“节点＝一小节或一组题”和“整节连着读”。
@@ -244,7 +244,7 @@ nsh run Flow.tsx --window-size 1280x920 --port 8791  # 两个窗口同时开时�
 
 ## 内容与行为
 
-2026-12-28 换成“程序＋清单”，**等待试用，未定稿**。未接入正式阅读器，知识包协议没有改。应用一侧在 `src/playground/compose/`，讲义在 `examples/lessons/`，测试是 `Compose.test.tsx` 和 `packages/compiler/test/lesson.test.ts`。运行方式和边界见[讲义程序和沙盒](../architecture/ARCHITECTURE.md#讲义程序和沙盒)。
+2026-12-28 换成“程序＋清单”，**等待试用，未定稿**。未接入正式阅读器，知识包协议没有改。应用一侧在 `playground/compose/`，讲义在 `examples/lessons/`，测试是 `Compose.test.tsx` 和 `packages/compiler/test/lesson.test.ts`。运行方式和边界见[讲义程序和沙盒](../architecture/ARCHITECTURE.md#讲义程序和沙盒)。
 
 | 页面 | 作者能做什么 | 样张 |
 | --- | --- | --- |
@@ -350,7 +350,7 @@ nsh run Playground.tsx --window-size 1280x920
 
 ## 实现与验证
 
-[样例组合](../../apps/reader/src/playground/) 负责内容和路由。[UI 层](../../apps/reader/src/ui/design/) 提供语义控件与样式。改[令牌](lectio.tokens.json)后，从仓库根运行 `python3 scripts/design-tokens.py`，生成的 TypeScript 随源代码维护。NSH 运行时无需 Python 或 Node。
+[样例组合](../../apps/reader/playground/) 负责内容和路由。[UI 层](../../apps/reader/src/ui/design/) 提供语义控件与样式。改[令牌](lectio.tokens.json)后，从仓库根运行 `python3 scripts/design-tokens.py`，生成的 TypeScript 随源代码维护。NSH 运行时无需 Python 或 Node。
 
 ```sh
 # 仓库根，nix develop 内

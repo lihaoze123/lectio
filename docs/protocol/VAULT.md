@@ -73,10 +73,6 @@ nix develop -c bash -c 'cd apps/reader/ext/reader-native && cargo test --locked'
 
 [书库测试](../../apps/reader/ext/reader-native/src/desktop/tests.rs)覆盖目录不可写、晚期索引故障、同名修复、整卷、跨版隔离和新进程仅凭教材与 Vault 恢复。[存储测试](../../apps/reader/ext/reader-native/src/learning/tests.rs)覆盖并发、冲突、逐字节中断、损坏记录及链接。文件级测试不代表已经验证物理断电或跨设备同步。
 
-## 历史入口
-
-[Linux 学习原型](../experiments/LEARNING-STORE.md)使用独立的 `learning-prototype/`，可用绝对路径 `LECTIO_LEARNING_DIR` 更换目录。它与正式版共用底层文件写入和恢复逻辑，教材与身份范围保持分开。[单节原型](../../apps/reader/Prototype.tsx)仍在 `prototype/attempts.jsonl` 保存单选记录。[Playground](../design/PLAYGROUND.md)不写学习记录。
-
 ## 后续协议草案
 
 以下分文件结构、合成示例和同步方案是规划。Linux 当前实现以本页前半部分为准。
@@ -121,7 +117,7 @@ Vault/
 4. **判定。** 记录判定来源、版本和各目标得分。标准判定、组合规则、领域 Grader、读者自评、未来的模型评阅分别标识。若有结构化反馈，保留诊断代码及关联对象供复盘。只有总分时不能将它复制到每个目标。无效输出、运行失败、无等价替代的静态降级均不能形成得分事件。
 5. **落盘。** 宿主先持久化有效事件，再推进已提交状态和更新派生视图。写入失败时保留作答以便重试，不能声称已保存。重试同一次提交沿用原事件身份。主动重做才形成新尝试。
 
-以下为合成示例。按[页内偏移生成器](../../examples/virtual-memory/generators/offset.js)的算法，种子 5 在给定参数下产生 8 KiB 的题。读者使用提示后答对。实际 JSONL 每行一个完整对象。此例仅说明需要保留的事实，不构成已发布的 JSON Schema。
+以下为合成示例。按早期实验里页内偏移生成器的算法，种子 5 在给定参数下产生 8 KiB 的题。读者使用提示后答对。实际 JSONL 每行一个完整对象。此例仅说明需要保留的事实，不构成已发布的 JSON Schema。
 
 ~~~json
 {

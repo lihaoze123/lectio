@@ -1,28 +1,21 @@
 # 实施与验收
 
-**当前进度**　《虚拟内存》在 Linux 上通过首版功能走查，分组设计审阅单独验收。正式交付的范围和进度见[新计划](execution/M4-GOAL.md)与[续跑记录](execution/M4-PROGRESS.md)。当前的协议子集支撑跨讲义、地图、练习与恢复。手机布局与手势已用窄窗和输入模拟验证，真机体验留待移动端交付。[产品验收 R1–R7](product/PRD.md)面向最后可分发的版本。
+**当前进度**　《虚拟内存》在 Linux 上通过首版功能走查，界面正在 Playground 里重新设计，进度见[交接](HANDOFF.md)。当前的协议子集支撑跨讲义、地图、练习与恢复。手机布局与手势已用窄窗和输入模拟验证，真机体验留待移动端交付。[产品验收 R1–R7](product/PRD.md)面向最后可分发的版本。
 
 ## 现在可以运行
 
 | 入口 | 已验证的边界 |
 | --- | --- |
-| 工程与 CLI | Nix 固定工具链。[作者工具](author/README.md)可建工程、检查、测试、打包和检查[发行物](protocol/PACKAGE.md)。默认 App 从本地导入、管理、阅读、恢复，见[工程交接](execution/M4-HANDOFF.md)和[功能矩阵](execution/M4-VERIFICATION.md)。设计与 MVP 终验另议 |
-| [M1 风险原型](experiments/M1.md) | 受限 MDX 编译、固定样例隔离实验、FIFO 状态投影、生成器与只读测评。正式宿主未开放任意第三方程序 |
+| 工程与 CLI | Nix 固定工具链。[作者工具](author/README.md)可建工程、检查、测试、打包和检查[发行物](protocol/PACKAGE.md)。默认 App 从本地导入、管理、阅读、恢复，见[交接](HANDOFF.md)和[验收记录](VERIFICATION.md)。设计与 MVP 终验另议 |
 | [讲义程序](architecture/ARCHITECTURE.md#讲义程序和沙盒) | 标准 MDX 编译成程序，在沙盒里运行。只有 Playground 的“内容与行为”四页使用，未进正式协议和阅读器 |
 | [分发试验版](architecture/ARCHITECTURE.md#分发试验版) | `lectio-press` 把讲义打成 zip 式的 `.lectio`，再导出单文件网页或 PDF，整本和单节都行。应用还不能导入，正式格式没有改 |
-| [最小阅读器](../apps/reader/README.md) | Prototype.tsx 单节讲义、FIFO 推演、本地单选和重启复盘。该实验入口没有书架、学习地图或完整 Vault |
 | [Design Playground](design/PLAYGROUND.md) | 独立评审设计令牌、原生控件、侧栏、顶栏、排版、FIFO 和随文反馈。样例不写学习记录 |
-| [学习体验原型](experiments/LEARNING.md) | 独立入口 Learning.tsx，内置两册，支持四节连读、地图探索、随文互动、日常与自由练习、错题和[本地恢复](experiments/LEARNING-STORE.md) |
 
-## 学习体验原型的交付边界
-
-[执行记录](execution/PROGRESS.md)跟踪这版原型，[验收记录](execution/VERIFICATION.md)列出实际复现环境。作者从[声明式材料](experiments/CONTENT.md)生成两册可信数据。原型保留独立入口。正式 App 仅从本地文件导入教材。后续按正式版的分发与隔离要求评估集成。
-
-原型只验证本地小规模教材、一条主路、单选、随文自评和固定计划中的一处变体。没有开放第三方包导入、作者代码执行、完整考试、自动迁移或跨设备合并。
+早期实验的结论见 [M1](experiments/M1.md) 和[学习原型](experiments/LEARNING.md)，代码已删除。
 
 ## 正式交付
 
-体验原型提前验证整条路径，以下阶段负责把验证过的行为做成可以安装、离线运行和复用的产品。是否合入以相应验收为准。
+M2 到 M4 的功能都已做完，结果见[验收记录](VERIFICATION.md)。
 
 | 阶段 | 交付 | 完成判据 |
 | --- | --- | --- |
@@ -34,7 +27,7 @@
 
 - 固定样例的隔离实验不能证明任意扩展安全。继续验证跨实例隔离、设备能力限制、超时、异常和释放。通过独立评审前只开放经验证的数据和可信宿主视图。
 - 编译拒绝动态脚本和悬空引用。复核中文、公式、代码对比、图片加载后锚点定位、生成题的版本与种子、评分输出范围及打包白名单。
-- [15 项作答原语](protocol/TEACHING.md)可分批实现。M3 签收前须完成[逐项及组合、联动独立验收](execution/M3-PRIMITIVES.md)。原型中的字段和样式数值以项目现行规范为准，尚无外部兼容性承诺。
+- [15 项作答原语](protocol/TEACHING.md)及组合、联动已逐项验收。字段和样式数值以项目现行规范为准，尚无外部兼容性承诺。
 
 ## 后续
 

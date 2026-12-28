@@ -2,13 +2,9 @@
 
 Lectio 让读者用同一份教材连续阅读、沿知识点探索和主动练习。作者用声明式内容表达教学意图，读者可以离线学习，独立保管自己的数据。
 
-**设计交接**　[Playground 对齐到哪、下一步谈什么](execution/PLAYGROUND-HANDOFF.md)。
-
-**工程交接**　[从本地提交接手](execution/M4-HANDOFF.md)，查看[功能矩阵](execution/M4-VERIFICATION.md)、[分组证据](execution/M4-REVIEWS.md)和[教学原语专项](execution/M3-PRIMITIVES.md)。工程完成后的设计选择和最终验收留给后续对话。
+先读[交接](HANDOFF.md)，看现在做到哪、下一步是什么。怎样检查、哪些没验证见[验收记录](VERIFICATION.md)，阶段安排见[路线图](ROADMAP.md)。
 
 [Linux 阅读器](linux/RUN.md)　[制作教材](author/README.md)　[边写边预览](author/PREVIEW.md)　[打包格式](protocol/PACKAGE.md)　[个人文件](protocol/VAULT.md)
-
-[执行范围](execution/M4-GOAL.md)　[进度](execution/M4-PROGRESS.md)　[决策](execution/M4-DECISIONS.md)　[历史原型](execution/PLAN.md)
 
 ## 按任务阅读
 
@@ -33,7 +29,7 @@ Lectio 让读者用同一份教材连续阅读、沿知识点探索和主动练�
 
 ## 如何使用这些文档
 
-产品与协议文档记录目标行为，实际能力以入口、代码和可复跑测试为准。设计评审图和[早期原型记录](design/PROTOTYPE.md)只用于追溯。
+产品与协议文档记录目标行为，实际能力以入口、代码和可复跑测试为准。设计评审图和[实验结论](experiments/M1.md)只用于追溯。
 
 返回次序、手势阈值、面板高度、节点材质、自动编排细节及类似选择按实现默认推进。发现更好的处理方式时，直接修改对应页面的规则、样例和测试，保留可复核的理由。无需逐项重新确认。涉及用户数据所有权、证据含义、第三方执行权限或已发布兼容性的变更，应先写清影响范围。
 

@@ -2,9 +2,9 @@
 
 实际编写教材请先读[创作指引](../author/README.md)。当前离线单文件的字段、容错和边界以[发行格式](PACKAGE.md)与[对应 Schema](../../schemas/package.schema.json)为准。以下是整体设计及扩展方向。
 
-本页定义语义契约。字段拼写、归档格式、扩展 ABI 和 MDX 示例仍可调整。CLI 当前可读取[工程清单](../../schemas/manifest.schema.json)，学习原型使用下文的[路径索引与材料](#可校验的学习路径样例)。协议不依赖 NSH。分发格式面向任意兼容阅读器，作者可使用其他前端生成相同 IR。
+本页定义语义契约。字段拼写、归档格式、扩展 ABI 和 MDX 示例仍可调整。CLI 当前可读取[工程清单](../../schemas/manifest.schema.json)。协议不依赖 NSH。分发格式面向任意兼容阅读器，作者可使用其他前端生成相同 IR。
 
-[M1 讲义样例](../experiments/M1.md)额外验证了声明式语法子集。临时 IR、实验包和快照均无分发兼容性承诺。原语、绑定和扩展能力见[教学内容与交互契约](TEACHING.md)。后续的分发协议与个人 [Vault](VAULT.md) 分别版本化。
+原语、绑定和扩展能力见[教学内容与交互契约](TEACHING.md)。后续的分发协议与个人 [Vault](VAULT.md) 分别版本化。
 
 ## 身份和载体
 
@@ -42,29 +42,9 @@
 
 身份带有包、实体类型和局部 ID。概念与其可选目标用作考察对象，目标引用必须能唯一解析。段落锚点只需在所属讲义内唯一。同一份题可以进入多个计划，每次作答实例与提交另有独立身份。重试写盘不得增加一次作答。
 
-## 可校验的学习路径样例
-
-[四节索引](../../examples/virtual-memory/learning-path.json)与 [Schema](../../schemas/learning-path.schema.json)演示上述关系的最小子集。学习原型在创作侧把索引、清单、讲义和[材料](../../examples/virtual-memory/materials.json)合并为静态数据。M1、默认阅读器与当前的 `lectio inspect` 不读取索引。正式协议还可接受其他创作前端的等价输出。
-
-| 字段 | 含义 |
-| --- | --- |
-| `package` | 对应工程清单中的包 ID |
-| `lectures[].teaches` | 整节讲解的概念。更精细的定位写入 `sections` |
-| `sections[].anchor / teaches / references` | 稳定段落、讲解与提及。独立呈现要显式声明 `standalone` 且能携带所需上下文 |
-| `concepts` | 定义概念、关系及可选目标。地图上的节点和讲义引用指向同一 ID |
-| `questions[].targets / scope` | 考察对象及能否抽题，`inline` 仅供原位使用，`standalone` 可进入独立组题候选集 |
-| `plans[].questions` | 有序题位和通常使用的题目 ID。原型从材料表读取题面、反馈和可选的末题替换条件 |
-| `path` | 可省略。样例只支持单一路径，逐项引用一个概念或一个计划。插入活动不改写概念之间的边 |
-
-例如 `replacement/queue` 讲解 `fifo` 并提及 `page-fault`。读者可以回到 `paging/fault`，然后返回之前的队列。概念 `locality` 在两篇讲义中都有讲解，在样例路径中仅出现一次。地图行为见[学习地图](../product/MAP.md)。
-
-[学习编译器](../../packages/compiler/src/book.ts)读取固定清单中的两册数据。[索引测试](../../packages/compiler/test/learning-path.test.ts)核对包身份、引用、唯一性、关系环与题目抽取限制。[教材测试](../../packages/compiler/test/book.test.ts)进一步覆盖正文、评分、反馈、巩固变体和未指定路径时的顺序。编译器要求每个概念有讲解，题目只绑定单一目标。是否适合独立阅读或抽题仍需人工复核。
-
-[材料 Schema](../../schemas/materials.schema.json)中的 `review` 仅支持一种替换规则。日常练习首题 `missed` 答错时，末位换成同一目标的 `variant`。没有声明时保持全部题位。并行、支线、通用动态选题、完整 IR 和扩展 ABI 尚无稳定格式。
-
 ## 讲义语言
 
-学习原型的写法和完整示例见[编辑两册教材](../experiments/CONTENT.md)。当前仅识别限定的标题、纯文本、加粗、内链和四种固定控件。下方的嵌套示例用于说明协议，单节 M1 样稿与四节原型采用不同的编译子集。
+已实现的写法见[创作手册](../author/README.md)。下方的嵌套示例用于说明协议。
 
 Markdown 书写叙事。允许已登记的嵌套标签和静态字符串、布尔值、数值、数组与对象。拒绝 import、函数、任意表达式、事件源码和自由样式。编译器保留源文件位置供诊断。布局意图可用 Compare / Pane 表达。配色、断点、间距由壳决定。
 
@@ -101,7 +81,7 @@ Markdown 书写叙事。允许已登记的嵌套标签和静态字符串、布�
 - **状态。** 预览由宿主提供，移开或取消时还原，不写盘。有效激活只执行一次，重置只影响目标实例。正文操作不移动阅读锚点，不提交答案，不产生掌握度证据。正式作答仍需进入明示的 Assessment。
 - **受控扩展。** 领域交互可以随文引用包内 Widget。组件只能在宿主分配的区域呈现。联动实验时仍要通过宿主请求目标公开的动作。禁止正文携带事件源码、样式、选择器或脚本。组件不可用、被拒绝或运行失败时，保留可选择的文字和必要结论。
 
-[样例](../../examples/virtual-memory/lectures/03-fifo.interactions.json)按阅读顺序排放文字与动作。静态阅读时将动作替换为 `label` 即可连读。[Schema](../../schemas/lecture-interactions.schema.json)只校验段落结构，目标与能力由讲义上下文校验。这两个文件供协议测试。原生学习原型的[页面置换讲义](../../examples/virtual-memory/lectures/replacement.mdx)直接用受限内链定位步骤、切换容量或查阅概念，不解析该动作表。[交互样张与验收](../design/REFERENCE.md#随文交互参考)。
+静态阅读时将动作替换为 `label` 即可连读。正式教材的[页面置换讲义](../../examples/courses/virtual-memory/lectures/replacement.mdx)用受限内链定位步骤、切换容量或查阅概念，写法见[创作手册](../author/README.md)。[交互样张与验收](../design/REFERENCE.md#随文交互参考)。
 
 ## 扩展契约
 
