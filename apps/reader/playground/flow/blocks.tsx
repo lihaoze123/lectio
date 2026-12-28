@@ -3,7 +3,7 @@
 // Read again since, it turns blue, and still waits for its check.
 import { Text, View, createAnimatedValue, inputModality, signal, type JSX } from "nsh";
 import { Button } from "nsh/base";
-import { press, teaching, wave } from "../../src/ui/design/motion";
+import { press, pressing, teaching, wave } from "../../src/ui/design/motion";
 import { SymbolIcon, type SymbolName } from "../../src/ui/design/symbols";
 import { compact, ink, over, reduced, ring, t, tint, tool } from "../../src/ui/design/theme";
 import { sentence } from "../../src/ui/design/type";
@@ -108,7 +108,7 @@ export function Tile(props: { flow: Flow; point: Point; turn?: Turned; onPress: 
   const note = () =>
     !point.lesson && mark() === "missed" ? "样张没写讲义" : flow.own().said[point.id] === "reread" ? "看过了" : "";
   const hovered = signal(false);
-  const down = signal(false);
+  const { down, on } = pressing();
   const focused = signal(false);
   const rest = () => fill(mark());
   const travel = () => (down() && !reduced() ? t.component.primary.travel : 0);
@@ -119,8 +119,7 @@ export function Tile(props: { flow: Flow; point: Point; turn?: Turned; onPress: 
       onPress={props.onPress}
       onMouseEnter={() => hovered.set(true)}
       onMouseLeave={() => hovered.set(false)}
-      onPressDown={() => down.set(true)}
-      onPressUp={() => down.set(false)}
+      {...on}
       onFocusIn={() => focused.set(true)}
       onFocusOut={() => focused.set(false)}
       style={{ width: third(), paddingRight: t.space[8], gap: t.space[8] }}

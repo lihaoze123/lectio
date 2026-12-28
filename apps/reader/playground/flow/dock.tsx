@@ -3,7 +3,7 @@
 import { Text, View, createAnimatedValue, effect, safeArea, signal, untracked, type JSX } from "nsh";
 import { Button } from "nsh/base";
 import { Action } from "../../src/ui/design/button";
-import { glide, rearrange, respond } from "../../src/ui/design/motion";
+import { glide, press, pressing, rearrange } from "../../src/ui/design/motion";
 import { SymbolIcon, type SymbolName } from "../../src/ui/design/symbols";
 import { Ground, depth, ink, ring, t } from "../../src/ui/design/theme";
 import type { Flow, Tab } from "./course";
@@ -52,12 +52,14 @@ export function Spot(props: {
   bare?: boolean;
   onPress: () => void;
 }) {
+  const tap = pressing();
   return (
     <Button
       testID={props.id}
       selected={props.here}
       hasPopup={props.popup}
       accessibilityLabel={props.label ?? props.title}
+      {...tap.on}
       onPress={props.onPress}
       class="items-center justify-center"
       style={{
@@ -67,8 +69,9 @@ export function Spot(props: {
         gap: t.space[4],
         borderRadius: t.radius.control,
         borderCurve: "continuous",
+        backgroundColor: tap.down() ? ink("pressed") : "transparent",
         transitionProperty: "background-color",
-        transitionDuration: respond(),
+        transitionDuration: press(tap.down()),
       }}
       hoverStyle={{ backgroundColor: ink("hover") }}
       activeStyle={{ backgroundColor: ink("pressed") }}
@@ -168,7 +171,7 @@ export function Dock(props: { flow: Flow; small: boolean; expand: () => void; ne
 export const covered = (next = false) => (nav() === "dock" ? dockHeight() + (next ? spot() + t.space[8] : 0) : 0);
 
 // In the middle, where the thumb rests when a tablet is held by its sides.
-export function RailFrame(props: { top?: JSX.Element; children: JSX.Element }) {
+export function RailFrame(props: { top?: JSX.Element; bottom?: JSX.Element; children: JSX.Element }) {
   return (
     <Ground.Provider value="sidebar">
       <View
@@ -183,6 +186,7 @@ export function RailFrame(props: { top?: JSX.Element; children: JSX.Element }) {
       >
         <View class="absolute" style={{ top: safeArea().top + t.space[8], left: t.space[12], right: t.space[12] }}>{props.top}</View>
         <View class="flex-1 justify-center" style={{ gap: t.space[8], pointerEvents: "box-none" }}>{props.children}</View>
+        <View class="absolute" style={{ bottom: Math.max(t.space[8], safeArea().bottom), left: t.space[12], right: t.space[12] }}>{props.bottom}</View>
       </View>
     </Ground.Provider>
   );

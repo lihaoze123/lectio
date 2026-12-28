@@ -1,7 +1,7 @@
 import { signal, Text, View, type ViewRef } from "nsh";
 import { Button, Tooltip } from "nsh/base";
 import { Icon, type Glyph } from "../icons";
-import { press, tipMotion } from "./motion";
+import { press, pressing, tipMotion } from "./motion";
 import { compact, hit, ink, isSmall, pilot, reduced, ring, type Ink, type Shown, type Tint, t, tint } from "./theme";
 
 type Props = {
@@ -40,7 +40,7 @@ type Props = {
 
 // Pressing moves the face inside the hit area. Only the native button may commit.
 export function Action(props: Props) {
-  const down = signal(false);
+  const { down, on } = pressing();
   const held = () => (down() || props.show === "active") && !props.disabled;
   const off = () => pilot() && !!props.disabled;
   const primary = () => props.variant === "primary";
@@ -125,8 +125,7 @@ export function Action(props: Props) {
       accessibilityHint={props.hint}
       expanded={props.expanded}
       hasPopup={props.popup}
-      onPressDown={() => down.set(true)}
-      onPressUp={() => down.set(false)}
+      {...on}
       onPress={() => {
         if (!props.disabled && !props.blocked?.()) props.onPress();
       }}

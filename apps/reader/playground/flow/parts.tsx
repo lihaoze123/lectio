@@ -3,7 +3,7 @@ import { Text, View, createAnimatedValue, effect, fontScale, inputModality, keyb
 import { Button, Sheet } from "nsh/base";
 import { BackHandler } from "nsh/mobile";
 import { Action } from "../../src/ui/design/button";
-import { glide, respond, reveal } from "../../src/ui/design/motion";
+import { glide, press, pressing, respond, reveal } from "../../src/ui/design/motion";
 import { SymbolIcon, type SymbolName } from "../../src/ui/design/symbols";
 import { Stage } from "../stage";
 import { compact, depth, handheld, hit, ink, reduced, ring, roomy, t, tint, tool, type } from "../../src/ui/design/theme";
@@ -155,6 +155,7 @@ export function Row(props: {
   buttonRef?: (node: ViewRef) => void;
   onPress: () => void;
 }) {
+  const tap = pressing();
   return (
     <Button
       ref={(node) => props.buttonRef?.(node)}
@@ -162,6 +163,7 @@ export function Row(props: {
       selected={props.selected}
       expanded={props.expanded}
       accessibilityLabel={[props.title, props.hint, props.spoken, props.right].filter(Boolean).join("，")}
+      {...tap.on}
       onPress={props.onPress}
       class="flex-row items-center"
       style={{
@@ -171,9 +173,9 @@ export function Row(props: {
         gap: t.gap.intro,
         borderRadius: t.radius.control,
         borderCurve: "continuous",
-        backgroundColor: props.selected ? tint("hover") : "transparent",
+        backgroundColor: tap.down() ? ink("pressed") : props.selected ? tint("hover") : "transparent",
         transitionProperty: "background-color",
-        transitionDuration: respond(),
+        transitionDuration: press(tap.down()),
       }}
       hoverStyle={{ backgroundColor: ink("hover") }}
       activeStyle={{ backgroundColor: ink("pressed") }}
@@ -218,11 +220,13 @@ export function Row(props: {
 }
 // A lone picture to press, its hit area around it.
 export function Glyph(props: { id: string; name: SymbolName; label: string; popup?: boolean; onPress: () => void }) {
+  const tap = pressing();
   return (
     <Button
       testID={props.id}
       hasPopup={props.popup}
       accessibilityLabel={props.label}
+      {...tap.on}
       onPress={props.onPress}
       class="items-center justify-center"
       style={{
@@ -230,8 +234,9 @@ export function Glyph(props: { id: string; name: SymbolName; label: string; popu
         height: hit(t.component.button.height),
         borderRadius: t.radius.control,
         borderCurve: "continuous",
+        backgroundColor: tap.down() ? ink("pressed") : "transparent",
         transitionProperty: "background-color",
-        transitionDuration: respond(),
+        transitionDuration: press(tap.down()),
       }}
       hoverStyle={{ backgroundColor: ink("hover") }}
       activeStyle={{ backgroundColor: ink("pressed") }}

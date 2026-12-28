@@ -1020,3 +1020,22 @@ test("小节练习全会，一步进下一节的讲义", async () => {
   await app.waitFor("paper");
   expect(app.texts("reading").join("")).toContain("页框分配与抖动");
 });
+test("快快点一下也看得见按下去", async () => {
+  const app = await held(390, 844);
+  // A press here goes down and up in the same instant, as a quick tap does on a page that scrolls.
+  for (const [id, face] of [["step-fifo", "node-fifo"], ["where", "where"]]) {
+    const rest = app.viewStyle(face)!.backgroundColor;
+    await app.press(id);
+    expect(app.viewStyle(face)!.backgroundColor).not.toBe(rest);
+    await app.waitUntil(() => app.viewStyle(face)?.backgroundColor === rest);
+    await app.keyboard.press("escape");
+    await app.wait(300);
+  }
+  await enter(app, "fifo");
+  await app.scroll("reading", 200);
+  const id = "label:下一步";
+  const rest = app.viewStyle(id)!.backgroundColor;
+  await app.press(id);
+  expect(app.viewStyle(id)!.backgroundColor).not.toBe(rest);
+  await app.waitUntil(() => app.viewStyle(id)!.backgroundColor === rest);
+});

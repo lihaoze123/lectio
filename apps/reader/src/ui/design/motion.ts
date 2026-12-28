@@ -1,7 +1,7 @@
 // Every duration, curve and spring of the design lives here. A component names
 // the reason something moves, and gets the timing that belongs to it.
 // scripts/check-motion.py keeps the numbers from growing back elsewhere.
-import { LayoutAnimation, signal, type AnimatedValue } from "nsh";
+import { LayoutAnimation, cleanup, signal, type AnimatedValue } from "nsh";
 import { pilot, reduced, t } from "./theme";
 
 const m = t.pilot.motion;
@@ -16,6 +16,31 @@ const ms = (duration: number) => (reduced() ? 0 : duration * pace());
 // 回应: a hover, a press, a chosen color. Nothing travels.
 export const respond = () => ms(m.respond.rest);
 export const press = (down: boolean) => ms(down ? m.respond.press : m.respond.rest);
+
+// A finger on a page that scrolls is reported only once it is clear that it does not
+// scroll. A quick tap goes down and up in the same instant, so being down lasts long
+// enough to be seen. Color and depth are no travel: reduced motion keeps them.
+export function pressing() {
+  const down = signal(false);
+  let since = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const stop = () => clearTimeout(timer);
+  cleanup(stop);
+  return {
+    down,
+    on: {
+      onPressDown: () => {
+        stop();
+        since = Date.now();
+        down.set(true);
+      },
+      onPressUp: () => {
+        stop();
+        timer = setTimeout(() => down.set(false), Math.max(0, 2 * t.motion.pressIn - (Date.now() - since)));
+      },
+    },
+  };
+}
 
 // 就位: a part of the interface moves inside its bounds and stops there.
 export const place = () => ms(m.place);

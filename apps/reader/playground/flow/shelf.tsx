@@ -2,7 +2,7 @@
 import { Image, Scroll, Text, View, colorScheme, createAnimatedValue, cleanup, linkedSignal, signal, windowSize } from "nsh";
 import { Button, Checkbox, Dialog, Menu, MenuItem, MenuSeparator } from "nsh/base";
 import { Action } from "../../src/ui/design/button";
-import { menuMotion, menuSurface, respond, reveal } from "../../src/ui/design/motion";
+import { menuMotion, menuSurface, press, pressing, respond, reveal } from "../../src/ui/design/motion";
 import { SymbolIcon } from "../../src/ui/design/symbols";
 import { compact, depth, hit, ink, reduced, ring, t, tint, tool, type } from "../../src/ui/design/theme";
 import type { Flow } from "./course";
@@ -55,10 +55,12 @@ function BookButton(props: { flow: Flow; book: Book; id: string; small?: boolean
   const { flow, book } = props;
   const note = () => flow.place(book) ?? "还没开始";
   const now = () => flow.book() === book;
+  const tap = pressing();
   return (
     <Button
       testID={props.id + "-" + book.id}
       accessibilityLabel={[book.title, now() ? "正在学" : "", note()].filter(Boolean).join("，")}
+      {...tap.on}
       onPress={props.onPress}
       class="flex-row items-center"
       style={{
@@ -68,8 +70,9 @@ function BookButton(props: { flow: Flow; book: Book; id: string; small?: boolean
         gap: t.space[16],
         borderRadius: t.radius.panel,
         borderCurve: "continuous",
+        backgroundColor: tap.down() ? ink("pressed") : "transparent",
         transitionProperty: "background-color",
-        transitionDuration: respond(),
+        transitionDuration: press(tap.down()),
       }}
       hoverStyle={{ backgroundColor: ink("hover") }}
       activeStyle={{ backgroundColor: ink("pressed") }}

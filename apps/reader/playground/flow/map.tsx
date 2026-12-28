@@ -2,7 +2,7 @@ import { Canvas, Scroll, Text, View, effect, fontScale, inputModality, signal, w
 import { Button, Popover } from "nsh/base";
 import { Action } from "../../src/ui/design/button";
 import { Disclosure } from "../../src/ui/design/disclosure";
-import { menuMotion, menuSurface, press, respond } from "../../src/ui/design/motion";
+import { menuMotion, menuSurface, press, pressing } from "../../src/ui/design/motion";
 import { SymbolIcon } from "../../src/ui/design/symbols";
 import { compact, depth, ink, over, reduced, ring, t, tint, tool, type } from "../../src/ui/design/theme";
 import { sentence } from "../../src/ui/design/type";
@@ -81,7 +81,7 @@ function Node(props: {
   const left = () => swing(index) > 0;
   const margin = () => across() / 2 - Math.abs(swing(index)) - size / 2 - t.space[8];
   const hovered = signal(false);
-  const down = signal(false);
+  const { down, on } = pressing();
   const focused = signal(false);
   // The title is part of the target, but only the node answers. A row of gray
   // would turn the path into a list.
@@ -160,8 +160,7 @@ function Node(props: {
             }}
             onMouseEnter={() => hovered.set(true)}
             onMouseLeave={() => hovered.set(false)}
-            onPressDown={() => down.set(true)}
-            onPressUp={() => down.set(false)}
+            {...on}
             onFocusIn={() => focused.set(true)}
             onFocusOut={() => focused.set(false)}
           >
@@ -257,6 +256,7 @@ function Where(props: { flow: Flow; section: () => Section }) {
   const open = signal(false);
   const chapter = () => flow.book().chapters[flow.chapter()];
   const limit = () => windowSize().height * 0.6;
+  const tap = pressing();
   const bar = (
     <Button
       testID="where"
@@ -265,6 +265,7 @@ function Where(props: { flow: Flow; section: () => Section }) {
       accessibilityLabel={
         "第 " + (flow.chapter() + 1) + " 章 " + chapter().title + "，" + section().number + " " + section().title + "，打开目录"
       }
+      {...tap.on}
       onPress={() => {
         if (!wide()) open.set(true);
       }}
@@ -276,9 +277,9 @@ function Where(props: { flow: Flow; section: () => Section }) {
         gap: t.gap.inline,
         borderRadius: t.radius.panel,
         borderCurve: "continuous",
-        backgroundColor: ink("experiment"),
+        backgroundColor: tap.down() ? over("experiment", "pressed") : ink("experiment"),
         transitionProperty: "background-color",
-        transitionDuration: respond(),
+        transitionDuration: press(tap.down()),
       }}
       hoverStyle={{ backgroundColor: over("experiment", "hover") }}
       activeStyle={{ backgroundColor: over("experiment", "pressed") }}
@@ -501,7 +502,7 @@ const cover = () => (nav() === "dock" ? covered(true) + lift() : 0);
 
 // A tile of the path that points to the current one: same corner, same edge, in its color.
 function Recall(props: { up: boolean; right: number; above: number; onPress: () => void }) {
-  const down = signal(false);
+  const { down, on } = pressing();
   const travel = () => (down() && !reduced() ? t.component.primary.travel : 0);
   const edge = () =>
     "inset 0 0 0 " + t.optical.step + "px " + tint("divider") +
@@ -511,8 +512,7 @@ function Recall(props: { up: boolean; right: number; above: number; onPress: () 
       testID="recall"
       accessibilityLabel="回到正在学的地方"
       onPress={props.onPress}
-      onPressDown={() => down.set(true)}
-      onPressUp={() => down.set(false)}
+      {...on}
       class="absolute items-center justify-center"
       style={{
         right: props.right,

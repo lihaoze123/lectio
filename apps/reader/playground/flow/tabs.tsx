@@ -5,7 +5,7 @@ import { SearchBox } from "../../src/ui/design/search";
 import { compact, ink, ring, t, tint, tool, type } from "../../src/ui/design/theme";
 import { Bar, Bleed, Caption, Column, Flush, Keys, Row, Rows, Title, inner, pad, tail, top, wide } from "./parts";
 import { covered } from "./dock";
-import { respond } from "../../src/ui/design/motion";
+import { press, pressing } from "../../src/ui/design/motion";
 import type { Flow, Route, Scored } from "./course";
 import { Named as Block, Strip, Tile, Tiles } from "./blocks";
 import { Marks, learn, onward } from "./drill";
@@ -29,10 +29,12 @@ const shown = 4;
 function Sheet(props: { set: Exam; note?: string; scores?: Scored[]; onPress: () => void }) {
   const { set } = props;
   const line = () => "inset 0 0 0 " + t.optical.step + "px " + tint("divider");
+  const tap = pressing();
   return (
     <Button
       testID={"set-" + set.id}
       accessibilityLabel={[set.title, props.note].filter(Boolean).join("，")}
+      {...tap.on}
       onPress={props.onPress}
       class="justify-between"
       style={{
@@ -45,10 +47,10 @@ function Sheet(props: { set: Exam; note?: string; scores?: Scored[]; onPress: ()
         gap: t.gap.block,
         borderRadius: t.radius.panel,
         borderCurve: "continuous",
-        backgroundColor: ink("canvas"),
+        backgroundColor: tap.down() ? ink("pressed") : ink("canvas"),
         boxShadow: line(),
         transitionProperty: "background-color",
-        transitionDuration: respond(),
+        transitionDuration: press(tap.down()),
       }}
       hoverStyle={{ backgroundColor: ink("hover") }}
       activeStyle={{ backgroundColor: ink("pressed") }}
