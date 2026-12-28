@@ -4,7 +4,7 @@ import { Text, View, batch, computed, effect, cleanup, inputModality, signal, un
 import { Slider } from "nsh/base";
 import { Action, StepActions } from "../../src/ui/design/button";
 import { Disclosure } from "../../src/ui/design/disclosure";
-import { explain, respond } from "../../src/ui/design/motion";
+import { explain, reading, respond } from "../../src/ui/design/motion";
 import { Modes } from "../../src/ui/design/samples";
 import { Formulas, Heading, Section } from "../../src/ui/design/type";
 import { depth, ink, ring, t, tint, tool, type Ink } from "../../src/ui/design/theme";
@@ -29,6 +29,8 @@ type Live = { id: number; type: string; props: Signal<Props>; kids: Signal<Live[
 type Room = {
   name: string;
   send: (call: Call, ...args: unknown[]) => void;
+  /** What a player presses. It does not stop the player, as the reader does. */
+  carry: (call: Call) => void;
   /** The demonstration that goes on by itself. */
   playing: Signal<string | undefined>;
   run: (name: string, parts: () => readonly string[]) => Run;
@@ -37,6 +39,8 @@ type Room = {
   // Inside a question every part belongs to it.
   link?: Link;
   selected?: () => boolean;
+  /** How long what moves waits for the words. */
+  wait?: () => number;
   note: (n: number) => string | undefined;
   formulas: Readonly<Record<string, Plan>>;
 };
@@ -160,11 +164,11 @@ export function read(id: string, lesson: Runs): Reading {
   const playing = signal<string | undefined>(undefined);
   const room: Room = {
     name: id,
-    // Only a player goes on after a press: it sets this again.
     send: (call, ...args) => {
       playing.set(undefined);
       tell({ ...call, args });
     },
+    carry: (call) => tell({ ...call, args: [] }),
     playing,
     run(name, of) {
       parts[name] = of;
@@ -371,10 +375,20 @@ function Draw(props: { node: Live; room: Room }) {
       );
     case "Board": {
       const name = untracked(() => p<string>("name"));
+      // Words that change by themselves stand over the picture, where the eyes start.
+      const walk = () => node.kids().find((n) => n.type === "Steps" && n.props().play);
+      const said = () => (walk()?.props().text as string | undefined) ?? "";
       return (
         <View style={{ paddingVertical: free.tool }}>
           <Tray id={name} task={p<string | undefined>("label") ?? ""}>
-            {() => <View style={{ gap: t.gap.block }}>{inside({ name, first: undefined })}</View>}
+            {() => (
+              <View style={{ gap: t.gap.block }}>
+                <If when={!!walk()}>
+                  <Said id={name + "-" + untracked(() => (walk()?.props().name as string | undefined) ?? "")} text={said()} />
+                </If>
+                {inside({ name, first: undefined, wait: () => (room.playing() === name + "-" + walk()?.props().name ? reading(said()) : 0) })}
+              </View>
+            )}
           </Tray>
         </View>
       );
@@ -395,10 +409,12 @@ function Draw(props: { node: Live; room: Room }) {
       const id = room.name + "-" + untracked(() => p<string>("name"));
       const plays = untracked(() => !!p("play"));
       return (
-        <View class={plays ? "" : "flex-row flex-wrap items-center justify-between"} style={{ gap: plays ? t.gap.paragraph : t.gap.inline }}>
-          <Text testID={id + "-label"} accessibilityLiveRegion="polite" style={{ ...tool.content, flexShrink: 1, color: ink("title") }}>
-            {p<string>("text")}
-          </Text>
+        <View class={plays ? "" : "flex-row flex-wrap items-center justify-between"} style={{ gap: t.gap.inline }}>
+          <If when={!plays}>
+            <Text testID={id + "-label"} accessibilityLiveRegion="polite" style={{ ...tool.content, flexShrink: 1, color: ink("title") }}>
+              {p<string>("text")}
+            </Text>
+          </If>
           <View class={plays ? "flex-row flex-wrap items-center justify-between" : "ml-auto"} style={{ gap: t.gap.inline }}>
             <If when={plays}>
               <Player
@@ -407,8 +423,8 @@ function Draw(props: { node: Live; room: Room }) {
                 now={p<number>("now")}
                 text={p<string>("text")}
                 last={p<boolean>("last")}
-                first={() => room.send(p("onFirst"))}
-                next={() => room.send(p("onNext"))}
+                first={() => room.carry(p("onFirst"))}
+                next={() => room.carry(p("onNext"))}
               />
             </If>
             <View class="ml-auto">
@@ -471,6 +487,7 @@ function Draw(props: { node: Live; room: Room }) {
             transform: [{ translateX: length("left") ?? 0 }, { translateY: length("top") ?? 0 }, { rotate: p<number>("rotate") ?? 0 }],
             transitionProperty: "transform",
             transitionDuration: explain(),
+            transitionDelay: room.wait?.() ?? 0,
             borderRadius: p("round") === "full" ? scaled(Math.min(p<number>("width") ?? 999, p<number>("height") ?? 999)) / 2 : corners[p<string>("round")],
             borderCurve: "continuous",
             backgroundColor: grounds[p<string>("tone") ?? "plain"](),
@@ -633,9 +650,26 @@ function Shown(props: { node: Live; room: Room }) {
       {(it) => {
         const thing = computed(() => JSON.parse(it()) as Thing);
         const { View: Draw } = kindOf(untracked(thing));
-        return <Draw id={room.name + "-" + thing().id} thing={thing()} link={link} loose={loose} />;
+        return <Draw id={room.name + "-" + thing().id} thing={thing()} link={link} loose={loose} wait={room.wait} />;
       }}
     </Each>
+    </View>
+  );
+}
+
+// Keeps the height of its longest words, so the picture under it holds still.
+function Said(props: { id: string; text: string }) {
+  const most = signal(0);
+  return (
+    <View style={{ minHeight: most() }}>
+      <Text
+        testID={props.id + "-label"}
+        accessibilityLiveRegion="polite"
+        onLayout={(e) => most.update((n) => Math.max(n, e.bounds.size.height))}
+        style={{ ...tool.content, color: ink("title") }}
+      >
+        {props.text}
+      </Text>
     </View>
   );
 }

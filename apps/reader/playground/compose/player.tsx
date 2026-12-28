@@ -21,6 +21,8 @@ export function Player(props: {
   next: () => void;
 }) {
   let node: ViewRef | null = null;
+  // Starting over: the lesson has not answered yet, so it still stands at the end.
+  let over = false;
   const on = () => props.playing() === props.id;
   const stop = () => {
     if (untracked(on)) props.playing.set(undefined);
@@ -33,14 +35,14 @@ export function Player(props: {
   };
   effect(() => {
     if (!on()) return;
-    if (props.last) return void untracked(stop);
+    if (props.last) return over ? undefined : void untracked(stop);
+    over = false;
     void props.now;
     const timer = setTimeout(async () => {
       const here = await seen();
       if (gone || !untracked(on)) return;
       if (!here) return stop();
       props.next();
-      props.playing.set(props.id);
     }, dwell(props.text));
     let gone = false;
     cleanup(() => {
@@ -51,9 +53,11 @@ export function Player(props: {
   const press = () => {
     if (on()) return stop();
     const again = props.last;
+    over = again;
+    // Set first: the picture asks whether it has to wait.
+    props.playing.set(props.id);
     // The step in view has been read. What was asked for is the next one.
     (again ? props.first : props.next)();
-    props.playing.set(props.id);
   };
   return (
     <View ref={(v) => { node = v; }} class="flex-row items-center" style={{ gap: t.space[4] }}>

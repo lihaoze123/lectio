@@ -208,24 +208,25 @@ for (const width of [1120, 390])
     await app.press("insert-steps-tempo-2");
     expect(app.accessibility("insert-steps-tempo")?.name).toBe("速度，2 倍");
     expect(right(app.layout("insert-steps-next")!)).toBeLessThanOrEqual(width);
+    expect(app.layout("insert-steps-label")!.y).toBeLessThan(app.layout("insert-tree")!.y);
     // The first step comes at once, the second by itself.
     await app.press("insert-steps-play");
-    await until("4 挂到 5 下面");
+    await until("挂到 5 下面");
     expect(button()).toBe("暂停");
-    await until("叔叔 8 是红的");
+    await until("4 和 5 都是红的");
     await app.press("insert-steps-prev");
-    await until("4 挂到 5 下面");
+    await until("挂到 5 下面");
     expect(button()).toBe("播放");
-    await rest(2600);
-    expect(said()).toContain("4 挂到 5 下面");
+    await rest(2800);
+    expect(said()).toContain("挂到 5 下面");
     // Out of sight it stops where it stands.
     await app.press("insert-steps-play");
-    await until("叔叔 8 是红的");
+    await until("4 和 5 都是红的");
     await app.scroll("specimen-scroll", -5000);
     await app.waitUntil(() => button() === "播放");
-    expect(said()).toContain("叔叔 8 是红的");
+    expect(said()).toContain("4 和 5 都是红的");
     await app.scroll("specimen-scroll", app.layout("insert")!.y - 120);
-    for (let i = 0; i < 3; i++) await app.press("insert-steps-next");
+    for (let i = 0; i < 2; i++) await app.press("insert-steps-next");
     expect(button()).toBe("重播");
     await app.press("insert-steps-play");
     await until("插入之前");

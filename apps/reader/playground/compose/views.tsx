@@ -15,6 +15,8 @@ export type Shown<T extends Thing = Thing> = {
   link: Link;
   // Among the paragraphs, where no board lies under it.
   loose?: boolean;
+  // How long a change waits for its words to be read.
+  wait?: () => number;
 };
 export type Kind<T extends Thing = Thing> = {
   parts: (thing: T) => readonly string[];

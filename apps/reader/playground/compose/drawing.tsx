@@ -103,7 +103,7 @@ type Scene = {
   goneLabels: readonly Label[];
 };
 // The picture that was there, wherever it was on its way, is where the next one starts.
-function moving(next: () => DrawingThing) {
+function moving(next: () => DrawingThing, wait: () => number) {
   const first = untracked(next);
   let old: Scene = { thing: first, gone: [], goneLabels: [] };
   const done = signal<AnimatedValue | undefined>(undefined);
@@ -111,7 +111,7 @@ function moving(next: () => DrawingThing) {
   let way = untracked(() => morph(false));
   const step = (thing: DrawingThing): Scene => {
     const now = Date.now();
-    way = untracked(() => morph(now - began < lasts));
+    way = untracked(() => (now - began < lasts ? morph(true) : morph(false, wait())));
     const share = old.go ? along(Math.min(1, (now - began) / lasts)) : 1;
     if (!way.duration || thing.width !== old.thing.width || thing.height !== old.thing.height) {
       lasts = 0;
@@ -141,7 +141,7 @@ function moving(next: () => DrawingThing) {
     const gone = old.thing.shapes.filter((s) => !shapes.has(s.key) || !akin(was.get(s.key)!.form, form(shapes.get(s.key)!))).map((shape) => ({ shape, form: was.get(shape.key)!.form, to: carried(was.get(shape.key)!.form, bodies, "from") }));
     const goneLabels = old.thing.labels.filter((l) => !labels.has(l.key)).map((l) => ({ ...l, x: from.get(l.key)![0], y: from.get(l.key)![1] }));
     const go = createAnimatedValue(0);
-    [began, lasts] = [now, way.duration];
+    [began, lasts] = [now + way.delay, way.duration];
     return { thing, go, was, fresh, from, gone, goneLabels };
   };
   const scene = computed(() => {
@@ -159,7 +159,7 @@ function moving(next: () => DrawingThing) {
 
 function Sheet(props: Shown<DrawingThing>) {
   const { link } = props;
-  const scene = moving(() => props.thing);
+  const scene = moving(() => props.thing, () => props.wait?.() ?? 0);
   const thing = () => scene().thing;
   const width = signal(0);
   const over = signal<string | undefined>(undefined);
