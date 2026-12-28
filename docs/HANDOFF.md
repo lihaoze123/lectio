@@ -25,7 +25,7 @@
 
 1. 公式、插图、提醒、例题和出处，连同[给 AI 看的写法说明](../skills/lesson/SKILL.md)。已做完。
 2. 用新写法重写[“分页”](../examples/lessons/paging.mdx)。已定稿，接进了地图。
-3. 写其余两节，[请求分页](../examples/lessons/demand.mdx)和[页框分配与抖动](../examples/lessons/allotment.mdx)。已写成，**等用户看过定稿**。自动播放和折线图这两节用不上，还没做。演示可以自动播放，默认不自动开始，读者一动手就停。
+3. 写其余两节，[请求分页](../examples/lessons/demand.mdx)和[页框分配与抖动](../examples/lessons/allotment.mdx)。已定稿，接进了地图。自动播放和折线图这两节用不上，还没做。演示可以自动播放，默认不自动开始，读者一动手就停。
 4. 让没看过项目的模型只凭说明试写一节，再做 Vite 插件，最后谈正式格式和接入。
 
 写进正式协议、重构阅读器都要另行同意。
