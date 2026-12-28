@@ -90,7 +90,6 @@ type Progress = {
   studyNode?: string;
   studyLecture?: string;
   scroll: Record<Tab, number>;
-  trace?: Trace;
   passage?: Passage;
   traces?: Record<string, Trace>;
   reflections?: Record<string, { open: boolean; grade: number }>;
@@ -128,7 +127,6 @@ export type Storage = {
   // Survives temporary desktop panels only; no search history in the evidence journal.
   findState?: { query: string; offset: number };
   canSwitch?: () => boolean;
-  legacy?: typeof import("./legacy").legacy;
   load: () => string;
   save: (state: string, events: string) => void;
 };
@@ -344,9 +342,6 @@ const fresh = (book: Book): Progress => ({
   read: [],
   node: "",
   scroll: { read: 0, map: 0, practice: 0 },
-  ...(book.lectures.some((l) => l.sections.some((s) => s.blocks.some((v) => v.kind === "fifo")))
-    ? { trace: { step: 6, frames: 3 as const, compare: false } }
-    : {}),
   filter: "",
   drafts: [],
   practiced: [],
@@ -426,12 +421,6 @@ export function decode(raw: string, books: Book[]): { state: State; evidence: Ev
       (p.studyNode !== undefined && !b.path.some((n) => nodeKey(n) === p.studyNode)) ||
       typeof p.fromMap !== "boolean" ||
       ![p.scroll.read, p.scroll.map, p.scroll.practice].every((x) => Number.isFinite(x) && x >= 0) ||
-      (p.trace !== undefined &&
-        (![3, 4].includes(p.trace.frames) ||
-          typeof p.trace.compare !== "boolean" ||
-          !Number.isInteger(p.trace.step) ||
-          p.trace.step < 0 ||
-          p.trace.step > 12)) ||
       !Array.isArray(p.drafts) ||
       !p.drafts.every(
         (d) => ["lesson", "read", "map", "practice"].includes(d.origin) && validateDrill(d.drill, b),
@@ -778,8 +767,6 @@ export function createSession(storage: Storage, books: Book[], preferences?: (va
       restoreButton = sourceLink;
       sourceLink = undefined;
     }
-    if (storage.legacy && route() === "lesson" && storage.legacy.focusAfter(review(), progress().main))
-      restoreButton = "fault";
     visits.set([]);
   }
   const immersive = signal(!!storage.desktop?.previewTrace);
@@ -1514,7 +1501,6 @@ export function createSession(storage: Storage, books: Book[], preferences?: (va
     state,
     books,
     desktop: storage.desktop,
-    legacy: storage.legacy,
     book,
     progress,
     route,

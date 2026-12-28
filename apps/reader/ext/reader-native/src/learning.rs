@@ -1,8 +1,6 @@
-//! Shared crash-safe snapshot and evidence store. The Learning module is for Learning.tsx. Only the trusted host can select a data directory.
-use nsh_core::prelude::module;
+//! Crash-safe snapshot and evidence store. Only the trusted host can select a data directory.
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Error, ErrorKind, Write};
@@ -227,9 +225,7 @@ pub(super) struct DirectoryLock(File);
 
 impl DirectoryLock {
     pub(super) fn acquire(dir: &Path, busy: &'static str) -> io::Result<Self> {
-        Self::lock_file(File::open(dir)?, busy)
-    }
-    pub(super) fn lock_file(file: File, busy: &'static str) -> io::Result<Self> {
+        let file = File::open(dir)?;
         match file.try_lock() {
             Ok(()) => Ok(Self(file)),
             Err(std::fs::TryLockError::WouldBlock) => Err(Error::other(busy)),
@@ -254,19 +250,19 @@ pub(super) struct Store<'a> {
 }
 
 impl<'a> Store<'a> {
-    pub(super) fn open(dir: &'a Path) -> io::Result<Self> {
+    // Edition hosts go through `registered`, after both checks. Tests open one bare.
+    #[cfg(test)]
+    fn open(dir: &'a Path) -> io::Result<Self> {
         let mut builder = fs::DirBuilder::new();
         #[cfg(unix)]
         std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
         builder.recursive(true).create(dir)?;
-        // Only the historical playground has no edition host. Formal books
-        // must first pass both the native checks and the host replay.
         let mut store = Self::registered(dir)?;
         store.project()?;
         Ok(store)
     }
 
-    // Only a new import or the standalone prototype may create a directory.
+    // Only a new import may create a directory.
     pub(super) fn registered(dir: &'a Path) -> io::Result<Self> {
         Self::acquire(dir, None)
     }
@@ -459,11 +455,13 @@ impl<'a> Store<'a> {
         }
     }
 
-    pub(super) fn load(&self) -> io::Result<String> {
+    #[cfg(test)]
+    fn load(&self) -> io::Result<String> {
         Ok(serde_json::to_string(&self.session())?)
     }
 
-    pub(super) fn save(self, expected: u64, state: &str, evidence: &str) -> io::Result<u64> {
+    #[cfg(test)]
+    fn save(self, expected: u64, state: &str, evidence: &str) -> io::Result<u64> {
         self.commit(
             expected,
             serde_json::from_str(state)?,
@@ -550,53 +548,6 @@ impl<'a> Store<'a> {
         }
         validation::remember(self.dir);
         Ok(self.snapshot.revision)
-    }
-}
-
-fn directory() -> io::Result<PathBuf> {
-    if let Some(dir) = std::env::var_os("LECTIO_LEARNING_DIR") {
-        let path = PathBuf::from(dir);
-        if !path.is_absolute() || path.parent().is_none() {
-            return Err(Error::other("请指定独立的学习目录绝对路径"));
-        }
-        return Ok(path);
-    }
-    nsh_core::data_dir()
-        .map(|p| p.join("learning-prototype"))
-        .ok_or_else(|| Error::other("无法访问应用数据目录"))
-}
-
-// One independent Learning.tsx root per JS thread. Reject a stale process even
-// when its write does not overlap the lock of the process that updated the file.
-thread_local! {
-    static REVISION: Cell<Option<u64>> = const { Cell::new(None) };
-}
-
-/// Local state and original submissions of the bundled learning prototype.
-#[module]
-pub struct Learning;
-
-#[module]
-impl Learning {
-    /// Return JSON containing state (null on first use) and evidence in commit order.
-    pub fn learning_load() -> Result<String, String> {
-        REVISION.set(None);
-        let path = directory().map_err(|e| e.to_string())?;
-        let store = Store::open(&path).map_err(|e| e.to_string())?;
-        let json = store.load().map_err(|e| e.to_string())?;
-        REVISION.set(Some(store.snapshot.revision));
-        Ok(json)
-    }
-
-    /// Save one state object and a JSON array of newly confirmed events. Throws on error.
-    pub fn learning_save(state: String, evidence: String) -> Result<String, String> {
-        let revision = REVISION.get().ok_or("请先读取学习记录")?;
-        let path = directory().map_err(|e| e.to_string())?;
-        let saved = Store::open(&path)
-            .and_then(|store| store.save(revision, &state, &evidence))
-            .map_err(|e| e.to_string())?;
-        REVISION.set(Some(saved));
-        Ok(String::new())
     }
 }
 

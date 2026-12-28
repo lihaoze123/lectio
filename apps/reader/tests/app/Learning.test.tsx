@@ -1,13 +1,10 @@
-import { expect, open, test } from "nsh/test";
-import { catalog, search } from "./src/learning/catalog";
-import { books } from "./src/learning/content.generated";
-import { createSession, mastery, planFor, chapterPlan, nodeKey } from "./src/learning/state";
-import { submit, advance, makeDrill, validateDrill } from "./src/learning/drill-state";
+import { expect, test } from "nsh/test";
+import { catalog, search } from "../../src/learning/catalog";
+import { books } from "./books.generated";
+import { openLibrary, single } from "./library";
+import { createSession, mastery, planFor, chapterPlan, nodeKey } from "../../src/learning/state";
+import { submit, advance, makeDrill, validateDrill } from "../../src/learning/drill-state";
 
-const entry = "./Learning.tsx";
-const modules = {
-  "reader-native": { "Learning.learningLoad": '{"state":null,"evidence":[]}', "Learning.learningSave": "" },
-};
 function isolated(courses = books) {
   let state = "null";
   let events: unknown[] = [];
@@ -39,13 +36,13 @@ test("回顾不更改主位置，切书恢复三视图、练习草稿与侧栏�
     { node: "fifo", scroll: { map: 392, read: 0, practice: 156 }, filter: "fifo-review" },
   );
   s.start("replacement", "queue", true);
-  s.update({}, { trace: { frames: 4, step: 7, compare: false } });
+  s.update({}, { traces: { "replacement:queue": { frames: 4, step: 7, compare: false } } });
   s.explore("paging", "fault");
   expect(data.session().address()?.lecture).toBe("replacement");
   s.complete("paging");
   s.back();
   expect(s.address()?.lecture).toBe("replacement");
-  expect(s.progress().trace!.step).toBe(7);
+  expect(s.progress().traces!["replacement:queue"].step).toBe(7);
   expect(s.events().length).toBe(0);
   s.startPractice(books[0].plans[0], "daily");
   s.saveDrill({ ...s.draft()!, choice: 0 });
@@ -104,7 +101,7 @@ test("写入失败保留待提交快照，重试只产生一次证据，自由�
 });
 
 test("窄窗地图到回顾、同一教具展开、两题小结与回到原节点", async () => {
-  const app = await open(entry, { modules, width: 390, height: 844, platform: "linux", reducedMotion: true });
+  const app = await openLibrary({ width: 390, height: 844, platform: "linux", reducedMotion: true });
   const tap = async (id: string) => {
     await app.press(id);
   };
@@ -116,17 +113,17 @@ test("窄窗地图到回顾、同一教具展开、两题小结与回到原节�
   await tap("node-fifo");
   await tap("study-0");
   expect(app.shows("bottom-tabs")).toBe(false);
-  await app.scroll("reading", 170);
+  await single(app);
   await tap("fifo-capacity-4");
   await tap("fifo-next");
   expect(app.texts("fifo-step")).toEqual(["第 7 / 12 步"]);
-  await tap("fault");
+  await tap("缺页中断");
   await tap("study-0");
   await app.waitUntil(() => app.layout("section-fault")!.y < 300);
   await tap("back");
   expect(app.texts("fifo-step")).toEqual(["第 7 / 12 步"]);
   expect(app.accessibility("fifo-capacity-4")?.checked).toBe("true");
-  await tap("expand");
+  await tap("expand-queue");
   await tap("fifo-next");
   await tap("back");
   expect(app.texts("fifo-step")).toEqual(["第 8 / 12 步"]);
@@ -157,8 +154,7 @@ test("窄窗地图到回顾、同一教具展开、两题小结与回到原节�
 });
 
 test("四节连续阅读、静态替代、随文自评与跨书切换", async () => {
-  const app = await open(entry, {
-    modules,
+  const app = await openLibrary({
     width: 1280,
     height: 800,
     platform: "linux",
@@ -190,13 +186,13 @@ test("四节连续阅读、静态替代、随文自评与跨书切换", async ()
   expect(app.shows("continue")).toBe(false);
   await app.press("book-menu");
   await app.press("switch-0");
+  await app.waitFor("continue");
   await app.press("continue");
   expect(app.texts("headline").join("")).toBe(books[0].lectures[3].headline);
 });
 
 test("自动收栏不覆盖桌面偏好，地图浏览与主动定位区分", async () => {
-  const app = await open(entry, {
-    modules,
+  const app = await openLibrary({
     width: 1024,
     height: 768,
     platform: "linux",
@@ -221,7 +217,7 @@ test("自动收栏不覆盖桌面偏好，地图浏览与主动定位区分", as
   expect(app.accessibility("node-address")?.selected).toBe(true);
   await app.press("tab-read");
   await app.press("continue");
-  await app.press("fault");
+  await app.press("缺页中断");
   await app.press("to-map");
   expect(app.accessibility("node-page-fault")?.selected).toBe(true);
   await app.waitUntil(() => app.layout("node-page-fault")!.y < 500);
@@ -229,9 +225,10 @@ test("自动收栏不覆盖桌面偏好，地图浏览与主动定位区分", as
 
 for (const platform of ["ios", "android"] as const) {
   test(platform + " 模拟触控在教具上纵滑，横拖和取消不误判", async () => {
-    const app = await open(entry, { modules, width: 390, height: 844, platform, reducedMotion: true });
+    const app = await openLibrary({ width: 390, height: 844, platform, reducedMotion: true });
     await app.press("book-0");
     await app.press("lecture-replacement");
+    await single(app);
     const strip = "fifo-scrub";
     await app.scroll("reading", app.layout(strip)!.y - 410);
     const before = app.layout(strip)!;
@@ -258,8 +255,7 @@ for (const platform of ["ios", "android"] as const) {
 }
 
 test("横屏大字展开后保留队列和步进操作，换向不重置", async () => {
-  const app = await open(entry, {
-    modules,
+  const app = await openLibrary({
     width: 390,
     height: 844,
     platform: "android",
@@ -268,8 +264,8 @@ test("横屏大字展开后保留队列和步进操作，换向不重置", async
   });
   await app.press("book-0");
   await app.press("lecture-replacement");
-  await app.scroll("reading", app.layout("expand")!.y - 480);
-  await app.press("expand");
+  await single(app);
+  await app.press("expand-queue");
   await app.setViewport(844, 390);
   await app.press("fifo-capacity-4");
   await app.press("fifo-next");
@@ -328,8 +324,7 @@ test("暂停后更换主讲义或浏览地图，重启并做完仍能回到原�
 });
 
 test("从首页切换两本书，封面对应的目录与书签同时切换", async () => {
-  const app = await open(entry, {
-    modules,
+  const app = await openLibrary({
     width: 390,
     height: 844,
     platform: "android",
@@ -340,15 +335,16 @@ test("从首页切换两本书，封面对应的目录与书签同时切换", as
   await app.press("back");
   expect(app.texts("shelf").join("")).toContain(books[0].lectures[1].headline);
   await app.press("home-library");
-  await app.press("switch-1");
-  expect(app.shows("book-1")).toBe(true);
+  await app.press("volume-1");
+  await app.waitFor("open-route");
   expect(app.shows("open-paging")).toBe(false);
   await app.press("learn-now");
   expect(app.texts("headline").join("")).toBe(books[1].lectures[0].headline);
   await app.press("back");
   await app.press("back");
   await app.press("home-library");
-  await app.press("switch-0");
+  await app.press("volume-0");
+  await app.waitFor("open-paging");
   await app.press("learn-now");
   expect(app.texts("headline").join("")).toBe(books[0].lectures[1].headline);
 });
@@ -375,8 +371,7 @@ test("节号、全角缩写和模糊描述可离线查找，空结果不会自�
 });
 
 test("手机查找、清空、按节定位和一键返回保持学习点", async () => {
-  const app = await open(entry, {
-    modules,
+  const app = await openLibrary({
     width: 320,
     height: 640,
     fontScale: 1.35,
@@ -413,8 +408,7 @@ test("手机查找、清空、按节定位和一键返回保持学习点", async
 });
 
 test("键盘从首页打开查找，退出搜索后回到地图", async () => {
-  const app = await open(entry, {
-    modules,
+  const app = await openLibrary({
     width: 1280,
     height: 800,
     platform: "linux",

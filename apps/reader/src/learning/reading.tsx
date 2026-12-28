@@ -23,7 +23,7 @@ import type { ShowPanel } from "./shell";
 import { Action } from "../ui/design/button";
 import { FifoDemo, LandscapeFifo } from "../ui/design/fifo";
 import { ink, t, reduced, compact, type, ring } from "../ui/design/theme";
-import { Body, Heading, Paragraph, Note } from "../ui/design/type";
+import { Body, Heading, Note } from "../ui/design/type";
 import { inset, Label, Lead, Line, Lines, Selector } from "../ui/design/library";
 import { lectureTraces } from "./trace-state";
 import { CapturedActivity } from "./capture";
@@ -168,8 +168,6 @@ export function Reading(props: { s: Session; lecture: Lecture; show: ShowPanel; 
   const b = s.book();
   const idx = b.lectures.indexOf(lecture);
   const next = b.lectures[idx + 1];
-  const legacy = s.legacy;
-  const illustration = legacy?.illustration(lecture.id);
   const { models, labels, number } = lectureTraces(s, lecture);
   const targets = new Map<string, ViewRef>();
   const preview = s.desktop?.preview ? s.desktop : undefined;
@@ -182,14 +180,6 @@ export function Reading(props: { s: Session; lecture: Lecture; show: ShowPanel; 
   const width = signal(0);
   const short = () => windowSize().height < t.window.short && windowSize().width >= t.window.medium;
   const enabled = () => s.state().interactive;
-  function copy(markdown: string) {
-    if (legacy && !enabled())
-      return markdown.replace(
-        /\[([^\]]+)\]\(#(?:six|three|four|end|(?:seek|frames):[a-z0-9.-]+:[0-9]+)\)/g,
-        "$1",
-      );
-    return markdown;
-  }
 
   const positions = new Map<string, number>();
   const blocks = new Map<string, { y: number; height: number }>();
@@ -417,14 +407,6 @@ export function Reading(props: { s: Session; lecture: Lecture; show: ShowPanel; 
       props.show({ id: target, source: "citation" });
       return;
     }
-    if (legacy && !enabled()) return;
-    if (legacy) {
-      const model = models.get("");
-      model?.go(link);
-      if (link === "#six") model?.comparing.set(true);
-      targets.get("")?.reveal({ vertical: "nearest", animated: !reduced() });
-      return;
-    }
     const model = models.get(target);
     if (!model) return;
     if (action === "seek") {
@@ -443,21 +425,13 @@ export function Reading(props: { s: Session; lecture: Lecture; show: ShowPanel; 
     }
     visitTrace(target, section, key);
   }
-  const artHeight = t.type.control.lineHeight + t.gap.inline + t.type.regular.title.lineHeight;
   function block(item: Block, key: string, section: string) {
     switch (item.kind) {
       case "text":
-        return legacy ? (
-          <Paragraph
-            id={"text-" + key}
-            prose
-            markdown={copy(item.markdown)}
-            follow={(link) => follow(link, section, key)}
-          />
-        ) : (
+        return (
           <Prose
             id={"text-" + key}
-            markdown={copy(item.markdown)}
+            markdown={item.markdown}
             active={(link) => {
               const [action, target, value, preset] = link.slice(1).split(":");
               const model = models.get(target);
@@ -590,18 +564,10 @@ export function Reading(props: { s: Session; lecture: Lecture; show: ShowPanel; 
           </View>
         );
       }
-      case "walkthrough":
-        return <If when={enabled()}>{legacy?.steps(models.get("")!.seek, models.get("")!.step())}</If>;
-      case "prediction":
-        return legacy?.prediction(
-          b.questions.find((q) => q.scope === "inline" && q.lecture === lecture.id),
-          () => models.get("")!.go("#end"),
-        );
-      case "trace":
-      case "fifo": {
-        const id = item.kind === "trace" ? item.id : "";
+      case "trace": {
+        const id = item.id;
         const model = models.get(id)!;
-        const expand = id ? "expand-" + id : "expand";
+        const expand = "expand-" + id;
         return (
           <If
             when={enabled()}
@@ -609,9 +575,9 @@ export function Reading(props: { s: Session; lecture: Lecture; show: ShowPanel; 
               <View ref={(node) => targets.set(id, node)} style={{ gap: t.gap.inline }}>
                 <Label>{labels.has(id) ? "静态讲解　" + labels.get(id) : "静态讲解"}</Label>
                 <Body>
-                  {item.kind === "trace" ? item.alt : "静态讲解模式。下方按步骤列出两组队列和缺页次数。"}
+                  {item.alt}
                 </Body>
-                <If when={item.kind === "trace" && model.step() > 0}>
+                <If when={model.step() > 0}>
                   <Each of={[model.step()]}>
                     {(at) => (
                       <View testID={"static-" + id} style={{ gap: t.gap.inline }}>
@@ -642,15 +608,7 @@ export function Reading(props: { s: Session; lecture: Lecture; show: ShowPanel; 
               </If>
               <FifoDemo model={model} />
               <View class="flex-row items-center justify-between flex-wrap">
-                <If when={!!legacy} else={<Label>先进先出（FIFO）</Label>}>
-                  <Action
-                    id="fault"
-                    buttonRef={(node) => target("fault", node)}
-                    label="缺页中断"
-                    onPress={() => follow("#page-fault")}
-                    popup
-                  />
-                </If>
+                <Label>先进先出（FIFO）</Label>
                 <Action
                   id={expand}
                   buttonRef={(node) => {
@@ -803,13 +761,6 @@ export function Reading(props: { s: Session; lecture: Lecture; show: ShowPanel; 
                   title={lecture.headline}
                 />
               </View>
-              <If when={!!illustration && !compact() && width() / fontScale() >= t.container.compare}>
-                <Image
-                  src={illustration!}
-                  accessible={false}
-                  style={{ aspectRatio: 208 / 130, height: artHeight, objectFit: "contain" }}
-                />
-              </If>
             </View>
             {lecture.sections.map((section, i) => (
               <View
@@ -820,7 +771,7 @@ export function Reading(props: { s: Session; lecture: Lecture; show: ShowPanel; 
                 <If
                   when={
                     i > 0 ||
-                    (!legacy && section.title !== lecture.headline && section.title !== lecture.title)
+                    (section.title !== lecture.headline && section.title !== lecture.title)
                   }
                 >
                   <If when={s.reviewTarget() === section.anchor} else={<Lead>{section.title}</Lead>}>

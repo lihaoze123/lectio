@@ -21,37 +21,35 @@ fn as_json(data: &str) -> Value {
     serde_json::from_str(data).unwrap()
 }
 
-// Drive the exported bridge in fresh OS processes, not just a new Store handle.
+// Use fresh OS processes, not just a new Store handle.
 #[test]
 fn across_processes() {
+    let dir = || PathBuf::from(std::env::var_os("LECTIO_TEST_DIR").unwrap());
+    let save = |revision, state, batch| Store::open(&dir()).unwrap().save(revision, state, batch);
     match std::env::var("LECTIO_TEST_ROUND").as_deref() {
         Ok("draft") => {
-            assert!(Learning::learning_save(DRAFT.into(), "[]".into()).is_err());
-            let first = as_json(&Learning::learning_load().unwrap());
+            let first = saved(&dir());
             assert_eq!(first, json!({"state":null, "evidence":[]}));
-            assert_eq!(
-                Learning::learning_save(DRAFT.into(), "[]".into()).unwrap(),
-                ""
-            );
+            assert_eq!(save(0, DRAFT, "[]").unwrap(), 1);
         }
         Ok("submit") => {
-            let draft = as_json(&Learning::learning_load().unwrap());
+            let draft = saved(&dir());
             assert_eq!(draft, json!({"state":as_json(DRAFT), "evidence":[]}));
-            Learning::learning_save(FEEDBACK.into(), BATCH.into()).unwrap();
+            assert_eq!(save(1, FEEDBACK, BATCH).unwrap(), 2);
         }
         Ok("resume") => {
-            let feedback = as_json(&Learning::learning_load().unwrap());
+            let feedback = saved(&dir());
             assert_eq!(
                 feedback,
                 json!({"state":as_json(FEEDBACK), "evidence":as_json(BATCH)})
             );
-            Learning::learning_save(FEEDBACK.into(), BATCH.into()).unwrap();
+            assert_eq!(save(1, FEEDBACK, BATCH).unwrap(), 2);
         }
         _ => isolated(|dir| {
             for round in ["draft", "submit", "resume"] {
                 let result = Command::new(std::env::current_exe().unwrap())
                     .args(["--exact", "learning::tests::across_processes"])
-                    .env("LECTIO_LEARNING_DIR", dir)
+                    .env("LECTIO_TEST_DIR", dir)
                     .env("LECTIO_TEST_ROUND", round)
                     .output()
                     .unwrap();

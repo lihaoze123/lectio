@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
-# 在仓库根目录执行 nix develop -c bash scripts/learning-linux.sh。
+# 在仓库根目录执行 nix develop -c bash scripts/restart-linux.sh。
 # Linux GTK 宿主由 nsh run --headless 在 Xvfb 上启动，只连接本脚本的新端口。
 set -euo pipefail
-cd "$(dirname "$0")/../apps/reader"
+cd "$(dirname "$0")/.."
+cargo build -q -p lectio
+cd apps/reader
 export GDK_BACKEND=x11 GDK_SCALE=1
 unset WAYLAND_DISPLAY WAYLAND_SOCKET
 
 exec python3 -u - <<'PY'
 import json
 import os
+import shutil
 import signal
 import socket
 import subprocess
@@ -17,20 +20,17 @@ import tempfile
 import time
 from pathlib import Path
 
-if not Path("Learning.tsx").exists() or not Path("src/learning/content.generated.ts").exists():
-    sys.exit("缺少 Learning.tsx 或编译后的教材，无法启动恢复走查。")
-
-def launch(root, records, title, steps):
+def launch(root, home, title, steps):
     # A fresh process group owns this dev server and all its display/host children.
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = str(sock.getsockname()[1])
     print(title)
     log = root / "host.log"
-    env = dict(os.environ, LECTIO_LEARNING_DIR=str(records), XDG_DATA_HOME=str(root / ("data-" + port)))
+    env = dict(os.environ, LECTIO_HOME=str(home), XDG_DATA_HOME=str(root / ("data-" + port)))
     with log.open("w") as output:
         host = subprocess.Popen(
-            ["nsh", "run", "Learning.tsx", "--target", "linux", "--headless", "--offline",
+            ["nsh", "run", "App.tsx", "--target", "linux", "--headless", "--offline",
              "--window-size", "1280x900", "--port", port],
             env=env, start_new_session=True, stdin=subprocess.DEVNULL,
             stdout=output, stderr=subprocess.STDOUT,
@@ -58,8 +58,12 @@ def launch(root, records, title, steps):
                     pass
             host.wait()
 
-def read_drill(records, count):
-    saved = json.loads((records / "state.json").read_text())
+def records(home):
+    [folder] = [p.parent for p in home.glob("Vault/packages/*/state.json")]
+    return folder
+
+def read_drill(home, count):
+    saved = json.loads((records(home) / "state.json").read_text())
     assert saved["pending"] == [] and len(saved["evidence_ids"]) == count
     state = saved["state"]
     assert state["route"] == "drill" and state["active"] == "lectio.virtual-memory"
@@ -79,13 +83,23 @@ if (!app.enabled("drill-commit") || app.shows("drill-feedback") || app.shows("st
 with tempfile.TemporaryDirectory(prefix="lectio-learning-") as temp:
     root = Path(temp).resolve()
     live = root / "original"
-    evidence = live / "evidence.jsonl"
-    launch(root, live, "1/5　初次选择，不提交", """
-for (const id of ["book-0", "tab-practice", "practice-daily", "drill-choice-0"]) {
+    book = root / "book.lectio"
+    subprocess.run(["../../target/debug/lectio", "build", "../../examples/courses/virtual-memory", "-o", book],
+                   check=True, stdout=subprocess.DEVNULL)
+    launch(root, live, "1/5　添加教材，初次选择，不提交", """
+await app.waitFor("path-import")
+await app.press("path-import")
+await app.waitFor("file-path")
+await app.type("file-path", %s)
+await app.press("inspect-path")
+await app.waitFor("confirm-import")
+await app.press("confirm-import")
+for (const id of ["book-0", "tab-practice", "practice-filter-1", "practice-daily", "drill-choice-0"]) {
   await app.waitFor(id)
   await app.press(id)
 }
-""" + draft_ui)
+""" % json.dumps(str(book)) + draft_ui)
+    evidence = records(live) / "evidence.jsonl"
     draft = read_drill(live, 0)
     assert not evidence.exists() or not evidence.read_bytes()
     question = draft["questions"][0]
@@ -124,24 +138,23 @@ await app.press("drill-commit")
     assert read_drill(live, 1) == checked and evidence.read_bytes() == original
 
     restored = root / "restored"
-    restored.mkdir()
-    for name in ("state.json", "evidence.jsonl"):
-        (restored / name).write_bytes((live / name).read_bytes())
-    launch(root, restored, "4/5　仅用两份个人文件恢复，验证错题列表重建", feedback_ui + """
+    shutil.copytree(live, restored)
+    copy = records(restored)
+    launch(root, restored, "4/5　换一处目录打开整份副本，验证错题列表重建", feedback_ui + """
 await app.press("drill-pause")
 await app.waitFor("practice-resume")
 await app.waitFor("重练独立练习错题")
 """)
-    assert (restored / "evidence.jsonl").read_bytes() == original
+    assert (copy / "evidence.jsonl").read_bytes() == original
 
     damaged = original + b'{"id":'
-    (restored / "evidence.jsonl").write_bytes(damaged)
-    before = (restored / "state.json").read_bytes()
+    (copy / "evidence.jsonl").write_bytes(damaged)
+    before = (copy / "state.json").read_bytes()
     launch(root, restored, "5/5　截断副本末行，提示错误并保留现场", """
-await app.waitFor("store-error")
+await app.waitUntil(() => app.texts().join("").includes("学习记录无法打开"))
 """)
-    assert (restored / "state.json").read_bytes() == before
-    assert (restored / "evidence.jsonl").read_bytes() == damaged
+    assert (copy / "state.json").read_bytes() == before
+    assert (copy / "evidence.jsonl").read_bytes() == damaged
     assert evidence.read_bytes() == original
     print("Linux 五次独立启动通过。正式提交共一条，原始记录保持一致。")
 PY

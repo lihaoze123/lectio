@@ -50,9 +50,6 @@ export type Block =
   | { kind: "steps"; trace: string; steps: { at: number; caption: string }[] }
   | { kind: "fallback"; capability: string; alt: string }
   // These three tags only exist in Learning.tsx. The distribution format rejects them.
-  | { kind: "fifo" }
-  | { kind: "walkthrough" }
-  | { kind: "prediction" }
   | { kind: "reflect"; prompt: string; answer: string; criteria: string[] };
 export interface Concept {
   id: string;

@@ -66,7 +66,7 @@ pub fn parse_manifest(input: &str) -> Result<Manifest, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    const SAMPLE: &str = include_str!("../../../examples/virtual-memory/manifest.json");
+    const SAMPLE: &str = include_str!("../../../examples/courses/virtual-memory/manifest.json");
 
     #[test]
     fn reads_example() {

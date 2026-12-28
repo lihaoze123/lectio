@@ -3,11 +3,10 @@ import { Text, View, colorScheme, fontScale, signal } from "nsh";
 import { Button } from "nsh/base";
 import { Icon } from "../ui/icons";
 import { Phrases } from "../ui/design/type";
-import { sample } from "../lab/sample.generated";
+import { trace } from "./trace";
 import { respond } from "../ui/design/motion";
 import { depth, ink, reduced, ring, t, type } from "../ui/design/theme";
 
-const trace = sample.blocks.find((block) => block.kind === "fifo")!;
 const rows = [
   { count: 3, frames: trace.three },
   { count: 4, frames: trace.four },

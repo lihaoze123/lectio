@@ -11,7 +11,7 @@ import {
 } from "nsh";
 import { Button } from "nsh/base";
 import { Icon } from "../ui/icons";
-import { sample } from "../lab/sample.generated";
+import { trace } from "./trace";
 import { Action } from "../ui/design/button";
 import { ChoiceList } from "../ui/design/choice";
 import { Paragraph } from "../ui/design/type";
@@ -38,7 +38,6 @@ function PracticeKeys(props: {
   return <></>;
 }
 
-const trace = sample.blocks.find((block) => block.kind === "fifo")!;
 const lastStep = trace.sequence.length;
 const misses3 = trace.three[lastStep].misses;
 const misses4 = trace.four[lastStep].misses;

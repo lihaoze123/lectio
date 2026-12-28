@@ -1,6 +1,6 @@
 import { Text, View, signal, type JSX } from "nsh";
 import { Menu, MenuItem } from "nsh/base";
-import { sample } from "../lab/sample.generated";
+import { trace } from "./trace";
 import { Action, StepActions } from "../ui/design/button";
 import { FinishMark } from "../ui/design/choice";
 import { Disclosure } from "../ui/design/disclosure";
@@ -137,8 +137,8 @@ function Loose() {
 
 function Beats() {
   // Three frames are full after step 3, so every fault from here replaces a page.
-  const model = fifoModel(sample.blocks.find((b) => b.kind === "fifo")!, 3);
-  const { step, seek, trace } = model;
+  const model = fifoModel(trace, 3);
+  const { step, seek } = model;
   const last = trace.sequence.length;
   const result = () => {
     const page = trace.sequence[step() - 1];

@@ -1,5 +1,5 @@
 import { Image, View, fontScale, keymap, platform, signal, type ViewRef } from "nsh";
-import { sample } from "../lab/sample.generated";
+import { trace } from "./trace";
 import { FifoDemo, fifoModel } from "../ui/design/fifo";
 import { Heading, Paragraph, Section } from "../ui/design/type";
 import { compact, reduced, t } from "../ui/design/theme";
@@ -15,7 +15,7 @@ function ComparisonKeys(props: { close: () => void }) {
 }
 
 export function Lesson(props: { menuOpen: boolean }) {
-  const model = fifoModel(sample.blocks.find((b) => b.kind === "fifo")!);
+  const model = fifoModel(trace);
   const width = signal(0);
   let experiment: ViewRef | undefined;
   const revisit = (link: string) => {

@@ -1,5 +1,6 @@
-import { expect, open, test } from "nsh/test";
-import { books } from "./src/learning/content.generated";
+import { expect, test } from "nsh/test";
+import { books } from "./books.generated";
+import { openLibrary } from "./library";
 import {
   advance,
   viewed,
@@ -9,18 +10,11 @@ import {
   submit,
   validateDrill,
   validateEvidence,
-} from "./src/learning/drill-state";
+} from "../../src/learning/drill-state";
 
 const book = books[0];
 const fixed = book.plans.find((p) => p.id === "fifo-review")!;
 const adaptive = book.plans.find((p) => p.id === "vm-review")!;
-const entry = "./Learning.tsx";
-const modules = {
-  "reader-native": {
-    "Learning.learningLoad": '{"state":null,"evidence":[]}',
-    "Learning.learningSave": "",
-  },
-};
 
 test("提交时固定题目和所用辅助，恢复后不重复提交，拒绝伪造的判定和草稿", () => {
   const first = makeDrill(book, fixed, "daily");
@@ -93,7 +87,7 @@ test("错题重练区分教材，自由练习不更新日常记录", () => {
 });
 
 test("桌面选择、回顾、恢复、小结与自由重练", async () => {
-  const app = await open(entry, { modules, width: 1280, height: 800, platform: "linux" });
+  const app = await openLibrary({ width: 1280, height: 800, platform: "linux" });
   await app.press("book-0");
   await app.press("tab-practice");
   await app.press("practice-filter-1");
@@ -149,8 +143,7 @@ test("桌面选择、回顾、恢复、小结与自由重练", async () => {
 });
 
 test("窄屏大字、减少动态与模拟键盘仍可稳定提交与返回", async () => {
-  const app = await open(entry, {
-    modules,
+  const app = await openLibrary({
     width: 320,
     height: 640,
     platform: "android",
@@ -185,7 +178,7 @@ test("窄屏大字、减少动态与模拟键盘仍可稳定提交与返回", as
 });
 
 test("键盘可独立完成一组，错误反馈与小结不依赖颜色", async () => {
-  const app = await open(entry, { modules, width: 1024, height: 768, platform: "linux" });
+  const app = await openLibrary({ width: 1024, height: 768, platform: "linux" });
   await app.press("book-0");
   await app.keyboard.press("mod+3");
   await app.press("practice-filter-1");
@@ -222,7 +215,7 @@ test("只有自由练习已看答案时能跳过，不能伪造日常答题或�
 });
 
 test("暂停两种模式后没有重复入口，恢复未提交的选择、提示与看过的答案", async () => {
-  const app = await open(entry, { modules, width: 390, height: 844, platform: "ios", reducedMotion: true });
+  const app = await openLibrary({ width: 390, height: 844, platform: "ios", reducedMotion: true });
   for (const id of [
     "home-practice",
     "practice-filter-1",

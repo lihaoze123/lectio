@@ -64,33 +64,21 @@ export function lectureTraces(s: Session, lecture: Lecture) {
       labels.set(id, "第 " + (index + 1) + " 组　" + (descriptions.join("，") || "独立推演"));
     }
   }
-  if (s.legacy && blocks.some((v) => v.kind === "fifo")) {
-    const model = fifoModel(s.legacy.trace);
-    if (progress.trace) {
-      model.capacity.set(progress.trace.frames);
-      model.seek(progress.trace.step);
-      model.comparing.set(progress.trace.compare);
-    }
-    models.set("", model);
-  }
   // One write per change, including chains and simultaneous presets. A drag
   // must not leak an uncommitted position via any of its other subscribers.
   effect(() => {
     const prior = untracked(() => s.progress());
     const updates: Record<string, Trace> = {};
-    let legacy: Trace | undefined;
     for (const [id, model] of models) {
-      const old = id ? prior.traces?.[key(id)] : prior.trace;
+      const old = prior.traces?.[key(id)];
       const step = model.scrubbing() ? (old?.step ?? 0) : model.step();
       const frames = model.capacity();
       const compare = model.comparing();
       if (old && step === old.step && frames === old.frames && compare === old.compare) continue;
       if (!old && step === 0 && frames === model.trace.frames && compare === paired.has(id)) continue;
-      if (id) updates[key(id)] = { frames, step, compare };
-      else legacy = { frames, step, compare };
+      updates[key(id)] = { frames, step, compare };
     }
     untracked(() => {
-      if (legacy) s.update({}, { trace: legacy });
       if (Object.keys(updates).length) s.update({}, { traces: { ...prior.traces, ...updates } });
     });
   });
