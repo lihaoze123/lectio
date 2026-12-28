@@ -213,8 +213,14 @@
   else if kind == "Text" {
     let size = p.at("size", default: "body")
     let tone = p.at("tone", default: none)
+    // As tall as on the screen, or what stands below it moves up against it.
+    let points = (title: 14pt, body: 10pt, small: 7.5pt).at(size)
+    let tall = (title: 24, body: 24, small: 20).at(size) * px
+    set par(leading: 0pt)
     text(
-      size: (title: 14pt, body: 10pt, small: 7.5pt).at(size),
+      size: points,
+      top-edge: tall / 2 + points * .36,
+      bottom-edge: points * .36 - tall / 2,
       weight: if size == "title" { 600 } else { 400 },
       fill: if tone == "action" or tone == "selected" { ink.action } else if tone == "muted" or (size == "small" and tone == none) { ink.soft } else { ink.title },
       p.text,
