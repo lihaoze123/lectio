@@ -6,6 +6,7 @@ publish = false
 description = "Runs one compiled lesson in its own interpreter and checks what it draws"
 
 [dependencies]
+cpu-time = "1"
 # The version NSH 0.11.0 links. No JIT backend is attached.
 rquickjs = { package = "quickjs-jit", version = "=0.15.3" }
 serde.workspace = true

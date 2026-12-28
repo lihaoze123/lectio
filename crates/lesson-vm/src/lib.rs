@@ -4,6 +4,7 @@
 //!
 //! This bounds mistakes and plain hostile scripts. It is not a second line of
 //! defence against a bug in the interpreter itself, which shares our process.
+use cpu_time::ThreadTime;
 use rquickjs::{
     CatchResultExt, Context, Ctx, Function, Object, Runtime, Value,
     context::{EvalOptions, intrinsic},
@@ -13,7 +14,7 @@ use std::{
     rc::Rc,
     sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel},
     thread,
-    time::{Duration, Instant},
+    time::Duration,
 };
 
 mod tree;
@@ -24,10 +25,11 @@ pub const MAX_EVENT: usize = 64 * 1024;
 pub const MAX_TURN: usize = 2 * 1024 * 1024;
 const MEMORY: usize = 32 * 1024 * 1024;
 const STACK: usize = 512 * 1024;
+// Time the lesson itself computes. A busy computer keeps it waiting, and that is not its fault.
 const START: Duration = Duration::from_millis(1000);
 const CALL: Duration = Duration::from_millis(250);
-// The interpreter stops itself. This is for the case where it does not.
-const GRACE: Duration = Duration::from_millis(500);
+// The interpreter stops itself. By the clock, whoever asked waits this much longer at most.
+const GRACE: Duration = Duration::from_millis(2000);
 
 pub struct Lesson {
     events: Sender<String>,
@@ -97,15 +99,16 @@ fn run(
     inbox: &Receiver<String>,
     outbox: &Sender<Result<String, String>>,
 ) {
-    let deadline = Rc::new(Cell::new(Instant::now() + START));
+    let spent = Rc::new(Cell::new((ThreadTime::now(), START)));
     let late = Rc::new(Cell::new(false));
     let made = Runtime::new().and_then(|runtime| {
         runtime.set_memory_limit(MEMORY);
         runtime.set_max_stack_size(STACK);
-        let (deadline, late) = (deadline.clone(), late.clone());
+        let (spent, late) = (spent.clone(), late.clone());
         runtime.set_interrupt_handler(Some(Box::new(move || {
             // Once late, always late: no catch block can carry on.
-            if Instant::now() >= deadline.get() {
+            let (since, budget) = spent.get();
+            if since.elapsed() >= budget {
                 late.set(true);
             }
             late.get()
@@ -140,7 +143,7 @@ fn run(
             }
             let Ok(next) = inbox.recv() else { return };
             event = next;
-            deadline.set(Instant::now() + CALL);
+            spent.set((ThreadTime::now(), CALL));
         }
     });
 }
