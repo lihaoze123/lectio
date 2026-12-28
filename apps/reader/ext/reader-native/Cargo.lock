@@ -801,6 +801,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "lectio-notation"
+version = "0.1.0"
+dependencies = [
+ "icu_properties",
+ "lectio-protocol",
+ "ratex-font",
+ "ratex-layout",
+ "ratex-parser",
+ "ratex-types",
+ "serde",
+ "serde_json",
+ "skrifa",
+]
+
+[[package]]
 name = "lectio-protocol"
 version = "0.1.0"
 dependencies = [
@@ -1319,18 +1334,13 @@ name = "reader-native"
 version = "0.1.0"
 dependencies = [
  "chrono",
- "icu_properties",
+ "lectio-notation",
  "lectio-protocol",
  "nsh-base",
  "nsh-core",
- "ratex-font",
- "ratex-layout",
- "ratex-parser",
- "ratex-types",
  "serde",
  "serde_json",
  "sha2",
- "skrifa",
  "zstd",
 ]
 

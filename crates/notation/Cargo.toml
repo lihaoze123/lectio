@@ -1,0 +1,29 @@
+[package]
+name = "lectio-notation"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Sets TeX formulas as outlines that need no TeX to be drawn"
+
+[features]
+default = ["fonts"]
+# The reader brings the same fonts with NSH and leaves these out.
+fonts = ["dep:ratex-katex-fonts"]
+
+[[bin]]
+name = "lectio-notation"
+path = "src/main.rs"
+required-features = ["fonts"]
+
+[dependencies]
+icu_properties = "2.4"
+lectio-protocol = { path = "../protocol" }
+# The parser, layout and outlines NSH 0.11's TextView uses.
+ratex-font = "0.1.16"
+ratex-katex-fonts = { version = "0.1.16", optional = true }
+ratex-layout = "0.1.16"
+ratex-parser = "0.1.16"
+ratex-types = "0.1.16"
+serde.workspace = true
+serde_json.workspace = true
+skrifa = { version = "0.44", default-features = false, features = ["std"] }

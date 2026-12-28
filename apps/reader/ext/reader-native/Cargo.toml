@@ -7,18 +7,12 @@ publish = false
 [workspace]
 
 [dependencies]
-icu_properties = "2.4"
 nsh-core = "0.11.0"
 nsh-base = { version = "0.11.0", default-features = false, features = ["math"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
+lectio-notation = { path = "../../../../crates/notation", default-features = false }
 lectio-protocol = { path = "../../../../crates/protocol" }
 sha2 = "0.11"
-# The same parser, layout, bundled math fonts and outlines as NSH 0.11 TextView.
-ratex-font = "0.1.16"
-ratex-layout = "0.1.16"
-ratex-parser = "0.1.16"
-ratex-types = "0.1.16"
-skrifa = { version = "0.44", default-features = false, features = ["std"] }
 zstd = { version = "0.14", default-features = false }
