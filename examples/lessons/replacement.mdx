@@ -123,20 +123,16 @@ export const hand = signal("0");
 再看 4 个页框读第 7 次的时候，FIFO 就是在这里选错的。内存里的四页，各有两个时间可以看：
 
 <Pick
-  name="column"
+  name="unused"
   among={[
-    { row: "第 1 页", column: "什么时候装入" },
-    { row: "第 2 页", column: "什么时候装入" },
-    { row: "第 3 页", column: "什么时候装入" },
-    { row: "第 4 页", column: "什么时候装入" },
-    { row: "第 1 页", column: "上一次用到" },
-    { row: "第 2 页", column: "上一次用到" },
-    { row: "第 3 页", column: "上一次用到" },
-    { row: "第 4 页", column: "上一次用到" },
+    { row: "第 1 页", column: "内存里的页" },
+    { row: "第 2 页", column: "内存里的页" },
+    { row: "第 3 页", column: "内存里的页" },
+    { row: "第 4 页", column: "内存里的页" },
   ]}
-  answer={{ row: "第 3 页", column: "上一次用到" }}
+  answer={{ row: "第 3 页", column: "内存里的页" }}
 >
-  LRU 是凭哪一格，选出要换出的页？
+  现在要读 5，LRU 换出哪一页？
 
   | 内存里的页 | 什么时候装入 | 上一次用到 |
   | --- | --- | --- |
@@ -146,8 +142,8 @@ export const hand = signal("0");
   | 第 4 页 | 第 4 次 | 第 4 次 |
 
   <Right>3 最久没用过，换出它，接下来读 1 和 2 就都能命中。</Right>
-  <Wrong>LRU 看右边一列，找最早的那一次。</Wrong>
-  <Feedback for={{ row: "第 1 页", column: "什么时候装入" }}>这是 FIFO 看的那一格。1 最早装入，可是第 5 次刚用过。</Feedback>
+  <Wrong>看右边一列，找最早的那一次。</Wrong>
+  <Feedback for={{ row: "第 1 页", column: "内存里的页" }}>这是 FIFO 的选法。1 最早装入，可是第 5 次刚用过。</Feedback>
 </Pick>
 
 这样一来，4 个页框只缺页 8 次，比 FIFO 少两次。而且 LRU 不会出现 Belady 异常：页框多一个，原来能留下的页还是都留着。OPT 也是这样。
