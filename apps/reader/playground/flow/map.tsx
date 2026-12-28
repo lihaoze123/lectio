@@ -5,7 +5,7 @@ import { Disclosure } from "../../src/ui/design/disclosure";
 import { menuMotion, menuSurface, press, respond } from "../../src/ui/design/motion";
 import { SymbolIcon } from "../../src/ui/design/symbols";
 import { compact, depth, ink, over, reduced, ring, t, tint, tool, type } from "../../src/ui/design/theme";
-import { Caption, Column, Panel, Row, inset, wide } from "./parts";
+import { Caption, Column, Panel, Row, inset, panelPad, wide } from "./parts";
 import { PickBook, importer } from "./shelf";
 import type { Flow } from "./course";
 import { isPoint, written, type Section, type Step } from "./outline";
@@ -213,7 +213,7 @@ function Contents(props: { flow: Flow; close: () => void }) {
   const { flow } = props;
   const opened = signal<number | undefined>(flow.chapter());
   return (
-    <View testID="contents" style={{ paddingHorizontal: t.space[12], paddingBottom: t.space[12] }}>
+    <View testID="contents" style={{ paddingHorizontal: panelPad(), paddingBottom: panelPad(), gap: t.space[4] }}>
       {flow.book().chapters.map((chapter, c) => {
         const count = () => flow.count(flow.book(), c);
         return (
@@ -226,7 +226,7 @@ function Contents(props: { flow: Flow; close: () => void }) {
               onPress={() => opened.set(opened() === c ? undefined : c)}
             />
             <Disclosure open={opened() === c}>
-              <View style={{ paddingLeft: t.space[16], paddingBottom: t.space[8] }}>
+              <View style={{ paddingLeft: t.space[16], paddingTop: t.space[4], paddingBottom: t.space[8], gap: t.space[4] }}>
                 {chapter.sections.map((section) => (
                   <Row
                     id={"section-" + section.id}
@@ -385,7 +385,7 @@ export function LearnMap(props: { flow: Flow }) {
   const recall = signal(0);
   return (
     <View class="flex-1" testID="learn">
-      <Column narrow top={wide() ? t.space[24] : t.space[4]} bottom={t.space[8]}>
+      <Column narrow top={wide() ? t.space[24] : t.space[8]} bottom={t.space[8]}>
         {/* Both rows share their edges: the washes line up with the bar, the words and icons with its own. */}
         <View class="flex-row items-center justify-between" style={{ gap: t.gap.inline }}>
           <If

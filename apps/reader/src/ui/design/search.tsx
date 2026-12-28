@@ -1,6 +1,6 @@
 import { View, signal, type InputRef } from "nsh";
-import { Input } from "nsh/base";
-import { ink, ring, t } from "./theme";
+import { Button, Input } from "nsh/base";
+import { ink, pilot, ring, t } from "./theme";
 import { SymbolIcon } from "./symbols";
 import { Action } from "./button";
 import { motion } from "./library";
@@ -25,8 +25,9 @@ export function SearchBox(props: {
       style={{
         ...motion(),
         backgroundColor: ink("experiment"),
-        boxShadow: active() ? ring() : undefined,
-        paddingHorizontal: t.space[12],
+        boxShadow: active() ? ring(undefined, pilot()) : undefined,
+        paddingLeft: t.space[12],
+        paddingRight: pilot() ? t.space[8] : t.space[12],
         gap: t.gap.inline,
       }}
     >
@@ -57,13 +58,27 @@ export function SearchBox(props: {
         }}
       />
       <If when={!!props.value}>
-        <Action
-          id={props.id + "-clear"}
-          iconOnly
-          icon="close"
-          label="清空搜索"
-          onPress={() => props.change("")}
-        />
+        <If
+          when={pilot()}
+          else={
+            <Action id={props.id + "-clear"} iconOnly icon="close" label="清空搜索" onPress={() => props.change("")} />
+          }
+        >
+          {/* Smaller than the box it sits in, with the same room on three sides. A finger may land around it. */}
+          <Button
+            testID={props.id + "-clear"}
+            accessibilityLabel="清空搜索"
+            hitSlop={t.space[8]}
+            onPress={() => props.change("")}
+            class="items-center justify-center"
+            style={{ ...motion(), width: t.space[32], height: t.space[32] }}
+            hoverStyle={{ backgroundColor: ink("hover") }}
+            activeStyle={{ backgroundColor: ink("pressed") }}
+            focusVisibleStyle={{ boxShadow: ring() }}
+          >
+            <SymbolIcon name="close" size={t.component.icon.inline} />
+          </Button>
+        </If>
       </If>
     </View>
   );

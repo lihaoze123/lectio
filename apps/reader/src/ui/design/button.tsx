@@ -12,6 +12,8 @@ type Props = {
   shell?: boolean;
   truncate?: boolean;
   size?: "regular" | "large";
+  // Words on the line of the text: the wash around them still keeps off the edge of a phone.
+  snug?: boolean;
   hint?: string;
   accessibilityLabel?: string;
   variant?: "primary" | "secondary" | "quiet";
@@ -139,6 +141,7 @@ export function Action(props: Props) {
           <Text style={{ ...t.type.caption, color: ink("canvas") }}>{props.hint ?? props.label}</Text>
         </Tooltip>
       }
+      hitSlop={props.snug && compact() ? t.optical.limit : 0}
       class="items-center justify-center"
       hoverStyle={hover()}
       activeStyle={off() ? {} : { backgroundColor: pressed() }}
@@ -148,8 +151,8 @@ export function Action(props: Props) {
         flexShrink: props.truncate ? 1 : 0,
         maxWidth: "100%",
         minHeight: height(),
-        minWidth: height(),
-        paddingHorizontal: props.iconOnly ? 0 : large() ? t.component.primary.padX : t.component.control.padX,
+        minWidth: props.snug && compact() ? 0 : height(),
+        paddingHorizontal: props.iconOnly ? 0 : props.snug && compact() ? t.space[8] : large() ? t.component.primary.padX : t.component.control.padX,
         paddingVertical: t.space[4],
         backgroundColor: surface(),
         backgroundImage: raised() ? finish() : undefined,

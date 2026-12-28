@@ -10,21 +10,7 @@ import { empty, filled, passed, slip } from "../compose/judge";
 import { QuestionPart, read } from "../compose/lesson";
 import { lessons } from "../compose/lessons.generated";
 import { Paper } from "./paper";
-import {
-  Arrive,
-  Bar,
-  Caption,
-  Column,
-  Flush,
-  Foot,
-  Keys,
-  Main,
-  Panel,
-  Progress,
-  Side,
-  Title,
-  top,
-} from "./parts";
+import { Arrive, Bar, Caption, Column, Flush, Foot, Keys, Main, Panel, Progress, Side, Title, pad, top } from "./parts";
 import type { Answer, Flow, Route, Scored } from "./course";
 import { isTold, type Quiz } from "./quizzes";
 import type { Exam, Point } from "./outline";
@@ -150,8 +136,8 @@ function Asking(props: { flow: Flow }) {
                           </Text>
                         </Disclosure>
                         <If when={!mine().hint}>
-                          <View class="self-start" style={{ marginLeft: -t.component.control.padX }}>
-                            <Action id="ask-hint" label="提示" onPress={() => flow.answer({ hint: true })} />
+                          <View class="self-start" style={{ marginLeft: -pad() }}>
+                            <Action id="ask-hint" snug label="提示" onPress={() => flow.answer({ hint: true })} />
                           </View>
                         </If>
                       </View>
@@ -168,9 +154,9 @@ function Asking(props: { flow: Flow }) {
                           {(good() || empty(mine().given) || isTold(quiz) ? task.right : (slip(task, mine().given) ?? task.wrong ?? task.right)) ?? ""}
                         </Text>
                         <If when={!good()}>
-                          <View class="flex-row" style={{ marginLeft: -t.component.control.padX, gap: t.gap.inline }}>
+                          <View class="flex-row" style={{ marginLeft: -pad(), gap: t.gap.inline }}>
                             <If when={!!lesson()}>
-                              <Action id="explain" label="看讲解" popup onPress={() => explain.set(true)} />
+                              <Action id="explain" snug label="看讲解" popup onPress={() => explain.set(true)} />
                             </If>
                             {/* A slip of the hand is not a gap in knowledge. The reader's word counts. */}
                             <If when={mine().knew !== undefined}>
@@ -202,7 +188,7 @@ function Asking(props: { flow: Flow }) {
           else={
             <If when={!settled() && !(hidden() && !tried())}>
               <Side>
-              <Action id="give-up" size="large" label={hidden() ? "看答案" : "不会"} onPress={hidden() ? flow.look : flow.giveUp} />
+              <Action id="give-up" snug size="large" label={hidden() ? "看答案" : "不会"} onPress={hidden() ? flow.look : flow.giveUp} />
               </Side>
             </If>
           }
@@ -210,6 +196,7 @@ function Asking(props: { flow: Flow }) {
           <Side>
           <Action
             id="previous"
+            snug
             size="large"
             label="上一题"
             disabled={round().index === 0}
@@ -295,8 +282,8 @@ function Looked(props: { id: string; quiz: Quiz; answer: Answer; point: Point; e
         </If>
         <Text style={{ ...tool.content, color: ink("body") }}>{quiz.task.right ?? ""}</Text>
         <If when={!!point.lesson}>
-          <View class="self-start" style={{ marginLeft: -t.component.control.padX }}>
-            <Action id={props.id + "-explain"} label="看讲解" popup onPress={() => props.explain(point)} />
+          <View class="self-start" style={{ marginLeft: -pad() }}>
+            <Action id={props.id + "-explain"} snug label="看讲解" popup onPress={() => props.explain(point)} />
           </View>
         </If>
       </View>
@@ -389,7 +376,7 @@ function Known(props: { flow: Flow }) {
       <Foot>
         <If when={!!next}>
           <Side>
-            <Action id="result-leave" size="large" label={round.back ? (next?.later ?? home) : home} onPress={flow.leave} />
+            <Action id="result-leave" snug size="large" label={round.back ? (next?.later ?? home) : home} onPress={flow.leave} />
           </Side>
         </If>
         <Main>
@@ -464,9 +451,10 @@ function SetResult(props: { flow: Flow }) {
               <Each of={[at()]} key={(i) => i}>
                 {(i) => <Looked id="answer" quiz={round.questions[untracked(i)]} answer={round.answers[untracked(i)]} point={flow.owner(round.questions[untracked(i)].id)!} explain={(p) => explain.set(p)} />}
               </Each>
-              <View class="self-start" style={{ marginLeft: -t.component.control.padX }}>
+              <View class="self-start" style={{ marginLeft: -pad() }}>
                 <Action
                   id="set-again"
+                  snug
                   label="整套重做"
                   onPress={() => flow.route.set({ page: "set", id: round.id.slice("set-".length) })}
                 />
@@ -478,7 +466,7 @@ function SetResult(props: { flow: Flow }) {
       <Foot>
         <If when={!!next}>
           <Side>
-            <Action id="result-leave" size="large" label="完成" onPress={flow.leave} />
+            <Action id="result-leave" snug size="large" label="完成" onPress={flow.leave} />
           </Side>
         </If>
         <Main>

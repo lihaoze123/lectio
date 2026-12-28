@@ -10,6 +10,10 @@ import { compact, depth, hit, ink, reduced, ring, roomy, t, tint, tool, type } f
 export const wide = () => roomy() && windowSize().height >= t.window.short;
 export const inset = () =>
   compact() ? t.reader.compactInset : roomy() ? t.reader.wideInset : t.grid.medium.margin;
+// Whatever can light up keeps 8 from the edge of the window and from what it lies in.
+export const pad = () => (compact() ? t.space[8] : t.space[12]);
+// Rows in a panel begin under its title.
+export const panelPad = () => t.space[24] - pad();
 export const top = () => t.pilot.page.top[compact() ? "compact" : roomy() ? "wide" : "medium"];
 
 // A phone gives what is looked at the whole width of the screen.
@@ -67,6 +71,7 @@ export function Bar(props: {
       class="flex-row items-center"
       style={{
         minHeight: t.component.toolbar.height,
+        paddingVertical: t.space[8],
         paddingLeft: props.lead ?? t.space[8],
         paddingRight: t.space[8],
         gap: t.gap.inline,
@@ -102,9 +107,9 @@ export function Keys(props: { map: Record<string, () => void> }) {
   return <></>;
 }
 
-// Inside the column, the glyph and not its hit area starts on the line of the text.
+// Inside the column, the glyph and not its hit area starts on the line of the text, as far as the edge allows.
 export function Flush(props: { children: JSX.Element }) {
-  return <View style={{ marginLeft: compact() ? -t.space[12] : -t.space[16], marginRight: -t.space[8] }}>{props.children}</View>;
+  return <View style={{ marginLeft: -t.space[16], marginRight: -t.space[8] }}>{props.children}</View>;
 }
 
 export function Row(props: {
@@ -136,7 +141,7 @@ export function Row(props: {
       class="flex-row items-center"
       style={{
         minHeight: hit(props.dense ? t.component.nav.height : t.hit.touch),
-        paddingHorizontal: t.space[12],
+        paddingHorizontal: pad(),
         paddingVertical: props.dense ? t.space[4] : t.space[12],
         gap: t.gap.intro,
         borderRadius: t.radius.control,
@@ -196,8 +201,8 @@ export function Glyph(props: { id: string; name: SymbolName; label: string; popu
       onPress={props.onPress}
       class="items-center justify-center"
       style={{
-        width: t.hit.touch,
-        height: t.hit.touch,
+        width: hit(t.component.button.height),
+        height: hit(t.component.button.height),
         borderRadius: t.radius.control,
         borderCurve: "continuous",
         transitionProperty: "background-color",
@@ -211,9 +216,10 @@ export function Glyph(props: { id: string; name: SymbolName; label: string; popu
     </Button>
   );
 }
-// Text in a row starts on the same line as the text above it.
+// Text in a row starts on the same line as the text above it. A slit keeps two washes apart,
+// too narrow to loosen the list.
 export function Rows(props: { children: JSX.Element }) {
-  return <View style={{ marginHorizontal: -t.space[12] }}>{props.children}</View>;
+  return <View style={{ marginHorizontal: -pad(), gap: t.space[4] }}>{props.children}</View>;
 }
 export function Title(props: { children: JSX.Element }) {
   return (
@@ -267,7 +273,7 @@ export function Panel(props: {
       >
         <View
           class="flex-row items-center justify-between"
-          style={{ minHeight: t.component.toolbar.height, paddingLeft: t.space[24], paddingRight: t.space[8] }}
+          style={{ minHeight: t.component.toolbar.height, paddingVertical: t.space[8], paddingLeft: t.space[24], paddingRight: t.space[8] }}
         >
           <Text role="header" style={{ ...t.type.control, color: ink("title") }}>
             {props.title}
@@ -290,10 +296,10 @@ export function Foot(props: { children: JSX.Element }) {
     </Column>
   );
 }
-// The way out sits at the start of the row, its words on the line of the text.
+// The way out sits at the start of the row, its words on the line of the text. Its button is `snug`.
 export function Side(props: { children: JSX.Element }) {
   return (
-    <View class={compact() ? "" : "flex-1 items-start"} style={{ marginLeft: -t.component.primary.padX }}>
+    <View class={compact() ? "" : "flex-1 items-start"} style={{ marginLeft: compact() ? -t.space[8] : -t.component.primary.padX }}>
       {props.children}
     </View>
   );

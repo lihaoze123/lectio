@@ -3,7 +3,7 @@ import { Button } from "nsh/base";
 import { Action } from "../../src/ui/design/button";
 import { SearchBox } from "../../src/ui/design/search";
 import { compact, ink, ring, t, tint, tool, type } from "../../src/ui/design/theme";
-import { Bar, Bleed, Caption, Column, Flush, Keys, Row, Rows, Title, inner, top } from "./parts";
+import { Bar, Bleed, Caption, Column, Flush, Keys, Row, Rows, Title, inner, pad, top, wide } from "./parts";
 import { respond } from "../../src/ui/design/motion";
 import type { Flow, Route, Scored } from "./course";
 import { Named, Strip, Tile, Tiles } from "./blocks";
@@ -220,9 +220,10 @@ export function ChapterPage(props: { flow: Flow; index: number }) {
                   <View class="flex-1">
                     <Heading>{section.number + " " + section.title}</Heading>
                   </View>
-                  <View style={{ marginRight: -t.component.control.padX }}>
+                  <View style={{ marginRight: -pad() }}>
                     <Action
                       id={"pass-" + section.id}
+                      snug
                       label={flow.pending("pass-" + section.id) ? "接着做" : "只做这节"}
                       accessibilityLabel={(flow.pending("pass-" + section.id) ? "接着做 " : "只做 ") + section.title}
                       onPress={() => flow.passSection(section)}
@@ -261,7 +262,8 @@ export function SearchPage(props: { flow: Flow }) {
   let field: InputRef | undefined;
   return (
     <View class="flex-1" testID="search">
-      <Column>
+      {/* As far down as the button on the map that leads here. */}
+      <Column top={wide() ? t.space[16] : 0}>
         <Flush>
           <Bar left={<Action id="search-back" shell icon="back" iconOnly label="返回地图" onPress={back} />}>
             <SearchBox

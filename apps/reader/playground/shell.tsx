@@ -11,7 +11,7 @@ import {
   type ScrollRef,
   type ViewRef,
 } from "nsh";
-import { compact, ink, isSmall, narrowPreview, roomy, t, tint } from "../src/ui/design/theme";
+import { compact, ink, isSmall, narrowPreview, roomy, shellHit, t, tint } from "../src/ui/design/theme";
 import { Rail, TemporaryRail, MenuTrigger, shortcut } from "../src/ui/design/navigation";
 import { respond } from "../src/ui/design/motion";
 import { PreviewTools } from "../src/ui/design/toolbar";
@@ -175,6 +175,7 @@ function Samples(props: { openFlow: () => void }) {
           class="flex-row items-center justify-between"
           style={{
             minHeight: t.component.toolbar.height,
+            paddingVertical: isSmall() ? t.space[8] : 0,
             gap: t.gap.action,
             paddingLeft: !wide() ? t.space[8] : dock() ? t.reader.wideInset : t.space[16],
             paddingRight: isSmall() ? t.space[8] : t.space[24],
@@ -251,7 +252,7 @@ function Samples(props: { openFlow: () => void }) {
             style={{
               backgroundColor: ink("canvas"),
               maxWidth: compact() && !isSmall() ? 390 : t.reader.measure + 2 * inset(),
-              minHeight: windowSize().height - t.component.toolbar.height,
+              minHeight: windowSize().height - Math.max(t.component.toolbar.height, shellHit(t.component.button.height) + t.gap.action),
               paddingHorizontal: inset(),
               paddingTop: top(),
               paddingBottom: t.pilot.page.end,

@@ -6,14 +6,14 @@ import { Heading } from "../../src/ui/design/type";
 import type { Flow, Trail } from "./course";
 import { sectionsOf, written, type Point } from "./outline";
 import { Paper } from "./paper";
-import { Arrive, Bar, Caption, Column, Keys, Main, Panel, Row, Side, inset, top, wide } from "./parts";
+import { Arrive, Bar, Caption, Column, Keys, Main, Panel, Row, Side, inset, panelPad, top, wide } from "./parts";
 
 // What lies around this page: the points of the same section, never the whole book.
 export function Neighbours(props: { flow: Flow; point: Point; trail?: Trail; close?: () => void }) {
   const { flow, point } = props;
   const section = sectionsOf(flow.book()).find((s) => s.id === point.section)!;
   return (
-    <View>
+    <View style={{ gap: t.space[4] }}>
       {section.steps.map((step) => (
         <Row
           id={"near-" + step.id}
@@ -128,7 +128,7 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail }) {
                 <View class="flex-row items-center justify-end" style={{ marginTop: t.pilot.gap.section, gap: t.gap.action }}>
                   <If when={after?.kind === "drill" && !flow.isDone(point)}>
                     <Side>
-                      <Action id="later" size="large" label="先不做" onPress={later} />
+                      <Action id="later" snug size="large" label="先不做" onPress={later} />
                     </Side>
                   </If>
                   <Main>
@@ -141,7 +141,7 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail }) {
         </Arrive>
       </View>
       <Panel open={near()} side="left" title={section.number + " " + section.title} close={() => near.set(false)}>
-        <View style={{ paddingHorizontal: t.space[12], paddingBottom: t.space[24] }}>
+        <View style={{ paddingHorizontal: panelPad(), paddingBottom: t.space[24] }}>
           <Neighbours flow={flow} point={point} trail={trail} close={() => near.set(false)} />
         </View>
       </Panel>

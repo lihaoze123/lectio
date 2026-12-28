@@ -4,10 +4,10 @@ import { Button, Checkbox, Dialog, Menu, MenuItem, MenuSeparator } from "nsh/bas
 import { Action } from "../../src/ui/design/button";
 import { menuMotion, menuSurface, respond, reveal } from "../../src/ui/design/motion";
 import { SymbolIcon } from "../../src/ui/design/symbols";
-import { compact, depth, ink, reduced, ring, t, tint, tool, type } from "../../src/ui/design/theme";
+import { compact, depth, hit, ink, reduced, ring, t, tint, tool, type } from "../../src/ui/design/theme";
 import type { Flow } from "./course";
 import type { Book } from "./outline";
-import { Caption, Column, Glyph, Panel, Row, Rows, Title, inset, top, wide } from "./parts";
+import { Caption, Column, Glyph, Panel, Row, Rows, Title, inset, panelPad, pad, top, wide } from "./parts";
 
 // A book without a picture keeps one color for good.
 const papers = Object.values(t.fifo.pages);
@@ -60,9 +60,9 @@ function BookButton(props: { flow: Flow; book: Book; id: string; small?: boolean
       onPress={props.onPress}
       class="flex-row items-center"
       style={{
-        padding: props.small ? t.space[8] : t.space[12],
+        padding: props.small ? t.space[8] : pad(),
         // Room for what lies at the end of the line.
-        paddingRight: props.small ? t.space[12] : t.hit.touch + t.space[12],
+        paddingRight: props.small ? t.space[12] : hit(t.component.button.height) + 2 * pad(),
         gap: t.space[16],
         borderRadius: t.radius.panel,
         borderCurve: "continuous",
@@ -91,7 +91,7 @@ function BookButton(props: { flow: Flow; book: Book; id: string; small?: boolean
 export function PickBook(props: { flow: Flow; bring: () => void; close: () => void }) {
   const { flow } = props;
   return (
-    <View style={{ padding: t.space[8] }}>
+    <View style={{ padding: t.space[8], gap: t.space[4] }}>
       <Each of={flow.shelf()} key={(b) => b.id}>
         {(b) => (
           <BookButton
@@ -114,6 +114,8 @@ export function PickBook(props: { flow: Flow; bring: () => void; close: () => vo
         class="flex-row items-center"
         style={{
           minHeight: t.hit.touch,
+          // Not one of the books: further from them than they are from each other.
+          marginTop: t.space[8],
           paddingHorizontal: t.space[8],
           gap: t.space[16],
           borderRadius: t.radius.panel,
@@ -155,7 +157,7 @@ function BookLine(props: { flow: Flow; book: Book; fresh: boolean; more: () => v
   return (
     <View testID={"line-" + book.id} style={{ opacity: shown }}>
       <BookButton id="open" flow={flow} book={book} onPress={() => flow.switchTo(book)} />
-      <View class="absolute top-0 bottom-0 justify-center" style={{ right: 0, pointerEvents: "box-none" }}>
+      <View class="absolute top-0 bottom-0 justify-center" style={{ right: pad(), pointerEvents: "box-none" }}>
         <If when={wide()} else={dots(props.more)}>
           <Menu
             align="end"
@@ -401,7 +403,7 @@ export function ShelfTab(props: { flow: Flow }) {
                   <Action id="import" variant="secondary" label="导入教材" onPress={bring} />
                 </If>
                 <If when={!wide()}>
-                  <View style={{ marginRight: -(t.hit.touch - t.component.icon.size) / 2 }}>
+                  <View style={{ marginRight: -t.space[8] }}>
                     <Glyph id="settings" name="gear" label="设置" onPress={() => flow.route.set({ page: "settings" })} />
                   </View>
                 </If>
@@ -438,16 +440,18 @@ export function ShelfTab(props: { flow: Flow }) {
       </Scroll>
       <Panel open={listed()} title={chosen()?.title ?? ""} close={() => listed.set(false)}>
         <Scroll style={{ flexShrink: 1 }}>
-          <View style={{ paddingHorizontal: t.space[12], paddingBottom: t.space[24] }}>
+          <View style={{ paddingHorizontal: panelPad(), paddingBottom: t.space[24] }}>
             <If when={!!chosen()}>
               {deeds(chosen()!).map((group, i) => (
                 <>
                   <If when={i > 0}>
                     <View style={{ height: t.optical.step, margin: t.space[12], backgroundColor: tint("divider") }} />
                   </If>
-                  {group.map((deed) => (
-                    <Row id={deed.id} title={deed.title} onPress={deed.run} />
-                  ))}
+                  <View style={{ gap: t.space[4] }}>
+                    {group.map((deed) => (
+                      <Row id={deed.id} title={deed.title} onPress={deed.run} />
+                    ))}
+                  </View>
                 </>
               ))}
             </If>

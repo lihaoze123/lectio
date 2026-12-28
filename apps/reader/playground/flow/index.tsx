@@ -30,7 +30,7 @@ function BottomTabs(props: { flow: Flow }) {
     <View
       testID="bottom-tabs"
       class="flex-row"
-      style={{ backgroundColor: ink("sidebar"), paddingVertical: t.space[4], paddingHorizontal: t.space[8] }}
+      style={{ backgroundColor: ink("sidebar"), padding: t.space[8], gap: t.space[4] }}
     >
       {tabs.map((tab) => {
         const here = () => flow.route().page === tab.id;
