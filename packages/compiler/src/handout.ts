@@ -1,31 +1,42 @@
 // The printed version of a lesson, worked out once while it is built. Whoever
 // prints it later runs no program: every picture is already set.
 import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
 import { contents, madeParts, walk, type Node } from "../sdk/parts.ts";
 import type { Problem } from "../sdk/tree.ts";
+import type { Plan } from "./formula.ts";
 import type { Question } from "./lesson.ts";
 import { Trial } from "./trial.ts";
 
-export type Run = { text: string; bold?: true; italic?: true; code?: true; gone?: true };
+export type Run = { text: string; bold?: true; italic?: true; code?: true; gone?: true; math?: Plan; note?: string; url?: string };
 export type Block = { runs: Run[] } | { items: Block[][]; from?: number };
 export type Paper = { type: string; props: Record<string, unknown>; children: Paper[] };
 /** One picture of a board. `steps` are printed as a list under it. */
 export type Figure = { caption: string; step?: number; steps: string[]; children: Paper[] };
 
-type Md = { type: string; value?: string; children?: Md[]; ordered?: boolean; start?: number };
-const markdown = unified().use(remarkParse).use(remarkGfm);
-function runs(nodes: Md[], look: Omit<Run, "text"> = {}): Run[] {
-  return nodes.flatMap((n): Run[] => {
-    if (n.type === "text") return [{ text: n.value!, ...look }];
-    if (n.type === "inlineCode") return [{ text: n.value!, ...look, code: true }];
-    if (n.type === "break") return [{ text: "\n", ...look }];
-    return runs(n.children ?? [], { ...look, ...(n.type === "strong" && { bold: true as const }), ...(n.type === "emphasis" && { italic: true as const }), ...(n.type === "delete" && { gone: true as const }) });
-  });
-}
-const prose = (nodes: Md[]): Block[] =>
-  nodes.map((n) => (n.type === "list" ? { items: n.children!.map((li) => prose(li.children!)), ...(n.ordered && { from: n.start ?? 1 }) } : { runs: runs(n.children ?? []) }));
+type Md = { type: string; value?: string; children?: Md[]; url?: string; ordered?: boolean; start?: number };
+const markdown = unified().use(remarkParse).use(remarkGfm).use(remarkMath);
+type Plans = { own: Record<string, Plan>; inline: Record<string, Plan> };
+// Markdown into runs of one look each. Formulas come from the ones set before.
+const writer = (inline: Plans["inline"]) => {
+  function runs(nodes: Md[], look: Omit<Run, "text"> = {}): Run[] {
+    return nodes.flatMap((n): Run[] => {
+      if (n.type === "text") return [{ text: n.value!, ...look }];
+      if (n.type === "inlineCode") return [{ text: n.value!, ...look, code: true }];
+      if (n.type === "break") return [{ text: "\n", ...look }];
+      if (n.type === "inlineMath") return [{ text: "", math: inline[n.value!] }];
+      if (n.type === "link" && n.url!.startsWith("#note=")) return [{ text: "", note: n.url!.slice(6) }];
+      if (n.type === "link" && /^https?:/.test(n.url!)) return runs(n.children ?? [], { ...look, url: n.url! });
+      return runs(n.children ?? [], { ...look, ...(n.type === "strong" && { bold: true as const }), ...(n.type === "emphasis" && { italic: true as const }), ...(n.type === "delete" && { gone: true as const }) });
+    });
+  }
+  const prose = (nodes: Md[]): Block[] =>
+    nodes.map((n) => (n.type === "list" ? { items: n.children!.map((li) => prose(li.children!)), ...(n.ordered && { from: n.start ?? 1 }) } : { runs: runs(n.children ?? []) }));
+
+  return (text: unknown) => prose((markdown.parse(text as string) as Md).children!);
+};
 
 type Call = { call: string };
 type Steps = { last: boolean; onNext: Call; texts: string[]; now: number; prints?: Call[] };
@@ -44,7 +55,8 @@ const find = (tree: Node[], id: number) => {
 
 class Stop extends Error {}
 
-export async function print(sdk: string, program: string, questions: Question[]) {
+export async function print(sdk: string, program: string, questions: Question[], set: Plans) {
+  const told = writer(set.inline);
   const problems: Problem[] = [];
   const notices: string[] = [];
   /** A fresh copy of the lesson, after these events. */
@@ -80,6 +92,10 @@ export async function print(sdk: string, program: string, questions: Question[])
     nodes
       .filter((n) => !controls.includes(n.type))
       .map(({ type, props: given, children }) => {
+        if (type === "Prose" || type === "Pitfall") return { type, props: { blocks: told(given.markdown) }, children: [] };
+        if (type === "Formula") return { type, props: { tex: given.tex, plan: set.own[given.tex] }, children: [] };
+        if (type === "Example") return { type, props: { question: told(given.question), steps: (given.steps as string[]).map(told), result: told(given.result) }, children: [] };
+        if (type === "Notes") return { type, props: { items: (given.items as string[]).map(told) }, children: [] };
         const { spots, onPress: _, ...rest } = given as { spots?: { lit: string[] }; onPress?: unknown };
         return { type, props: { ...rest, ...(spots && { lit: spots.lit }) }, children: strip(children) };
       });
@@ -123,8 +139,7 @@ export async function print(sdk: string, program: string, questions: Question[])
     for (const n of nodes) {
       if (n.type === "Show") {
         if (props<{ open: boolean }>(n).open) out.push(...(await draw(n.children, before)));
-      } else if (n.type === "Prose") out.push({ type: "Prose", props: { blocks: prose((markdown.parse(props<{ markdown: string }>(n).markdown) as Md).children!) }, children: [] });
-      else if (n.type === "Board") out.push(await board(n, before));
+      } else if (n.type === "Board") out.push(await board(n, before));
       else if (n.type === "Question") out.push(ask(n, questions.find((q) => q.name === props<{ name: string }>(n).name)!, ++number));
       else out.push(...strip([n]));
     }

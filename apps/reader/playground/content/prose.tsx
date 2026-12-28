@@ -57,9 +57,26 @@ export function Figure(props: { id: string; picture: Picture; caption: string })
   );
 }
 
+/** What stands under a picture says only what it shows. */
+export function Captioned(props: { text?: string; aside?: JSX.Element; children: JSX.Element }) {
+  return (
+    <View style={{ gap: t.gap.caption }}>
+      {props.children}
+      <If when={!!props.text || !!props.aside}>
+        <View class="flex-row items-center" style={{ gap: t.gap.action }}>
+          <View class="flex-1" selectable>
+            <Note>{props.text ?? ""}</Note>
+          </View>
+          {props.aside}
+        </View>
+      </If>
+    </View>
+  );
+}
+
 // Everything lies open inside one frame. Numbers hang in a column of their
 // own, so the steps and the result share one edge. Only the result is strong.
-export function Example(props: { id: string; question: string; steps: readonly JSX.Element[]; result: string }) {
+export function Example(props: { id: string; question: string; /** Markdown, like the question. */ result: string; steps: readonly JSX.Element[] }) {
   const gutter = () => scaled(t.space[24]);
   const strong = () => ({ ...type().body, fontWeight: t.weight.medium, color: ink("title") });
   return (
@@ -67,7 +84,7 @@ export function Example(props: { id: string; question: string; steps: readonly J
       <View style={{ gap: t.gap.intro }}>
         <View style={{ gap: t.gap.label }}>
           <Text style={strong()}>例题</Text>
-          <Text style={{ ...type().body, color: ink("title") }}>{props.question}</Text>
+          <Paragraph prose markdown={props.question} color="title" />
         </View>
         {props.steps.map((step, i) => (
           <View class="flex-row">
@@ -82,7 +99,9 @@ export function Example(props: { id: string; question: string; steps: readonly J
           </View>
         ))}
         <View class="flex-row" style={{ paddingLeft: gutter() }}>
-          <Text style={{ ...strong(), flex: 1 }}>{props.result}</Text>
+          <View class="flex-1">
+            <Paragraph prose markdown={props.result} color="title" medium />
+          </View>
         </View>
       </View>
     </Plate>

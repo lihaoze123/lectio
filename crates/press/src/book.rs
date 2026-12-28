@@ -1,4 +1,5 @@
 //! The archive: what goes in, and what is checked before anything is used.
+use crate::formula::Plan;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{
@@ -51,6 +52,8 @@ pub struct Entry {
     pub headings: Value,
     pub questions: Value,
     pub text: Vec<Passage>,
+    /// By what the author wrote, with its dollar signs.
+    pub formulas: BTreeMap<String, Plan>,
 }
 /// One paragraph, heading, table row or line of code, as it is found by its words.
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -141,6 +144,9 @@ impl Book {
         for lesson in outline.chapters.iter().flat_map(|c| &c.lessons) {
             if !plain_id(&lesson.id) {
                 return Err(format!("讲义的名字 “{}” 不对", lesson.id));
+            }
+            for plan in lesson.formulas.values() {
+                plan.check()?;
             }
             for name in [program(&lesson.id), handout(&lesson.id)] {
                 if !files.contains_key(&name) {

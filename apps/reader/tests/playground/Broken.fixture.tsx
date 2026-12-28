@@ -21,6 +21,6 @@ module.exports.default = () => jsx(Board, { children: [jsx("p", { children: "试
 `;
 mount(() => (
   <View style={{ padding: 24 }}>
-    <LessonView id="stuck" lesson={{ program, manifest: { questions: [] } }} />
+    <LessonView id="stuck" lesson={{ program, manifest: { questions: [], formulas: {} } }} />
   </View>
 ));

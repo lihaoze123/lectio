@@ -51,6 +51,11 @@ shapes! {
     Heading { text: String, level: u8 }
     Prose { markdown: String, #[serde(default)] calls: Vec<Call> }
     Show { open: bool }
+    /// The words of the three below are markdown, as in `Prose`. The outlines of a formula are not here.
+    Formula { tex: String }
+    Pitfall { markdown: String }
+    Example { question: String, steps: Vec<String>, result: String }
+    Notes { items: Vec<String> }
     /// What only a printed version needs comes last: `prints`, `texts` and `now`.
     Board { name: String, label: Option<String>, prints: Option<Vec<Call>> }
     Question { name: String }
@@ -67,11 +72,11 @@ shapes! {
     Vertex { id: String, x: f64, y: f64, text: String, note: Option<String> }
     Edge { id: String, points: Vec<[f64; 2]>, label: Option<String>, label_at: Option<[f64; 2]>, #[serde(default)] dashed: bool, #[serde(default)] plain: bool }
     Plan { width: f64, height: f64, nodes: Vec<Vertex>, edges: Vec<Edge> }
-    Diagram { id: String, label: String, wide: Plan, tall: Plan, spots: Option<Spots> }
+    Diagram { id: String, label: String, caption: Option<String>, wide: Plan, tall: Plan, spots: Option<Spots> }
     Shape { part: Option<String>, shut: bool, path: String, points: Vec<Vec<[f64; 2]>>, fill: Option<String>, stroke: Option<String>, width: Option<f64>, dash: Option<Vec<f64>>, tip: Option<String> }
     Word { part: Option<String>, text: String, x: f64, y: f64, anchor: String, small: bool, strong: bool }
     Spot { id: String, name: String }
-    Drawing { id: String, label: String, width: f64, height: f64, shapes: Vec<Shape>, labels: Vec<Word>, parts: Vec<Spot>, spots: Option<Spots> }
+    Drawing { id: String, label: String, caption: Option<String>, width: f64, height: f64, shapes: Vec<Shape>, labels: Vec<Word>, parts: Vec<Spot>, spots: Option<Spots> }
     Part { part: String, name: String, note: Option<String>, #[serde(default)] lit: bool, on_press: Option<Call>, width: Option<f64>, height: Option<f64> }
     Box { direction: Option<Direction>, gap: Option<f64>, align: Option<Align>, justify: Option<Align>, #[serde(default)] wrap: bool, #[serde(default)] grow: bool, #[serde(default)] center: bool, width: Option<f64>, height: Option<f64>, left: Option<f64>, top: Option<f64>, rotate: Option<f64>, padding: Option<f64>, tone: Option<Tone>, round: Option<Round>, label: Option<String> }
     Text { text: String, size: Option<Size>, tone: Option<Tone>, #[serde(default)] live: bool }
@@ -128,6 +133,10 @@ impl Seen {
             "Heading" => is::<Heading>(p).map(|_| false),
             "Prose" => is::<Prose>(p).map(|_| false),
             "Show" => is::<Show>(p).map(|_| true),
+            "Formula" => is::<Formula>(p).map(|_| false),
+            "Pitfall" => is::<Pitfall>(p).map(|_| false),
+            "Example" => is::<Example>(p).map(|_| false),
+            "Notes" => is::<Notes>(p).map(|_| false),
             "Board" => is::<Board>(p).map(|_| true),
             "Question" => is::<Question>(p).map(|_| true),
             "Choose" => is::<Choose>(p).and_then(|c| {
@@ -196,6 +205,10 @@ impl Seen {
                     | "Show"
                     | "Board"
                     | "Question"
+                    | "Formula"
+                    | "Pitfall"
+                    | "Example"
+                    | "Notes"
                     // Content that only illustrates the text needs no board.
                     | "Code"
                     | "Table"
@@ -205,6 +218,9 @@ impl Seen {
             )
         {
             return Err(format!("<{kind}> 要放在 <Board> 或题目里"));
+        }
+        if home.is_some() && matches!(kind, "Pitfall" | "Example" | "Notes") {
+            return Err(format!("<{kind}> 直接写在正文里，不能放进题板或题目"));
         }
         let home = if matches!(kind, "Board" | "Question") {
             Some(kind)

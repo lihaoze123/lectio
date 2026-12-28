@@ -4,6 +4,7 @@ import { Canvas, Path2D, Text, View, signal, type JSX } from "nsh";
 import { ink, t, tint, tool } from "../../src/ui/design/theme";
 import { Code, type CodeLine } from "../content/code";
 import { Table, type Column, type Line } from "../content/table";
+import { Captioned } from "../content/prose";
 import { scaled } from "../primitives/kit";
 import { Part, pieces, type Link } from "./link";
 
@@ -92,7 +93,7 @@ type Plan = {
   nodes: readonly { id: string; x: number; y: number; text: string; note?: string }[];
   edges: readonly { id: string; points: readonly (readonly [number, number])[]; label?: string; labelAt?: readonly [number, number]; dashed?: boolean; plain?: boolean }[];
 };
-export type DiagramThing = Thing & { kind: "diagram"; label: string; wide: Plan; tall: Plan };
+export type DiagramThing = Thing & { kind: "diagram"; label: string; caption?: string; wide: Plan; tall: Plan };
 const box = { w: 96, h: 56 };
 register<DiagramThing>("diagram", {
   parts: (thing) => thing.wide.nodes.map((node) => node.id),
@@ -124,6 +125,7 @@ register<DiagramThing>("diagram", {
     const reach = scaled(t.space[48]) * 2;
     const labelAt = ([a, b]: readonly [number, number]) => ({ left: x(a) - reach / 2, width: reach, top: y(b - 10), textAlign: "center" as const });
     return (
+      <Captioned text={thing.caption}>
       <View
         testID={props.id}
         accessibilityLabel={thing.label}
@@ -195,6 +197,7 @@ register<DiagramThing>("diagram", {
           </Each>
         </If>
       </View>
+      </Captioned>
     );
   },
 });

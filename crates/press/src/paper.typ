@@ -31,8 +31,18 @@
   let parts = s.split(holes)
   parts.join(gap())
 }
+// A formula as the compiler set it, term by term. A line may end between two terms.
+#let terms(p) = p.terms.map(t => box(
+  baseline: t.depth * 1em,
+  width: t.width * 1em,
+  height: (t.height + t.depth) * 1em,
+  place(dx: -p.margin * 1em, dy: -p.margin * 1em, image(t.name, width: (t.width + 2 * p.margin) * 1em)),
+)).join()
 #let runs(all) = {
   all.map(r => {
+    if "math" in r { return terms(r.math) }
+    if "note" in r { return super(typographic: false, size: .72em, text(ink.soft, r.note)) }
+    if "url" in r { return if r.text == r.url { link(r.url) } else { r.text + [ ] + text(ink.soft, link(r.url)) } }
     if r.text == "\n" { return linebreak() }
     let it = if "code" in r { text(font: mono, .92em, r.text) } else { r.text }
     if "bold" in r { it = text(fill: ink.title, strong(it)) }
@@ -46,6 +56,29 @@
     let items = b.items.map(prose)
     if "from" in b { enum(start: b.from, ..items) } else { list(..items) }
   }).join()
+}
+#let relations = ("=", "≈", "≤", "≥", "≠", "∝")
+#let formula(p) = {
+  // Lines after the first start behind the left side, sign under sign.
+  let first = p.plan.terms.position(t => t.sign in relations)
+  let left = if first == 1 { p.plan.terms.first().width * 1em } else { 0em }
+  block(above: 1.6em, below: 1.6em, par(leading: .7em, hanging-indent: left, terms(p.plan)))
+}
+#let pitfall(p) = block(width: 100%, fill: ink.muted.lighten(45%), radius: 7pt, inset: 11pt, {
+  block(below: .8em, text(weight: 600, fill: ink.title)[容易弄错])
+  prose(p.blocks)
+})
+#let example(p) = block(width: 100%, stroke: .8pt + ink.line, radius: 9pt, inset: 12pt, {
+  block(below: .8em, text(weight: 600, fill: ink.title)[例题])
+  set text(ink.title)
+  prose(p.question)
+  { set text(ink.body); enum(spacing: 1em, ..p.steps.map(prose)) }
+  pad(left: 1.4em, strong(prose(p.result)))
+})
+#let notes(p) = {
+  block(above: 2.4em, below: .9em, sticky: true, text(9pt, weight: 600, fill: ink.title)[出处])
+  set text(8.5pt)
+  enum(spacing: .8em, numbering: n => text(ink.soft, str(n)), ..p.items.map(prose))
 }
 #let small(body) = text(8pt, ink.soft, body)
 
@@ -135,7 +168,10 @@
   if way == none { way = p.ways.last() }
   // Standing up it takes much of a page, so it is drawn a little smaller.
   let k = if way.height > way.width { .85 } else { 1 }
-  align(center, image(way.name, alt: p.label, width: calc.min(size.width, way.width * px * k)))
+  block(width: 100%, breakable: false, align(center, {
+    image(way.name, alt: p.label, width: calc.min(size.width, way.width * px * k))
+    if p.caption != none { block(above: .7em, small(p.caption)) }
+  }))
 })
 
 #let sides = (start: start, center: center, end: end, stretch: start)
@@ -157,6 +193,10 @@
   let p = node.props
   let kind = node.type
   if kind == "Prose" { prose(p.blocks) }
+  else if kind == "Formula" { formula(p) }
+  else if kind == "Pitfall" { keep(pitfall(p)) }
+  else if kind == "Example" { keep(example(p)) }
+  else if kind == "Notes" { notes(p) }
   else if kind == "Code" { code(p, marks) }
   else if kind == "Table" { grid-of(p, marks) }
   else if kind == "Sequence" { sequence(p, marks) }

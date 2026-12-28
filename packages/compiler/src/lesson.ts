@@ -8,9 +8,11 @@ import { basename, dirname, relative, resolve } from "node:path";
 import { compile } from "@mdx-js/mdx";
 import { build, type Message, type Plugin } from "esbuild";
 import gfm from "remark-gfm";
+import math from "remark-math";
 import { z } from "zod";
 import { arrowsOf, contents, madeParts, partsOf, walk, type Node as Drawn } from "../sdk/parts.ts";
 import { flow } from "./flow.ts";
+import { typeset, type Plan } from "./formula.ts";
 import { print, type Paper } from "./handout.ts";
 import { tryOut } from "./trial.ts";
 
@@ -56,6 +58,8 @@ export type Manifest = {
   // For search: the words of the page and of its walks. No question, nothing an
   // answer opens, nothing a program works out.
   text: Passage[];
+  // Every formula, set already: $…$ in running text, $$…$$ on a line of its own.
+  formulas: Record<string, Plan>;
 };
 export type Built = { files: { name: string; source: string }[]; program: string; manifest: Manifest; handout: Paper[]; notices: string[] };
 
@@ -68,6 +72,9 @@ type Node = {
   value?: string;
   lang?: string | null;
   depth?: number;
+  url?: string;
+  identifier?: string;
+  label?: string | null;
   attributes?: Attribute[];
   children?: Node[];
   position?: Position;
@@ -85,7 +92,7 @@ type Asked = Omit<Question, "among" | "answer" | "blanks" | "notes"> & {
 const word = z.string().regex(/^[A-Za-z][\w-]*$/, "名字要以字母开头，只含字母、数字、横线和下划线");
 const ref = z.union([z.union([z.string(), z.number()]).transform(String), z.strictObject({ row: z.string(), column: z.string() }), z.strictObject({ position: z.int() })]);
 const refs = z.union([ref.transform((r) => [r]), z.array(ref).min(1)]);
-const shapes: Record<string, z.ZodType> = {
+export const shapes: Record<string, z.ZodObject> = {
   Mark: z.strictObject({ name: word.optional(), among: refs.optional(), answer: refs }),
   Pick: z.strictObject({ name: word.optional(), among: refs.optional(), answer: ref.transform((r) => [r]) }),
   Fill: z.strictObject({ name: word.optional() }),
@@ -136,7 +143,7 @@ const comment = (lang: string) =>
 // A blank travels as one private character, so the program never holds what goes there.
 const hole = (n: number) => String.fromCharCode(0xe000 + n);
 
-const inline = ["text", "inlineCode", "strong", "emphasis", "delete", "link", "linkReference", "break", "image", "mdxTextExpression", "mdxJsxTextElement"];
+const inline = ["text", "inlineCode", "inlineMath", "footnoteReference", "strong", "emphasis", "delete", "link", "linkReference", "break", "image", "mdxTextExpression", "mdxJsxTextElement"];
 
 /** What one lesson says before it is run: its questions, headings and text. */
 class Reader {
@@ -144,6 +151,10 @@ class Reader {
   asked: Asked[] = [];
   headings: Manifest["headings"] = [];
   text: Passage[] = [];
+  formulas: { tex: string; inline: boolean; line: number }[] = [];
+  private notes: Node[] = [];
+  private cited: string[] = [];
+  private source = "";
   private said = "";
   private board?: string;
   private holes = 0;
@@ -157,7 +168,8 @@ class Reader {
   }
 
   // The remark plugin.
-  read = (tree: Node) => {
+  read = (tree: Node, file: unknown) => {
+    this.source = String(file);
     const have = new Set<string>();
     const strangers: { node: Node; name: string }[] = [];
     visit(tree, (n) => {
@@ -167,14 +179,45 @@ class Reader {
     });
     const missing = new Set(strangers.filter((s) => !have.has(s.name)).map((s) => s.name));
     for (const name of missing) this.say(strangers.find((s) => s.name === name)!.node, "没有引入 <" + name + ">，在开头写 import { " + name + ' } from "lectio"，或引入你自己的文件');
+    this.notes = tree.children!.filter((n) => n.type === "footnoteDefinition");
+    tree.children = tree.children!.filter((n) => n.type !== "footnoteDefinition");
     this.body(tree, false);
     this.close();
+    this.sources(tree);
     tree.children!.unshift({
       type: "mdxjsEsm",
       value: "",
       data: { estree: { type: "Program", sourceType: "module", comments: [], body: [{ type: "ImportDeclaration", attributes: [], source: { type: "Literal", value: "lectio" }, specifiers: [{ type: "ImportNamespaceSpecifier", local: { type: "Identifier", name: "_lectio" } }] }] } },
     });
   };
+
+  // Footnotes say where something comes from. They are numbered as they are met.
+  private sources(tree: Node) {
+    for (const n of this.notes) if (!this.cited.includes(n.identifier!)) this.say(n, "脚注 [^" + n.label + "] 没有用到，在正文里要注明的地方写 [^" + n.label + "]");
+    const items = this.cited.flatMap((id) => {
+      const n = this.notes.find((x) => x.identifier === id);
+      if (!n) return [];
+      const [first, ...rest] = n.children ?? [];
+      if (first?.type !== "paragraph" || rest.length) this.say(n, "一条脚注写成一段");
+      visit(n, (x) => {
+        if (x.type === "link" && !/^https?:\/\//.test(String(x.url))) this.say(x, "脚注里的链接要以 http:// 或 https:// 开头");
+        if (x.type === "footnoteReference") this.say(x, "脚注里不能再放脚注");
+        if (x.type === "inlineMath") this.formula(x as Node, true);
+      });
+      visit(n, (x) => this.swap(x as Node));
+      return [this.tag("Note", n, [], first?.children ?? [])];
+    });
+    if (items.length) tree.children!.push(this.tag("Notes", items[0], [], items));
+  }
+  // Inside a note, where nothing else reads the text.
+  private swap(n: Node) {
+    n.children = n.children?.map((c) => (c.type === "inlineMath" ? this.math(c) : c));
+  }
+  private math = (n: Node): Node => ({ ...this.tag("Tex", n, [this.attribute("tex", n.value!)]), type: "mdxJsxTextElement" });
+  private formula(n: Node, inline: boolean) {
+    if (inline && /[^\x00-\x7f]/.test(n.value!)) this.say(n, "行内公式里只能写数学符号，中文写在公式外面，或者让公式单独占一段");
+    this.formulas.push({ tex: n.value!, inline, line: n.position!.start.line });
+  }
 
   private passage(words: string) {
     const text = words.replace(/\s+/g, " ").trim();
@@ -191,7 +234,10 @@ class Reader {
     parent.children = parent.children.map((n) => {
       if (inline.includes(n.type)) return this.piece(n, parent, inShow);
       this.close();
-      const made = this.piece(n, parent, inShow);
+      const [only, ...rest] = n.type === "paragraph" ? n.children! : [];
+      // $$…$$ on one line is meant as a formula of its own just as well.
+      const alone = only?.type === "inlineMath" && !rest.length && this.source.startsWith("$$", only.position!.start.offset);
+      const made = this.piece(alone ? { ...only, type: "math" } : n, parent, inShow);
       this.close();
       return made;
     });
@@ -205,6 +251,21 @@ class Reader {
     }
     if (n.type === "code") return this.fence(n, []);
     if (n.type === "table") return this.table(n, []);
+    if (n.type === "math") {
+      this.formula(n, false);
+      return this.tag("Formula", n, [this.attribute("tex", n.value!)]);
+    }
+    if (n.type === "inlineMath") {
+      this.formula(n, true);
+      this.said += /^[\w\s.,=+()-]+$/.test(n.value!) ? n.value : "…";
+      return this.math(n);
+    }
+    if (n.type === "footnoteReference") {
+      if (!this.cited.includes(n.identifier!)) this.cited.push(n.identifier!);
+      return { ...this.tag("Cite", n, [this.attribute("n", String(this.cited.indexOf(n.identifier!) + 1))]), type: "mdxJsxTextElement" };
+    }
+    const lost = n.type === "text" && /\[\^([^\]\s]+)\]/.exec(n.value!);
+    if (lost) this.say(n, "没有写脚注 [^" + lost[1] + "] 的内容，另起一段写 [^" + lost[1] + "]: 出处");
     // A line break in the source is a space only between words that need one.
     if (n.type === "text" || n.type === "inlineCode") this.said += n.value!.replace(/\s*\n\s*/g, (_, i: number, all: string) => (/[!-~]/.test(all[i - 1] ?? "") && /[!-~]/.test(all.slice(i).trimStart()[0] ?? "") ? " " : ""));
     if (n.type === "mdxTextExpression" && !n.value!.trim().startsWith("/*")) this.said += "…";
@@ -218,6 +279,7 @@ class Reader {
       }
       if (inQuestion.includes(n.name!)) this.say(n, "<" + n.name + "> 要放在题目里");
       if (["Code", "Diagram", "Table"].includes(n.name!)) return this.wrapped(n, []);
+      if (["Pitfall", "Example"].includes(n.name!) && parent.type !== "root" && !inShow) this.say(n, "<" + n.name + "> 直接写在正文里，不能放进 <" + (parent.name ?? parent.type) + ">");
     }
     const kept = [this.text.length, this.headings.length];
     const board = this.board;
@@ -351,6 +413,7 @@ class Reader {
   private plain(n: Node): string {
     if (n.type === "text" || n.type === "inlineCode") return n.value!.replace(/\s*\n\s*/g, "");
     if (n.type.endsWith("Expression") || isTag(n)) this.say(n, "这里只能写文字");
+    if (n.type === "inlineMath" || n.type === "footnoteReference") this.say(n, "标题和题目的文字里不能写" + (n.type === "inlineMath" ? "公式，简单的直接写成 2 × 4096 + 13" : "脚注"));
     return (n.children ?? []).map((c) => this.plain(c)).join("");
   }
   private words(n: Node) {
@@ -464,7 +527,7 @@ async function bundle(file: string, development: boolean) {
       });
       b.onLoad({ filter: /\.mdx$/ }, async (a) => {
         try {
-          const made = await compile({ path: basename(a.path), value: readFileSync(a.path, "utf8") }, { jsxImportSource: "lectio", development, remarkPlugins: [gfm, () => reader.read as never], SourceMapGenerator });
+          const made = await compile({ path: basename(a.path), value: readFileSync(a.path, "utf8") }, { jsxImportSource: "lectio", development, remarkPlugins: [gfm, math, () => reader.read as never], SourceMapGenerator });
           const map = development ? "\n//# sourceMappingURL=data:application/json;base64," + Buffer.from(JSON.stringify(made.map)).toString("base64") : "";
           return { contents: String(made) + map, loader: "js" };
         } catch (error) {
@@ -544,8 +607,14 @@ export async function buildLesson(path: string): Promise<Built> {
       .find((e) => e.originalSource);
     reader.problems.push({ file: from ? basename(from.originalSource!) : reader.file, line: (from?.originalLine ?? 0) + 1, column: 1, message: when + "到这附近时出错：" + message.replace(/^Error: /, "") });
   };
-  const run = await tryOut(kit, trial.program, names);
+  const [run, set] = await Promise.all([tryOut(kit, trial.program, names), typeset(reader.formulas)]);
   report(run, "试运行");
+  const plans = { own: {} as Record<string, Plan>, inline: {} as Record<string, Plan> };
+  set.forEach((made, i) => {
+    const { tex, inline, line } = reader.formulas[i];
+    if ("error" in made) say(line, made.error + "：" + tex.trim());
+    else plans[inline ? "inline" : "own"][tex] = made.plan;
+  });
   if (reader.problems.length) throw sorted();
 
   const made = reader.asked.map((q): Question => {
@@ -616,7 +685,7 @@ export async function buildLesson(path: string): Promise<Built> {
     };
   });
   if (reader.problems.length) throw sorted();
-  const paper = await print(kit, trial.program, made);
+  const paper = await print(kit, trial.program, made, plans);
   report(paper, "排打印版");
   if (reader.problems.length) throw sorted();
   return {
@@ -630,6 +699,10 @@ export async function buildLesson(path: string): Promise<Built> {
       headings: reader.headings,
       questions: made,
       text: reader.text,
+      formulas: Object.fromEntries([
+        ...Object.entries(plans.own).map(([tex, plan]) => ["$$" + tex + "$$", plan]),
+        ...Object.entries(plans.inline).map(([tex, plan]) => ["$" + tex + "$", plan]),
+      ]),
     },
   };
 }

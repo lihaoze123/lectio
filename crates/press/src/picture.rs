@@ -3,7 +3,7 @@
 use serde::Deserialize;
 use std::fmt::Write;
 
-const INK: &str = "#1C1C1E";
+pub const INK: &str = "#1C1C1E";
 const SOFT: &str = "#5A5A5E";
 const LINE: &str = "#87878A";
 const ACTION: &str = "#3455DE";
@@ -85,7 +85,7 @@ struct Word {
     strong: bool,
 }
 
-fn safe(text: &str) -> String {
+pub fn safe(text: &str) -> String {
     text.replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('>', "&gt;")

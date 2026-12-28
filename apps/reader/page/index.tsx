@@ -7,7 +7,7 @@ import { MenuTrigger } from "../src/ui/design/navigation";
 import { Ground, compact, depth, ink, ring, roomy, t, tint } from "../src/ui/design/theme";
 import { Heading } from "../src/ui/design/type";
 import { LessonView } from "../playground/compose/lesson";
-import type { Question } from "../playground/compose/manifest";
+import type { Plan, Question } from "../playground/compose/manifest";
 import { Room } from "../playground/stage";
 
 type Entry = { number: string; id: string; title: string; headed: boolean };
@@ -21,7 +21,7 @@ type Book = {
   cut: boolean;
   file?: string | null;
   chapters: { title: string; lessons: Entry[] }[];
-  lessons: Record<string, { program: string; questions: Question[] }>;
+  lessons: Record<string, { program: string; questions: Question[]; formulas: Record<string, Plan> }>;
 };
 const save = (book: Book) => void host.call("lesson.download", { file: book.file });
 
@@ -153,7 +153,7 @@ export function Page() {
                       <If when={!entry.headed}>
                         <Heading title={entry.title} />
                       </If>
-                      <LessonView id={entry.id} lesson={{ program: book.lessons[entry.id].program, manifest: { questions: book.lessons[entry.id].questions } }} />
+                      <LessonView id={entry.id} lesson={{ program: book.lessons[entry.id].program, manifest: book.lessons[entry.id] }} />
                     </View>
                   );
                 }}

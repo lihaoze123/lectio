@@ -10,7 +10,8 @@
       "lessons": [
         { "file": "split.mdx", "title": "地址拆成两半" },
         { "file": "lookup.mdx" },
-        { "file": "book/practice.mdx" }
+        { "file": "book/practice.mdx" },
+        { "file": "paging.mdx" }
       ]
     },
     { "title": "内存不够时", "lessons": [{ "file": "clock.mdx" }, { "file": "replacement.mdx", "title": "页面置换" }] },

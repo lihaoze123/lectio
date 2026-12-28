@@ -24,6 +24,20 @@ export type Passage = {
   under?: string;
   board?: string;
 };
+// A formula on a line of its own, as outlines in em. See crates/notation.
+export type Plan = {
+  paths: readonly string[];
+  terms: readonly {
+    width: number;
+    height: number;
+    depth: number;
+    // What it begins with, where a line may break before it.
+    sign?: string;
+    shapes: readonly { x: number; y: number; path: number; scale: number; stroke: boolean }[];
+    rules: readonly { x: number; y: number; width: number; thickness: number }[];
+    labels: readonly { x: number; y: number; scale: number; text: string }[];
+  }[];
+};
 export type Built = {
   files: readonly { name: string; source: string }[];
   // Runs in the sandbox only. The answers are not in it.
@@ -35,5 +49,6 @@ export type Built = {
     questions: readonly Question[];
     // The words of the page and of its walks. No question is in it.
     text: readonly Passage[];
+    formulas: Readonly<Record<string, Plan>>;
   };
 };

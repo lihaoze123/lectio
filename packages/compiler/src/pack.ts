@@ -44,7 +44,7 @@ export async function pack(folder: string) {
           const file = resolve(home, entry.file);
           const number = c + 1 + "." + (l + 1);
           const id = basename(file, ".mdx");
-          const none = { number, id, title: "", headed: false, headings: [], questions: [], text: [] };
+          const none = { number, id, title: "", headed: false, headings: [], questions: [], text: [], formulas: {} };
           if (relative(home, file).startsWith("..") || !existsSync(file)) return failed.push("book.json：找不到讲义 " + entry.file), none;
           if (!/^[A-Za-z0-9][\w-]*$/.test(id) || ids.has(id)) return failed.push("book.json：" + entry.file + (ids.has(id) ? " 和另一份讲义重名" : " 的文件名只能用字母、数字、横线和下划线")), none;
           ids.add(id);

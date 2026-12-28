@@ -7,9 +7,9 @@ python3 scripts/design-tokens.py --check
 python3 scripts/test-design-tokens.py
 python3 scripts/check-motion.py
 cargo test -q -p lectio-lesson-vm
-cargo build -q -p lectio-lesson-vm
+cargo build -q -p lectio-lesson-vm -p lectio-notation
 npm run -s playground --prefix packages/compiler -- --check
-(cd packages/compiler && node --test test/lesson.test.ts test/page.test.ts)
+(cd packages/compiler && node --test test/lesson.test.ts test/text.test.ts test/page.test.ts)
 cd apps/reader
 nsh check
 nsh test tests/playground/*.test.tsx

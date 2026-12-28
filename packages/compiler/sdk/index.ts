@@ -184,20 +184,32 @@ export const Code = content<{ id?: string; language?: string; data?: string } & 
   return host("Code", { id, language, lines, spots, at: p.__at });
 });
 const flat2 = (children: ComponentChildren) => toChildArray(children).join("").replace(/^\n|\n\s*$/g, "").split("\n").map((text, i) => ({ id: String(i + 1), text }));
-export const Diagram = content<{ id?: string; alt?: string; data?: string }>("Diagram", "alt data", (p, id, spots) => {
+export const Diagram = content<{ id?: string; alt?: string; caption?: string; data?: string }>("Diagram", "alt caption data", (p, id, spots) => {
   if (!p.data) return (say(p.__at, "<Diagram> 里要放一个 ```mermaid 代码块，写 flowchart"), null);
   const { label, ...plan } = JSON.parse(p.data);
   if (!p.alt && !label) say(p.__at, "流程图要有一句说明给读屏，写 <Diagram alt=\"…\"> 或在图里写 accDescr: …");
-  return host("Diagram", { id, label: p.alt ?? label ?? "", ...plan, spots, at: p.__at });
+  return host("Diagram", { id, label: p.alt ?? label ?? "", caption: p.caption, ...plan, spots, at: p.__at });
 });
 export const Table = content<{ id?: string; label?: string; use?: "lookup" | "compare" } & Children>("Table", "label use", (p, id, spots) => host("Table", { id, label: p.label, use: p.use, spots, at: p.__at }, p.children));
-export const Drawing = content<{ id?: string; alt: string } & Children>("Drawing", "alt", (p, id, spots) => {
+/** `caption` says what the picture shows. What follows from it belongs in the text. */
+export const Drawing = content<{ id?: string; alt: string; caption?: string } & Children>("Drawing", "alt caption", (p, id, spots) => {
   if (!p.alt) say(p.__at, "<Drawing> 缺少 alt，读屏读不出这张图画了什么");
-  return host("Drawing", { id, label: p.alt ?? "", spots, at: p.__at }, p.children);
+  return host("Drawing", { id, label: p.alt ?? "", caption: p.caption, spots, at: p.__at }, p.children);
 });
 export const Sequence = content<{ id?: string; items: readonly (string | number)[] }>("Sequence", "items", (p, id, spots) =>
   host("Sequence", { id, items: p.items.map((x, i) => ({ id: String(i + 1), text: String(x) })), spots, at: p.__at }),
 );
+
+/** The mistake readers make here, and why it is one. */
+export const Pitfall = kit<Children>("Pitfall", "", (p) => host("Pitfall", { at: p.__at }, p.children));
+/** A worked example: the question, a numbered list of steps, the result. */
+export const Example = kit<Children>("Example", "", (p) => host("Example", { at: p.__at }, p.children));
+// The compiler puts these where $…$, $$…$$ and [^note] were written.
+export const Tex = kit<{ tex: string }>("Tex", "tex", (p) => host("Tex", { tex: p.tex, at: p.__at }));
+export const Formula = kit<{ tex: string }>("Formula", "tex", (p) => host("Formula", { tex: p.tex, at: p.__at }));
+export const Cite = kit<{ n: string }>("Cite", "n", (p) => host("Cite", { n: p.n, at: p.__at }));
+export const Notes = kit<Children>("Notes", "", (p) => host("Notes", { at: p.__at }, p.children));
+export const Note = kit<Children>("Note", "", (p) => host("Note", { at: p.__at }, p.children));
 
 // For tools of one's own. Lengths are at the normal text size and grow with it.
 /** Something the reader can point at, mark or pick. `name` is what a screen reader says. */

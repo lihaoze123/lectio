@@ -1,0 +1,154 @@
+import { Blank, Drawing, Example, Feedback, Fill, Option, Pick, Pitfall, Right, Wrong } from "lectio";
+
+export const pages = [3, undefined, 7, 1];
+export const row = (n) => 30 + n * 30;
+export const seat = (n) => 62 + n * 50;
+
+# 程序给出的地址，数据在哪里？
+
+看图程序要读图册里的一个字节，给出的地址是 8205。这个数并不是字节在内存里的真实位置。程序用的是**虚拟地址**，每个程序都像独占着一整片从 0 开始的内存。真实的位置叫**物理地址**，要查过才知道。
+
+虚拟地址按固定大小分成**页**，物理内存分成同样大小的**页框**。这一节里每页都是 4 KiB，也就是 4096 字节，编号都从 0 开始。
+
+<Drawing alt="程序有四页。第 0 页在页框 3，第 2 页在页框 7，第 3 页在页框 1，第 1 页不在内存里。" caption="程序的四页，和它们在内存里的位置">
+  <svg viewBox="0 0 340 276">
+    <defs>
+      <marker id="tip" orient="auto"><path d="M0 0L8 4L0 8" /></marker>
+    </defs>
+    <text x="50" y="14" textAnchor="middle" fontSize="13">程序</text>
+    <text x="254" y="14" textAnchor="middle" fontSize="13">物理内存</text>
+    {Array.from({ length: 8 }, (_, n) => (
+      <g>
+        <rect x="204" y={row(n)} width="100" height="30" />
+        {pages.includes(n) && <text x="254" y={row(n) + 15} textAnchor="middle" dominantBaseline="central">第 {pages.indexOf(n)} 页</text>}
+        <text x="316" y={row(n) + 15} dominantBaseline="central" fontSize="13">{n}</text>
+      </g>
+    ))}
+    {pages.map((frame, n) => (
+      <g>
+        <rect x="0" y={seat(n)} width="100" height="36" rx="6" strokeDasharray={frame === undefined ? "5 4" : undefined} />
+        <text x="50" y={seat(n) + 18} textAnchor="middle" dominantBaseline="central">第 {n} 页</text>
+        {frame !== undefined && <line x1="104" y1={seat(n) + 18} x2="198" y2={row(frame) + 15} markerEnd="url(#tip)" />}
+      </g>
+    ))}
+  </svg>
+</Drawing>
+
+页放进内存时不用挨在一起，也不用全都放进去，图里的第 1 页就还没装入。哪一页放在哪个页框，由**页表**记着[^paging]。
+
+## 页号查表，偏移照抄
+
+先看 8205 在哪一页。第 0 页是 0 到 4095，第 1 页是 4096 到 8191，第 2 页从 8192 开始。8205 就在第 2 页里，离开头 13 个字节。
+
+$$
+8205 = 2 \times 4096 + 13
+$$
+
+商 2 是**页号**，余数 13 是**页内偏移**。从图里查到，第 2 页放在页框 7。那就从页框 7 的开头，同样往后数 13 个字节：
+
+$$
+7 \times 4096 + 13 = 28685
+$$
+
+换掉的只有页号。一页是整块放进页框的，里面每个字节的先后都没变，所以偏移照抄。
+
+处理器做这一步不用真的去除。$4096 = 2^{12}$，地址写成二进制，低 12 位就是偏移，剩下的高位就是页号。写成十六进制更好认，末三位正好是这 12 位。
+
+<Drawing alt="虚拟地址 0x200D 的首位 2 是页号，查页表换成 7。末三位 00D 是偏移，照抄。得到物理地址 0x700D。" caption="同一次转换，写成十六进制">
+  <svg viewBox="0 0 340 168">
+    <defs>
+      <marker id="tip" orient="auto"><path d="M0 0L8 4L0 8" /></marker>
+    </defs>
+    <text x="116" y="12" textAnchor="middle" fontSize="13">页号</text>
+    <text x="230" y="12" textAnchor="middle" fontSize="13">页内偏移</text>
+    {["200D", "700D"].map((digits, r) => (
+      <g>
+        <text x="0" y={48 + r * 96} dominantBaseline="central" fontSize="13">{r ? "物理地址" : "虚拟地址"}</text>
+        <rect x="92" y={26 + r * 96} width="48" height="44" rx="6" />
+        <rect x="152" y={26 + r * 96} width="156" height="44" rx="6" />
+        {[...digits].map((d, i) => (
+          <text x={i ? 126 + i * 52 : 116} y={48 + r * 96} textAnchor="middle" dominantBaseline="central">{d}</text>
+        ))}
+      </g>
+    ))}
+    <line x1="116" y1="74" x2="116" y2="116" markerEnd="url(#tip)" />
+    <line x1="230" y1="74" x2="230" y2="116" markerEnd="url(#tip)" />
+    <text x="126" y="96" dominantBaseline="central" fontSize="13">查页表</text>
+    <text x="240" y="96" dominantBaseline="central" fontSize="13">照抄</text>
+  </svg>
+</Drawing>
+
+<Pitfall>
+  虚拟地址连着，物理地址不一定连着。第 2 页的最后一个字节是 12287，物理地址是 32767。下一个字节 12288 到了第 3 页，而第 3 页在页框 1，物理地址就变成了 4096。
+</Pitfall>
+
+<Fill name="larger">
+  把一页改成 8 KiB，也就是 8192 字节。8205 的页号和页内偏移各是多少？
+
+  | 虚拟地址 | 页号 | 页内偏移 |
+  | --- | --- | --- |
+  | 8205 | <Blank answer="1" /> | <Blank answer="13" /> |
+
+  <Right>8205 = 1 × 8192 + 13。偏移的数值碰巧没变，但一页大了一倍，要用 13 位才数得完。</Right>
+  <Wrong>先看 8205 里有几个整页，剩下的就是偏移。这次一页是 8192 字节。</Wrong>
+  <Feedback for="2">2 是按 4096 字节一页算的。现在一页大了一倍，8205 里只装得下 1 个整页。</Feedback>
+</Fill>
+
+## 每读一次，都要先查页表
+
+页表有多大？32 位的地址去掉 12 位偏移，还剩 20 位页号，一共 $2^{20}$ 页。每页记一项，一项 4 字节，整张表就是 4 MiB。这么大的表只能放在内存里。
+
+于是每读一个字节，都要访问两次内存：先读页表，再读数据。
+
+好在程序常常连着读附近的地方。刚读完 8205，接着多半是 8206，还在同一页里，页框号也一样。处理器就把最近查到的页框号记下来，这叫**快表**（TLB）。下次先查快表，查到了，就省下读页表的那一次[^tlb]。
+
+<Example>
+  查一次快表 10 纳秒，读一次内存 100 纳秒，十次里有九次能在快表里查到。平均读一个字节要多久？
+
+  1. 查到时，查一次快表，读一次数据，要 $10 + 100 = 110$ 纳秒。
+  2. 没查到时，还得多读一次页表，要 $10 + 100 + 100 = 210$ 纳秒。
+  3. 按各占的比例加起来，$0.9 \times 110 + 0.1 \times 210 = 120$ 纳秒。
+
+  平均 120 纳秒。没有快表时每次都要 200 纳秒。
+</Example>
+
+换成别的数也一样算。设查到的比例是 $h$，查一次快表要 $t$，读一次内存要 $m$，平均时间是：
+
+$$
+T = h\,(t + m) + (1 - h)\,(t + 2m)
+$$
+
+<Pick name="unknown" answer="walk">
+  要读第 2 页，快表里没有它的记录。这说明什么？
+
+  <Option id="absent">第 2 页不在内存里</Option>
+  <Option id="walk">还得去读页表，才知道它在哪里</Option>
+  <Option id="illegal">程序不该读这一页</Option>
+
+  <Right>快表只记最近查过的几页。没有记录，只说明最近没查过它。</Right>
+  <Feedback for="absent">它多半就在内存里，只是最近没查过。在不在，要看页表。</Feedback>
+  <Feedback for="illegal">能不能读，也要看页表里的记录，快表里没有说明不了什么。</Feedback>
+</Pick>
+
+## 查到了，页却不在内存里
+
+图里的第 1 页还没有装入。页表里同样有它的一项[^present]，只是其中的**存在位**是 0。
+
+程序读到这一页，处理器就做不下去了。它停下这条指令，转给操作系统处理。这叫**缺页**。操作系统依次做这几件事：
+
+1. 看程序能不能读这一页。不能就报错，到此为止。
+2. 找一个空着的页框。
+3. 把这一页从磁盘读进来。
+4. 在页表里填上页框号，把存在位改成 1。
+5. 让程序重新执行刚才那条指令。
+
+最后是重新执行，不是接着往下走。刚才那条指令没有做完，要读的字节还没拿到。这一次再查页表，就能查到了。
+
+缺页也不都要读磁盘。在 Linux 里，程序第一次读刚申请到的内存，内容本来就该全是 0，系统让它指向一张现成的全零页就行[^anonymous]。
+
+第 2 步要是找不到空着的页框，就得先换出一页。该换出谁，是页面置换要回答的问题。
+
+[^paging]: [《Operating Systems: Three Easy Pieces》第 18 章](https://pages.cs.wisc.edu/~remzi/OSTEP/vm-paging.pdf)，18.1 到 18.3 节，地址转换和页表项。
+[^tlb]: [《Operating Systems: Three Easy Pieces》第 19 章](https://pages.cs.wisc.edu/~remzi/OSTEP/vm-tlbs.pdf)，19.1 节，快表的基本做法。
+[^present]: [《Operating Systems: Three Easy Pieces》第 21 章](https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys.pdf)，21.2 到 21.4 节，存在位和缺页。
+[^anonymous]: [Linux 内核文档 Concepts overview](https://docs.kernel.org/admin-guide/mm/concepts.html#anonymous-memory)，Anonymous Memory 一节。

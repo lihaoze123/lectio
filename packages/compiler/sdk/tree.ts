@@ -16,7 +16,7 @@ const list = (names: Iterable<string>) => [...names].join("、") || "（无）";
 const own = (el: El) => (el.localName === "x-lectio" ? (el.attrs.p as { kind: string; at?: string; [name: string]: unknown }) : undefined);
 const at = (el: El) => own(el)?.at ?? (el.attrs.__at as string | undefined);
 const inline = ["strong", "em", "code", "a", "del", "br"];
-const isInline = (el: El) => el.nodeType === 3 || inline.includes(el.localName) || own(el)?.kind === "Link";
+const isInline = (el: El) => el.nodeType === 3 || inline.includes(el.localName) || ["Link", "Tex", "Cite"].includes(own(el)?.kind ?? "");
 const blank = (el: El) => el.nodeType === 3 && !el.data.trim();
 // A line broken in the source is a space between words, and nothing between Chinese ones.
 const joined = (text: string) => text.replace(/([^\x00-\u02ff]?)\s*\n\s*(?=([^\x00-\u02ff]?))/g, (_, a, b) => a + (a && b ? "" : " "));
@@ -26,7 +26,7 @@ const call = (id: string, run: unknown) => {
   calls.set(id, run as never);
   return { call: id };
 };
-type Links = { call: string }[];
+type Links = { call: string }[] & { note?: boolean };
 const escape = (text: string) => text.replace(/[\\`*_[\]<>$#~|]/g, "\\$&");
 function mark(el: El, links: Links): string {
   if (el.nodeType === 3) return escape(joined(el.data));
@@ -37,12 +37,15 @@ function mark(el: El, links: Links): string {
     links.push(link);
     return "[" + inside() + "](#call=" + link.call + ")";
   }
+  if (p?.kind === "Tex") return "$" + p.tex + "$";
+  if (p?.kind === "Cite") return "[" + p.n + "](#note=" + p.n + ")";
   if (el.localName === "strong") return "**" + inside() + "**";
   if (el.localName === "em") return "*" + inside() + "*";
   if (el.localName === "del") return "~~" + inside() + "~~";
   if (el.localName === "code") return "`" + words(el) + "`";
   if (el.localName === "br") return "  \n";
-  if (el.localName === "a") say(at(el), "还不支持普通链接。要跳到讲义的某一步，写 <Link onPress={…}>");
+  if (el.localName === "a" && links.note) return "[" + inside() + "](<" + String(el.attrs.href).replace(/[<>\s]/g, encodeURIComponent) + ">)";
+  if (el.localName === "a") say(at(el), "正文里不放外部链接。要注明出处，写成脚注 [^名字]。要跳到讲义的某一步，写 <Link onPress={…}>");
   else say(at(el), "正文里不能放 <" + (p?.kind ?? el.localName) + ">");
   return inside();
 }
@@ -87,6 +90,20 @@ function drawing(el: El, p: Record<string, unknown>) {
   return { label: p.label, ...picture(tag(inside[0]), (node, message) => say(at(node as El) ?? p.at, message)) };
 }
 
+// Plain paragraphs and lists, as one piece of text.
+function said(els: El[], from: string | undefined, name: string) {
+  const all = blocks(els);
+  if (all.some((n) => n.type !== "Prose" || (n.props.calls as unknown[]).length)) say(from, "<" + name + "> 里只能写文字、列表和行内公式");
+  return all.map((n) => (n.props.markdown as string) ?? "").join("\n\n");
+}
+function example(el: El, from: string | undefined) {
+  const inside = el.childNodes.filter((c) => !blank(c));
+  const cut = inside.findIndex((c) => c.localName === "ol");
+  const [asks, does, gives] = [inside.slice(0, cut), inside[cut], inside.slice(cut + 1)];
+  if (cut < 1 || !gives.length) return void say(from, "<Example> 里依次写题目、1. 2. 3. 编号的步骤和一句结果，中间空行");
+  return { question: said(asks, from, "Example"), steps: does.childNodes.filter((c) => c.localName === "li").map((li) => said(li.childNodes, from, "Example")), result: said(gives, from, "Example") };
+}
+
 function host(el: El): Node | undefined {
   const { kind, at: from, lights, spots, ...rest } = own(el)!;
   let props: Record<string, unknown> = {};
@@ -96,7 +113,15 @@ function host(el: El): Node | undefined {
   if (kind === "Table" || kind === "Drawing") {
     const made = kind === "Table" ? table(el, { ...props, at: from }) : drawing(el, { ...props, at: from });
     if (!made) return;
-    props = { id: props.id, ...made, ...(props.spots ? { spots: props.spots } : {}) };
+    props = { id: props.id, ...made, ...(props.caption ? { caption: props.caption } : {}), ...(props.spots ? { spots: props.spots } : {}) };
+  } else if (kind === "Pitfall") props = { markdown: said(el.childNodes, from, kind) };
+  else if (kind === "Example") {
+    const made = example(el, from);
+    if (!made) return;
+    props = made;
+  } else if (kind === "Notes") {
+    const links: Links = Object.assign([], { note: true });
+    props = { items: el.childNodes.map((n) => n.childNodes.map((c) => mark(c, links)).join("").trim()) };
   } else if (kind === "Text") props.text = words(el).trim();
   else if (kind === "Button") props.label = words(el).trim();
   else if (kind === "Board") {

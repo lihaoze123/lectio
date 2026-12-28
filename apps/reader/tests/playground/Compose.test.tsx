@@ -244,6 +244,29 @@ for (const width of [1120, 320])
     }
   });
 
+for (const width of [1120, 320])
+  test(`${width} 宽时公式、插图和出处都在，出处就地打开，两道题做得对`, async () => {
+    const app = await start("paging", width);
+    const said = lessons.paging.manifest;
+    const count = (id: string) => app.layout(id) !== undefined;
+    for (const node of ["drawing", "larger", "unknown"]) expect(count(node) || count("paging-" + node)).toBe(true);
+    // A formula is read as words, and keeps to the column.
+    expect(app.texts("paging").join("")).not.toContain("$");
+    await app.press("cite-2");
+    await app.waitFor("cite-note");
+    expect(app.texts("cite-note").join("")).toContain("快表的基本做法");
+    expect(right(app.layout("cite-note")!)).toBeLessThanOrEqual(width);
+    await app.keyboard.press("Escape");
+    await app.waitUntil(() => !app.texts().join("").includes("快表的基本做法"));
+    const [larger, unknown] = said.questions;
+    for (const [i, blank] of larger.blanks!.entries()) await app.type("larger-blank-" + i, blank.answer);
+    await app.press("larger-check");
+    expect(app.texts("larger-status")).toEqual([larger.right]);
+    await app.press("unknown-option-1");
+    await app.press("unknown-check");
+    expect(app.texts("unknown-status")).toEqual([unknown.right]);
+  });
+
 test("正文里的图、教具和小节各留各的空", async () => {
   const app = await start("whole");
   const box = (id: string) => app.layout(id)!;

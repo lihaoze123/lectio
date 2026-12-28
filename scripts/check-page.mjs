@@ -79,7 +79,7 @@ const after = rest.slice(rest.indexOf("</script>"));
 // The same page with one lesson of our own.
 const hostile = (name, program) => {
   const lesson = { number: "1.1", id: "bad", title: "捣乱", headed: false };
-  const made = { ...params, chapters: [{ title: "坏", lessons: [lesson, { ...lesson, number: "1.2", id: "good", title: "旁边的" }] }], lessons: { bad: { program, questions: [] }, good: { program: draws("还能用"), questions: [] } } };
+  const made = { ...params, chapters: [{ title: "坏", lessons: [lesson, { ...lesson, number: "1.2", id: "good", title: "旁边的" }] }], lessons: { bad: { program, questions: [], formulas: {} }, good: { program: draws("还能用"), questions: [], formulas: {} } } };
   const file = join(home, name + ".html");
   writeFileSync(file, before + 'id="nsh-params">' + JSON.stringify(made).replaceAll("<", "\\u003c") + after);
   return file;
@@ -113,6 +113,15 @@ const jobs = [
     check("教具能操作", await p.until("去内存里读页表"), await p.js("document.body.innerText"));
     await wait(700);
     await p.shot("book-lookup");
+    await p.press("1.4 程序给出的地址，数据在哪里？");
+    check("公式和出处不联网也有", await p.until("看图程序要读图册里的一个字节"), p.errors.join("\n"));
+    await p.press("出处 1");
+    check("出处点开就看得到", await p.until("地址转换和页表项"), await p.js("document.body.innerText"));
+    await wait(700);
+    await p.shot("book-paging");
+    // The first press elsewhere only closes what is open.
+    await p.press("出处 1");
+    await wait(500);
     await p.js(`(() => { const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { window.__saved = [this.download, this.href]; }; })()`);
     await p.press("下载 .lectio");
     const saved = await p.js(`(async () => { if (!window.__saved) return; const b = document.getElementById("lectio-package").textContent.trim(); return [window.__saved[0], b.length]; })()`);

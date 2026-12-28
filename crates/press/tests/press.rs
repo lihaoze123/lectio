@@ -9,7 +9,7 @@ type Files = BTreeMap<String, String>;
 fn files() -> Files {
     let lesson = |n: u8, id: &str| {
         format!(
-            r#"{{"number":"1.{n}","id":"{id}","title":"题{id}</script>","headed":false,"headings":[],"questions":[],"text":[{{"text":"题","under":"题"}},{{"text":"图","board":"b"}}]}}"#
+            r#"{{"number":"1.{n}","id":"{id}","title":"题{id}</script>","headed":false,"headings":[],"questions":[],"text":[{{"text":"题","under":"题"}},{{"text":"图","board":"b"}}],"formulas":{{"a<b":{{"paths":["M0,0 L1,1 Z"],"terms":[{{"width":1,"height":0.7,"depth":0.2,"shapes":[{{"x":0,"y":0.7,"path":0,"scale":-0.5,"stroke":false}}],"rules":[],"labels":[{{"x":0,"y":0.7,"scale":1,"text":"甲"}}]}}]}}}}}}"#
         )
     };
     let outline = format!(
@@ -148,4 +148,18 @@ fn a_part_holds_nothing_of_the_rest() {
         .only("9")
         .unwrap_err();
     assert!(error.contains("1.1、1.2"));
+}
+
+#[test]
+fn a_formula_is_only_outlines() {
+    let outline = &files()["outline.json"];
+    for (from, to) in [
+        ("M0,0 L1,1 Z", "M0,0<script>"),
+        ("\"path\":0", "\"path\":1"),
+        ("\"scale\":-0.5", "\"scale\":1e9"),
+        ("\"text\":\"甲\"", "\"text\":\"甲乙\""),
+    ] {
+        assert!(outline.contains(from), "{from}");
+        refused(&with("outline.json", &outline.replace(from, to)), "公式");
+    }
 }

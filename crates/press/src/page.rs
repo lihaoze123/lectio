@@ -12,7 +12,7 @@ pub fn page(book: &Book, shell: &str) -> Result<String, String> {
     let lessons: serde_json::Map<_, _> = book
         .lessons()
         .map(|l| {
-            let questions = json!({ "program": book.program(&l.id), "questions": l.questions });
+            let questions = json!({ "program": book.program(&l.id), "questions": l.questions, "formulas": l.formulas });
             (l.id.clone(), questions)
         })
         .collect();

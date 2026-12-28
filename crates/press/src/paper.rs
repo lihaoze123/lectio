@@ -2,6 +2,7 @@
 //! author wrote is ever read as Typst.
 use crate::{
     book::Book,
+    formula::{MARGIN, Plan},
     picture::{self, Marks},
 };
 use serde_json::{Value, json};
@@ -72,6 +73,29 @@ impl Pictures {
         self.0.push((name.clone(), svg));
         name
     }
+    // Every formula in the text, wherever it stands.
+    fn formulas(&mut self, value: &mut Value) -> Result<(), String> {
+        if value.get("paths").is_some() {
+            let plan: Plan = serde_json::from_value(value.take())
+                .map_err(|e| format!("打印版的公式不对：{e}"))?;
+            plan.check()?;
+            let terms: Vec<_> = plan
+                .terms
+                .iter()
+                .map(|t| {
+                    let name = self.add(plan.draw(t, picture::INK));
+                    json!({ "name": name, "width": t.width, "height": t.height, "depth": t.depth, "sign": t.sign })
+                })
+                .collect();
+            *value = json!({ "terms": terms, "margin": MARGIN });
+            return Ok(());
+        }
+        match value {
+            Value::Array(all) => all.iter_mut().try_for_each(|v| self.formulas(v)),
+            Value::Object(all) => all.values_mut().try_for_each(|v| self.formulas(v)),
+            _ => Ok(()),
+        }
+    }
     fn walk(&mut self, node: &mut Value, marks: &Marks) -> Result<(), String> {
         if let Value::Array(all) = node {
             return all.iter_mut().try_for_each(|n| self.walk(n, marks));
@@ -79,6 +103,9 @@ impl Pictures {
         let kind = node["type"].as_str().unwrap_or_default().to_owned();
         let bad = |e: serde_json::Error| format!("打印版的 <{kind}> 不对：{e}");
         let mut marks = marks.clone();
+        if ["Prose", "Pitfall", "Example", "Notes", "Formula"].contains(&kind.as_str()) {
+            return self.formulas(&mut node["props"]);
+        }
         if kind == "Question" {
             let among = names(&node["props"]["among"]);
             if node["props"]["use"] == "reveal" {
@@ -111,7 +138,7 @@ impl Pictures {
                 let name = self.add(picture::drawing(&it, &marks));
                 ways.push(sheet(name, it.width, it.height));
             }
-            node["props"] = json!({ "label": p["label"], "ways": ways });
+            node["props"] = json!({ "label": p["label"], "caption": p["caption"], "ways": ways });
         }
         match node.get_mut("children") {
             Some(children) => self.walk(children, &marks),

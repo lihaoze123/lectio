@@ -9,7 +9,7 @@ const MAX_NODES = 4000;
 const MAX_DEPTH = 48;
 const holds = ["Show", "Board", "Question", "Part", "Box"];
 // Content that only illustrates the text needs no board.
-const loose = ["Title", "Heading", "Prose", "Show", "Board", "Question", "Code", "Table", "Sequence", "Diagram", "Drawing"];
+const loose = ["Title", "Heading", "Prose", "Show", "Board", "Question", "Code", "Table", "Sequence", "Diagram", "Drawing", "Formula", "Pitfall", "Example", "Notes"];
 
 const plain = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const camel = (s: string) => s.replace(/^r#/, "").replace(/_(\w)/g, (_, c: string) => c.toUpperCase());
@@ -96,6 +96,7 @@ export function checker(shapeText: string, wordText: string) {
         names.add(props.name as string);
       }
       if (!home && !loose.includes(kind)) throw Error("<" + kind + "> 要放在 <Board> 或题目里");
+      if (home && ["Pitfall", "Example", "Notes"].includes(kind)) throw Error("<" + kind + "> 直接写在正文里，不能放进题板或题目");
       for (const child of children) visit(child, depth + 1, home || boxed);
     };
     for (const node of turn.tree) visit(node, 0, false);

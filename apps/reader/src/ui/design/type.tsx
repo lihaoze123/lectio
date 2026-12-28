@@ -1,4 +1,4 @@
-import { Text, View, type JSX } from "nsh";
+import { Text, View, context, openUrl, type JSX } from "nsh";
 import { TextView, type TextViewCustomNode, type TextViewDocument } from "nsh/base";
 import { type Ink, ink, pilot, t, type } from "./theme";
 
@@ -68,14 +68,22 @@ export function Phrases(props: { parts: readonly string[]; id?: string; follow?:
 export function Note(props: { children: JSX.Element }) {
   return <Text style={{ ...t.type.nav, color: ink("secondary") }}>{props.children}</Text>;
 }
+/** Draws a formula in running text at the size of the words around it. */
+export const Formulas = context<((tex: string, color: Ink) => JSX.Element) | undefined>(undefined);
 export function Paragraph(props: {
   prose?: boolean;
   markdown?: string;
   document?: TextViewDocument;
   custom?: (node: TextViewCustomNode) => JSX.Element;
   follow?: (link: string) => void;
+  /** Links to the web open in the browser. Left out, they do nothing. */
+  outside?: boolean;
+  /** Words that stand out as a whole. */
+  color?: Ink;
+  medium?: boolean;
   id?: string;
 }) {
+  const formula = Formulas();
   return (
     <TextView
       testID={props.id}
@@ -84,13 +92,16 @@ export function Paragraph(props: {
       markdown={props.markdown}
       document={props.document}
       renderCustom={props.custom}
+      renderMath={formula && ((math) => formula(math.tex, props.color ?? "body"))}
       options={{ html: false, math: true }}
       onLinkPress={(e) => {
         if (e.url.startsWith("#")) props.follow?.(e.url);
+        else if (props.outside && /^https?:\/\//.test(e.url)) void openUrl(e.url);
       }}
       styles={{
-        paragraph: { ...type().body, color: ink("body") },
+        paragraph: { ...type().body, ...(props.medium ? { fontWeight: t.weight.medium } : {}), color: ink(props.color ?? "body") },
         strong: { color: ink("title"), fontWeight: pilot() ? t.pilot.weight.heading : t.weight.strong },
+        ...(pilot() ? { listMarker: { ...type().body, color: ink("secondary") } } : {}),
         link: {
           color: ink("onSelected"),
           fontWeight: pilot() ? t.weight.regular : t.weight.medium,

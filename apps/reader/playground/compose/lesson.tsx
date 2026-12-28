@@ -6,15 +6,17 @@ import { Action, StepActions } from "../../src/ui/design/button";
 import { Disclosure } from "../../src/ui/design/disclosure";
 import { respond, teach } from "../../src/ui/design/motion";
 import { Modes } from "../../src/ui/design/samples";
-import { Heading, Paragraph, Section } from "../../src/ui/design/type";
-import { depth, ink, ring, t, tint, tool } from "../../src/ui/design/theme";
+import { Formulas, Heading, Section } from "../../src/ui/design/type";
+import { depth, ink, ring, t, tint, tool, type Ink } from "../../src/ui/design/theme";
 import { Tray, scaled } from "../primitives/kit";
 import { ChoiceList } from "../../src/ui/design/choice";
 import { Draft } from "../primitives/reflect";
 import { behaviours, type Held, type Run } from "./behaviours";
 import "./drawing";
 import { Part, type Link } from "./link";
-import type { Passage, Question } from "./manifest";
+import { Example, Pitfall } from "../content/prose";
+import { Formula, InText, Prose } from "./words";
+import type { Passage, Plan, Question } from "./manifest";
 import { run as start } from "./sandbox";
 import { kinds, kindOf, type Thing } from "./views";
 
@@ -32,9 +34,11 @@ type Room = {
   // Inside a question every part belongs to it.
   link?: Link;
   selected?: () => boolean;
+  note: (n: number) => string | undefined;
+  formulas: Readonly<Record<string, Plan>>;
 };
 
-type Runs = { program: string; manifest: { questions: readonly Question[] } };
+type Runs = { program: string; manifest: { questions: readonly Question[]; formulas: Readonly<Record<string, Plan>> } };
 
 /** One running lesson. Pages come and go, what the reader did in it stays. */
 export type Reading = { room: Room; roots: () => Live[]; broken: () => string };
@@ -83,6 +87,8 @@ export function read(id: string, lesson: Runs): Reading {
       parts[name] = of;
       return runs[name];
     },
+    note: (n) => (roots().findLast((node) => node.type === "Notes")?.props().items as string[] | undefined)?.[n - 1],
+    formulas: lesson.manifest.formulas,
   };
   return { room, roots, broken };
 }
@@ -111,7 +117,7 @@ function passage(nodes: Live[], title: string): Live[] {
 
 // Where on the page a passage of the manifest stands: on its board, or in the first
 // node that holds its words. Marks and spaces are not the same on both sides.
-const bare = (text: string) => text.replace(/[*_`\\~\s]|\]\([^)]*\)|\[/g, "");
+const bare = (text: string) => text.replace(/[*_`$\\~\s]|\[\d+\]\(#note=\d+\)|\]\([^)]*\)|\[/g, "");
 function holds(node: Live, wanted: Passage) {
   const p = untracked(node.props);
   if (wanted.board) return node.type === "Board" && p.name === wanted.board;
@@ -122,6 +128,7 @@ function holds(node: Live, wanted: Passage) {
 }
 
 /** The whole lesson, or only what stands under one of its headings. */
+const inText = (room: Room) => (tex: string, color: Ink) => <InText tex={tex} color={color} plan={room.formulas["$" + tex.trim() + "$"]} />;
 export function LessonPage(props: { id: string; reading: Reading; part?: string; seek?: Passage; restart: () => void }) {
   const { room, roots, broken } = props.reading;
   const nodes = () => (props.part === undefined ? roots() : passage(roots(), props.part));
@@ -129,6 +136,7 @@ export function LessonPage(props: { id: string; reading: Reading; part?: string;
   let sought: number | undefined;
   const found = () => (sought ??= props.seek && nodes().find((n) => holds(n, props.seek!))?.id);
   return (
+    <Formulas.Provider value={inText(room)}>
     <View testID={props.id} style={{ gap: t.gap.paragraph }}>
       <Nodes of={nodes()} found={found()} room={{ ...room, first: () => (props.part === undefined ? roots()[0]?.id : undefined) }} />
       <If when={!!broken()}>
@@ -138,6 +146,7 @@ export function LessonPage(props: { id: string; reading: Reading; part?: string;
         </View>
       </If>
     </View>
+    </Formulas.Provider>
   );
 }
 
@@ -221,15 +230,41 @@ function Draw(props: { node: Live; room: Room }) {
       );
     case "Prose":
       return (
-        <Paragraph
-          prose
+        <Prose
           markdown={p("markdown")}
+          note={room.note}
           follow={(link) => {
             const call = p<Call[]>("calls").find((c) => link === "#call=" + c.call);
             if (call) room.send(call);
           }}
         />
       );
+    case "Formula":
+      return (
+        <View style={{ paddingVertical: room.first ? free.figure : 0 }}>
+          <Formula id={room.name + "-formula-" + node.id} tex={p("tex")} plan={room.formulas["$$" + untracked(() => p<string>("tex")) + "$$"]} />
+        </View>
+      );
+    case "Pitfall":
+      return (
+        <View style={{ paddingVertical: free.figure }}>
+          <Pitfall id={room.name + "-pitfall-" + node.id} markdown={p("markdown")} />
+        </View>
+      );
+    case "Example":
+      return (
+        <View style={{ paddingVertical: free.figure }}>
+          <Example
+            id={room.name + "-example-" + node.id}
+            question={p("question")}
+            steps={p<string[]>("steps").map((step) => <Prose markdown={step} note={room.note} follow={() => {}} />)}
+            result={p("result")}
+          />
+        </View>
+      );
+    // Each opens at its number in the text. Paper has them at the end.
+    case "Notes":
+      return <></>;
     case "Show":
       return (
         <Disclosure open={p("open")}>
@@ -411,6 +446,7 @@ export function QuestionPart(props: { id: string; reading: Reading; task: Questi
   const node = () => roots().filter((n) => n.type === "Question" && nameOf(n) === task.name);
   const run = behaviours[task.use](task, () => partsIn(node()), props.id, props.held);
   return (
+    <Formulas.Provider value={inText(room)}>
     <View style={{ gap: t.gap.block }}>
       <Each of={node().filter((n) => n.kids().length)} key={(n) => String(n.id)}>
         {(n) => (
@@ -426,6 +462,7 @@ export function QuestionPart(props: { id: string; reading: Reading; task: Questi
         <Text testID={props.id + "-broken"} style={{ ...t.type.control, color: ink("error") }}>{"这道题停下了：" + broken()}</Text>
       </If>
     </View>
+    </Formulas.Provider>
   );
 }
 

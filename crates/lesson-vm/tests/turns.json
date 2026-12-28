@@ -1,4 +1,7 @@
 [
+ {"refused": null, "tree": [{"id": 1, "type": "Formula", "props": {"tex": "a=b"}, "children": []}, {"id": 2, "type": "Pitfall", "props": {"markdown": "a"}, "children": []}, {"id": 3, "type": "Example", "props": {"question": "a", "steps": ["b"], "result": "c"}, "children": []}, {"id": 4, "type": "Notes", "props": {"items": ["a"]}, "children": []}]},
+ {"refused": "不能放进", "tree": [{"id": 1, "type": "Board", "props": {"name": "b"}, "children": [{"id": 2, "type": "Pitfall", "props": {"markdown": "a"}, "children": []}]}]},
+ {"refused": "Example", "tree": [{"id": 1, "type": "Example", "props": {"question": "a", "steps": "b", "result": "c"}, "children": []}]},
  {"refused": null, "tree": [{"id": 1, "type": "Board", "props": {"name": "b"}, "children": [{"id": 2, "type": "Text", "props": {"text": "a"}, "children": []}]}]},
  {"refused": null, "tree": [{"id": 1, "type": "Board", "props": {"name": "b"}, "children": [{"id": 2, "type": "Text", "props": {"text": "a", "size": "small", "tone": "muted", "live": true}, "children": []}]}]},
  {"refused": null, "tree": [{"id": 1, "type": "Board", "props": {"name": "b"}, "children": [{"id": 2, "type": "Text", "props": {"text": "a", "size": null}, "children": []}]}]},
