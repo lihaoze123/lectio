@@ -1,0 +1,126 @@
+import { Blank, Board, Box, Feedback, Fill, Option, Pick, Pitfall, Right, Sequence, Step, Steps, Wrong, signal } from "lectio";
+import { Queue, replay } from "./frames.tsx";
+import { Working, recent } from "./working.tsx";
+
+export const cycle = [1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4];
+export const three = replay(cycle, 3);
+export const four = replay(cycle, 4);
+export const reads = [1, 2, 3, 1, 2, 4, 5, 4, 5, 4];
+export const at = signal("4");
+export const now = signal("5");
+
+# 少给一个页框，会差多少？
+
+看图程序把一幅大图分成四块，每块的数据占一页。它一遍遍重画，依次读第 1、2、3、4 页，读完再从头来，一共读三圈。
+
+给它 3 个页框，再给它 4 个页框，都用 FIFO，页框一开始都是空的。
+
+<Board name="cycle">
+  从第一圈读完的时候往下走，看两边差在哪里。
+
+  <Sequence id="visits" items={cycle} />
+
+  <Box direction="row" wrap gap={32}>
+    <Queue size={3} queue={three[Number(at.value) - 1].queue} faults={three[Number(at.value) - 1].faults} />
+    <Queue size={4} queue={four[Number(at.value) - 1].queue} faults={four[Number(at.value) - 1].faults} />
+  </Box>
+
+  <Steps value={at} handout={["5"]}>
+    <Step id="4" highlight={{ visits: ["4"] }}>第一圈读完，两边都缺页 4 次</Step>
+    <Step id="5" highlight={{ visits: ["5"] }}>读 1，3 个页框的缺页，4 个的命中</Step>
+    <Step id="6" highlight={{ visits: ["6"] }}>读 2，还是一边缺页，一边命中</Step>
+    <Step id="8" highlight={{ visits: ["8"] }}>第二圈读完，缺页 8 次和 4 次</Step>
+    <Step id="12" highlight={{ visits: ["12"] }}>三圈读完，缺页 12 次和 4 次</Step>
+  </Steps>
+</Board>
+
+3 个页框时，每次换出的正好是下一次要读的页，12 次全都缺页。多给一个页框，四页就都留得下，后两圈一次也不缺。
+
+<Pick name="same" answer="twelve">
+  还是 3 个页框，把 FIFO 换成 LRU，这 12 次访问缺页几次？
+
+  <Option id="four">4 次</Option>
+  <Option id="eight">8 次</Option>
+  <Option id="twelve">12 次</Option>
+
+  <Right>转着圈读的时候，最久没用过的那一页，正好是下一个要读的。换成 LRU 也一样。</Right>
+  <Feedback for="four">4 次是四页都留得下的时候。3 个页框总有一页留不下。</Feedback>
+  <Feedback for="eight">读完 1、2、3，要装入 4 时，最久没用过的是 1。可是再下一次要读的就是 1。</Feedback>
+</Pick>
+
+换个算法帮不上忙，这时该问的是给它几个页框。
+
+## 最近在用哪几页
+
+程序需要几个页框，看它最近在用哪几页就知道。从现在往回数几次访问，这一段叫**窗口**。窗口里出现过的不同的页，合起来就是这一刻的**工作集**[^working]。
+
+下面的窗口取 5 次访问。程序先反复翻目录，用到第 1、2、3 页，然后转去看插图，用到第 4、5 页。
+
+<Board name="window">
+  往下走，看工作集怎么跟着变。点亮的是窗口。
+
+  <Sequence id="reads" items={reads} />
+
+  <Working pages={recent(reads, Number(now.value), 5)} />
+
+  <Steps value={now} handout={["5", "7", "10"]}>
+    <Step id="5" highlight={{ reads: ["1", "2", "3", "4", "5"] }}>一直在翻目录，工作集是 1、2、3</Step>
+    <Step id="6" highlight={{ reads: ["2", "3", "4", "5", "6"] }}>开始看插图，4 进了窗口</Step>
+    <Step id="7" highlight={{ reads: ["3", "4", "5", "6", "7"] }}>5 也进来了，目录的三页还没滑出去</Step>
+    <Step id="8" highlight={{ reads: ["4", "5", "6", "7", "8"] }}>3 滑出了窗口</Step>
+    <Step id="9" highlight={{ reads: ["5", "6", "7", "8", "9"] }}>1 也滑出了窗口</Step>
+    <Step id="10" highlight={{ reads: ["6", "7", "8", "9", "10"] }}>2 也滑出去了，工作集只剩 4 和 5</Step>
+  </Steps>
+</Board>
+
+从一件事转到另一件事，工作集会先变大，等旧的页滑出窗口，再小下来。页框照着工作集给，既不会不够，也不会白占。
+
+<Fill name="shorter">
+  把窗口改成 3 次访问。刚读完第 8 次时，工作集有几页？
+
+  | 窗口 | 工作集 |
+  | --- | --- |
+  | 5 次访问 | 4 页 |
+  | 3 次访问 | <Blank answer="2" /> 页 |
+
+  <Right>最近 3 次读的是 4、5、4，不同的页只有 4 和 5。</Right>
+  <Wrong>从第 8 次往回数 3 次访问，重复的页只算一次。</Wrong>
+  <Feedback for="3">3 是访问次数，其中有一页读了两次。</Feedback>
+</Fill>
+
+窗口取多长也要紧。太短，会漏掉马上还要用的页。太长，又会把早就用完的页算进来。
+
+<Pitfall>
+  工作集不是内存里现有的页。读完第 10 次，工作集只剩 4 和 5，可是只要没有别的页要装，1、2、3 就还留在内存里。内存里现有的页叫**驻留集**。
+</Pitfall>
+
+## 都不够用，就谁也画不完
+
+现在有两个程序同时画图。甲的工作集有 4 页，乙有 3 页，互不共用。都留住要 7 个页框，可是一共只有 6 个：
+
+| 怎么分 | 甲，要 4 个 | 乙，要 3 个 |
+| --- | --- | --- |
+| 甲 4 个，乙 2 个 | 够用 | 不停缺页 |
+| 甲 3 个，乙 3 个 | 不停缺页 | 够用 |
+| 先停下乙，都给甲 | 够用 | 等甲画完 |
+
+要是不管，让它们互相抢，就更糟。甲缺页时换走乙的页，乙接着缺页，又换走甲的页。两边都在等磁盘，处理器闲着，图却画不出来。这样不停地换页、几乎没有进展，叫**抖动**[^thrashing]。
+
+办法是表里的最后一行：先停下一个，把页框让出来，等另一个画完再轮到它。一次少做一点，反而都做得完。
+
+<Pick name="warm" answer="loading">
+  刚打开一幅新图时缺页很多，几秒以后几乎不再缺页，画面也流畅了。这是抖动吗？
+
+  <Option id="many">是，缺页很多就是抖动</Option>
+  <Option id="loading">不是，只是在装入新的工作集</Option>
+  <Option id="never">不是，抖动时不会缺页</Option>
+
+  <Right>要用的页都装进来以后就一直命中，说明页框够用。抖动是停不下来的。</Right>
+  <Feedback for="many">光看缺页多不多还不够，要看它停不停得下来。</Feedback>
+  <Feedback for="never">抖动时恰恰一直在缺页。</Feedback>
+</Pick>
+
+所以内存够不够，不看程序一共有多大。图册有 100 页，眼下反复要用的只有几页，留得住这几页就够了。
+
+[^working]: [John Bell，Operating Systems: Virtual Memory](https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/9_VirtualMemory.html)，9.6.2 节，工作集模型和窗口的长短。
+[^thrashing]: [《Operating Systems: Three Easy Pieces》第 22 章](https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys-policy.pdf)，22.11 节，抖动，以及先停下一部分程序的办法。

@@ -2,28 +2,313 @@
 import type { Built } from "./manifest";
 
 export const lessons: Record<string, Built> = {
+ "allotment": {
+  "files": [
+   {
+    "name": "allotment.mdx",
+    "source": "import { Blank, Board, Box, Feedback, Fill, Option, Pick, Pitfall, Right, Sequence, Step, Steps, Wrong, signal } from \"lectio\";\nimport { Queue, replay } from \"./frames.tsx\";\nimport { Working, recent } from \"./working.tsx\";\n\nexport const cycle = [1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4];\nexport const three = replay(cycle, 3);\nexport const four = replay(cycle, 4);\nexport const reads = [1, 2, 3, 1, 2, 4, 5, 4, 5, 4];\nexport const at = signal(\"4\");\nexport const now = signal(\"5\");\n\n# 少给一个页框，会差多少？\n\n看图程序把一幅大图分成四块，每块的数据占一页。它一遍遍重画，依次读第 1、2、3、4 页，读完再从头来，一共读三圈。\n\n给它 3 个页框，再给它 4 个页框，都用 FIFO，页框一开始都是空的。\n\n<Board name=\"cycle\">\n  从第一圈读完的时候往下走，看两边差在哪里。\n\n  <Sequence id=\"visits\" items={cycle} />\n\n  <Box direction=\"row\" wrap gap={32}>\n    <Queue size={3} queue={three[Number(at.value) - 1].queue} faults={three[Number(at.value) - 1].faults} />\n    <Queue size={4} queue={four[Number(at.value) - 1].queue} faults={four[Number(at.value) - 1].faults} />\n  </Box>\n\n  <Steps value={at} handout={[\"5\"]}>\n    <Step id=\"4\" highlight={{ visits: [\"4\"] }}>第一圈读完，两边都缺页 4 次</Step>\n    <Step id=\"5\" highlight={{ visits: [\"5\"] }}>读 1，3 个页框的缺页，4 个的命中</Step>\n    <Step id=\"6\" highlight={{ visits: [\"6\"] }}>读 2，还是一边缺页，一边命中</Step>\n    <Step id=\"8\" highlight={{ visits: [\"8\"] }}>第二圈读完，缺页 8 次和 4 次</Step>\n    <Step id=\"12\" highlight={{ visits: [\"12\"] }}>三圈读完，缺页 12 次和 4 次</Step>\n  </Steps>\n</Board>\n\n3 个页框时，每次换出的正好是下一次要读的页，12 次全都缺页。多给一个页框，四页就都留得下，后两圈一次也不缺。\n\n<Pick name=\"same\" answer=\"twelve\">\n  还是 3 个页框，把 FIFO 换成 LRU，这 12 次访问缺页几次？\n\n  <Option id=\"four\">4 次</Option>\n  <Option id=\"eight\">8 次</Option>\n  <Option id=\"twelve\">12 次</Option>\n\n  <Right>转着圈读的时候，最久没用过的那一页，正好是下一个要读的。换成 LRU 也一样。</Right>\n  <Feedback for=\"four\">4 次是四页都留得下的时候。3 个页框总有一页留不下。</Feedback>\n  <Feedback for=\"eight\">读完 1、2、3，要装入 4 时，最久没用过的是 1。可是再下一次要读的就是 1。</Feedback>\n</Pick>\n\n换个算法帮不上忙，这时该问的是给它几个页框。\n\n## 最近在用哪几页\n\n程序需要几个页框，看它最近在用哪几页就知道。从现在往回数几次访问，这一段叫**窗口**。窗口里出现过的不同的页，合起来就是这一刻的**工作集**[^working]。\n\n下面的窗口取 5 次访问。程序先反复翻目录，用到第 1、2、3 页，然后转去看插图，用到第 4、5 页。\n\n<Board name=\"window\">\n  往下走，看工作集怎么跟着变。点亮的是窗口。\n\n  <Sequence id=\"reads\" items={reads} />\n\n  <Working pages={recent(reads, Number(now.value), 5)} />\n\n  <Steps value={now} handout={[\"5\", \"7\", \"10\"]}>\n    <Step id=\"5\" highlight={{ reads: [\"1\", \"2\", \"3\", \"4\", \"5\"] }}>一直在翻目录，工作集是 1、2、3</Step>\n    <Step id=\"6\" highlight={{ reads: [\"2\", \"3\", \"4\", \"5\", \"6\"] }}>开始看插图，4 进了窗口</Step>\n    <Step id=\"7\" highlight={{ reads: [\"3\", \"4\", \"5\", \"6\", \"7\"] }}>5 也进来了，目录的三页还没滑出去</Step>\n    <Step id=\"8\" highlight={{ reads: [\"4\", \"5\", \"6\", \"7\", \"8\"] }}>3 滑出了窗口</Step>\n    <Step id=\"9\" highlight={{ reads: [\"5\", \"6\", \"7\", \"8\", \"9\"] }}>1 也滑出了窗口</Step>\n    <Step id=\"10\" highlight={{ reads: [\"6\", \"7\", \"8\", \"9\", \"10\"] }}>2 也滑出去了，工作集只剩 4 和 5</Step>\n  </Steps>\n</Board>\n\n从一件事转到另一件事，工作集会先变大，等旧的页滑出窗口，再小下来。页框照着工作集给，既不会不够，也不会白占。\n\n<Fill name=\"shorter\">\n  把窗口改成 3 次访问。刚读完第 8 次时，工作集有几页？\n\n  | 窗口 | 工作集 |\n  | --- | --- |\n  | 5 次访问 | 4 页 |\n  | 3 次访问 | <Blank answer=\"2\" /> 页 |\n\n  <Right>最近 3 次读的是 4、5、4，不同的页只有 4 和 5。</Right>\n  <Wrong>从第 8 次往回数 3 次访问，重复的页只算一次。</Wrong>\n  <Feedback for=\"3\">3 是访问次数，其中有一页读了两次。</Feedback>\n</Fill>\n\n窗口取多长也要紧。太短，会漏掉马上还要用的页。太长，又会把早就用完的页算进来。\n\n<Pitfall>\n  工作集不是内存里现有的页。读完第 10 次，工作集只剩 4 和 5，可是只要没有别的页要装，1、2、3 就还留在内存里。内存里现有的页叫**驻留集**。\n</Pitfall>\n\n## 都不够用，就谁也画不完\n\n现在有两个程序同时画图。甲的工作集有 4 页，乙有 3 页，互不共用。都留住要 7 个页框，可是一共只有 6 个：\n\n| 怎么分 | 甲，要 4 个 | 乙，要 3 个 |\n| --- | --- | --- |\n| 甲 4 个，乙 2 个 | 够用 | 不停缺页 |\n| 甲 3 个，乙 3 个 | 不停缺页 | 够用 |\n| 先停下乙，都给甲 | 够用 | 等甲画完 |\n\n要是不管，让它们互相抢，就更糟。甲缺页时换走乙的页，乙接着缺页，又换走甲的页。两边都在等磁盘，处理器闲着，图却画不出来。这样不停地换页、几乎没有进展，叫**抖动**[^thrashing]。\n\n办法是表里的最后一行：先停下一个，把页框让出来，等另一个画完再轮到它。一次少做一点，反而都做得完。\n\n<Pick name=\"warm\" answer=\"loading\">\n  刚打开一幅新图时缺页很多，几秒以后几乎不再缺页，画面也流畅了。这是抖动吗？\n\n  <Option id=\"many\">是，缺页很多就是抖动</Option>\n  <Option id=\"loading\">不是，只是在装入新的工作集</Option>\n  <Option id=\"never\">不是，抖动时不会缺页</Option>\n\n  <Right>要用的页都装进来以后就一直命中，说明页框够用。抖动是停不下来的。</Right>\n  <Feedback for=\"many\">光看缺页多不多还不够，要看它停不停得下来。</Feedback>\n  <Feedback for=\"never\">抖动时恰恰一直在缺页。</Feedback>\n</Pick>\n\n所以内存够不够，不看程序一共有多大。图册有 100 页，眼下反复要用的只有几页，留得住这几页就够了。\n\n[^working]: [John Bell，Operating Systems: Virtual Memory](https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/9_VirtualMemory.html)，9.6.2 节，工作集模型和窗口的长短。\n[^thrashing]: [《Operating Systems: Three Easy Pieces》第 22 章](https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys-policy.pdf)，22.11 节，抖动，以及先停下一部分程序的办法。"
+   },
+   {
+    "name": "frames.tsx",
+    "source": "import { Box, Drawing, Part, Text } from \"lectio\";\n\n// 按先进先出重放一遍，记下每次访问之后的样子。队列左边最早装入。\nexport function replay(visits: number[], size: number) {\n  let queue: number[] = [];\n  let faults = 0;\n  return visits.map((page) => {\n    const hit = queue.includes(page);\n    const out = !hit && queue.length === size ? queue[0] : undefined;\n    if (!hit) {\n      queue = [...queue.filter((p) => p !== out), page];\n      faults += 1;\n    }\n    return { page, hit, out, queue, faults };\n  });\n}\n\nconst tile = 48;\nconst step = tile + 4;\n\n// 一排页框，从左到右是装入的先后。页换了位置就移过去。\nexport function Queue({ queue, size, faults }: { queue: number[]; size: number; faults: number }) {\n  return (\n    <Box gap={8}>\n      <Text>{size} 个页框，缺页 {faults} 次</Text>\n      <Box width={size * step - 4} height={tile} label={`从最早装入的开始，依次是第 ${queue.join(\"、\")} 页`}>\n        {Array.from({ length: size }, (_, i) => (\n          <Box key={\"frame\" + i} left={i * step} top={0} width={tile} height={tile} tone=\"muted\" round=\"control\" />\n        ))}\n        {queue.map((page, i) => (\n          <Box key={page} left={i * step} top={0} width={tile} height={tile} tone=\"tile\" round=\"control\" align=\"center\" justify=\"center\">\n            <Text size=\"title\">{page}</Text>\n          </Box>\n        ))}\n      </Box>\n    </Box>\n  );\n}\n\n// 几个页框里放着的页，用来作答。\nexport function Pages({ pages }: { pages: number[] }) {\n  return (\n    <Box direction=\"row\" gap={4}>\n      {pages.map((page) => (\n        <Part key={page} id={page} name={`第 ${page} 页`} width={tile} height={tile}>\n          <Text size=\"title\">{page}</Text>\n        </Part>\n      ))}\n    </Box>\n  );\n}\n\nexport function Full() {\n  return (\n    <Drawing id=\"full\" alt=\"三个页框里放着第 1、2、3 页，第 4 页等在外面，没有空位\">\n      <svg viewBox=\"0 0 320 88\">\n        <defs>\n          <marker id=\"tip\" viewBox=\"0 0 8 8\" refX=\"8\" refY=\"4\" orient=\"auto\"><path d=\"M0 0L8 4L0 8\" /></marker>\n        </defs>\n        <rect x={2} y={8} width={48} height={48} rx={8} strokeDasharray=\"5 4\" />\n        <text x={26} y={32} textAnchor=\"middle\" dominantBaseline=\"central\">4</text>\n        <text x={26} y={78} textAnchor=\"middle\" fontSize={13}>要装入</text>\n        <line x1={62} y1={32} x2={134} y2={32} markerEnd=\"url(#tip)\" />\n        {[1, 2, 3].map((page, i) => (\n          <g key={page}>\n            <rect x={150 + i * 56} y={8} width={48} height={48} rx={8} />\n            <text x={174 + i * 56} y={32} textAnchor=\"middle\" dominantBaseline=\"central\">{page}</text>\n          </g>\n        ))}\n        <text x={230} y={78} textAnchor=\"middle\" fontSize={13}>页框都占着</text>\n      </svg>\n    </Drawing>\n  );\n}"
+   },
+   {
+    "name": "working.tsx",
+    "source": "import { Box, Text } from \"lectio\";\n\n// 从第 at 次访问往回数 size 次，出现过的不同的页，从小到大。\nexport function recent(visits: number[], at: number, size: number) {\n  return [...new Set(visits.slice(Math.max(0, at - size), at))].sort((a, b) => a - b);\n}\n\nconst tile = 48;\nconst step = tile + 4;\n\n// 这一刻的工作集。高度不变，页进出时下面的内容不跳。\nexport function Working({ pages }: { pages: number[] }) {\n  return (\n    <Box gap={8}>\n      <Text>工作集，{pages.length} 页</Text>\n      <Box width={5 * step - 4} height={tile} label={`工作集里是第 ${pages.join(\"、\")} 页`}>\n        {pages.map((page, i) => (\n          <Box key={page} left={i * step} top={0} width={tile} height={tile} tone=\"tile\" round=\"control\" align=\"center\" justify=\"center\">\n            <Text size=\"title\">{page}</Text>\n          </Box>\n        ))}\n      </Box>\n    </Box>\n  );\n}"
+   }
+  ],
+  "program": "var Q=Object.create;var x=Object.defineProperty;var q=Object.getOwnPropertyDescriptor;var O=Object.getOwnPropertyNames;var A=Object.getPrototypeOf,D=Object.prototype.hasOwnProperty;var E=(i,t)=>{for(var r in t)x(i,r,{get:t[r],enumerable:!0})},S=(i,t,r,o)=>{if(t&&typeof t==\"object\"||typeof t==\"function\")for(let h of O(t))!D.call(i,h)&&h!==r&&x(i,h,{get:()=>t[h],enumerable:!(o=q(t,h))||o.enumerable});return i};var L=(i,t,r)=>(r=i!=null?Q(A(i)):{},S(t||!i||!i.__esModule?x(r,\"default\",{value:i,enumerable:!0}):r,i)),W=i=>S(x({},\"__esModule\",{value:!0}),i);var X={};E(X,{at:()=>p,cycle:()=>f,default:()=>F,four:()=>B,now:()=>N,reads:()=>k,three:()=>v});module.exports=W(X);var e=require(\"lectio/jsx-runtime\"),l=L(require(\"lectio\")),n=require(\"lectio\");var d=require(\"lectio\"),c=require(\"lectio/jsx-runtime\");function _(i,t){let r=[],o=0;return i.map(h=>{let y=r.includes(h),T=!y&&r.length===t?r[0]:void 0;return y||(r=[...r.filter(P=>P!==T),h],o+=1),{page:h,hit:y,out:T,queue:r,faults:o}})}var u=48,b=u+4;function w({queue:i,size:t,faults:r}){return(0,c.jsxs)(d.Box,{gap:8,children:[(0,c.jsxs)(d.Text,{children:[t,\" 个页框，缺页 \",r,\" 次\"]}),(0,c.jsxs)(d.Box,{width:t*b-4,height:u,label:`从最早装入的开始，依次是第 ${i.join(\"、\")} 页`,children:[Array.from({length:t},(o,h)=>(0,c.jsx)(d.Box,{left:h*b,top:0,width:u,height:u,tone:\"muted\",round:\"control\"},\"frame\"+h)),i.map((o,h)=>(0,c.jsx)(d.Box,{left:h*b,top:0,width:u,height:u,tone:\"tile\",round:\"control\",align:\"center\",justify:\"center\",children:(0,c.jsx)(d.Text,{size:\"title\",children:o})},o))]})]})}var s=require(\"lectio\"),a=require(\"lectio/jsx-runtime\");function M(i,t,r){return[...new Set(i.slice(Math.max(0,t-r),t))].sort((o,h)=>o-h)}var g=48,j=g+4;function z({pages:i}){return(0,a.jsxs)(s.Box,{gap:8,children:[(0,a.jsxs)(s.Text,{children:[\"工作集，\",i.length,\" 页\"]}),(0,a.jsx)(s.Box,{width:5*j-4,height:g,label:`工作集里是第 ${i.join(\"、\")} 页`,children:i.map((t,r)=>(0,a.jsx)(s.Box,{left:r*j,top:0,width:g,height:g,tone:\"tile\",round:\"control\",align:\"center\",justify:\"center\",children:(0,a.jsx)(s.Text,{size:\"title\",children:t})},t))})]})}var f=[1,2,3,4,1,2,3,4,1,2,3,4],v=_(f,3),B=_(f,4),k=[1,2,3,1,2,4,5,4,5,4],p=(0,n.signal)(\"4\"),N=(0,n.signal)(\"5\");function C(i){let t={a:\"a\",h1:\"h1\",h2:\"h2\",p:\"p\",strong:\"strong\",table:\"table\",tbody:\"tbody\",td:\"td\",th:\"th\",thead:\"thead\",tr:\"tr\",...i.components};return l||m(\"_lectio\",!1),l.Cite||m(\"_lectio.Cite\",!0),l.Note||m(\"_lectio.Note\",!0),l.Notes||m(\"_lectio.Notes\",!0),l.Question||m(\"_lectio.Question\",!0),l.Table||m(\"_lectio.Table\",!0),(0,e.jsxs)(e.Fragment,{children:[(0,e.jsx)(t.h1,{children:\"少给一个页框，会差多少？\"}),`\n`,(0,e.jsx)(t.p,{children:\"看图程序把一幅大图分成四块，每块的数据占一页。它一遍遍重画，依次读第 1、2、3、4 页，读完再从头来，一共读三圈。\"}),`\n`,(0,e.jsx)(t.p,{children:\"给它 3 个页框，再给它 4 个页框，都用 FIFO，页框一开始都是空的。\"}),`\n`,(0,e.jsxs)(n.Board,{name:\"cycle\",children:[(0,e.jsx)(t.p,{children:\"从第一圈读完的时候往下走，看两边差在哪里。\"}),(0,e.jsx)(n.Sequence,{id:\"visits\",items:f}),(0,e.jsxs)(n.Box,{direction:\"row\",wrap:!0,gap:32,children:[(0,e.jsx)(w,{size:3,queue:v[Number(p.value)-1].queue,faults:v[Number(p.value)-1].faults}),(0,e.jsx)(w,{size:4,queue:B[Number(p.value)-1].queue,faults:B[Number(p.value)-1].faults})]}),(0,e.jsxs)(n.Steps,{value:p,handout:[\"5\"],children:[(0,e.jsx)(n.Step,{id:\"4\",highlight:{visits:[\"4\"]},children:\"第一圈读完，两边都缺页 4 次\"}),(0,e.jsx)(n.Step,{id:\"5\",highlight:{visits:[\"5\"]},children:\"读 1，3 个页框的缺页，4 个的命中\"}),(0,e.jsx)(n.Step,{id:\"6\",highlight:{visits:[\"6\"]},children:\"读 2，还是一边缺页，一边命中\"}),(0,e.jsx)(n.Step,{id:\"8\",highlight:{visits:[\"8\"]},children:\"第二圈读完，缺页 8 次和 4 次\"}),(0,e.jsx)(n.Step,{id:\"12\",highlight:{visits:[\"12\"]},children:\"三圈读完，缺页 12 次和 4 次\"})]})]}),`\n`,(0,e.jsx)(t.p,{children:\"3 个页框时，每次换出的正好是下一次要读的页，12 次全都缺页。多给一个页框，四页就都留得下，后两圈一次也不缺。\"}),`\n`,(0,e.jsx)(l.Question,{name:\"same\"}),`\n`,(0,e.jsx)(t.p,{children:\"换个算法帮不上忙，这时该问的是给它几个页框。\"}),`\n`,(0,e.jsx)(t.h2,{children:\"最近在用哪几页\"}),`\n`,(0,e.jsxs)(t.p,{children:[\"程序需要几个页框，看它最近在用哪几页就知道。从现在往回数几次访问，这一段叫\",(0,e.jsx)(t.strong,{children:\"窗口\"}),\"。窗口里出现过的不同的页，合起来就是这一刻的\",(0,e.jsx)(t.strong,{children:\"工作集\"}),(0,e.jsx)(l.Cite,{n:\"1\"}),\"。\"]}),`\n`,(0,e.jsx)(t.p,{children:\"下面的窗口取 5 次访问。程序先反复翻目录，用到第 1、2、3 页，然后转去看插图，用到第 4、5 页。\"}),`\n`,(0,e.jsxs)(n.Board,{name:\"window\",children:[(0,e.jsx)(t.p,{children:\"往下走，看工作集怎么跟着变。点亮的是窗口。\"}),(0,e.jsx)(n.Sequence,{id:\"reads\",items:k}),(0,e.jsx)(z,{pages:M(k,Number(N.value),5)}),(0,e.jsxs)(n.Steps,{value:N,handout:[\"5\",\"7\",\"10\"],children:[(0,e.jsx)(n.Step,{id:\"5\",highlight:{reads:[\"1\",\"2\",\"3\",\"4\",\"5\"]},children:\"一直在翻目录，工作集是 1、2、3\"}),(0,e.jsx)(n.Step,{id:\"6\",highlight:{reads:[\"2\",\"3\",\"4\",\"5\",\"6\"]},children:\"开始看插图，4 进了窗口\"}),(0,e.jsx)(n.Step,{id:\"7\",highlight:{reads:[\"3\",\"4\",\"5\",\"6\",\"7\"]},children:\"5 也进来了，目录的三页还没滑出去\"}),(0,e.jsx)(n.Step,{id:\"8\",highlight:{reads:[\"4\",\"5\",\"6\",\"7\",\"8\"]},children:\"3 滑出了窗口\"}),(0,e.jsx)(n.Step,{id:\"9\",highlight:{reads:[\"5\",\"6\",\"7\",\"8\",\"9\"]},children:\"1 也滑出了窗口\"}),(0,e.jsx)(n.Step,{id:\"10\",highlight:{reads:[\"6\",\"7\",\"8\",\"9\",\"10\"]},children:\"2 也滑出去了，工作集只剩 4 和 5\"})]})]}),`\n`,(0,e.jsx)(t.p,{children:\"从一件事转到另一件事，工作集会先变大，等旧的页滑出窗口，再小下来。页框照着工作集给，既不会不够，也不会白占。\"}),`\n`,(0,e.jsx)(l.Question,{name:\"shorter\",children:(0,e.jsx)(l.Table,{children:(0,e.jsxs)(t.table,{children:[(0,e.jsx)(t.thead,{children:(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.th,{children:\"窗口\"}),(0,e.jsx)(t.th,{children:\"工作集\"})]})}),(0,e.jsxs)(t.tbody,{children:[(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.td,{children:\"5 次访问\"}),(0,e.jsx)(t.td,{children:\"4 页\"})]}),(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.td,{children:\"3 次访问\"}),(0,e.jsxs)(t.td,{children:[\"\",\" 页\"]})]})]})]})})}),`\n`,(0,e.jsx)(t.p,{children:\"窗口取多长也要紧。太短，会漏掉马上还要用的页。太长，又会把早就用完的页算进来。\"}),`\n`,(0,e.jsx)(n.Pitfall,{children:(0,e.jsxs)(t.p,{children:[\"工作集不是内存里现有的页。读完第 10 次，工作集只剩 4 和 5，可是只要没有别的页要装，1、2、3 就还留在内存里。内存里现有的页叫\",(0,e.jsx)(t.strong,{children:\"驻留集\"}),\"。\"]})}),`\n`,(0,e.jsx)(t.h2,{children:\"都不够用，就谁也画不完\"}),`\n`,(0,e.jsx)(t.p,{children:\"现在有两个程序同时画图。甲的工作集有 4 页，乙有 3 页，互不共用。都留住要 7 个页框，可是一共只有 6 个：\"}),`\n`,(0,e.jsx)(l.Table,{children:(0,e.jsxs)(t.table,{children:[(0,e.jsx)(t.thead,{children:(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.th,{children:\"怎么分\"}),(0,e.jsx)(t.th,{children:\"甲，要 4 个\"}),(0,e.jsx)(t.th,{children:\"乙，要 3 个\"})]})}),(0,e.jsxs)(t.tbody,{children:[(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.td,{children:\"甲 4 个，乙 2 个\"}),(0,e.jsx)(t.td,{children:\"够用\"}),(0,e.jsx)(t.td,{children:\"不停缺页\"})]}),(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.td,{children:\"甲 3 个，乙 3 个\"}),(0,e.jsx)(t.td,{children:\"不停缺页\"}),(0,e.jsx)(t.td,{children:\"够用\"})]}),(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.td,{children:\"先停下乙，都给甲\"}),(0,e.jsx)(t.td,{children:\"够用\"}),(0,e.jsx)(t.td,{children:\"等甲画完\"})]})]})]})}),`\n`,(0,e.jsxs)(t.p,{children:[\"要是不管，让它们互相抢，就更糟。甲缺页时换走乙的页，乙接着缺页，又换走甲的页。两边都在等磁盘，处理器闲着，图却画不出来。这样不停地换页、几乎没有进展，叫\",(0,e.jsx)(t.strong,{children:\"抖动\"}),(0,e.jsx)(l.Cite,{n:\"2\"}),\"。\"]}),`\n`,(0,e.jsx)(t.p,{children:\"办法是表里的最后一行：先停下一个，把页框让出来，等另一个画完再轮到它。一次少做一点，反而都做得完。\"}),`\n`,(0,e.jsx)(l.Question,{name:\"warm\"}),`\n`,(0,e.jsx)(t.p,{children:\"所以内存够不够，不看程序一共有多大。图册有 100 页，眼下反复要用的只有几页，留得住这几页就够了。\"}),`\n`,(0,e.jsxs)(l.Notes,{children:[(0,e.jsxs)(l.Note,{children:[(0,e.jsx)(t.a,{href:\"https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/9_VirtualMemory.html\",children:\"John Bell，Operating Systems: Virtual Memory\"}),\"，9.6.2 节，工作集模型和窗口的长短。\"]}),(0,e.jsxs)(l.Note,{children:[(0,e.jsx)(t.a,{href:\"https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys-policy.pdf\",children:\"《Operating Systems: Three Easy Pieces》第 22 章\"}),\"，22.11 节，抖动，以及先停下一部分程序的办法。\"]})]})]})}function F(i={}){let{wrapper:t}=i.components||{};return t?(0,e.jsx)(t,{...i,children:(0,e.jsx)(C,{...i})}):C(i)}function m(i,t){throw new Error(\"Expected \"+(t?\"component\":\"object\")+\" `\"+i+\"` to be defined: you likely forgot to import, pass, or provide it.\")}\n",
+  "manifest": {
+   "sdk": "0.1",
+   "title": "少给一个页框，会差多少？",
+   "headings": [
+    {
+     "level": 1,
+     "text": "少给一个页框，会差多少？"
+    },
+    {
+     "level": 2,
+     "text": "最近在用哪几页"
+    },
+    {
+     "level": 2,
+     "text": "都不够用，就谁也画不完"
+    }
+   ],
+   "questions": [
+    {
+     "use": "pick",
+     "name": "same",
+     "label": "还是 3 个页框，把 FIFO 换成 LRU，这 12 次访问缺页几次？",
+     "under": "少给一个页框，会差多少？",
+     "right": "转着圈读的时候，最久没用过的那一页，正好是下一个要读的。换成 LRU 也一样。",
+     "options": [
+      {
+       "id": "four",
+       "text": "4 次"
+      },
+      {
+       "id": "eight",
+       "text": "8 次"
+      },
+      {
+       "id": "twelve",
+       "text": "12 次"
+      }
+     ],
+     "answer": [
+      "twelve"
+     ],
+     "notes": {
+      "four": "4 次是四页都留得下的时候。3 个页框总有一页留不下。",
+      "eight": "读完 1、2、3，要装入 4 时，最久没用过的是 1。可是再下一次要读的就是 1。"
+     }
+    },
+    {
+     "use": "fill",
+     "name": "shorter",
+     "label": "把窗口改成 3 次访问。刚读完第 8 次时，工作集有几页？",
+     "under": "最近在用哪几页",
+     "right": "最近 3 次读的是 4、5、4，不同的页只有 4 和 5。",
+     "wrong": "从第 8 次往回数 3 次访问，重复的页只算一次。",
+     "blanks": [
+      {
+       "part": "2-2",
+       "answer": "2"
+      }
+     ],
+     "notes": {
+      "3": "3 是访问次数，其中有一页读了两次。"
+     }
+    },
+    {
+     "use": "pick",
+     "name": "warm",
+     "label": "刚打开一幅新图时缺页很多，几秒以后几乎不再缺页，画面也流畅了。这是抖动吗？",
+     "under": "都不够用，就谁也画不完",
+     "right": "要用的页都装进来以后就一直命中，说明页框够用。抖动是停不下来的。",
+     "options": [
+      {
+       "id": "many",
+       "text": "是，缺页很多就是抖动"
+      },
+      {
+       "id": "loading",
+       "text": "不是，只是在装入新的工作集"
+      },
+      {
+       "id": "never",
+       "text": "不是，抖动时不会缺页"
+      }
+     ],
+     "answer": [
+      "loading"
+     ],
+     "notes": {
+      "many": "光看缺页多不多还不够，要看它停不停得下来。",
+      "never": "抖动时恰恰一直在缺页。"
+     }
+    }
+   ],
+   "text": [
+    {
+     "text": "少给一个页框，会差多少？",
+     "under": "少给一个页框，会差多少？"
+    },
+    {
+     "text": "看图程序把一幅大图分成四块，每块的数据占一页。它一遍遍重画，依次读第 1、2、3、4 页，读完再从头来，一共读三圈。",
+     "under": "少给一个页框，会差多少？"
+    },
+    {
+     "text": "给它 3 个页框，再给它 4 个页框，都用 FIFO，页框一开始都是空的。",
+     "under": "少给一个页框，会差多少？"
+    },
+    {
+     "text": "从第一圈读完的时候往下走，看两边差在哪里。",
+     "under": "少给一个页框，会差多少？",
+     "board": "cycle"
+    },
+    {
+     "text": "第一圈读完，两边都缺页 4 次",
+     "under": "少给一个页框，会差多少？",
+     "board": "cycle"
+    },
+    {
+     "text": "读 1，3 个页框的缺页，4 个的命中",
+     "under": "少给一个页框，会差多少？",
+     "board": "cycle"
+    },
+    {
+     "text": "读 2，还是一边缺页，一边命中",
+     "under": "少给一个页框，会差多少？",
+     "board": "cycle"
+    },
+    {
+     "text": "第二圈读完，缺页 8 次和 4 次",
+     "under": "少给一个页框，会差多少？",
+     "board": "cycle"
+    },
+    {
+     "text": "三圈读完，缺页 12 次和 4 次",
+     "under": "少给一个页框，会差多少？",
+     "board": "cycle"
+    },
+    {
+     "text": "3 个页框时，每次换出的正好是下一次要读的页，12 次全都缺页。多给一个页框，四页就都留得下，后两圈一次也不缺。",
+     "under": "少给一个页框，会差多少？"
+    },
+    {
+     "text": "换个算法帮不上忙，这时该问的是给它几个页框。",
+     "under": "少给一个页框，会差多少？"
+    },
+    {
+     "text": "最近在用哪几页",
+     "under": "最近在用哪几页"
+    },
+    {
+     "text": "程序需要几个页框，看它最近在用哪几页就知道。从现在往回数几次访问，这一段叫窗口。窗口里出现过的不同的页，合起来就是这一刻的工作集。",
+     "under": "最近在用哪几页"
+    },
+    {
+     "text": "下面的窗口取 5 次访问。程序先反复翻目录，用到第 1、2、3 页，然后转去看插图，用到第 4、5 页。",
+     "under": "最近在用哪几页"
+    },
+    {
+     "text": "往下走，看工作集怎么跟着变。点亮的是窗口。",
+     "under": "最近在用哪几页",
+     "board": "window"
+    },
+    {
+     "text": "一直在翻目录，工作集是 1、2、3",
+     "under": "最近在用哪几页",
+     "board": "window"
+    },
+    {
+     "text": "开始看插图，4 进了窗口",
+     "under": "最近在用哪几页",
+     "board": "window"
+    },
+    {
+     "text": "5 也进来了，目录的三页还没滑出去",
+     "under": "最近在用哪几页",
+     "board": "window"
+    },
+    {
+     "text": "3 滑出了窗口",
+     "under": "最近在用哪几页",
+     "board": "window"
+    },
+    {
+     "text": "1 也滑出了窗口",
+     "under": "最近在用哪几页",
+     "board": "window"
+    },
+    {
+     "text": "2 也滑出去了，工作集只剩 4 和 5",
+     "under": "最近在用哪几页",
+     "board": "window"
+    },
+    {
+     "text": "从一件事转到另一件事，工作集会先变大，等旧的页滑出窗口，再小下来。页框照着工作集给，既不会不够，也不会白占。",
+     "under": "最近在用哪几页"
+    },
+    {
+     "text": "窗口取多长也要紧。太短，会漏掉马上还要用的页。太长，又会把早就用完的页算进来。",
+     "under": "最近在用哪几页"
+    },
+    {
+     "text": "工作集不是内存里现有的页。读完第 10 次，工作集只剩 4 和 5，可是只要没有别的页要装，1、2、3 就还留在内存里。内存里现有的页叫驻留集。",
+     "under": "最近在用哪几页"
+    },
+    {
+     "text": "都不够用，就谁也画不完",
+     "under": "都不够用，就谁也画不完"
+    },
+    {
+     "text": "现在有两个程序同时画图。甲的工作集有 4 页，乙有 3 页，互不共用。都留住要 7 个页框，可是一共只有 6 个：",
+     "under": "都不够用，就谁也画不完"
+    },
+    {
+     "text": "怎么分 · 甲，要 4 个 · 乙，要 3 个",
+     "under": "都不够用，就谁也画不完"
+    },
+    {
+     "text": "甲 4 个，乙 2 个 · 够用 · 不停缺页",
+     "under": "都不够用，就谁也画不完"
+    },
+    {
+     "text": "甲 3 个，乙 3 个 · 不停缺页 · 够用",
+     "under": "都不够用，就谁也画不完"
+    },
+    {
+     "text": "先停下乙，都给甲 · 够用 · 等甲画完",
+     "under": "都不够用，就谁也画不完"
+    },
+    {
+     "text": "要是不管，让它们互相抢，就更糟。甲缺页时换走乙的页，乙接着缺页，又换走甲的页。两边都在等磁盘，处理器闲着，图却画不出来。这样不停地换页、几乎没有进展，叫抖动。",
+     "under": "都不够用，就谁也画不完"
+    },
+    {
+     "text": "办法是表里的最后一行：先停下一个，把页框让出来，等另一个画完再轮到它。一次少做一点，反而都做得完。",
+     "under": "都不够用，就谁也画不完"
+    },
+    {
+     "text": "所以内存够不够，不看程序一共有多大。图册有 100 页，眼下反复要用的只有几页，留得住这几页就够了。",
+     "under": "都不够用，就谁也画不完"
+    }
+   ],
+   "formulas": {}
+  }
+ },
  "allotment.practice": {
   "files": [
    {
     "name": "allotment.practice.mdx",
-    "source": "import { Blank, Feedback, Fill, Hint, Right, Wrong } from \"lectio\";\n\n## 工作集\n\n<Fill name=\"window\">\n  最近 5 次访问作窗口，工作集有几页？\n\n  | 窗口里的访问 | 工作集 |\n  | --- | --- |\n  | 2、1、3、2、4 | <Blank answer=\"4\" /> 页 |\n\n  <Hint>重复的页只数一次。</Hint>\n  <Right>工作集只数窗口里出现过的不同页：1、2、3、4，一共 4 页。</Right>\n  <Wrong>把窗口里出现过的页各数一次。</Wrong>\n  <Feedback for=\"5\">5 是访问次数，里面有重复的页。</Feedback>\n  <Feedback for=\"3\">除了 1、2、3，还有 4。</Feedback>\n</Fill>"
+    "source": "import { Blank, Feedback, Fill, Hint, Option, Pick, Right, Wrong } from \"lectio\";\n\n## 少给一个页框，会差多少？\n\n<Fill name=\"loop\">\n  程序转着圈读第 1、2、3 页，读四圈，用 FIFO，页框一开始是空的。各缺页几次？\n\n  | 2 个页框 | 3 个页框 |\n  | --- | --- |\n  | <Blank answer=\"12\" /> 次 | <Blank answer=\"3\" /> 次 |\n\n  <Hint>三页留得下吗？留不下时，换出的是谁？</Hint>\n  <Right>2 个页框时，换出的总是下一次要读的页，12 次全都缺页。3 个页框时，只有第一圈缺页。</Right>\n  <Wrong>先看三页能不能都留在内存里。留不下，就一步步写出每次换出了谁。</Wrong>\n</Fill>\n\n## 最近在用哪几页\n\n<Fill name=\"window\">\n  最近 5 次访问作窗口，工作集有几页？\n\n  | 窗口里的访问 | 工作集 |\n  | --- | --- |\n  | 2、1、3、2、4 | <Blank answer=\"4\" /> 页 |\n\n  <Hint>重复的页只数一次。</Hint>\n  <Right>工作集只数窗口里出现过的不同页：1、2、3、4，一共 4 页。</Right>\n  <Wrong>把窗口里出现过的页各数一次。</Wrong>\n  <Feedback for=\"5\">5 是访问次数，里面有重复的页。</Feedback>\n  <Feedback for=\"3\">除了 1、2、3，还有 4。</Feedback>\n</Fill>\n\n## 都不够用，就谁也画不完\n\n<Pick name=\"one-more\" answer=\"worse\">\n  几个程序都在不停缺页，处理器大半时间闲着。这时再多开一个程序，会怎样？\n\n  <Option id=\"busy\">处理器有事做，整体变快</Option>\n  <Option id=\"same\">差不多，处理器本来就闲着</Option>\n  <Option id=\"worse\">缺页更多，整体更慢</Option>\n\n  <Hint>处理器为什么闲着？新开的程序也要占页框。</Hint>\n  <Right>处理器闲着，是因为大家都在等磁盘。再来一个程序，页框分得更少，缺页只会更多。</Right>\n  <Feedback for=\"busy\">处理器不是没事做，是在等磁盘。</Feedback>\n  <Feedback for=\"same\">新开的程序也要占页框，原来的程序就更不够用了。</Feedback>\n</Pick>"
    }
   ],
-  "program": "var m=Object.create;var c=Object.defineProperty;var f=Object.getOwnPropertyDescriptor;var _=Object.getOwnPropertyNames;var u=Object.getPrototypeOf,b=Object.prototype.hasOwnProperty;var p=(t,e)=>{for(var o in e)c(t,o,{get:e[o],enumerable:!0})},h=(t,e,o,d)=>{if(e&&typeof e==\"object\"||typeof e==\"function\")for(let r of _(e))!b.call(t,r)&&r!==o&&c(t,r,{get:()=>e[r],enumerable:!(d=f(e,r))||d.enumerable});return t};var x=(t,e,o)=>(o=t!=null?m(u(t)):{},h(e||!t||!t.__esModule?c(o,\"default\",{value:t,enumerable:!0}):o,t)),g=t=>h(c({},\"__esModule\",{value:!0}),t);var y={};p(y,{default:()=>s});module.exports=g(y);var n=require(\"lectio/jsx-runtime\"),i=x(require(\"lectio\")),w=require(\"lectio\");function a(t){let e={h2:\"h2\",table:\"table\",tbody:\"tbody\",td:\"td\",th:\"th\",thead:\"thead\",tr:\"tr\",...t.components};return i||l(\"_lectio\",!1),i.Question||l(\"_lectio.Question\",!0),i.Table||l(\"_lectio.Table\",!0),(0,n.jsxs)(n.Fragment,{children:[(0,n.jsx)(e.h2,{children:\"工作集\"}),`\n`,(0,n.jsx)(i.Question,{name:\"window\",children:(0,n.jsx)(i.Table,{children:(0,n.jsxs)(e.table,{children:[(0,n.jsx)(e.thead,{children:(0,n.jsxs)(e.tr,{children:[(0,n.jsx)(e.th,{children:\"窗口里的访问\"}),(0,n.jsx)(e.th,{children:\"工作集\"})]})}),(0,n.jsx)(e.tbody,{children:(0,n.jsxs)(e.tr,{children:[(0,n.jsx)(e.td,{children:\"2、1、3、2、4\"}),(0,n.jsxs)(e.td,{children:[\"\",\" 页\"]})]})})]})})})]})}function s(t={}){let{wrapper:e}=t.components||{};return e?(0,n.jsx)(e,{...t,children:(0,n.jsx)(a,{...t})}):a(t)}function l(t,e){throw new Error(\"Expected \"+(e?\"component\":\"object\")+\" `\"+t+\"` to be defined: you likely forgot to import, pass, or provide it.\")}\n",
+  "program": "var m=Object.create;var l=Object.defineProperty;var _=Object.getOwnPropertyDescriptor;var b=Object.getOwnPropertyNames;var u=Object.getPrototypeOf,f=Object.prototype.hasOwnProperty;var p=(n,e)=>{for(var r in e)l(n,r,{get:e[r],enumerable:!0})},h=(n,e,r,d)=>{if(e&&typeof e==\"object\"||typeof e==\"function\")for(let o of b(e))!f.call(n,o)&&o!==r&&l(n,o,{get:()=>e[o],enumerable:!(d=_(e,o))||d.enumerable});return n};var x=(n,e,r)=>(r=n!=null?m(u(n)):{},h(e||!n||!n.__esModule?l(r,\"default\",{value:n,enumerable:!0}):r,n)),y=n=>h(l({},\"__esModule\",{value:!0}),n);var g={};p(g,{default:()=>s});module.exports=y(g);var t=require(\"lectio/jsx-runtime\"),i=x(require(\"lectio\")),w=require(\"lectio\");function a(n){let e={h2:\"h2\",table:\"table\",tbody:\"tbody\",td:\"td\",th:\"th\",thead:\"thead\",tr:\"tr\",...n.components};return i||c(\"_lectio\",!1),i.Question||c(\"_lectio.Question\",!0),i.Table||c(\"_lectio.Table\",!0),(0,t.jsxs)(t.Fragment,{children:[(0,t.jsx)(e.h2,{children:\"少给一个页框，会差多少？\"}),`\n`,(0,t.jsx)(i.Question,{name:\"loop\",children:(0,t.jsx)(i.Table,{children:(0,t.jsxs)(e.table,{children:[(0,t.jsx)(e.thead,{children:(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.th,{children:\"2 个页框\"}),(0,t.jsx)(e.th,{children:\"3 个页框\"})]})}),(0,t.jsx)(e.tbody,{children:(0,t.jsxs)(e.tr,{children:[(0,t.jsxs)(e.td,{children:[\"\",\" 次\"]}),(0,t.jsxs)(e.td,{children:[\"\",\" 次\"]})]})})]})})}),`\n`,(0,t.jsx)(e.h2,{children:\"最近在用哪几页\"}),`\n`,(0,t.jsx)(i.Question,{name:\"window\",children:(0,t.jsx)(i.Table,{children:(0,t.jsxs)(e.table,{children:[(0,t.jsx)(e.thead,{children:(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.th,{children:\"窗口里的访问\"}),(0,t.jsx)(e.th,{children:\"工作集\"})]})}),(0,t.jsx)(e.tbody,{children:(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.td,{children:\"2、1、3、2、4\"}),(0,t.jsxs)(e.td,{children:[\"\",\" 页\"]})]})})]})})}),`\n`,(0,t.jsx)(e.h2,{children:\"都不够用，就谁也画不完\"}),`\n`,(0,t.jsx)(i.Question,{name:\"one-more\"})]})}function s(n={}){let{wrapper:e}=n.components||{};return e?(0,t.jsx)(e,{...n,children:(0,t.jsx)(a,{...n})}):a(n)}function c(n,e){throw new Error(\"Expected \"+(e?\"component\":\"object\")+\" `\"+n+\"` to be defined: you likely forgot to import, pass, or provide it.\")}\n",
   "manifest": {
    "sdk": "0.1",
    "headings": [
     {
      "level": 2,
-     "text": "工作集"
+     "text": "少给一个页框，会差多少？"
+    },
+    {
+     "level": 2,
+     "text": "最近在用哪几页"
+    },
+    {
+     "level": 2,
+     "text": "都不够用，就谁也画不完"
     }
    ],
    "questions": [
     {
      "use": "fill",
+     "name": "loop",
+     "label": "程序转着圈读第 1、2、3 页，读四圈，用 FIFO，页框一开始是空的。各缺页几次？",
+     "under": "少给一个页框，会差多少？",
+     "hint": "三页留得下吗？留不下时，换出的是谁？",
+     "right": "2 个页框时，换出的总是下一次要读的页，12 次全都缺页。3 个页框时，只有第一圈缺页。",
+     "wrong": "先看三页能不能都留在内存里。留不下，就一步步写出每次换出了谁。",
+     "blanks": [
+      {
+       "part": "1-1",
+       "answer": "12"
+      },
+      {
+       "part": "1-2",
+       "answer": "3"
+      }
+     ]
+    },
+    {
+     "use": "fill",
      "name": "window",
      "label": "最近 5 次访问作窗口，工作集有几页？",
-     "under": "工作集",
+     "under": "最近在用哪几页",
      "hint": "重复的页只数一次。",
      "right": "工作集只数窗口里出现过的不同页：1、2、3、4，一共 4 页。",
      "wrong": "把窗口里出现过的页各数一次。",
@@ -37,12 +322,49 @@ export const lessons: Record<string, Built> = {
       "3": "除了 1、2、3，还有 4。",
       "5": "5 是访问次数，里面有重复的页。"
      }
+    },
+    {
+     "use": "pick",
+     "name": "one-more",
+     "label": "几个程序都在不停缺页，处理器大半时间闲着。这时再多开一个程序，会怎样？",
+     "under": "都不够用，就谁也画不完",
+     "hint": "处理器为什么闲着？新开的程序也要占页框。",
+     "right": "处理器闲着，是因为大家都在等磁盘。再来一个程序，页框分得更少，缺页只会更多。",
+     "options": [
+      {
+       "id": "busy",
+       "text": "处理器有事做，整体变快"
+      },
+      {
+       "id": "same",
+       "text": "差不多，处理器本来就闲着"
+      },
+      {
+       "id": "worse",
+       "text": "缺页更多，整体更慢"
+      }
+     ],
+     "answer": [
+      "worse"
+     ],
+     "notes": {
+      "busy": "处理器不是没事做，是在等磁盘。",
+      "same": "新开的程序也要占页框，原来的程序就更不够用了。"
+     }
     }
    ],
    "text": [
     {
-     "text": "工作集",
-     "under": "工作集"
+     "text": "少给一个页框，会差多少？",
+     "under": "少给一个页框，会差多少？"
+    },
+    {
+     "text": "最近在用哪几页",
+     "under": "最近在用哪几页"
+    },
+    {
+     "text": "都不够用，就谁也画不完",
+     "under": "都不够用，就谁也画不完"
     }
    ],
    "formulas": {}
@@ -366,57 +688,784 @@ export const lessons: Record<string, Built> = {
    "formulas": {}
   }
  },
- "demand.practice": {
+ "demand": {
   "files": [
    {
-    "name": "demand.practice.mdx",
-    "source": "import { Feedback, Hint, Option, Pick, Right } from \"lectio\";\n\n## 缺页处理\n\n<Pick name=\"absent\" answer=\"free\">\n  要读的页还没装入内存，系统还有空闲的页框。会发生什么？\n\n  <Option id=\"hit\">直接命中</Option>\n  <Option id=\"free\">缺页，不用换出</Option>\n  <Option id=\"full\">缺页，必须换出</Option>\n\n  <Hint>先看页在不在，再看有没有空位。</Hint>\n  <Right>页不在内存里就会缺页。还有空闲的页框，直接装进去就行。</Right>\n  <Feedback for=\"hit\">有空位，不等于要读的页已经在内存里。</Feedback>\n  <Feedback for=\"full\">还有空位，不用换出别的页。</Feedback>\n</Pick>"
+    "name": "demand.mdx",
+    "source": "import { Blank, Drawing, Example, Feedback, Fill, Option, Pick, Right, Wrong } from \"lectio\";\n\nexport const cell = 28;\nexport const left = [60, 212];\n\n# 看一幅插图，要装入整本图册吗？\n\n一本图册的文件有 400 KiB，按 4 KiB 一页来分，正好 100 页。看图程序打开它，只看其中一幅插图。要是先把 100 页都读进内存，既要等磁盘，又要占 100 个页框，大部分却根本用不上。\n\n系统的做法是先一页也不装，只记下这 100 页对应文件的哪一段[^mapped]，存在位都写 0。程序真的读到哪一页，就缺页一次，这时才把那一页装进来。这叫**请求分页**[^demand]，也就是用到才装。\n\n放大插图时，程序依次读第 2、3、2、4 页：\n\n| 读第几页 | 结果 | 内存里有 |\n| --- | --- | --- |\n| 2 | 缺页 | 2 |\n| 3 | 缺页 | 2、3 |\n| 2 | 命中 | 2、3 |\n| 4 | 缺页 | 2、3、4 |\n\n读了四次，只装入 3 页。其余 97 页一直留在磁盘上，程序也察觉不到，它看到的地址照样从头连到尾。\n\n<Fill name=\"next\">\n  程序接着读第 3、5、2、5 页，页框还够用。又缺页几次？现在一共占了几个页框？\n\n  | 又缺页 | 一共占了 |\n  | --- | --- |\n  | <Blank answer=\"1\" /> 次 | <Blank answer=\"4\" /> 个 |\n\n  <Right>只有第一次读 5 时缺页。加上原来的 2、3、4，一共占了 4 个页框。</Right>\n  <Wrong>装入过的页，再读就是命中。逐个对一对，哪一页是第一次读到。</Wrong>\n</Fill>\n\n## 用到才装，为什么不慢\n\n每一页第一次读到时，都要等一次磁盘。如果每次读的都是新的一页，这样装反而更慢。好在程序的访问往往集中在几处，这叫**局部性**[^locality]。看一段把像素加起来的循环：\n\n```c\nfor (int i = 0; i < n; i++) {\n    sum += pixels[i];\n}\n```\n\n每一轮执行的都是同样几条指令。刚用过的，马上又会用到，这是**时间局部性**。数组里的像素每个只读一次，但下一个就在旁边。用过一处，附近的也快要用到，这是**空间局部性**。\n\n一个像素占 1 字节，一页就放得下 4096 个。读一页里的第一个像素时缺页，整页都装了进来，后面 4095 次全都命中。\n\n换一种读法，结果就不一样了。假设图片每行正好 4096 个像素，一行占一页：\n\n<Drawing alt=\"图片的前四行，每行占一页。左边横着读，四个像素都在第 0 页。右边竖着读，四个像素分别在第 0、1、2、3 页。\" caption=\"每行占一页，圆点是要读的四个像素\">\n  <svg viewBox=\"0 0 324 148\">\n    {[\"横着读\", \"竖着读\"].map((name, g) => (\n      <g>\n        <text x={left[g] + 56} y=\"12\" textAnchor=\"middle\" fontSize=\"13\">{name}</text>\n        {[0, 1, 2, 3].map((row) => (\n          <g>\n            <rect x={left[g]} y={30 + row * cell} width={4 * cell} height={cell} />\n            {[1, 2, 3].map((n) => <line x1={left[g] + n * cell} y1={30 + row * cell} x2={left[g] + n * cell} y2={30 + (row + 1) * cell} />)}\n          </g>\n        ))}\n        {[0, 1, 2, 3].map((n) => (\n          <circle cx={left[g] + cell / 2 + (g ? 0 : n * cell)} cy={30 + cell / 2 + (g ? n * cell : 0)} r=\"5\" fill=\"currentColor\" stroke=\"none\" />\n        ))}\n      </g>\n    ))}\n    {[0, 1, 2, 3].map((row) => <text x=\"48\" y={30 + row * cell + cell / 2} textAnchor=\"end\" dominantBaseline=\"central\" fontSize=\"13\">第 {row} 页</text>)}\n  </svg>\n</Drawing>\n\n<Fill name=\"direction\">\n  两种读法各读 100 个像素，都从左上角开始，图片还没有装入。各缺页几次？\n\n  | 读法 | 缺页 |\n  | --- | --- |\n  | 横着读 | <Blank answer=\"1\" /> 次 |\n  | 竖着读 | <Blank answer=\"100\" /> 次 |\n\n  <Right>横着读，100 个像素都在同一页。竖着读，每个像素都在新的一页。</Right>\n  <Wrong>先想每个像素在哪一页。同一行的都在同一页，换一行就换了一页。</Wrong>\n  <Feedback for=\"4\">4 是图里画出来的行数。这次要往下读 100 行。</Feedback>\n</Fill>\n\n算出来的和是一样的，快慢却差得很远。所以处理大图时，要顺着像素在内存里存放的次序读。\n\n## 缺页要多少见才行\n\n缺页一次有多贵？读一次内存约 100 纳秒，从机械硬盘读一页约 10 毫秒，差了 10 万倍。\n\n<Example>\n  读一次内存 100 纳秒，缺页一次多花 10 毫秒。每 1000 次访问缺页一次，平均一次要多久？\n\n  1. 不管缺不缺页，最后都要读一次内存，100 纳秒。\n  2. 10 毫秒是 1000 万纳秒，摊到 1000 次上，每次多花 $10000000 \\div 1000 = 10000$ 纳秒。\n  3. 加起来，$100 + 10000 = 10100$ 纳秒。\n\n  平均 10100 纳秒，是不缺页时的 101 倍。\n</Example>\n\n换成别的数也一样算。设读一次内存要 $m$，缺页一次多花 $d$，缺页的比例是 $p$，那么平均每次要：\n\n$$\nT = m + p\\,d\n$$\n\n这叫**有效访问时间**[^time]。\n\n<Pick name=\"rare\" answer=\"rarely\">\n  要让平均用时只比不缺页时多一成，至少要多少次访问才缺页一次？\n\n  <Option id=\"often\">每 1 万次一次</Option>\n  <Option id=\"sometimes\">每 10 万次一次</Option>\n  <Option id=\"rarely\">每 100 万次一次</Option>\n\n  <Right>多一成就是多 10 纳秒。10 毫秒要摊到 100 万次访问上，每次才多花 10 纳秒。</Right>\n  <Feedback for=\"often\">这样平均每次多花 1000 纳秒，是读一次内存的 10 倍。</Feedback>\n  <Feedback for=\"sometimes\">这样平均每次多花 100 纳秒，用时翻了一倍。</Feedback>\n</Pick>\n\n照这样算，横着读图时每 4096 次缺页一次，还是太多。所以系统看出程序在顺着读，就会提前把后面几页也装进来，这叫**预读**。\n\n更要紧的是，装进来的页能反复用到。前提是它还留在内存里。页框一旦不够，就得换出一些页，换错了又要再等一次磁盘。\n\n[^mapped]: [John Bell，Operating Systems: Virtual Memory](https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/9_VirtualMemory.html)，9.7.1 节，把文件映射到地址空间。\n[^demand]: [《Operating Systems: Three Easy Pieces》第 22 章](https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys-policy.pdf)，22.10 节，请求分页和预读。\n[^locality]: [《Operating Systems: Three Easy Pieces》第 22 章](https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys-policy.pdf)，22.5 节，两种局部性。\n[^time]: [《Operating Systems: Three Easy Pieces》第 22 章](https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys-policy.pdf)，22.1 节，平均访问时间，两个用时也取自这里。"
    }
   ],
-  "program": "var u=Object.create;var r=Object.defineProperty;var d=Object.getOwnPropertyDescriptor;var _=Object.getOwnPropertyNames;var p=Object.getPrototypeOf,h=Object.prototype.hasOwnProperty;var x=(e,t)=>{for(var n in t)r(e,n,{get:t[n],enumerable:!0})},a=(e,t,n,s)=>{if(t&&typeof t==\"object\"||typeof t==\"function\")for(let i of _(t))!h.call(e,i)&&i!==n&&r(e,i,{get:()=>t[i],enumerable:!(s=d(t,i))||s.enumerable});return e};var g=(e,t,n)=>(n=e!=null?u(p(e)):{},a(t||!e||!e.__esModule?r(n,\"default\",{value:e,enumerable:!0}):n,e)),j=e=>a(r({},\"__esModule\",{value:!0}),e);var b={};x(b,{default:()=>l});module.exports=j(b);var o=require(\"lectio/jsx-runtime\"),c=g(require(\"lectio\")),k=require(\"lectio\");function m(e){let t={h2:\"h2\",...e.components};return c||f(\"_lectio\",!1),c.Question||f(\"_lectio.Question\",!0),(0,o.jsxs)(o.Fragment,{children:[(0,o.jsx)(t.h2,{children:\"缺页处理\"}),`\n`,(0,o.jsx)(c.Question,{name:\"absent\"})]})}function l(e={}){let{wrapper:t}=e.components||{};return t?(0,o.jsx)(t,{...e,children:(0,o.jsx)(m,{...e})}):m(e)}function f(e,t){throw new Error(\"Expected \"+(t?\"component\":\"object\")+\" `\"+e+\"` to be defined: you likely forgot to import, pass, or provide it.\")}\n",
+  "program": "var u=Object.create;var s=Object.defineProperty;var y=Object.getOwnPropertyDescriptor;var f=Object.getOwnPropertyNames;var g=Object.getPrototypeOf,b=Object.prototype.hasOwnProperty;var T=(n,t)=>{for(var r in t)s(n,r,{get:t[r],enumerable:!0})},_=(n,t,r,d)=>{if(t&&typeof t==\"object\"||typeof t==\"function\")for(let c of f(t))!b.call(n,c)&&c!==r&&s(n,c,{get:()=>t[c],enumerable:!(d=y(t,c))||d.enumerable});return n};var C=(n,t,r)=>(r=n!=null?u(g(n)):{},_(t||!n||!n.__esModule?s(r,\"default\",{value:n,enumerable:!0}):r,n)),N=n=>_(s({},\"__esModule\",{value:!0}),n);var S={};T(S,{cell:()=>l,default:()=>x,left:()=>o});module.exports=N(S);var e=require(\"lectio/jsx-runtime\"),i=C(require(\"lectio\")),a=require(\"lectio\"),l=28,o=[60,212];function m(n){let t={a:\"a\",h1:\"h1\",h2:\"h2\",li:\"li\",ol:\"ol\",p:\"p\",strong:\"strong\",table:\"table\",tbody:\"tbody\",td:\"td\",th:\"th\",thead:\"thead\",tr:\"tr\",...n.components};return i||h(\"_lectio\",!1),i.Cite||h(\"_lectio.Cite\",!0),i.Code||h(\"_lectio.Code\",!0),i.Formula||h(\"_lectio.Formula\",!0),i.Note||h(\"_lectio.Note\",!0),i.Notes||h(\"_lectio.Notes\",!0),i.Question||h(\"_lectio.Question\",!0),i.Table||h(\"_lectio.Table\",!0),i.Tex||h(\"_lectio.Tex\",!0),(0,e.jsxs)(e.Fragment,{children:[(0,e.jsx)(t.h1,{children:\"看一幅插图，要装入整本图册吗？\"}),`\n`,(0,e.jsx)(t.p,{children:\"一本图册的文件有 400 KiB，按 4 KiB 一页来分，正好 100 页。看图程序打开它，只看其中一幅插图。要是先把 100 页都读进内存，既要等磁盘，又要占 100 个页框，大部分却根本用不上。\"}),`\n`,(0,e.jsxs)(t.p,{children:[\"系统的做法是先一页也不装，只记下这 100 页对应文件的哪一段\",(0,e.jsx)(i.Cite,{n:\"1\"}),\"，存在位都写 0。程序真的读到哪一页，就缺页一次，这时才把那一页装进来。这叫\",(0,e.jsx)(t.strong,{children:\"请求分页\"}),(0,e.jsx)(i.Cite,{n:\"2\"}),\"，也就是用到才装。\"]}),`\n`,(0,e.jsx)(t.p,{children:\"放大插图时，程序依次读第 2、3、2、4 页：\"}),`\n`,(0,e.jsx)(i.Table,{children:(0,e.jsxs)(t.table,{children:[(0,e.jsx)(t.thead,{children:(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.th,{children:\"读第几页\"}),(0,e.jsx)(t.th,{children:\"结果\"}),(0,e.jsx)(t.th,{children:\"内存里有\"})]})}),(0,e.jsxs)(t.tbody,{children:[(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.td,{children:\"2\"}),(0,e.jsx)(t.td,{children:\"缺页\"}),(0,e.jsx)(t.td,{children:\"2\"})]}),(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.td,{children:\"3\"}),(0,e.jsx)(t.td,{children:\"缺页\"}),(0,e.jsx)(t.td,{children:\"2、3\"})]}),(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.td,{children:\"2\"}),(0,e.jsx)(t.td,{children:\"命中\"}),(0,e.jsx)(t.td,{children:\"2、3\"})]}),(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.td,{children:\"4\"}),(0,e.jsx)(t.td,{children:\"缺页\"}),(0,e.jsx)(t.td,{children:\"2、3、4\"})]})]})]})}),`\n`,(0,e.jsx)(t.p,{children:\"读了四次，只装入 3 页。其余 97 页一直留在磁盘上，程序也察觉不到，它看到的地址照样从头连到尾。\"}),`\n`,(0,e.jsx)(i.Question,{name:\"next\",children:(0,e.jsx)(i.Table,{children:(0,e.jsxs)(t.table,{children:[(0,e.jsx)(t.thead,{children:(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.th,{children:\"又缺页\"}),(0,e.jsx)(t.th,{children:\"一共占了\"})]})}),(0,e.jsx)(t.tbody,{children:(0,e.jsxs)(t.tr,{children:[(0,e.jsxs)(t.td,{children:[\"\",\" 次\"]}),(0,e.jsxs)(t.td,{children:[\"\",\" 个\"]})]})})]})})}),`\n`,(0,e.jsx)(t.h2,{children:\"用到才装，为什么不慢\"}),`\n`,(0,e.jsxs)(t.p,{children:[\"每一页第一次读到时，都要等一次磁盘。如果每次读的都是新的一页，这样装反而更慢。好在程序的访问往往集中在几处，这叫\",(0,e.jsx)(t.strong,{children:\"局部性\"}),(0,e.jsx)(i.Cite,{n:\"3\"}),\"。看一段把像素加起来的循环：\"]}),`\n`,(0,e.jsx)(i.Code,{data:'{\"language\":\"c\",\"lines\":[{\"id\":\"1\",\"text\":\"for (int i = 0; i < n; i++) {\"},{\"id\":\"2\",\"text\":\"    sum += pixels[i];\"},{\"id\":\"3\",\"text\":\"}\"}]}'}),`\n`,(0,e.jsxs)(t.p,{children:[\"每一轮执行的都是同样几条指令。刚用过的，马上又会用到，这是\",(0,e.jsx)(t.strong,{children:\"时间局部性\"}),\"。数组里的像素每个只读一次，但下一个就在旁边。用过一处，附近的也快要用到，这是\",(0,e.jsx)(t.strong,{children:\"空间局部性\"}),\"。\"]}),`\n`,(0,e.jsx)(t.p,{children:\"一个像素占 1 字节，一页就放得下 4096 个。读一页里的第一个像素时缺页，整页都装了进来，后面 4095 次全都命中。\"}),`\n`,(0,e.jsx)(t.p,{children:\"换一种读法，结果就不一样了。假设图片每行正好 4096 个像素，一行占一页：\"}),`\n`,(0,e.jsx)(a.Drawing,{alt:\"图片的前四行，每行占一页。左边横着读，四个像素都在第 0 页。右边竖着读，四个像素分别在第 0、1、2、3 页。\",caption:\"每行占一页，圆点是要读的四个像素\",children:(0,e.jsxs)(\"svg\",{viewBox:\"0 0 324 148\",children:[[\"横着读\",\"竖着读\"].map((r,d)=>(0,e.jsxs)(\"g\",{children:[(0,e.jsx)(\"text\",{x:o[d]+56,y:\"12\",textAnchor:\"middle\",fontSize:\"13\",children:r}),[0,1,2,3].map(c=>(0,e.jsxs)(\"g\",{children:[(0,e.jsx)(\"rect\",{x:o[d],y:30+c*l,width:4*l,height:l}),[1,2,3].map(p=>(0,e.jsx)(\"line\",{x1:o[d]+p*l,y1:30+c*l,x2:o[d]+p*l,y2:30+(c+1)*l}))]})),[0,1,2,3].map(c=>(0,e.jsx)(\"circle\",{cx:o[d]+l/2+(d?0:c*l),cy:30+l/2+(d?c*l:0),r:\"5\",fill:\"currentColor\",stroke:\"none\"}))]})),[0,1,2,3].map(r=>(0,e.jsxs)(\"text\",{x:\"48\",y:30+r*l+l/2,textAnchor:\"end\",dominantBaseline:\"central\",fontSize:\"13\",children:[\"第 \",r,\" 页\"]}))]})}),`\n`,(0,e.jsx)(i.Question,{name:\"direction\",children:(0,e.jsx)(i.Table,{children:(0,e.jsxs)(t.table,{children:[(0,e.jsx)(t.thead,{children:(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.th,{children:\"读法\"}),(0,e.jsx)(t.th,{children:\"缺页\"})]})}),(0,e.jsxs)(t.tbody,{children:[(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.td,{children:\"横着读\"}),(0,e.jsxs)(t.td,{children:[\"\",\" 次\"]})]}),(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.td,{children:\"竖着读\"}),(0,e.jsxs)(t.td,{children:[\"\",\" 次\"]})]})]})]})})}),`\n`,(0,e.jsx)(t.p,{children:\"算出来的和是一样的，快慢却差得很远。所以处理大图时，要顺着像素在内存里存放的次序读。\"}),`\n`,(0,e.jsx)(t.h2,{children:\"缺页要多少见才行\"}),`\n`,(0,e.jsx)(t.p,{children:\"缺页一次有多贵？读一次内存约 100 纳秒，从机械硬盘读一页约 10 毫秒，差了 10 万倍。\"}),`\n`,(0,e.jsxs)(a.Example,{children:[(0,e.jsx)(t.p,{children:\"读一次内存 100 纳秒，缺页一次多花 10 毫秒。每 1000 次访问缺页一次，平均一次要多久？\"}),(0,e.jsxs)(t.ol,{children:[`\n`,(0,e.jsx)(t.li,{children:\"不管缺不缺页，最后都要读一次内存，100 纳秒。\"}),`\n`,(0,e.jsxs)(t.li,{children:[\"10 毫秒是 1000 万纳秒，摊到 1000 次上，每次多花 \",(0,e.jsx)(i.Tex,{tex:\"10000000 \\\\div 1000 = 10000\"}),\" 纳秒。\"]}),`\n`,(0,e.jsxs)(t.li,{children:[\"加起来，\",(0,e.jsx)(i.Tex,{tex:\"100 + 10000 = 10100\"}),\" 纳秒。\"]}),`\n`]}),(0,e.jsx)(t.p,{children:\"平均 10100 纳秒，是不缺页时的 101 倍。\"})]}),`\n`,(0,e.jsxs)(t.p,{children:[\"换成别的数也一样算。设读一次内存要 \",(0,e.jsx)(i.Tex,{tex:\"m\"}),\"，缺页一次多花 \",(0,e.jsx)(i.Tex,{tex:\"d\"}),\"，缺页的比例是 \",(0,e.jsx)(i.Tex,{tex:\"p\"}),\"，那么平均每次要：\"]}),`\n`,(0,e.jsx)(i.Formula,{tex:\"T = m + p\\\\,d\"}),`\n`,(0,e.jsxs)(t.p,{children:[\"这叫\",(0,e.jsx)(t.strong,{children:\"有效访问时间\"}),(0,e.jsx)(i.Cite,{n:\"4\"}),\"。\"]}),`\n`,(0,e.jsx)(i.Question,{name:\"rare\"}),`\n`,(0,e.jsxs)(t.p,{children:[\"照这样算，横着读图时每 4096 次缺页一次，还是太多。所以系统看出程序在顺着读，就会提前把后面几页也装进来，这叫\",(0,e.jsx)(t.strong,{children:\"预读\"}),\"。\"]}),`\n`,(0,e.jsx)(t.p,{children:\"更要紧的是，装进来的页能反复用到。前提是它还留在内存里。页框一旦不够，就得换出一些页，换错了又要再等一次磁盘。\"}),`\n`,(0,e.jsxs)(i.Notes,{children:[(0,e.jsxs)(i.Note,{children:[(0,e.jsx)(t.a,{href:\"https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/9_VirtualMemory.html\",children:\"John Bell，Operating Systems: Virtual Memory\"}),\"，9.7.1 节，把文件映射到地址空间。\"]}),(0,e.jsxs)(i.Note,{children:[(0,e.jsx)(t.a,{href:\"https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys-policy.pdf\",children:\"《Operating Systems: Three Easy Pieces》第 22 章\"}),\"，22.10 节，请求分页和预读。\"]}),(0,e.jsxs)(i.Note,{children:[(0,e.jsx)(t.a,{href:\"https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys-policy.pdf\",children:\"《Operating Systems: Three Easy Pieces》第 22 章\"}),\"，22.5 节，两种局部性。\"]}),(0,e.jsxs)(i.Note,{children:[(0,e.jsx)(t.a,{href:\"https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys-policy.pdf\",children:\"《Operating Systems: Three Easy Pieces》第 22 章\"}),\"，22.1 节，平均访问时间，两个用时也取自这里。\"]})]})]})}function x(n={}){let{wrapper:t}=n.components||{};return t?(0,e.jsx)(t,{...n,children:(0,e.jsx)(m,{...n})}):m(n)}function h(n,t){throw new Error(\"Expected \"+(t?\"component\":\"object\")+\" `\"+n+\"` to be defined: you likely forgot to import, pass, or provide it.\")}\n",
   "manifest": {
    "sdk": "0.1",
+   "title": "看一幅插图，要装入整本图册吗？",
    "headings": [
     {
+     "level": 1,
+     "text": "看一幅插图，要装入整本图册吗？"
+    },
+    {
      "level": 2,
-     "text": "缺页处理"
+     "text": "用到才装，为什么不慢"
+    },
+    {
+     "level": 2,
+     "text": "缺页要多少见才行"
     }
    ],
    "questions": [
     {
+     "use": "fill",
+     "name": "next",
+     "label": "程序接着读第 3、5、2、5 页，页框还够用。又缺页几次？现在一共占了几个页框？",
+     "under": "看一幅插图，要装入整本图册吗？",
+     "right": "只有第一次读 5 时缺页。加上原来的 2、3、4，一共占了 4 个页框。",
+     "wrong": "装入过的页，再读就是命中。逐个对一对，哪一页是第一次读到。",
+     "blanks": [
+      {
+       "part": "1-1",
+       "answer": "1"
+      },
+      {
+       "part": "1-2",
+       "answer": "4"
+      }
+     ]
+    },
+    {
+     "use": "fill",
+     "name": "direction",
+     "label": "两种读法各读 100 个像素，都从左上角开始，图片还没有装入。各缺页几次？",
+     "under": "用到才装，为什么不慢",
+     "right": "横着读，100 个像素都在同一页。竖着读，每个像素都在新的一页。",
+     "wrong": "先想每个像素在哪一页。同一行的都在同一页，换一行就换了一页。",
+     "blanks": [
+      {
+       "part": "1-2",
+       "answer": "1"
+      },
+      {
+       "part": "2-2",
+       "answer": "100"
+      }
+     ],
+     "notes": {
+      "4": "4 是图里画出来的行数。这次要往下读 100 行。"
+     }
+    },
+    {
      "use": "pick",
-     "name": "absent",
-     "label": "要读的页还没装入内存，系统还有空闲的页框。会发生什么？",
-     "under": "缺页处理",
-     "hint": "先看页在不在，再看有没有空位。",
-     "right": "页不在内存里就会缺页。还有空闲的页框，直接装进去就行。",
+     "name": "rare",
+     "label": "要让平均用时只比不缺页时多一成，至少要多少次访问才缺页一次？",
+     "under": "缺页要多少见才行",
+     "right": "多一成就是多 10 纳秒。10 毫秒要摊到 100 万次访问上，每次才多花 10 纳秒。",
      "options": [
       {
-       "id": "hit",
-       "text": "直接命中"
+       "id": "often",
+       "text": "每 1 万次一次"
       },
       {
-       "id": "free",
-       "text": "缺页，不用换出"
+       "id": "sometimes",
+       "text": "每 10 万次一次"
       },
       {
-       "id": "full",
-       "text": "缺页，必须换出"
+       "id": "rarely",
+       "text": "每 100 万次一次"
       }
      ],
      "answer": [
-      "free"
+      "rarely"
      ],
      "notes": {
-      "hit": "有空位，不等于要读的页已经在内存里。",
-      "full": "还有空位，不用换出别的页。"
+      "often": "这样平均每次多花 1000 纳秒，是读一次内存的 10 倍。",
+      "sometimes": "这样平均每次多花 100 纳秒，用时翻了一倍。"
      }
     }
    ],
    "text": [
     {
-     "text": "缺页处理",
-     "under": "缺页处理"
+     "text": "看一幅插图，要装入整本图册吗？",
+     "under": "看一幅插图，要装入整本图册吗？"
+    },
+    {
+     "text": "一本图册的文件有 400 KiB，按 4 KiB 一页来分，正好 100 页。看图程序打开它，只看其中一幅插图。要是先把 100 页都读进内存，既要等磁盘，又要占 100 个页框，大部分却根本用不上。",
+     "under": "看一幅插图，要装入整本图册吗？"
+    },
+    {
+     "text": "系统的做法是先一页也不装，只记下这 100 页对应文件的哪一段，存在位都写 0。程序真的读到哪一页，就缺页一次，这时才把那一页装进来。这叫请求分页，也就是用到才装。",
+     "under": "看一幅插图，要装入整本图册吗？"
+    },
+    {
+     "text": "放大插图时，程序依次读第 2、3、2、4 页：",
+     "under": "看一幅插图，要装入整本图册吗？"
+    },
+    {
+     "text": "读第几页 · 结果 · 内存里有",
+     "under": "看一幅插图，要装入整本图册吗？"
+    },
+    {
+     "text": "2 · 缺页 · 2",
+     "under": "看一幅插图，要装入整本图册吗？"
+    },
+    {
+     "text": "3 · 缺页 · 2、3",
+     "under": "看一幅插图，要装入整本图册吗？"
+    },
+    {
+     "text": "2 · 命中 · 2、3",
+     "under": "看一幅插图，要装入整本图册吗？"
+    },
+    {
+     "text": "4 · 缺页 · 2、3、4",
+     "under": "看一幅插图，要装入整本图册吗？"
+    },
+    {
+     "text": "读了四次，只装入 3 页。其余 97 页一直留在磁盘上，程序也察觉不到，它看到的地址照样从头连到尾。",
+     "under": "看一幅插图，要装入整本图册吗？"
+    },
+    {
+     "text": "用到才装，为什么不慢",
+     "under": "用到才装，为什么不慢"
+    },
+    {
+     "text": "每一页第一次读到时，都要等一次磁盘。如果每次读的都是新的一页，这样装反而更慢。好在程序的访问往往集中在几处，这叫局部性。看一段把像素加起来的循环：",
+     "under": "用到才装，为什么不慢"
+    },
+    {
+     "text": "for (int i = 0; i < n; i++) {",
+     "under": "用到才装，为什么不慢"
+    },
+    {
+     "text": "sum += pixels[i];",
+     "under": "用到才装，为什么不慢"
+    },
+    {
+     "text": "每一轮执行的都是同样几条指令。刚用过的，马上又会用到，这是时间局部性。数组里的像素每个只读一次，但下一个就在旁边。用过一处，附近的也快要用到，这是空间局部性。",
+     "under": "用到才装，为什么不慢"
+    },
+    {
+     "text": "一个像素占 1 字节，一页就放得下 4096 个。读一页里的第一个像素时缺页，整页都装了进来，后面 4095 次全都命中。",
+     "under": "用到才装，为什么不慢"
+    },
+    {
+     "text": "换一种读法，结果就不一样了。假设图片每行正好 4096 个像素，一行占一页：",
+     "under": "用到才装，为什么不慢"
+    },
+    {
+     "text": "算出来的和是一样的，快慢却差得很远。所以处理大图时，要顺着像素在内存里存放的次序读。",
+     "under": "用到才装，为什么不慢"
+    },
+    {
+     "text": "缺页要多少见才行",
+     "under": "缺页要多少见才行"
+    },
+    {
+     "text": "缺页一次有多贵？读一次内存约 100 纳秒，从机械硬盘读一页约 10 毫秒，差了 10 万倍。",
+     "under": "缺页要多少见才行"
+    },
+    {
+     "text": "读一次内存 100 纳秒，缺页一次多花 10 毫秒。每 1000 次访问缺页一次，平均一次要多久？",
+     "under": "缺页要多少见才行"
+    },
+    {
+     "text": "不管缺不缺页，最后都要读一次内存，100 纳秒。",
+     "under": "缺页要多少见才行"
+    },
+    {
+     "text": "10 毫秒是 1000 万纳秒，摊到 1000 次上，每次多花 … 纳秒。",
+     "under": "缺页要多少见才行"
+    },
+    {
+     "text": "加起来，100 + 10000 = 10100 纳秒。",
+     "under": "缺页要多少见才行"
+    },
+    {
+     "text": "平均 10100 纳秒，是不缺页时的 101 倍。",
+     "under": "缺页要多少见才行"
+    },
+    {
+     "text": "换成别的数也一样算。设读一次内存要 m，缺页一次多花 d，缺页的比例是 p，那么平均每次要：",
+     "under": "缺页要多少见才行"
+    },
+    {
+     "text": "这叫有效访问时间。",
+     "under": "缺页要多少见才行"
+    },
+    {
+     "text": "照这样算，横着读图时每 4096 次缺页一次，还是太多。所以系统看出程序在顺着读，就会提前把后面几页也装进来，这叫预读。",
+     "under": "缺页要多少见才行"
+    },
+    {
+     "text": "更要紧的是，装进来的页能反复用到。前提是它还留在内存里。页框一旦不够，就得换出一些页，换错了又要再等一次磁盘。",
+     "under": "缺页要多少见才行"
+    }
+   ],
+   "formulas": {
+    "$$T = m + p\\,d$$": {
+     "paths": [
+      "M415,0 Q388,0 325.5,1 Q263,2 228,2 Q99,2 64,0 L49,0 Q43,6 42.5,8.5 Q42,11 45,27 Q49,40 55,46 L83,46 Q143,46 164,49 Q181,50 189,55 Q190,56 191,56 Q196,59 201,76.5 Q206,94 241,233 Q258,301 269,344 Q339,619 339,625 Q339,630 310,630 L279,630 Q212,630 191,624 Q148,615 126,589 Q99,559 67,467 Q60,445 57,441 Q54,437 43,437 L40,437 Q27,437 24,440 Q21,443 21,445 Q21,451 51,541 Q73,610 88,651 Q94,670 101,677 L569,677 Q702,675 703,671 L704,670 Q704,668 704,667 Q704,661 686.5,553 Q669,445 668,444 Q668,441 664,439 Q662,437 649,437 Q643,437 639.5,437.5 Q636,438 635,438.5 Q634,439 632,441.5 Q630,444 629,445 Q629,452 632,472 Q641,526 641,551 Q641,574 635,589 Q629,604 621.5,612 Q614,620 594.5,624 Q575,628 561,629 Q547,630 515,631 Q469,631 456.5,629.5 Q444,628 439,622 Q438,621 368,342.5 Q298,64 298,60 Q298,53 311,51 Q325,47 386,46 Q420,46 426.5,45 Q433,44 435,39 Q436,36 433,22 Q432,19 431.5,15.5 Q431,12 430.5,10.5 Q430,9 429,6.5 Q428,4 427.5,3.5 Q427,3 426,2 Q425,1 423.5,0.5 Q422,0 420,0 Q418,0 415,0 Z",
+      "M56,347 Q56,360 70,367 L707,367 Q722,360 722,347 Q722,336 708,328 L390,327 L72,327 Q56,332 56,347 Z M56,153 Q56,168 72,173 L708,173 Q709,172 712.5,169.5 Q716,167 717.5,165.5 Q719,164 720.5,160.5 Q722,157 722,153 Q722,140 707,133 L70,133 Q56,140 56,153 Z",
+      "M108,-11 Q94,-11 84,-3.5 Q74,4 74,17 Q74,30 112.5,182.5 Q151,335 151,342 Q154,357 154,369 Q154,405 129,405 Q119,405 109,398 Q85,379 61,287 Q61,286 60,283.5 Q59,281 58.5,280.5 Q58,280 57,279 Q56,278 53.5,278 Q51,278 49,278 Q47,278 41,278 L27,278 Q21,284 21,287 Q21,300 35,337 Q55,395 79,418 Q103,442 132,442 Q195,442 220,397 Q231,378 231,369 Q231,367 232,367 L243,378 Q304,442 384,442 Q481,442 501,360 L502,357 L510,367 Q547,411 596,431 Q627,442 659,442 Q714,442 747,415 Q780,388 780,336 Q780,313 777,298 Q768,247 722,121 Q704,73 704,50 Q705,36 709,31 Q713,26 724,26 Q752,26 776.5,56.5 Q801,87 815,138 Q818,149 820.5,151 Q823,153 837,153 Q857,153 857,146 Q857,139 853,130 Q827,37 759,-1 Q741,-10 716,-10 Q678,-10 651,14 Q627,42 627,73 Q627,92 641,129 Q685,246 697,307 Q700,322 700,345 Q700,404 651,404 Q633,404 625,402 Q555,387 506,303 L499,291 L466,157 Q433,26 428,16 Q415,-11 385,-11 Q361,-11 353,9 L350,18 Q350,29 384,161 Q392,193 400.5,227.5 Q409,262 414.5,283.5 Q420,305 420,307 Q423,322 423,345 Q423,404 374,404 Q356,404 348,402 Q278,387 229,303 L222,291 L189,157 Q156,26 151,16 Q138,-11 108,-11 Z",
+      "M70,230 Q56,237 56,250 Q56,263 70,270 L369,270 L369,420 L370,570 Q380,583 389,583 Q402,583 409,568 L409,270 L707,270 Q722,262 722,250 Q722,238 707,230 L409,230 L409,-68 Q402,-82 389,-82 Q376,-82 369,-68 L369,230 Z",
+      "M29,278 Q23,284 23,287 Q23,295 36,334 Q55,392 81,418 Q105,442 134,442 Q209,442 230,378 L240,387 Q285,429 333,440 Q345,442 358,442 Q371,442 383,440 Q435,428 466,386.5 Q497,345 497,281 Q497,234 478,179 Q453,113 404,63.5 Q355,14 297,-4 Q275,-10 249,-10 Q196,-10 166,31 L161,36 Q160,35 139,-51 Q118,-137 118,-138 Q118,-140 118.5,-141.5 Q119,-143 120.5,-144 Q122,-145 123.5,-145.5 Q125,-146 127.5,-146.5 Q130,-147 132.5,-147 Q135,-147 139,-147.5 Q143,-148 146,-148 Q149,-148 154,-148 Q159,-148 163,-148 L188,-148 Q193,-155 193.5,-157 Q194,-159 191,-175 Q188,-187 185,-190.5 Q182,-194 172,-194 Q156,-194 119.5,-193 Q83,-192 65,-192 Q-5,-192 -24,-194 L-32,-194 Q-38,-188 -38.5,-185.5 Q-39,-183 -36,-167 Q-32,-154 -30,-151 L-26,-148 L-6,-148 Q28,-147 33,-136 Q36,-130 94.5,103 Q153,336 155,350 Q156,355 156,364 Q156,405 131,405 Q119,405 111,398 Q87,379 63,287 Q63,286 62,283.5 Q61,281 60.5,280.5 Q60,280 59,279 Q58,278 55.5,278 Q53,278 51,278 Q49,278 43,278 Z M232,322 L205,215 Q178,108 178,102 Q185,78 191,67 Q213,26 252,26 Q284,26 311,48.5 Q338,71 356,107 Q374,141 393,219 Q411,291 411,325 Q411,405 350,405 Q348,405 343.5,404.5 Q339,404 338,404 Q286,393 240,332 Q238,330 235,326 Z",
+      "M366,683 Q367,683 438.5,688.5 Q510,694 511,694 Q523,694 523,686 Q523,679 449.5,383.5 Q376,88 375,83 Q374,78 374,68 Q374,26 402,26 Q411,27 422,35 Q443,55 463,131 Q469,151 473,152 Q475,153 483,153 L487,153 Q506,153 506,145 Q506,141 503,129 Q481,45 449,13 Q426,-10 393,-10 Q330,-10 305,39 Q300,52 300,51 Q299,52 296,50 Q294,48 292,46 Q244,1 197,-9 Q191,-10 172,-10 Q106,-10 63,45 Q33,89 33,157 Q33,250 101,341 Q163,417 239,436 Q260,442 280,442 Q335,442 364,400 Q369,394 369,396 Q370,400 396.5,505.5 Q423,611 424,616 Q424,628 418,632 Q407,636 378,637 L357,637 Q351,643 350.5,645 Q350,647 353,664 Q358,683 366,683 Z M352,326 Q330,405 277,405 Q237,405 206.5,371 Q176,337 160,293 Q131,214 119,129 Q119,126 118.5,118 Q118,110 118,106 Q118,70 133.5,48 Q149,26 179,26 Q232,26 290,98 L298,109 Q307,145 325,217.5 Q343,290 352,326 Z"
+     ],
+     "terms": [
+      {
+       "depth": 0,
+       "height": 0.68333,
+       "labels": [],
+       "rules": [],
+       "shapes": [
+        {
+         "path": 0,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 0,
+         "y": 0.68333
+        }
+       ],
+       "width": 1.001047777777778
+      },
+      {
+       "depth": 0,
+       "height": 0.43056,
+       "labels": [],
+       "rules": [],
+       "shapes": [
+        {
+         "path": 1,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 0,
+         "y": 0.43056
+        },
+        {
+         "path": 2,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 1.0555577777777778,
+         "y": 0.43056
+        }
+       ],
+       "sign": "=",
+       "width": 2.15579
+      },
+      {
+       "depth": 0.19444,
+       "height": 0.69444,
+       "labels": [],
+       "rules": [],
+       "shapes": [
+        {
+         "path": 3,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 0,
+         "y": 0.69444
+        },
+        {
+         "path": 4,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 1.0000022222222222,
+         "y": 0.69444
+        },
+        {
+         "path": 5,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 1.669798888888889,
+         "y": 0.69444
+        }
+       ],
+       "sign": "+",
+       "width": 2.190288888888889
+      }
+     ]
+    },
+    "$10000000 \\div 1000 = 10000$": {
+     "paths": [
+      "M416,0 Q399,3 257,3 Q117,3 100,0 L88,0 L88,46 L114,46 Q172,46 189,49 Q197,50 213,61 L213,578 Q211,578 205,575 Q159,557 102,556 L83,556 L83,602 L102,602 Q186,605 242,640 Q260,650 273,663 Q275,666 285,666 Q295,666 302,660 L302,361 L303,61 Q318,46 368,46 L401,46 L427,46 L427,0 Z",
+      "M96,585 Q152,666 249,666 Q322,666 377,616 Q404,590 423,548 Q460,465 460,320 Q460,165 417,83 Q389,25 335,-1 Q293,-22 250,-22 Q135,-22 82,83 Q39,165 39,320 Q39,413 51.5,473.5 Q64,534 96,585 Z M321,597 Q292,629 250,629 Q208,629 178,597 Q156,574 148,541 Q140,508 138,427 Q138,421 137.5,388 Q137,355 137,333 Q137,237 139,199 Q143,129 151,98.5 Q159,68 181,46 Q208,16 250,16 Q291,16 318,46 Q340,68 348,98.5 Q356,129 360,199 Q362,237 362,333 Q362,355 361.5,388 Q361,421 361,427 Q359,508 351,541 Q343,574 321,597 Z",
+      "M318,466 Q318,497 337,517 Q356,537 386,537 Q438,537 455,488 Q458,480 458,466 Q458,434 439,415 Q420,396 388,396 Q339,396 321,444 Q318,452 318,466 Z M70,230 Q56,237 56,250 Q56,263 70,270 L706,270 Q721,262 721,250 Q721,238 706,230 Z M318,34 Q318,65 337,85 Q356,105 386,105 Q438,105 455,56 Q458,48 458,34 Q458,2 439,-17 Q420,-36 388,-36 Q339,-36 321,12 Q318,20 318,34 Z",
+      "M56,347 Q56,360 70,367 L707,367 Q722,360 722,347 Q722,336 708,328 L390,327 L72,327 Q56,332 56,347 Z M56,153 Q56,168 72,173 L708,173 Q709,172 712.5,169.5 Q716,167 717.5,165.5 Q719,164 720.5,160.5 Q722,157 722,153 Q722,140 707,133 L70,133 Q56,140 56,153 Z"
+     ],
+     "terms": [
+      {
+       "depth": 0.08333,
+       "height": 0.64444,
+       "labels": [],
+       "rules": [],
+       "shapes": [
+        {
+         "path": 0,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 0,
+         "y": 0.64444
+        },
+        {
+         "path": 1,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 0.5,
+         "y": 0.64444
+        },
+        {
+         "path": 1,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 1,
+         "y": 0.64444
+        },
+        {
+         "path": 1,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 1.5,
+         "y": 0.64444
+        },
+        {
+         "path": 1,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 2,
+         "y": 0.64444
+        },
+        {
+         "path": 1,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 2.5,
+         "y": 0.64444
+        },
+        {
+         "path": 1,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 3,
+         "y": 0.64444
+        },
+        {
+         "path": 1,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 3.5,
+         "y": 0.64444
+        },
+        {
+         "path": 2,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 4.222222222222222,
+         "y": 0.64444
+        },
+        {
+         "path": 0,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 5.222224444444445,
+         "y": 0.64444
+        },
+        {
+         "path": 1,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 5.722224444444445,
+         "y": 0.64444
+        },
+        {
+         "path": 1,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 6.222224444444445,
+         "y": 0.64444
+        },
+        {
+         "path": 1,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 6.722224444444445,
+         "y": 0.64444
+        }
+       ],
+       "width": 7.500002222222222
+      },
+      {
+       "depth": 0,
+       "height": 0.64444,
+       "labels": [],
+       "rules": [],
+       "shapes": [
+        {
+         "path": 3,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 0,
+         "y": 0.64444
+        },
+        {
+         "path": 0,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 1.0555577777777778,
+         "y": 0.64444
+        },
+        {
+         "path": 1,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 1.5555577777777778,
+         "y": 0.64444
+        },
+        {
+         "path": 1,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 2.0555577777777776,
+         "y": 0.64444
+        },
+        {
+         "path": 1,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 2.5555577777777776,
+         "y": 0.64444
+        },
+        {
+         "path": 1,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 3.0555577777777776,
+         "y": 0.64444
+        }
+       ],
+       "sign": "=",
+       "width": 3.5555577777777776
+      }
+     ]
+    },
+    "$100 + 10000 = 10100$": {
+     "paths": [
+      "M416,0 Q399,3 257,3 Q117,3 100,0 L88,0 L88,46 L114,46 Q172,46 189,49 Q197,50 213,61 L213,578 Q211,578 205,575 Q159,557 102,556 L83,556 L83,602 L102,602 Q186,605 242,640 Q260,650 273,663 Q275,666 285,666 Q295,666 302,660 L302,361 L303,61 Q318,46 368,46 L401,46 L427,46 L427,0 Z",
+      "M96,585 Q152,666 249,666 Q322,666 377,616 Q404,590 423,548 Q460,465 460,320 Q460,165 417,83 Q389,25 335,-1 Q293,-22 250,-22 Q135,-22 82,83 Q39,165 39,320 Q39,413 51.5,473.5 Q64,534 96,585 Z M321,597 Q292,629 250,629 Q208,629 178,597 Q156,574 148,541 Q140,508 138,427 Q138,421 137.5,388 Q137,355 137,333 Q137,237 139,199 Q143,129 151,98.5 Q159,68 181,46 Q208,16 250,16 Q291,16 318,46 Q340,68 348,98.5 Q356,129 360,199 Q362,237 362,333 Q362,355 361.5,388 Q361,421 361,427 Q359,508 351,541 Q343,574 321,597 Z",
+      "M70,230 Q56,237 56,250 Q56,263 70,270 L369,270 L369,420 L370,570 Q380,583 389,583 Q402,583 409,568 L409,270 L707,270 Q722,262 722,250 Q722,238 707,230 L409,230 L409,-68 Q402,-82 389,-82 Q376,-82 369,-68 L369,230 Z",
+      "M56,347 Q56,360 70,367 L707,367 Q722,360 722,347 Q722,336 708,328 L390,327 L72,327 Q56,332 56,347 Z M56,153 Q56,168 72,173 L708,173 Q709,172 712.5,169.5 Q716,167 717.5,165.5 Q719,164 720.5,160.5 Q722,157 722,153 Q722,140 707,133 L70,133 Q56,140 56,153 Z"
+     ],
+     "terms": [
+      {
+       "depth": 0,
+       "height": 0.64444,
+       "labels": [],
+       "rules": [],
+       "shapes": [
+        {
+         "path": 0,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 0,
+         "y": 0.64444
+        },
+        {
+         "path": 1,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 0.5,
+         "y": 0.64444
+        },
+        {
+         "path": 1,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 1,
+         "y": 0.64444
+        }
+       ],
+       "width": 1.7222222222222223
+      },
+      {
+       "depth": 0.08333,
+       "height": 0.64444,
+       "labels": [],
+       "rules": [],
+       "shapes": [
+        {
+         "path": 2,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 0,
+         "y": 0.64444
+        },
+        {
+         "path": 0,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 1.0000022222222222,
+         "y": 0.64444
+        },
+        {
+         "path": 1,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 1.5000022222222222,
+         "y": 0.64444
+        },
+        {
+         "path": 1,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 2.0000022222222222,
+         "y": 0.64444
+        },
+        {
+         "path": 1,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 2.5000022222222222,
+         "y": 0.64444
+        },
+        {
+         "path": 1,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 3.0000022222222222,
+         "y": 0.64444
+        }
+       ],
+       "sign": "+",
+       "width": 3.77778
+      },
+      {
+       "depth": 0,
+       "height": 0.64444,
+       "labels": [],
+       "rules": [],
+       "shapes": [
+        {
+         "path": 3,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 0,
+         "y": 0.64444
+        },
+        {
+         "path": 0,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 1.0555577777777778,
+         "y": 0.64444
+        },
+        {
+         "path": 1,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 1.5555577777777778,
+         "y": 0.64444
+        },
+        {
+         "path": 0,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 2.0555577777777776,
+         "y": 0.64444
+        },
+        {
+         "path": 1,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 2.5555577777777776,
+         "y": 0.64444
+        },
+        {
+         "path": 1,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 3.0555577777777776,
+         "y": 0.64444
+        }
+       ],
+       "sign": "=",
+       "width": 3.5555577777777776
+      }
+     ]
+    },
+    "$m$": {
+     "paths": [
+      "M108,-11 Q94,-11 84,-3.5 Q74,4 74,17 Q74,30 112.5,182.5 Q151,335 151,342 Q154,357 154,369 Q154,405 129,405 Q119,405 109,398 Q85,379 61,287 Q61,286 60,283.5 Q59,281 58.5,280.5 Q58,280 57,279 Q56,278 53.5,278 Q51,278 49,278 Q47,278 41,278 L27,278 Q21,284 21,287 Q21,300 35,337 Q55,395 79,418 Q103,442 132,442 Q195,442 220,397 Q231,378 231,369 Q231,367 232,367 L243,378 Q304,442 384,442 Q481,442 501,360 L502,357 L510,367 Q547,411 596,431 Q627,442 659,442 Q714,442 747,415 Q780,388 780,336 Q780,313 777,298 Q768,247 722,121 Q704,73 704,50 Q705,36 709,31 Q713,26 724,26 Q752,26 776.5,56.5 Q801,87 815,138 Q818,149 820.5,151 Q823,153 837,153 Q857,153 857,146 Q857,139 853,130 Q827,37 759,-1 Q741,-10 716,-10 Q678,-10 651,14 Q627,42 627,73 Q627,92 641,129 Q685,246 697,307 Q700,322 700,345 Q700,404 651,404 Q633,404 625,402 Q555,387 506,303 L499,291 L466,157 Q433,26 428,16 Q415,-11 385,-11 Q361,-11 353,9 L350,18 Q350,29 384,161 Q392,193 400.5,227.5 Q409,262 414.5,283.5 Q420,305 420,307 Q423,322 423,345 Q423,404 374,404 Q356,404 348,402 Q278,387 229,303 L222,291 L189,157 Q156,26 151,16 Q138,-11 108,-11 Z"
+     ],
+     "terms": [
+      {
+       "depth": 0,
+       "height": 0.43056,
+       "labels": [],
+       "rules": [],
+       "shapes": [
+        {
+         "path": 0,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 0,
+         "y": 0.43056
+        }
+       ],
+       "width": 0.87801
+      }
+     ]
+    },
+    "$d$": {
+     "paths": [
+      "M366,683 Q367,683 438.5,688.5 Q510,694 511,694 Q523,694 523,686 Q523,679 449.5,383.5 Q376,88 375,83 Q374,78 374,68 Q374,26 402,26 Q411,27 422,35 Q443,55 463,131 Q469,151 473,152 Q475,153 483,153 L487,153 Q506,153 506,145 Q506,141 503,129 Q481,45 449,13 Q426,-10 393,-10 Q330,-10 305,39 Q300,52 300,51 Q299,52 296,50 Q294,48 292,46 Q244,1 197,-9 Q191,-10 172,-10 Q106,-10 63,45 Q33,89 33,157 Q33,250 101,341 Q163,417 239,436 Q260,442 280,442 Q335,442 364,400 Q369,394 369,396 Q370,400 396.5,505.5 Q423,611 424,616 Q424,628 418,632 Q407,636 378,637 L357,637 Q351,643 350.5,645 Q350,647 353,664 Q358,683 366,683 Z M352,326 Q330,405 277,405 Q237,405 206.5,371 Q176,337 160,293 Q131,214 119,129 Q119,126 118.5,118 Q118,110 118,106 Q118,70 133.5,48 Q149,26 179,26 Q232,26 290,98 L298,109 Q307,145 325,217.5 Q343,290 352,326 Z"
+     ],
+     "terms": [
+      {
+       "depth": 0,
+       "height": 0.69444,
+       "labels": [],
+       "rules": [],
+       "shapes": [
+        {
+         "path": 0,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 0,
+         "y": 0.69444
+        }
+       ],
+       "width": 0.52049
+      }
+     ]
+    },
+    "$p$": {
+     "paths": [
+      "M29,278 Q23,284 23,287 Q23,295 36,334 Q55,392 81,418 Q105,442 134,442 Q209,442 230,378 L240,387 Q285,429 333,440 Q345,442 358,442 Q371,442 383,440 Q435,428 466,386.5 Q497,345 497,281 Q497,234 478,179 Q453,113 404,63.5 Q355,14 297,-4 Q275,-10 249,-10 Q196,-10 166,31 L161,36 Q160,35 139,-51 Q118,-137 118,-138 Q118,-140 118.5,-141.5 Q119,-143 120.5,-144 Q122,-145 123.5,-145.5 Q125,-146 127.5,-146.5 Q130,-147 132.5,-147 Q135,-147 139,-147.5 Q143,-148 146,-148 Q149,-148 154,-148 Q159,-148 163,-148 L188,-148 Q193,-155 193.5,-157 Q194,-159 191,-175 Q188,-187 185,-190.5 Q182,-194 172,-194 Q156,-194 119.5,-193 Q83,-192 65,-192 Q-5,-192 -24,-194 L-32,-194 Q-38,-188 -38.5,-185.5 Q-39,-183 -36,-167 Q-32,-154 -30,-151 L-26,-148 L-6,-148 Q28,-147 33,-136 Q36,-130 94.5,103 Q153,336 155,350 Q156,355 156,364 Q156,405 131,405 Q119,405 111,398 Q87,379 63,287 Q63,286 62,283.5 Q61,281 60.5,280.5 Q60,280 59,279 Q58,278 55.5,278 Q53,278 51,278 Q49,278 43,278 Z M232,322 L205,215 Q178,108 178,102 Q185,78 191,67 Q213,26 252,26 Q284,26 311,48.5 Q338,71 356,107 Q374,141 393,219 Q411,291 411,325 Q411,405 350,405 Q348,405 343.5,404.5 Q339,404 338,404 Q286,393 240,332 Q238,330 235,326 Z"
+     ],
+     "terms": [
+      {
+       "depth": 0.19444,
+       "height": 0.43056,
+       "labels": [],
+       "rules": [],
+       "shapes": [
+        {
+         "path": 0,
+         "scale": -0.001,
+         "stroke": false,
+         "x": 0,
+         "y": 0.43056
+        }
+       ],
+       "width": 0.50313
+      }
+     ]
+    }
+   }
+  }
+ },
+ "demand.practice": {
+  "files": [
+   {
+    "name": "demand.practice.mdx",
+    "source": "import { Blank, Feedback, Fill, Hint, Option, Pick, Right, Wrong } from \"lectio\";\n\n## 看一幅插图，要装入整本图册吗？\n\n<Fill name=\"first-read\">\n  页都没有装入，页框够用。依次读第 1、4、1、6、4 页，缺页几次？\n\n  | 读的次数 | 缺页 |\n  | --- | --- |\n  | 5 次 | <Blank answer=\"3\" /> 次 |\n\n  <Hint>哪几次读到的是新的一页？</Hint>\n  <Right>第一次读 1、4、6 时各缺页一次。再读 1 和 4 时，它们已经在内存里了。</Right>\n  <Wrong>用到才装，装过就留着。只数第一次读到的页。</Wrong>\n  <Feedback for=\"5\">5 是一共读的次数，有两次读的是装入过的页。</Feedback>\n</Fill>\n\n## 用到才装，为什么不慢\n\n<Pick name=\"kind\" answer=\"space\">\n  程序把一个数组从头到尾读一遍，每个元素只读一次。只看数组，这体现了哪种局部性？\n\n  <Option id=\"time\">时间局部性</Option>\n  <Option id=\"space\">空间局部性</Option>\n  <Option id=\"none\">都没有</Option>\n\n  <Hint>有没有哪个元素读了第二次？下一个要读的在哪里？</Hint>\n  <Right>没有元素读第二次，但下一个要读的总在旁边，所以是空间局部性。</Right>\n  <Feedback for=\"time\">时间局部性说的是刚用过的还会再用。这里每个元素只读一次。</Feedback>\n  <Feedback for=\"none\">下一个要读的元素总在旁边，这就是一种规律。</Feedback>\n</Pick>\n\n## 缺页要多少见才行\n\n<Fill name=\"effective\">\n  读一次内存 100 纳秒，缺页一次多花 10 毫秒。每 20 万次访问缺页一次，平均一次要多久？\n\n  | 平均多花 | 平均用时 |\n  | --- | --- |\n  | <Blank answer=\"50\" /> 纳秒 | <Blank answer=\"150\" /> 纳秒 |\n\n  <Hint>10 毫秒是 1000 万纳秒，摊到 20 万次上。</Hint>\n  <Right>10000000 ÷ 200000 = 50，加上读一次内存的 100 纳秒，平均 150 纳秒。</Right>\n  <Wrong>先把 10 毫秒换成纳秒，平均摊到每次访问上，再加上读内存的时间。</Wrong>\n</Fill>"
+   }
+  ],
+  "program": "var f=Object.create;var l=Object.defineProperty;var m=Object.getOwnPropertyDescriptor;var _=Object.getOwnPropertyNames;var b=Object.getPrototypeOf,u=Object.prototype.hasOwnProperty;var p=(n,e)=>{for(var r in e)l(n,r,{get:e[r],enumerable:!0})},h=(n,e,r,d)=>{if(e&&typeof e==\"object\"||typeof e==\"function\")for(let c of _(e))!u.call(n,c)&&c!==r&&l(n,c,{get:()=>e[c],enumerable:!(d=m(e,c))||d.enumerable});return n};var x=(n,e,r)=>(r=n!=null?f(b(n)):{},h(e||!n||!n.__esModule?l(r,\"default\",{value:n,enumerable:!0}):r,n)),y=n=>h(l({},\"__esModule\",{value:!0}),n);var g={};p(g,{default:()=>s});module.exports=y(g);var t=require(\"lectio/jsx-runtime\"),i=x(require(\"lectio\")),k=require(\"lectio\");function a(n){let e={h2:\"h2\",table:\"table\",tbody:\"tbody\",td:\"td\",th:\"th\",thead:\"thead\",tr:\"tr\",...n.components};return i||o(\"_lectio\",!1),i.Question||o(\"_lectio.Question\",!0),i.Table||o(\"_lectio.Table\",!0),(0,t.jsxs)(t.Fragment,{children:[(0,t.jsx)(e.h2,{children:\"看一幅插图，要装入整本图册吗？\"}),`\n`,(0,t.jsx)(i.Question,{name:\"first-read\",children:(0,t.jsx)(i.Table,{children:(0,t.jsxs)(e.table,{children:[(0,t.jsx)(e.thead,{children:(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.th,{children:\"读的次数\"}),(0,t.jsx)(e.th,{children:\"缺页\"})]})}),(0,t.jsx)(e.tbody,{children:(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.td,{children:\"5 次\"}),(0,t.jsxs)(e.td,{children:[\"\",\" 次\"]})]})})]})})}),`\n`,(0,t.jsx)(e.h2,{children:\"用到才装，为什么不慢\"}),`\n`,(0,t.jsx)(i.Question,{name:\"kind\"}),`\n`,(0,t.jsx)(e.h2,{children:\"缺页要多少见才行\"}),`\n`,(0,t.jsx)(i.Question,{name:\"effective\",children:(0,t.jsx)(i.Table,{children:(0,t.jsxs)(e.table,{children:[(0,t.jsx)(e.thead,{children:(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.th,{children:\"平均多花\"}),(0,t.jsx)(e.th,{children:\"平均用时\"})]})}),(0,t.jsx)(e.tbody,{children:(0,t.jsxs)(e.tr,{children:[(0,t.jsxs)(e.td,{children:[\"\",\" 纳秒\"]}),(0,t.jsxs)(e.td,{children:[\"\",\" 纳秒\"]})]})})]})})})]})}function s(n={}){let{wrapper:e}=n.components||{};return e?(0,t.jsx)(e,{...n,children:(0,t.jsx)(a,{...n})}):a(n)}function o(n,e){throw new Error(\"Expected \"+(e?\"component\":\"object\")+\" `\"+n+\"` to be defined: you likely forgot to import, pass, or provide it.\")}\n",
+  "manifest": {
+   "sdk": "0.1",
+   "headings": [
+    {
+     "level": 2,
+     "text": "看一幅插图，要装入整本图册吗？"
+    },
+    {
+     "level": 2,
+     "text": "用到才装，为什么不慢"
+    },
+    {
+     "level": 2,
+     "text": "缺页要多少见才行"
+    }
+   ],
+   "questions": [
+    {
+     "use": "fill",
+     "name": "first-read",
+     "label": "页都没有装入，页框够用。依次读第 1、4、1、6、4 页，缺页几次？",
+     "under": "看一幅插图，要装入整本图册吗？",
+     "hint": "哪几次读到的是新的一页？",
+     "right": "第一次读 1、4、6 时各缺页一次。再读 1 和 4 时，它们已经在内存里了。",
+     "wrong": "用到才装，装过就留着。只数第一次读到的页。",
+     "blanks": [
+      {
+       "part": "1-2",
+       "answer": "3"
+      }
+     ],
+     "notes": {
+      "5": "5 是一共读的次数，有两次读的是装入过的页。"
+     }
+    },
+    {
+     "use": "pick",
+     "name": "kind",
+     "label": "程序把一个数组从头到尾读一遍，每个元素只读一次。只看数组，这体现了哪种局部性？",
+     "under": "用到才装，为什么不慢",
+     "hint": "有没有哪个元素读了第二次？下一个要读的在哪里？",
+     "right": "没有元素读第二次，但下一个要读的总在旁边，所以是空间局部性。",
+     "options": [
+      {
+       "id": "time",
+       "text": "时间局部性"
+      },
+      {
+       "id": "space",
+       "text": "空间局部性"
+      },
+      {
+       "id": "none",
+       "text": "都没有"
+      }
+     ],
+     "answer": [
+      "space"
+     ],
+     "notes": {
+      "time": "时间局部性说的是刚用过的还会再用。这里每个元素只读一次。",
+      "none": "下一个要读的元素总在旁边，这就是一种规律。"
+     }
+    },
+    {
+     "use": "fill",
+     "name": "effective",
+     "label": "读一次内存 100 纳秒，缺页一次多花 10 毫秒。每 20 万次访问缺页一次，平均一次要多久？",
+     "under": "缺页要多少见才行",
+     "hint": "10 毫秒是 1000 万纳秒，摊到 20 万次上。",
+     "right": "10000000 ÷ 200000 = 50，加上读一次内存的 100 纳秒，平均 150 纳秒。",
+     "wrong": "先把 10 毫秒换成纳秒，平均摊到每次访问上，再加上读内存的时间。",
+     "blanks": [
+      {
+       "part": "1-1",
+       "answer": "50"
+      },
+      {
+       "part": "1-2",
+       "answer": "150"
+      }
+     ]
+    }
+   ],
+   "text": [
+    {
+     "text": "看一幅插图，要装入整本图册吗？",
+     "under": "看一幅插图，要装入整本图册吗？"
+    },
+    {
+     "text": "用到才装，为什么不慢",
+     "under": "用到才装，为什么不慢"
+    },
+    {
+     "text": "缺页要多少见才行",
+     "under": "缺页要多少见才行"
     }
    ],
    "formulas": {}
@@ -2037,6 +3086,185 @@ export const lessons: Record<string, Built> = {
    }
   }
  },
+ "paging.practice": {
+  "files": [
+   {
+    "name": "paging.practice.mdx",
+    "source": "import { Blank, Feedback, Fill, Hint, Option, Pick, Right, Wrong } from \"lectio\";\n\n## 程序给出的地址，数据在哪里？\n\n<Fill name=\"pieces\">\n  一页 4 KiB。程序有 20 KiB，内存有 64 KiB，各分成几块？\n\n  | 程序的页 | 内存的页框 |\n  | --- | --- |\n  | <Blank answer=\"5\" /> 页 | <Blank answer=\"16\" /> 个 |\n\n  <Hint>页和页框一样大，都是 4 KiB。</Hint>\n  <Right>20 ÷ 4 = 5，64 ÷ 4 = 16。页和页框一样大，一页正好放进一个页框。</Right>\n  <Wrong>两边都按 4 KiB 一块来分。</Wrong>\n</Fill>\n\n## 页号查表，偏移照抄\n\n<Fill name=\"translate\">\n  每页 1024 字节，第 2 页放在页框 5。虚拟地址 2100 对应哪个物理地址？\n\n  | 虚拟地址 | 物理地址 |\n  | --- | --- |\n  | 2100 | <Blank answer=\"5172\" /> |\n\n  <Hint>先算 2100 里有几个 1024，还剩多少。</Hint>\n  <Right>2100 = 2 × 1024 + 52。页号 2 换成页框 5，偏移 52 照抄，得到 5 × 1024 + 52 = 5172。</Right>\n  <Wrong>先从 2100 里去掉整页，剩下的是偏移。再从页框 5 的起点往后数。</Wrong>\n  <Feedback for=\"5120\">这是页框 5 的起点，还没加偏移。</Feedback>\n  <Feedback for=\"2100\">这还是转换之前的地址。</Feedback>\n</Fill>\n\n<Fill name=\"offset\">\n  按字节编址，一页 8 KiB。页内偏移要占几位？\n\n  | 一页的大小 | 页内偏移 |\n  | --- | --- |\n  | 8 KiB | <Blank answer=\"13\" /> 位 |\n\n  <Hint>8 KiB 是多少字节？它是 2 的几次方？</Hint>\n  <Right>8 KiB 是 8192 字节，也就是 2 的 13 次方，所以要 13 位。</Right>\n  <Wrong>要能分清一页里的每个字节：几位二进制正好数得完 8192 个？</Wrong>\n  <Feedback for=\"12\">12 位只够 4 KiB。</Feedback>\n  <Feedback for=\"8\">8 位只能区分 256 个字节。</Feedback>\n</Fill>\n\n<Fill name=\"lookup\">\n  每页 4096 字节，第 3 页放在页框 6，页内偏移是 20。物理地址是多少？\n\n  | 位置 | 物理地址 |\n  | --- | --- |\n  | 页框 6，偏移 20 | <Blank answer=\"24596\" /> |\n\n  <Hint>先算页框从哪里开始，再加偏移。</Hint>\n  <Right>页框 6 从 6 × 4096 = 24576 开始，加上偏移 20，得到 24596。</Right>\n  <Wrong>物理地址是页框的起点，再往后数偏移那么多字节。</Wrong>\n  <Feedback for=\"24576\">这是页框 6 的起点，还差偏移。</Feedback>\n  <Feedback for=\"12308\">这里用的是页号 3，应该换成页框号。</Feedback>\n</Fill>\n\n## 每读一次，都要先查页表\n\n<Fill name=\"table-walk\">\n  查一次快表 10 纳秒，读一次内存 100 纳秒，十次里有八次能在快表里查到。平均读一个字节要多久？\n\n  | 查到 | 没查到 | 平均 |\n  | --- | --- | --- |\n  | 110 纳秒 | <Blank answer=\"210\" /> 纳秒 | <Blank answer=\"130\" /> 纳秒 |\n\n  <Hint>没查到时，要读几次内存？</Hint>\n  <Right>没查到时多读一次页表，10 + 100 + 100 = 210。平均是 0.8 × 110 + 0.2 × 210 = 130。</Right>\n  <Wrong>没查到时，先读页表，再读数据。两种情况按八比二摊开。</Wrong>\n  <Feedback for=\"200\">还要加上查快表的 10 纳秒。没查到，也已经查过一次了。</Feedback>\n  <Feedback for=\"160\">两种情况不是各占一半。</Feedback>\n</Fill>\n\n## 查到了，页却不在内存里\n\n<Pick name=\"absent\" answer=\"free\">\n  要读的页还没装入内存，系统还有空闲的页框。会发生什么？\n\n  <Option id=\"hit\">直接命中</Option>\n  <Option id=\"free\">缺页，不用换出</Option>\n  <Option id=\"full\">缺页，必须换出</Option>\n\n  <Hint>先看页在不在，再看有没有空位。</Hint>\n  <Right>页不在内存里就会缺页。还有空闲的页框，直接装进去就行。</Right>\n  <Feedback for=\"hit\">有空位，不等于要读的页已经在内存里。</Feedback>\n  <Feedback for=\"full\">还有空位，不用换出别的页。</Feedback>\n</Pick>"
+   }
+  ],
+  "program": "var b=Object.create;var d=Object.defineProperty;var _=Object.getOwnPropertyDescriptor;var m=Object.getOwnPropertyNames;var u=Object.getPrototypeOf,f=Object.prototype.hasOwnProperty;var p=(n,t)=>{for(var l in t)d(n,l,{get:t[l],enumerable:!0})},o=(n,t,l,h)=>{if(t&&typeof t==\"object\"||typeof t==\"function\")for(let r of m(t))!f.call(n,r)&&r!==l&&d(n,r,{get:()=>t[r],enumerable:!(h=_(t,r))||h.enumerable});return n};var y=(n,t,l)=>(l=n!=null?b(u(n)):{},o(t||!n||!n.__esModule?d(l,\"default\",{value:n,enumerable:!0}):l,n)),x=n=>o(d({},\"__esModule\",{value:!0}),n);var Q={};p(Q,{default:()=>s});module.exports=x(Q);var e=require(\"lectio/jsx-runtime\"),i=y(require(\"lectio\")),g=require(\"lectio\");function a(n){let t={h2:\"h2\",table:\"table\",tbody:\"tbody\",td:\"td\",th:\"th\",thead:\"thead\",tr:\"tr\",...n.components};return i||c(\"_lectio\",!1),i.Question||c(\"_lectio.Question\",!0),i.Table||c(\"_lectio.Table\",!0),(0,e.jsxs)(e.Fragment,{children:[(0,e.jsx)(t.h2,{children:\"程序给出的地址，数据在哪里？\"}),`\n`,(0,e.jsx)(i.Question,{name:\"pieces\",children:(0,e.jsx)(i.Table,{children:(0,e.jsxs)(t.table,{children:[(0,e.jsx)(t.thead,{children:(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.th,{children:\"程序的页\"}),(0,e.jsx)(t.th,{children:\"内存的页框\"})]})}),(0,e.jsx)(t.tbody,{children:(0,e.jsxs)(t.tr,{children:[(0,e.jsxs)(t.td,{children:[\"\",\" 页\"]}),(0,e.jsxs)(t.td,{children:[\"\",\" 个\"]})]})})]})})}),`\n`,(0,e.jsx)(t.h2,{children:\"页号查表，偏移照抄\"}),`\n`,(0,e.jsx)(i.Question,{name:\"translate\",children:(0,e.jsx)(i.Table,{children:(0,e.jsxs)(t.table,{children:[(0,e.jsx)(t.thead,{children:(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.th,{children:\"虚拟地址\"}),(0,e.jsx)(t.th,{children:\"物理地址\"})]})}),(0,e.jsx)(t.tbody,{children:(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.td,{children:\"2100\"}),(0,e.jsx)(t.td,{children:\"\"})]})})]})})}),`\n`,(0,e.jsx)(i.Question,{name:\"offset\",children:(0,e.jsx)(i.Table,{children:(0,e.jsxs)(t.table,{children:[(0,e.jsx)(t.thead,{children:(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.th,{children:\"一页的大小\"}),(0,e.jsx)(t.th,{children:\"页内偏移\"})]})}),(0,e.jsx)(t.tbody,{children:(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.td,{children:\"8 KiB\"}),(0,e.jsxs)(t.td,{children:[\"\",\" 位\"]})]})})]})})}),`\n`,(0,e.jsx)(i.Question,{name:\"lookup\",children:(0,e.jsx)(i.Table,{children:(0,e.jsxs)(t.table,{children:[(0,e.jsx)(t.thead,{children:(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.th,{children:\"位置\"}),(0,e.jsx)(t.th,{children:\"物理地址\"})]})}),(0,e.jsx)(t.tbody,{children:(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.td,{children:\"页框 6，偏移 20\"}),(0,e.jsx)(t.td,{children:\"\"})]})})]})})}),`\n`,(0,e.jsx)(t.h2,{children:\"每读一次，都要先查页表\"}),`\n`,(0,e.jsx)(i.Question,{name:\"table-walk\",children:(0,e.jsx)(i.Table,{children:(0,e.jsxs)(t.table,{children:[(0,e.jsx)(t.thead,{children:(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.th,{children:\"查到\"}),(0,e.jsx)(t.th,{children:\"没查到\"}),(0,e.jsx)(t.th,{children:\"平均\"})]})}),(0,e.jsx)(t.tbody,{children:(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.td,{children:\"110 纳秒\"}),(0,e.jsxs)(t.td,{children:[\"\",\" 纳秒\"]}),(0,e.jsxs)(t.td,{children:[\"\",\" 纳秒\"]})]})})]})})}),`\n`,(0,e.jsx)(t.h2,{children:\"查到了，页却不在内存里\"}),`\n`,(0,e.jsx)(i.Question,{name:\"absent\"})]})}function s(n={}){let{wrapper:t}=n.components||{};return t?(0,e.jsx)(t,{...n,children:(0,e.jsx)(a,{...n})}):a(n)}function c(n,t){throw new Error(\"Expected \"+(t?\"component\":\"object\")+\" `\"+n+\"` to be defined: you likely forgot to import, pass, or provide it.\")}\n",
+  "manifest": {
+   "sdk": "0.1",
+   "headings": [
+    {
+     "level": 2,
+     "text": "程序给出的地址，数据在哪里？"
+    },
+    {
+     "level": 2,
+     "text": "页号查表，偏移照抄"
+    },
+    {
+     "level": 2,
+     "text": "每读一次，都要先查页表"
+    },
+    {
+     "level": 2,
+     "text": "查到了，页却不在内存里"
+    }
+   ],
+   "questions": [
+    {
+     "use": "fill",
+     "name": "pieces",
+     "label": "一页 4 KiB。程序有 20 KiB，内存有 64 KiB，各分成几块？",
+     "under": "程序给出的地址，数据在哪里？",
+     "hint": "页和页框一样大，都是 4 KiB。",
+     "right": "20 ÷ 4 = 5，64 ÷ 4 = 16。页和页框一样大，一页正好放进一个页框。",
+     "wrong": "两边都按 4 KiB 一块来分。",
+     "blanks": [
+      {
+       "part": "1-1",
+       "answer": "5"
+      },
+      {
+       "part": "1-2",
+       "answer": "16"
+      }
+     ]
+    },
+    {
+     "use": "fill",
+     "name": "translate",
+     "label": "每页 1024 字节，第 2 页放在页框 5。虚拟地址 2100 对应哪个物理地址？",
+     "under": "页号查表，偏移照抄",
+     "hint": "先算 2100 里有几个 1024，还剩多少。",
+     "right": "2100 = 2 × 1024 + 52。页号 2 换成页框 5，偏移 52 照抄，得到 5 × 1024 + 52 = 5172。",
+     "wrong": "先从 2100 里去掉整页，剩下的是偏移。再从页框 5 的起点往后数。",
+     "blanks": [
+      {
+       "part": "1-2",
+       "answer": "5172"
+      }
+     ],
+     "notes": {
+      "2100": "这还是转换之前的地址。",
+      "5120": "这是页框 5 的起点，还没加偏移。"
+     }
+    },
+    {
+     "use": "fill",
+     "name": "offset",
+     "label": "按字节编址，一页 8 KiB。页内偏移要占几位？",
+     "under": "页号查表，偏移照抄",
+     "hint": "8 KiB 是多少字节？它是 2 的几次方？",
+     "right": "8 KiB 是 8192 字节，也就是 2 的 13 次方，所以要 13 位。",
+     "wrong": "要能分清一页里的每个字节：几位二进制正好数得完 8192 个？",
+     "blanks": [
+      {
+       "part": "1-2",
+       "answer": "13"
+      }
+     ],
+     "notes": {
+      "8": "8 位只能区分 256 个字节。",
+      "12": "12 位只够 4 KiB。"
+     }
+    },
+    {
+     "use": "fill",
+     "name": "lookup",
+     "label": "每页 4096 字节，第 3 页放在页框 6，页内偏移是 20。物理地址是多少？",
+     "under": "页号查表，偏移照抄",
+     "hint": "先算页框从哪里开始，再加偏移。",
+     "right": "页框 6 从 6 × 4096 = 24576 开始，加上偏移 20，得到 24596。",
+     "wrong": "物理地址是页框的起点，再往后数偏移那么多字节。",
+     "blanks": [
+      {
+       "part": "1-2",
+       "answer": "24596"
+      }
+     ],
+     "notes": {
+      "12308": "这里用的是页号 3，应该换成页框号。",
+      "24576": "这是页框 6 的起点，还差偏移。"
+     }
+    },
+    {
+     "use": "fill",
+     "name": "table-walk",
+     "label": "查一次快表 10 纳秒，读一次内存 100 纳秒，十次里有八次能在快表里查到。平均读一个字节要多久？",
+     "under": "每读一次，都要先查页表",
+     "hint": "没查到时，要读几次内存？",
+     "right": "没查到时多读一次页表，10 + 100 + 100 = 210。平均是 0.8 × 110 + 0.2 × 210 = 130。",
+     "wrong": "没查到时，先读页表，再读数据。两种情况按八比二摊开。",
+     "blanks": [
+      {
+       "part": "1-2",
+       "answer": "210"
+      },
+      {
+       "part": "1-3",
+       "answer": "130"
+      }
+     ],
+     "notes": {
+      "160": "两种情况不是各占一半。",
+      "200": "还要加上查快表的 10 纳秒。没查到，也已经查过一次了。"
+     }
+    },
+    {
+     "use": "pick",
+     "name": "absent",
+     "label": "要读的页还没装入内存，系统还有空闲的页框。会发生什么？",
+     "under": "查到了，页却不在内存里",
+     "hint": "先看页在不在，再看有没有空位。",
+     "right": "页不在内存里就会缺页。还有空闲的页框，直接装进去就行。",
+     "options": [
+      {
+       "id": "hit",
+       "text": "直接命中"
+      },
+      {
+       "id": "free",
+       "text": "缺页，不用换出"
+      },
+      {
+       "id": "full",
+       "text": "缺页，必须换出"
+      }
+     ],
+     "answer": [
+      "free"
+     ],
+     "notes": {
+      "hit": "有空位，不等于要读的页已经在内存里。",
+      "full": "还有空位，不用换出别的页。"
+     }
+    }
+   ],
+   "text": [
+    {
+     "text": "程序给出的地址，数据在哪里？",
+     "under": "程序给出的地址，数据在哪里？"
+    },
+    {
+     "text": "页号查表，偏移照抄",
+     "under": "页号查表，偏移照抄"
+    },
+    {
+     "text": "每读一次，都要先查页表",
+     "under": "每读一次，都要先查页表"
+    },
+    {
+     "text": "查到了，页却不在内存里",
+     "under": "查到了，页却不在内存里"
+    }
+   ],
+   "formulas": {}
+  }
+ },
  "replacement": {
   "files": [
    {
@@ -2730,168 +3958,6 @@ export const lessons: Record<string, Built> = {
      "text": "看切口随着每页的大小往哪边移。",
      "under": "每页变大，地址怎么拆？",
      "board": "split"
-    }
-   ],
-   "formulas": {}
-  }
- },
- "translation": {
-  "files": [
-   {
-    "name": "translation.mdx",
-    "source": "import { Blank, Fill, Right, Wrong } from \"lectio\";\n\n# 程序给出的地址，在内存的哪里？\n\n程序用的是**虚拟地址**。它按固定大小分成页，物理内存也分成同样大小的页框。**页表**记着哪一页放在哪个页框。\n\n要找地址 8205，先把它拆成两段。每页 4096 字节，8205 里有 2 个整页，还剩 13。所以它在第 2 页，**页内偏移**是 13。\n\n再查页表。假如第 2 页放在页框 7，换掉的只是页号，偏移照抄：\n\n| | 虚拟地址 | 物理地址 |\n| --- | --- | --- |\n| 在哪一块 | 第 2 页 | 页框 7 |\n| 页内偏移 | 13 | 13 |\n| 算出来 | 2 × 4096 + 13 = 8205 | 7 × 4096 + 13 = 28685 |\n\n换一组数试试。每页 1024 字节，第 1 页放在页框 4。\n\n<Fill name=\"physical\">\n  虚拟地址 1054 对应哪个物理地址？\n\n  | 页内偏移 | 物理地址 |\n  | --- | --- |\n  | <Blank answer=\"30\" /> | <Blank answer=\"4126\" /> |\n\n  <Right>1054 = 1 × 1024 + 30，换成 4 × 1024 + 30 = 4126。</Right>\n  <Wrong>先从 1054 里去掉一个整页，剩下的是偏移。再从页框 4 的起点往后数。</Wrong>\n</Fill>"
-   }
-  ],
-  "program": "var m=Object.create;var l=Object.defineProperty;var p=Object.getOwnPropertyDescriptor;var _=Object.getOwnPropertyNames;var b=Object.getPrototypeOf,f=Object.prototype.hasOwnProperty;var u=(n,e)=>{for(var r in e)l(n,r,{get:e[r],enumerable:!0})},o=(n,e,r,h)=>{if(e&&typeof e==\"object\"||typeof e==\"function\")for(let d of _(e))!f.call(n,d)&&d!==r&&l(n,d,{get:()=>e[d],enumerable:!(h=p(e,d))||h.enumerable});return n};var g=(n,e,r)=>(r=n!=null?m(b(n)):{},o(e||!n||!n.__esModule?l(r,\"default\",{value:n,enumerable:!0}):r,n)),x=n=>o(l({},\"__esModule\",{value:!0}),n);var y={};u(y,{default:()=>s});module.exports=x(y);var t=require(\"lectio/jsx-runtime\"),i=g(require(\"lectio\")),M=require(\"lectio\");function a(n){let e={h1:\"h1\",p:\"p\",strong:\"strong\",table:\"table\",tbody:\"tbody\",td:\"td\",th:\"th\",thead:\"thead\",tr:\"tr\",...n.components};return i||c(\"_lectio\",!1),i.Question||c(\"_lectio.Question\",!0),i.Table||c(\"_lectio.Table\",!0),(0,t.jsxs)(t.Fragment,{children:[(0,t.jsx)(e.h1,{children:\"程序给出的地址，在内存的哪里？\"}),`\n`,(0,t.jsxs)(e.p,{children:[\"程序用的是\",(0,t.jsx)(e.strong,{children:\"虚拟地址\"}),\"。它按固定大小分成页，物理内存也分成同样大小的页框。\",(0,t.jsx)(e.strong,{children:\"页表\"}),\"记着哪一页放在哪个页框。\"]}),`\n`,(0,t.jsxs)(e.p,{children:[\"要找地址 8205，先把它拆成两段。每页 4096 字节，8205 里有 2 个整页，还剩 13。所以它在第 2 页，\",(0,t.jsx)(e.strong,{children:\"页内偏移\"}),\"是 13。\"]}),`\n`,(0,t.jsx)(e.p,{children:\"再查页表。假如第 2 页放在页框 7，换掉的只是页号，偏移照抄：\"}),`\n`,(0,t.jsx)(i.Table,{children:(0,t.jsxs)(e.table,{children:[(0,t.jsx)(e.thead,{children:(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.th,{}),(0,t.jsx)(e.th,{children:\"虚拟地址\"}),(0,t.jsx)(e.th,{children:\"物理地址\"})]})}),(0,t.jsxs)(e.tbody,{children:[(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.td,{children:\"在哪一块\"}),(0,t.jsx)(e.td,{children:\"第 2 页\"}),(0,t.jsx)(e.td,{children:\"页框 7\"})]}),(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.td,{children:\"页内偏移\"}),(0,t.jsx)(e.td,{children:\"13\"}),(0,t.jsx)(e.td,{children:\"13\"})]}),(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.td,{children:\"算出来\"}),(0,t.jsx)(e.td,{children:\"2 × 4096 + 13 = 8205\"}),(0,t.jsx)(e.td,{children:\"7 × 4096 + 13 = 28685\"})]})]})]})}),`\n`,(0,t.jsx)(e.p,{children:\"换一组数试试。每页 1024 字节，第 1 页放在页框 4。\"}),`\n`,(0,t.jsx)(i.Question,{name:\"physical\",children:(0,t.jsx)(i.Table,{children:(0,t.jsxs)(e.table,{children:[(0,t.jsx)(e.thead,{children:(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.th,{children:\"页内偏移\"}),(0,t.jsx)(e.th,{children:\"物理地址\"})]})}),(0,t.jsx)(e.tbody,{children:(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.td,{children:\"\"}),(0,t.jsx)(e.td,{children:\"\"})]})})]})})})]})}function s(n={}){let{wrapper:e}=n.components||{};return e?(0,t.jsx)(e,{...n,children:(0,t.jsx)(a,{...n})}):a(n)}function c(n,e){throw new Error(\"Expected \"+(e?\"component\":\"object\")+\" `\"+n+\"` to be defined: you likely forgot to import, pass, or provide it.\")}\n",
-  "manifest": {
-   "sdk": "0.1",
-   "title": "程序给出的地址，在内存的哪里？",
-   "headings": [
-    {
-     "level": 1,
-     "text": "程序给出的地址，在内存的哪里？"
-    }
-   ],
-   "questions": [
-    {
-     "use": "fill",
-     "name": "physical",
-     "label": "虚拟地址 1054 对应哪个物理地址？",
-     "under": "程序给出的地址，在内存的哪里？",
-     "right": "1054 = 1 × 1024 + 30，换成 4 × 1024 + 30 = 4126。",
-     "wrong": "先从 1054 里去掉一个整页，剩下的是偏移。再从页框 4 的起点往后数。",
-     "blanks": [
-      {
-       "part": "1-1",
-       "answer": "30"
-      },
-      {
-       "part": "1-2",
-       "answer": "4126"
-      }
-     ]
-    }
-   ],
-   "text": [
-    {
-     "text": "程序给出的地址，在内存的哪里？",
-     "under": "程序给出的地址，在内存的哪里？"
-    },
-    {
-     "text": "程序用的是虚拟地址。它按固定大小分成页，物理内存也分成同样大小的页框。页表记着哪一页放在哪个页框。",
-     "under": "程序给出的地址，在内存的哪里？"
-    },
-    {
-     "text": "要找地址 8205，先把它拆成两段。每页 4096 字节，8205 里有 2 个整页，还剩 13。所以它在第 2 页，页内偏移是 13。",
-     "under": "程序给出的地址，在内存的哪里？"
-    },
-    {
-     "text": "再查页表。假如第 2 页放在页框 7，换掉的只是页号，偏移照抄：",
-     "under": "程序给出的地址，在内存的哪里？"
-    },
-    {
-     "text": "虚拟地址 · 物理地址",
-     "under": "程序给出的地址，在内存的哪里？"
-    },
-    {
-     "text": "在哪一块 · 第 2 页 · 页框 7",
-     "under": "程序给出的地址，在内存的哪里？"
-    },
-    {
-     "text": "页内偏移 · 13 · 13",
-     "under": "程序给出的地址，在内存的哪里？"
-    },
-    {
-     "text": "算出来 · 2 × 4096 + 13 = 8205 · 7 × 4096 + 13 = 28685",
-     "under": "程序给出的地址，在内存的哪里？"
-    },
-    {
-     "text": "换一组数试试。每页 1024 字节，第 1 页放在页框 4。",
-     "under": "程序给出的地址，在内存的哪里？"
-    }
-   ],
-   "formulas": {}
-  }
- },
- "translation.practice": {
-  "files": [
-   {
-    "name": "translation.practice.mdx",
-    "source": "import { Blank, Feedback, Fill, Hint, Right, Wrong } from \"lectio\";\n\n## 程序给出的地址，在内存的哪里？\n\n<Fill name=\"translate\">\n  每页 1024 字节，第 2 页放在页框 5。虚拟地址 2100 对应哪个物理地址？\n\n  | 虚拟地址 | 物理地址 |\n  | --- | --- |\n  | 2100 | <Blank answer=\"5172\" /> |\n\n  <Hint>先算 2100 里有几个 1024，还剩多少。</Hint>\n  <Right>2100 = 2 × 1024 + 52。页号 2 换成页框 5，偏移 52 照抄，得到 5 × 1024 + 52 = 5172。</Right>\n  <Wrong>先从 2100 里去掉整页，剩下的是偏移。再从页框 5 的起点往后数。</Wrong>\n  <Feedback for=\"5120\">这是页框 5 的起点，还没加偏移。</Feedback>\n  <Feedback for=\"2100\">这还是转换之前的地址。</Feedback>\n</Fill>\n\n<Fill name=\"offset\">\n  按字节编址，一页 8 KiB。页内偏移要占几位？\n\n  | 一页的大小 | 页内偏移 |\n  | --- | --- |\n  | 8 KiB | <Blank answer=\"13\" /> 位 |\n\n  <Hint>8 KiB 是多少字节？它是 2 的几次方？</Hint>\n  <Right>8 KiB 是 8192 字节，也就是 2 的 13 次方，所以要 13 位。</Right>\n  <Wrong>要能分清一页里的每个字节：几位二进制正好数得完 8192 个？</Wrong>\n  <Feedback for=\"12\">12 位只够 4 KiB。</Feedback>\n  <Feedback for=\"8\">8 位只能区分 256 个字节。</Feedback>\n</Fill>\n\n<Fill name=\"lookup\">\n  每页 4096 字节，第 3 页放在页框 6，页内偏移是 20。物理地址是多少？\n\n  | 位置 | 物理地址 |\n  | --- | --- |\n  | 页框 6，偏移 20 | <Blank answer=\"24596\" /> |\n\n  <Hint>先算页框从哪里开始，再加偏移。</Hint>\n  <Right>页框 6 从 6 × 4096 = 24576 开始，加上偏移 20，得到 24596。</Right>\n  <Wrong>物理地址是页框的起点，再往后数偏移那么多字节。</Wrong>\n  <Feedback for=\"24576\">这是页框 6 的起点，还差偏移。</Feedback>\n  <Feedback for=\"12308\">这里用的是页号 3，应该换成页框号。</Feedback>\n</Fill>"
-   }
-  ],
-  "program": "var b=Object.create;var c=Object.defineProperty;var _=Object.getOwnPropertyDescriptor;var m=Object.getOwnPropertyNames;var f=Object.getPrototypeOf,u=Object.prototype.hasOwnProperty;var p=(n,e)=>{for(var r in e)c(n,r,{get:e[r],enumerable:!0})},h=(n,e,r,o)=>{if(e&&typeof e==\"object\"||typeof e==\"function\")for(let l of m(e))!u.call(n,l)&&l!==r&&c(n,l,{get:()=>e[l],enumerable:!(o=_(e,l))||o.enumerable});return n};var x=(n,e,r)=>(r=n!=null?b(f(n)):{},h(e||!n||!n.__esModule?c(r,\"default\",{value:n,enumerable:!0}):r,n)),y=n=>h(c({},\"__esModule\",{value:!0}),n);var g={};p(g,{default:()=>s});module.exports=y(g);var t=require(\"lectio/jsx-runtime\"),i=x(require(\"lectio\")),Q=require(\"lectio\");function a(n){let e={h2:\"h2\",table:\"table\",tbody:\"tbody\",td:\"td\",th:\"th\",thead:\"thead\",tr:\"tr\",...n.components};return i||d(\"_lectio\",!1),i.Question||d(\"_lectio.Question\",!0),i.Table||d(\"_lectio.Table\",!0),(0,t.jsxs)(t.Fragment,{children:[(0,t.jsx)(e.h2,{children:\"程序给出的地址，在内存的哪里？\"}),`\n`,(0,t.jsx)(i.Question,{name:\"translate\",children:(0,t.jsx)(i.Table,{children:(0,t.jsxs)(e.table,{children:[(0,t.jsx)(e.thead,{children:(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.th,{children:\"虚拟地址\"}),(0,t.jsx)(e.th,{children:\"物理地址\"})]})}),(0,t.jsx)(e.tbody,{children:(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.td,{children:\"2100\"}),(0,t.jsx)(e.td,{children:\"\"})]})})]})})}),`\n`,(0,t.jsx)(i.Question,{name:\"offset\",children:(0,t.jsx)(i.Table,{children:(0,t.jsxs)(e.table,{children:[(0,t.jsx)(e.thead,{children:(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.th,{children:\"一页的大小\"}),(0,t.jsx)(e.th,{children:\"页内偏移\"})]})}),(0,t.jsx)(e.tbody,{children:(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.td,{children:\"8 KiB\"}),(0,t.jsxs)(e.td,{children:[\"\",\" 位\"]})]})})]})})}),`\n`,(0,t.jsx)(i.Question,{name:\"lookup\",children:(0,t.jsx)(i.Table,{children:(0,t.jsxs)(e.table,{children:[(0,t.jsx)(e.thead,{children:(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.th,{children:\"位置\"}),(0,t.jsx)(e.th,{children:\"物理地址\"})]})}),(0,t.jsx)(e.tbody,{children:(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.td,{children:\"页框 6，偏移 20\"}),(0,t.jsx)(e.td,{children:\"\"})]})})]})})})]})}function s(n={}){let{wrapper:e}=n.components||{};return e?(0,t.jsx)(e,{...n,children:(0,t.jsx)(a,{...n})}):a(n)}function d(n,e){throw new Error(\"Expected \"+(e?\"component\":\"object\")+\" `\"+n+\"` to be defined: you likely forgot to import, pass, or provide it.\")}\n",
-  "manifest": {
-   "sdk": "0.1",
-   "headings": [
-    {
-     "level": 2,
-     "text": "程序给出的地址，在内存的哪里？"
-    }
-   ],
-   "questions": [
-    {
-     "use": "fill",
-     "name": "translate",
-     "label": "每页 1024 字节，第 2 页放在页框 5。虚拟地址 2100 对应哪个物理地址？",
-     "under": "程序给出的地址，在内存的哪里？",
-     "hint": "先算 2100 里有几个 1024，还剩多少。",
-     "right": "2100 = 2 × 1024 + 52。页号 2 换成页框 5，偏移 52 照抄，得到 5 × 1024 + 52 = 5172。",
-     "wrong": "先从 2100 里去掉整页，剩下的是偏移。再从页框 5 的起点往后数。",
-     "blanks": [
-      {
-       "part": "1-2",
-       "answer": "5172"
-      }
-     ],
-     "notes": {
-      "2100": "这还是转换之前的地址。",
-      "5120": "这是页框 5 的起点，还没加偏移。"
-     }
-    },
-    {
-     "use": "fill",
-     "name": "offset",
-     "label": "按字节编址，一页 8 KiB。页内偏移要占几位？",
-     "under": "程序给出的地址，在内存的哪里？",
-     "hint": "8 KiB 是多少字节？它是 2 的几次方？",
-     "right": "8 KiB 是 8192 字节，也就是 2 的 13 次方，所以要 13 位。",
-     "wrong": "要能分清一页里的每个字节：几位二进制正好数得完 8192 个？",
-     "blanks": [
-      {
-       "part": "1-2",
-       "answer": "13"
-      }
-     ],
-     "notes": {
-      "8": "8 位只能区分 256 个字节。",
-      "12": "12 位只够 4 KiB。"
-     }
-    },
-    {
-     "use": "fill",
-     "name": "lookup",
-     "label": "每页 4096 字节，第 3 页放在页框 6，页内偏移是 20。物理地址是多少？",
-     "under": "程序给出的地址，在内存的哪里？",
-     "hint": "先算页框从哪里开始，再加偏移。",
-     "right": "页框 6 从 6 × 4096 = 24576 开始，加上偏移 20，得到 24596。",
-     "wrong": "物理地址是页框的起点，再往后数偏移那么多字节。",
-     "blanks": [
-      {
-       "part": "1-2",
-       "answer": "24596"
-      }
-     ],
-     "notes": {
-      "12308": "这里用的是页号 3，应该换成页框号。",
-      "24576": "这是页框 6 的起点，还差偏移。"
-     }
-    }
-   ],
-   "text": [
-    {
-     "text": "程序给出的地址，在内存的哪里？",
-     "under": "程序给出的地址，在内存的哪里？"
     }
    ],
    "formulas": {}

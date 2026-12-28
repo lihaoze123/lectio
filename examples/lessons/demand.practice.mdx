@@ -1,16 +1,45 @@
-import { Feedback, Hint, Option, Pick, Right } from "lectio";
+import { Blank, Feedback, Fill, Hint, Option, Pick, Right, Wrong } from "lectio";
 
-## 缺页处理
+## 看一幅插图，要装入整本图册吗？
 
-<Pick name="absent" answer="free">
-  要读的页还没装入内存，系统还有空闲的页框。会发生什么？
+<Fill name="first-read">
+  页都没有装入，页框够用。依次读第 1、4、1、6、4 页，缺页几次？
 
-  <Option id="hit">直接命中</Option>
-  <Option id="free">缺页，不用换出</Option>
-  <Option id="full">缺页，必须换出</Option>
+  | 读的次数 | 缺页 |
+  | --- | --- |
+  | 5 次 | <Blank answer="3" /> 次 |
 
-  <Hint>先看页在不在，再看有没有空位。</Hint>
-  <Right>页不在内存里就会缺页。还有空闲的页框，直接装进去就行。</Right>
-  <Feedback for="hit">有空位，不等于要读的页已经在内存里。</Feedback>
-  <Feedback for="full">还有空位，不用换出别的页。</Feedback>
+  <Hint>哪几次读到的是新的一页？</Hint>
+  <Right>第一次读 1、4、6 时各缺页一次。再读 1 和 4 时，它们已经在内存里了。</Right>
+  <Wrong>用到才装，装过就留着。只数第一次读到的页。</Wrong>
+  <Feedback for="5">5 是一共读的次数，有两次读的是装入过的页。</Feedback>
+</Fill>
+
+## 用到才装，为什么不慢
+
+<Pick name="kind" answer="space">
+  程序把一个数组从头到尾读一遍，每个元素只读一次。只看数组，这体现了哪种局部性？
+
+  <Option id="time">时间局部性</Option>
+  <Option id="space">空间局部性</Option>
+  <Option id="none">都没有</Option>
+
+  <Hint>有没有哪个元素读了第二次？下一个要读的在哪里？</Hint>
+  <Right>没有元素读第二次，但下一个要读的总在旁边，所以是空间局部性。</Right>
+  <Feedback for="time">时间局部性说的是刚用过的还会再用。这里每个元素只读一次。</Feedback>
+  <Feedback for="none">下一个要读的元素总在旁边，这就是一种规律。</Feedback>
 </Pick>
+
+## 缺页要多少见才行
+
+<Fill name="effective">
+  读一次内存 100 纳秒，缺页一次多花 10 毫秒。每 20 万次访问缺页一次，平均一次要多久？
+
+  | 平均多花 | 平均用时 |
+  | --- | --- |
+  | <Blank answer="50" /> 纳秒 | <Blank answer="150" /> 纳秒 |
+
+  <Hint>10 毫秒是 1000 万纳秒，摊到 20 万次上。</Hint>
+  <Right>10000000 ÷ 200000 = 50，加上读一次内存的 100 纳秒，平均 150 纳秒。</Right>
+  <Wrong>先把 10 毫秒换成纳秒，平均摊到每次访问上，再加上读内存的时间。</Wrong>
+</Fill>

@@ -1,0 +1,90 @@
+import { Blank, Feedback, Fill, Hint, Option, Pick, Right, Wrong } from "lectio";
+
+## 程序给出的地址，数据在哪里？
+
+<Fill name="pieces">
+  一页 4 KiB。程序有 20 KiB，内存有 64 KiB，各分成几块？
+
+  | 程序的页 | 内存的页框 |
+  | --- | --- |
+  | <Blank answer="5" /> 页 | <Blank answer="16" /> 个 |
+
+  <Hint>页和页框一样大，都是 4 KiB。</Hint>
+  <Right>20 ÷ 4 = 5，64 ÷ 4 = 16。页和页框一样大，一页正好放进一个页框。</Right>
+  <Wrong>两边都按 4 KiB 一块来分。</Wrong>
+</Fill>
+
+## 页号查表，偏移照抄
+
+<Fill name="translate">
+  每页 1024 字节，第 2 页放在页框 5。虚拟地址 2100 对应哪个物理地址？
+
+  | 虚拟地址 | 物理地址 |
+  | --- | --- |
+  | 2100 | <Blank answer="5172" /> |
+
+  <Hint>先算 2100 里有几个 1024，还剩多少。</Hint>
+  <Right>2100 = 2 × 1024 + 52。页号 2 换成页框 5，偏移 52 照抄，得到 5 × 1024 + 52 = 5172。</Right>
+  <Wrong>先从 2100 里去掉整页，剩下的是偏移。再从页框 5 的起点往后数。</Wrong>
+  <Feedback for="5120">这是页框 5 的起点，还没加偏移。</Feedback>
+  <Feedback for="2100">这还是转换之前的地址。</Feedback>
+</Fill>
+
+<Fill name="offset">
+  按字节编址，一页 8 KiB。页内偏移要占几位？
+
+  | 一页的大小 | 页内偏移 |
+  | --- | --- |
+  | 8 KiB | <Blank answer="13" /> 位 |
+
+  <Hint>8 KiB 是多少字节？它是 2 的几次方？</Hint>
+  <Right>8 KiB 是 8192 字节，也就是 2 的 13 次方，所以要 13 位。</Right>
+  <Wrong>要能分清一页里的每个字节：几位二进制正好数得完 8192 个？</Wrong>
+  <Feedback for="12">12 位只够 4 KiB。</Feedback>
+  <Feedback for="8">8 位只能区分 256 个字节。</Feedback>
+</Fill>
+
+<Fill name="lookup">
+  每页 4096 字节，第 3 页放在页框 6，页内偏移是 20。物理地址是多少？
+
+  | 位置 | 物理地址 |
+  | --- | --- |
+  | 页框 6，偏移 20 | <Blank answer="24596" /> |
+
+  <Hint>先算页框从哪里开始，再加偏移。</Hint>
+  <Right>页框 6 从 6 × 4096 = 24576 开始，加上偏移 20，得到 24596。</Right>
+  <Wrong>物理地址是页框的起点，再往后数偏移那么多字节。</Wrong>
+  <Feedback for="24576">这是页框 6 的起点，还差偏移。</Feedback>
+  <Feedback for="12308">这里用的是页号 3，应该换成页框号。</Feedback>
+</Fill>
+
+## 每读一次，都要先查页表
+
+<Fill name="table-walk">
+  查一次快表 10 纳秒，读一次内存 100 纳秒，十次里有八次能在快表里查到。平均读一个字节要多久？
+
+  | 查到 | 没查到 | 平均 |
+  | --- | --- | --- |
+  | 110 纳秒 | <Blank answer="210" /> 纳秒 | <Blank answer="130" /> 纳秒 |
+
+  <Hint>没查到时，要读几次内存？</Hint>
+  <Right>没查到时多读一次页表，10 + 100 + 100 = 210。平均是 0.8 × 110 + 0.2 × 210 = 130。</Right>
+  <Wrong>没查到时，先读页表，再读数据。两种情况按八比二摊开。</Wrong>
+  <Feedback for="200">还要加上查快表的 10 纳秒。没查到，也已经查过一次了。</Feedback>
+  <Feedback for="160">两种情况不是各占一半。</Feedback>
+</Fill>
+
+## 查到了，页却不在内存里
+
+<Pick name="absent" answer="free">
+  要读的页还没装入内存，系统还有空闲的页框。会发生什么？
+
+  <Option id="hit">直接命中</Option>
+  <Option id="free">缺页，不用换出</Option>
+  <Option id="full">缺页，必须换出</Option>
+
+  <Hint>先看页在不在，再看有没有空位。</Hint>
+  <Right>页不在内存里就会缺页。还有空闲的页框，直接装进去就行。</Right>
+  <Feedback for="hit">有空位，不等于要读的页已经在内存里。</Feedback>
+  <Feedback for="full">还有空位，不用换出别的页。</Feedback>
+</Pick>

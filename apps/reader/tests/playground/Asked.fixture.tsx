@@ -10,7 +10,7 @@ mount(() => (
   <Scroll class="flex-1">
     <View style={{ padding: 24 }}>
       <LessonView id="asked" lesson={lessons["replacement.practice"]} />
-      <LessonView id="more" lesson={lessons["translation.practice"]} />
+      <LessonView id="more" lesson={lessons["paging.practice"]} />
     </View>
   </Scroll>
 ));

@@ -1,0 +1,126 @@
+import { Blank, Drawing, Example, Feedback, Fill, Option, Pick, Right, Wrong } from "lectio";
+
+export const cell = 28;
+export const left = [60, 212];
+
+# 看一幅插图，要装入整本图册吗？
+
+一本图册的文件有 400 KiB，按 4 KiB 一页来分，正好 100 页。看图程序打开它，只看其中一幅插图。要是先把 100 页都读进内存，既要等磁盘，又要占 100 个页框，大部分却根本用不上。
+
+系统的做法是先一页也不装，只记下这 100 页对应文件的哪一段[^mapped]，存在位都写 0。程序真的读到哪一页，就缺页一次，这时才把那一页装进来。这叫**请求分页**[^demand]，也就是用到才装。
+
+放大插图时，程序依次读第 2、3、2、4 页：
+
+| 读第几页 | 结果 | 内存里有 |
+| --- | --- | --- |
+| 2 | 缺页 | 2 |
+| 3 | 缺页 | 2、3 |
+| 2 | 命中 | 2、3 |
+| 4 | 缺页 | 2、3、4 |
+
+读了四次，只装入 3 页。其余 97 页一直留在磁盘上，程序也察觉不到，它看到的地址照样从头连到尾。
+
+<Fill name="next">
+  程序接着读第 3、5、2、5 页，页框还够用。又缺页几次？现在一共占了几个页框？
+
+  | 又缺页 | 一共占了 |
+  | --- | --- |
+  | <Blank answer="1" /> 次 | <Blank answer="4" /> 个 |
+
+  <Right>只有第一次读 5 时缺页。加上原来的 2、3、4，一共占了 4 个页框。</Right>
+  <Wrong>装入过的页，再读就是命中。逐个对一对，哪一页是第一次读到。</Wrong>
+</Fill>
+
+## 用到才装，为什么不慢
+
+每一页第一次读到时，都要等一次磁盘。如果每次读的都是新的一页，这样装反而更慢。好在程序的访问往往集中在几处，这叫**局部性**[^locality]。看一段把像素加起来的循环：
+
+```c
+for (int i = 0; i < n; i++) {
+    sum += pixels[i];
+}
+```
+
+每一轮执行的都是同样几条指令。刚用过的，马上又会用到，这是**时间局部性**。数组里的像素每个只读一次，但下一个就在旁边。用过一处，附近的也快要用到，这是**空间局部性**。
+
+一个像素占 1 字节，一页就放得下 4096 个。读一页里的第一个像素时缺页，整页都装了进来，后面 4095 次全都命中。
+
+换一种读法，结果就不一样了。假设图片每行正好 4096 个像素，一行占一页：
+
+<Drawing alt="图片的前四行，每行占一页。左边横着读，四个像素都在第 0 页。右边竖着读，四个像素分别在第 0、1、2、3 页。" caption="每行占一页，圆点是要读的四个像素">
+  <svg viewBox="0 0 324 148">
+    {["横着读", "竖着读"].map((name, g) => (
+      <g>
+        <text x={left[g] + 56} y="12" textAnchor="middle" fontSize="13">{name}</text>
+        {[0, 1, 2, 3].map((row) => (
+          <g>
+            <rect x={left[g]} y={30 + row * cell} width={4 * cell} height={cell} />
+            {[1, 2, 3].map((n) => <line x1={left[g] + n * cell} y1={30 + row * cell} x2={left[g] + n * cell} y2={30 + (row + 1) * cell} />)}
+          </g>
+        ))}
+        {[0, 1, 2, 3].map((n) => (
+          <circle cx={left[g] + cell / 2 + (g ? 0 : n * cell)} cy={30 + cell / 2 + (g ? n * cell : 0)} r="5" fill="currentColor" stroke="none" />
+        ))}
+      </g>
+    ))}
+    {[0, 1, 2, 3].map((row) => <text x="48" y={30 + row * cell + cell / 2} textAnchor="end" dominantBaseline="central" fontSize="13">第 {row} 页</text>)}
+  </svg>
+</Drawing>
+
+<Fill name="direction">
+  两种读法各读 100 个像素，都从左上角开始，图片还没有装入。各缺页几次？
+
+  | 读法 | 缺页 |
+  | --- | --- |
+  | 横着读 | <Blank answer="1" /> 次 |
+  | 竖着读 | <Blank answer="100" /> 次 |
+
+  <Right>横着读，100 个像素都在同一页。竖着读，每个像素都在新的一页。</Right>
+  <Wrong>先想每个像素在哪一页。同一行的都在同一页，换一行就换了一页。</Wrong>
+  <Feedback for="4">4 是图里画出来的行数。这次要往下读 100 行。</Feedback>
+</Fill>
+
+算出来的和是一样的，快慢却差得很远。所以处理大图时，要顺着像素在内存里存放的次序读。
+
+## 缺页要多少见才行
+
+缺页一次有多贵？读一次内存约 100 纳秒，从机械硬盘读一页约 10 毫秒，差了 10 万倍。
+
+<Example>
+  读一次内存 100 纳秒，缺页一次多花 10 毫秒。每 1000 次访问缺页一次，平均一次要多久？
+
+  1. 不管缺不缺页，最后都要读一次内存，100 纳秒。
+  2. 10 毫秒是 1000 万纳秒，摊到 1000 次上，每次多花 $10000000 \div 1000 = 10000$ 纳秒。
+  3. 加起来，$100 + 10000 = 10100$ 纳秒。
+
+  平均 10100 纳秒，是不缺页时的 101 倍。
+</Example>
+
+换成别的数也一样算。设读一次内存要 $m$，缺页一次多花 $d$，缺页的比例是 $p$，那么平均每次要：
+
+$$
+T = m + p\,d
+$$
+
+这叫**有效访问时间**[^time]。
+
+<Pick name="rare" answer="rarely">
+  要让平均用时只比不缺页时多一成，至少要多少次访问才缺页一次？
+
+  <Option id="often">每 1 万次一次</Option>
+  <Option id="sometimes">每 10 万次一次</Option>
+  <Option id="rarely">每 100 万次一次</Option>
+
+  <Right>多一成就是多 10 纳秒。10 毫秒要摊到 100 万次访问上，每次才多花 10 纳秒。</Right>
+  <Feedback for="often">这样平均每次多花 1000 纳秒，是读一次内存的 10 倍。</Feedback>
+  <Feedback for="sometimes">这样平均每次多花 100 纳秒，用时翻了一倍。</Feedback>
+</Pick>
+
+照这样算，横着读图时每 4096 次缺页一次，还是太多。所以系统看出程序在顺着读，就会提前把后面几页也装进来，这叫**预读**。
+
+更要紧的是，装进来的页能反复用到。前提是它还留在内存里。页框一旦不够，就得换出一些页，换错了又要再等一次磁盘。
+
+[^mapped]: [John Bell，Operating Systems: Virtual Memory](https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/9_VirtualMemory.html)，9.7.1 节，把文件映射到地址空间。
+[^demand]: [《Operating Systems: Three Easy Pieces》第 22 章](https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys-policy.pdf)，22.10 节，请求分页和预读。
+[^locality]: [《Operating Systems: Three Easy Pieces》第 22 章](https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys-policy.pdf)，22.5 节，两种局部性。
+[^time]: [《Operating Systems: Three Easy Pieces》第 22 章](https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys-policy.pdf)，22.1 节，平均访问时间，两个用时也取自这里。

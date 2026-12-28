@@ -49,6 +49,12 @@ test("题目的答案与重新推演的结果一致", () => {
   is("translate", 5 * 1024 + (2100 % 1024));
   is("offset", Math.log2(8 * 1024));
   is("lookup", 6 * 4096 + 20);
+  is("pieces", 20 / 4, 64 / 4);
+  is("table-walk", 10 + 100 + 100, 0.8 * 110 + 0.2 * 210);
+  is("first-read", replay("fifo", 9, [1, 4, 1, 6, 4]).faults);
+  is("effective", 1e7 / 2e5, 100 + 1e7 / 2e5);
+  const circle = [1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3];
+  is("loop", replay("fifo", 2, circle).faults, replay("fifo", 3, circle).faults);
   is("window", new Set([2, 1, 3, 2, 4]).size);
   is("decimal", parseInt("1101", 2));
   is("count", 2 ** 5);
@@ -93,6 +99,11 @@ test("继续回到没学完的那一个，学完后接着往下，不拉回开�
   const drill = f.next()!;
   expect(drill.kind).toBe("drill");
   f.skip(drill);
+  for (const id of ["allotment", "working-set", "thrashing"]) {
+    expect(f.next()?.id).toBe(id);
+    f.finish(id);
+  }
+  f.skip(f.next()!);
   expect(f.next()?.id).toBe("why");
 });
 
@@ -157,17 +168,17 @@ test("判错了可以改：读者说会就是会，记录按改过的算", () =>
   f.answer({ given: ["1"] });
   f.check();
   expect(f.round()!.answers[0].knew).toBe(false);
-  expect(f.isDone(f.step("translation")!)).toBe(false);
+  expect(f.isDone(f.step("pages")!)).toBe(false);
   f.know();
-  expect(f.isDone(f.step("translation")!)).toBe(true);
+  expect(f.isDone(f.step("pages")!)).toBe(true);
   const g = createFlow("empty", () => noon(0));
   g.passChapter(2);
   g.know();
   // Pressed too fast. Back, and it is as if it had never been said.
   g.goBack();
   g.giveUp();
-  expect(g.isDone(g.step("translation")!)).toBe(false);
-  expect(g.own().memory.translation).toBe(undefined);
+  expect(g.isDone(g.step("pages")!)).toBe(false);
+  expect(g.own().memory.pages).toBe(undefined);
 });
 
 test("一道题只记一份：在练习页做完，地图上的小节练习也算做完", () => {
@@ -208,13 +219,14 @@ test("一个知识点只有一种说法：最近一次说的，地图、清单�
   // A review left open does not ask again what was answered elsewhere.
   f.reviewDue();
   const asked = f.round()!.questions.map((q) => q.id);
-  expect(asked.length).toBe(2);
+  const last = asked.at(-1)!;
+  expect(asked.length).toBe(7);
   f.leave();
-  f.record(asked[0], true);
+  for (const id of asked.slice(0, -1)) f.record(id, true);
   f.reviewDue();
-  expect(f.round()!.questions.map((q) => q.id)).toEqual([asked[1]]);
+  expect(f.round()!.questions.map((q) => q.id)).toEqual([last]);
   f.leave();
-  f.record(asked[1], true);
+  f.record(last, true);
   expect(f.pending("review")).toBe(undefined);
 });
 
@@ -237,7 +249,7 @@ test("从清单学：下一个是清单里的下一个，看完回清单，再�
   expect(f.unsure(2)).toEqual([]);
   // A point whose lesson is not written can still be asked again, or it would never leave.
   f.record("absent", false);
-  onward(f, f.unsure(2), back, back)!.go();
+  onward(f, f.unsure(2).map((p) => ({ ...p, lesson: undefined })), back, back)!.go();
   f.know();
   expect(f.unsure(2)).toEqual([]);
 });
@@ -352,7 +364,7 @@ test("别的小节和另一本书也从讲义取", async () => {
   await app.press("section-os-3-2");
   await app.waitFor("step-translation");
   await enter(app, "translation");
-  await app.waitFor("physical");
+  await app.waitFor("larger");
   await app.press("point-back");
   await app.press("book-name");
   await app.press("二进制入门");
@@ -454,15 +466,25 @@ test("小节练习：可以作答，可以直接说会，做完列出还不会�
   expect(app.accessibility("step-os-3-4-drill")?.name).toContain("2 题不会");
 });
 
+// Says "known" to all that is left.
+async function through(app: App) {
+  for (let i = 0; i < 40 && !app.shows("result"); i++) {
+    await app.press("proceed");
+    await app.wait(20);
+  }
+}
 test("练习首页三块：该复习的、按章做题、题集。没有要复习的就不提", async () => {
   for (const size of [phone, desktop]) {
     const app = await open("../../playground/Flow.tsx", size);
     await app.press("tab-practice");
     await app.waitFor("review-names");
-    expect(app.texts("review-names")).toEqual(["地址转换缺页处理"]);
+    expect(app.texts("review-names")).toEqual(["页与页框地址转换快表缺页处理"]);
     // A wrong number says what went wrong, and the right one is shown.
     await app.press("review-start");
-    await app.waitFor("ask-blank-0");
+    await app.waitFor("1 / 7");
+    await app.press("proceed");
+    await app.press("proceed");
+    await app.waitFor("2 / 7");
     await app.type("ask-blank-0", "5120");
     await app.keyboard.press("enter");
     await app.waitFor("这是页框 5 的起点，还没加偏移。");
@@ -470,12 +492,10 @@ test("练习首页三块：该复习的、按章做题、题集。没有要复�
     await app.press("proceed");
     await app.press("previous");
     expect(app.shows("answers")).toBe(true);
-    await app.press("proceed");
-    await app.press("proceed");
-    await app.press("proceed");
-    await app.waitFor("会 1 个，还有 1 个不会");
+    await through(app);
+    await app.waitFor("会 6 个，还有 1 个不会");
     await app.press("result-next");
-    await app.waitFor("程序给出的地址，");
+    await app.waitFor("页号查表，");
     // From a list, and back to it.
     expect(app.texts("proceed")).toEqual(["看完了，回清单"]);
     await app.press("proceed");
@@ -515,9 +535,8 @@ test("复习先看答案再说会不会，点错了两边都能改", async () =>
   await app.press("previous");
   expect(app.texts("knew")).toEqual(["其实不会"]);
   await app.press("knew");
-  await app.press("proceed");
-  await app.press("proceed");
-  await app.waitFor("会 1 个，还有 1 个不会");
+  await through(app);
+  await app.waitFor("会 6 个，还有 1 个不会");
 });
 
 test("整章闪过：全说会，一路点完，回来全打勾", async () => {
@@ -528,10 +547,7 @@ test("整章闪过：全说会，一路点完，回来全打勾", async () => {
   await app.press("chapter-back");
   await app.press("chapter-2");
   await app.press("chapter-start");
-  for (let i = 0; i < 30 && !app.shows("result"); i++) {
-    await app.press("proceed");
-    await app.wait(20);
-  }
+  await through(app);
   await app.waitFor("都会了");
   await app.press("result-next");
   await app.waitFor("chapter-start");

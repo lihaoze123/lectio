@@ -1,6 +1,20 @@
-import { Blank, Feedback, Fill, Hint, Right, Wrong } from "lectio";
+import { Blank, Feedback, Fill, Hint, Option, Pick, Right, Wrong } from "lectio";
 
-## 工作集
+## 少给一个页框，会差多少？
+
+<Fill name="loop">
+  程序转着圈读第 1、2、3 页，读四圈，用 FIFO，页框一开始是空的。各缺页几次？
+
+  | 2 个页框 | 3 个页框 |
+  | --- | --- |
+  | <Blank answer="12" /> 次 | <Blank answer="3" /> 次 |
+
+  <Hint>三页留得下吗？留不下时，换出的是谁？</Hint>
+  <Right>2 个页框时，换出的总是下一次要读的页，12 次全都缺页。3 个页框时，只有第一圈缺页。</Right>
+  <Wrong>先看三页能不能都留在内存里。留不下，就一步步写出每次换出了谁。</Wrong>
+</Fill>
+
+## 最近在用哪几页
 
 <Fill name="window">
   最近 5 次访问作窗口，工作集有几页？
@@ -15,3 +29,18 @@ import { Blank, Feedback, Fill, Hint, Right, Wrong } from "lectio";
   <Feedback for="5">5 是访问次数，里面有重复的页。</Feedback>
   <Feedback for="3">除了 1、2、3，还有 4。</Feedback>
 </Fill>
+
+## 都不够用，就谁也画不完
+
+<Pick name="one-more" answer="worse">
+  几个程序都在不停缺页，处理器大半时间闲着。这时再多开一个程序，会怎样？
+
+  <Option id="busy">处理器有事做，整体变快</Option>
+  <Option id="same">差不多，处理器本来就闲着</Option>
+  <Option id="worse">缺页更多，整体更慢</Option>
+
+  <Hint>处理器为什么闲着？新开的程序也要占页框。</Hint>
+  <Right>处理器闲着，是因为大家都在等磁盘。再来一个程序，页框分得更少，缺页只会更多。</Right>
+  <Feedback for="busy">处理器不是没事做，是在等磁盘。</Feedback>
+  <Feedback for="same">新开的程序也要占页框，原来的程序就更不够用了。</Feedback>
+</Pick>

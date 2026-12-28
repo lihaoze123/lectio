@@ -23,7 +23,7 @@ import { Primitive, primitives } from "./primitives";
 import { Skeleton } from "./skeleton";
 import { Room } from "./stage";
 import { Content } from "./content";
-import { Drawn, Linked, Own, Paging, Ready, Whole } from "./compose";
+import { Allotment, Demand, Drawn, Linked, Own, Paging, Ready, Whole } from "./compose";
 import { LearningFlow } from "./flow";
 
 const lecture = { id: "lesson", title: "交互讲义", book: "虚拟内存", icon: "book" } as const;
@@ -55,7 +55,7 @@ const groups = [
       { id: "own", title: "自己写教具", icon: "assemble" },
     ],
   },
-  { label: "完整讲义", items: [{ id: "paging", title: "分页", icon: "book" }, { id: "whole", title: "3.4 页面置换", icon: "book" }] },
+  { label: "完整讲义", items: [{ id: "paging", title: "分页", icon: "book" }, { id: "demand", title: "请求分页", icon: "book" }, { id: "whole", title: "3.4 页面置换", icon: "book" }, { id: "allotment", title: "页框分配与抖动", icon: "book" }] },
   { label: "完整流程", items: [{ id: "flow", title: "从地图学到结果", icon: "path" }] },
   { label: "交互原语", items: primitives },
 ] as const;
@@ -289,8 +289,14 @@ function Samples(props: { openFlow: () => void }) {
             <If when={active() === "paging"}>
               <Paging />
             </If>
+            <If when={active() === "demand"}>
+              <Demand />
+            </If>
             <If when={active() === "whole"}>
               <Whole />
+            </If>
+            <If when={active() === "allotment"}>
+              <Allotment />
             </If>
             <If when={active() === "own"}>
               <Own />

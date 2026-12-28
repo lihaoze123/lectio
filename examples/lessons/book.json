@@ -11,10 +11,14 @@
         { "file": "split.mdx", "title": "地址拆成两半" },
         { "file": "lookup.mdx" },
         { "file": "book/practice.mdx" },
-        { "file": "paging.mdx" }
+        { "file": "paging.mdx" },
+        { "file": "demand.mdx" }
       ]
     },
-    { "title": "内存不够时", "lessons": [{ "file": "clock.mdx" }, { "file": "replacement.mdx", "title": "页面置换" }] },
+    {
+      "title": "内存不够时",
+      "lessons": [{ "file": "clock.mdx" }, { "file": "replacement.mdx", "title": "页面置换" }, { "file": "allotment.mdx" }]
+    },
     { "title": "附：作者画的图", "lessons": [{ "file": "route.mdx" }] }
   ]
 }
