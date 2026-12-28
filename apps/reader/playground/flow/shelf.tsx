@@ -1,8 +1,9 @@
 // The books of the reader, one to a line. The one being read stays on top.
-import { Image, Scroll, Text, View, colorScheme, createAnimatedValue, signal, windowSize } from "nsh";
-import { Button, Dialog, Menu, MenuItem, MenuSeparator } from "nsh/base";
+import { Image, Scroll, Text, View, colorScheme, createAnimatedValue, linkedSignal, signal, windowSize } from "nsh";
+import { Button, Checkbox, Dialog, Menu, MenuItem, MenuSeparator } from "nsh/base";
 import { Action } from "../../src/ui/design/button";
 import { menuMotion, menuSurface, respond, reveal } from "../../src/ui/design/motion";
+import { SymbolIcon } from "../../src/ui/design/symbols";
 import { compact, depth, ink, reduced, ring, t, tint, tool, type } from "../../src/ui/design/theme";
 import type { Flow } from "./course";
 import type { Book } from "./outline";
@@ -13,11 +14,11 @@ const papers = Object.values(t.fifo.pages);
 const paperOf = (book: Book) => papers[[...book.id].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) % 9973, 0) % papers.length];
 
 // Its name stands beside it, so the cover drawn by the app carries only the first letter.
-function Cover(props: { book: Book }) {
+function Cover(props: { book: Book; small?: boolean }) {
   const { book } = props;
   const paper = paperOf(book);
   const dark = () => colorScheme() === "dark";
-  const width = () => (compact() ? t.space[24] * 3 : t.space[32] * 3);
+  const width = () => (props.small ? t.space[48] : compact() ? t.space[24] * 3 : t.space[32] * 3);
   const face = () => ({
     width: width(),
     height: (width() * 4) / 3,
@@ -32,7 +33,7 @@ function Cover(props: { book: Book }) {
           <View class="flex-1 flex-row" style={{ backgroundColor: dark() ? paper.darkPaper : paper.paper }}>
             <View style={{ width: t.space[8], backgroundColor: tint("divider") }} />
             <View class="flex-1 items-center justify-center">
-              <Text style={{ ...tool.digit, color: dark() ? paper.darkInk : paper.ink }}>{[...book.title][0]}</Text>
+              <Text style={{ ...(props.small ? type().heading : tool.digit), color: dark() ? paper.darkInk : paper.ink }}>{[...book.title][0]}</Text>
             </View>
           </View>
         }
@@ -47,29 +48,73 @@ function Cover(props: { book: Book }) {
   );
 }
 
-type Deed = { id: string; title: string; hint?: string; run: () => void };
-type Question = { title: string; body: string; act?: string; run?: () => void };
-
-function BookLine(props: { flow: Flow; book: Book; fresh: boolean; more: () => void; deeds: Deed[][] }) {
+// One book, drawn the same on the shelf and where another one is picked.
+function BookButton(props: { flow: Flow; book: Book; id: string; small?: boolean; onPress: () => void }) {
   const { flow, book } = props;
   const note = () => flow.place(book) ?? "还没开始";
   const now = () => flow.book() === book;
-  const shown = createAnimatedValue(props.fresh && !reduced() ? 0 : 1);
-  if (props.fresh && !reduced()) void shown.timing(1, reveal(true));
-  const dots = (press: () => void) => (
-    <Glyph popup id={"more-" + book.id} name="more" label={"《" + book.title + "》的更多操作"} onPress={press} />
-  );
   return (
-    <View testID={"line-" + book.id} style={{ opacity: shown }}>
+    <Button
+      testID={props.id + "-" + book.id}
+      accessibilityLabel={[book.title, now() ? "正在学" : "", note()].filter(Boolean).join("，")}
+      onPress={props.onPress}
+      class="flex-row items-center"
+      style={{
+        padding: props.small ? t.space[8] : t.space[12],
+        // Room for what lies at the end of the line.
+        paddingRight: props.small ? t.space[12] : t.hit.touch + t.space[12],
+        gap: t.space[16],
+        borderRadius: t.radius.panel,
+        borderCurve: "continuous",
+        transitionProperty: "background-color",
+        transitionDuration: respond(),
+      }}
+      hoverStyle={{ backgroundColor: ink("hover") }}
+      activeStyle={{ backgroundColor: ink("pressed") }}
+      focusVisibleStyle={{ boxShadow: ring() }}
+    >
+      <Cover book={book} small={props.small} />
+      <View class="flex-1" style={{ gap: t.gap.label }}>
+        <View class="flex-row flex-wrap items-center" style={{ columnGap: t.space[12] }}>
+          <Text style={{ ...tool.prompt, color: ink("title") }}>{book.title}</Text>
+          <If when={now()}>
+            <Text style={{ ...t.type.nav, color: ink("onSelected") }}>正在学</Text>
+          </If>
+        </View>
+        <Caption>{note()}</Caption>
+      </View>
+    </Button>
+  );
+}
+
+// Another book, or a new one, without leaving the map.
+export function PickBook(props: { flow: Flow; bring: () => void; close: () => void }) {
+  const { flow } = props;
+  return (
+    <View style={{ padding: t.space[8] }}>
+      <Each of={flow.shelf()} key={(b) => b.id}>
+        {(b) => (
+          <BookButton
+            small
+            id="book"
+            flow={flow}
+            book={b()}
+            onPress={() => {
+              const to = b();
+              props.close();
+              if (to !== flow.book()) flow.switchTo(to);
+            }}
+          />
+        )}
+      </Each>
       <Button
-        testID={"open-" + book.id}
-        accessibilityLabel={[book.title, now() ? "正在学" : "", note()].filter(Boolean).join("，")}
-        onPress={() => flow.switchTo(book)}
+        testID="import"
+        accessibilityLabel="导入教材"
+        onPress={props.bring}
         class="flex-row items-center"
         style={{
-          padding: t.space[12],
-          // Room for what lies at the end of the line.
-          paddingRight: t.hit.touch + t.space[12],
+          minHeight: t.hit.touch,
+          paddingHorizontal: t.space[8],
           gap: t.space[16],
           borderRadius: t.radius.panel,
           borderCurve: "continuous",
@@ -80,17 +125,36 @@ function BookLine(props: { flow: Flow; book: Book; fresh: boolean; more: () => v
         activeStyle={{ backgroundColor: ink("pressed") }}
         focusVisibleStyle={{ boxShadow: ring() }}
       >
-        <Cover book={book} />
-        <View class="flex-1" style={{ gap: t.gap.label }}>
-          <View class="flex-row flex-wrap items-center" style={{ columnGap: t.space[12] }}>
-            <Text style={{ ...tool.prompt, color: ink("title") }}>{book.title}</Text>
-            <If when={now()}>
-              <Text testID="now" style={{ ...t.type.nav, color: ink("onSelected") }}>正在学</Text>
-            </If>
-          </View>
-          <Caption>{note()}</Caption>
+        <View class="items-center" style={{ width: t.space[48] }}>
+          <SymbolIcon name="add" />
         </View>
+        <Text style={{ ...tool.content, color: ink("title") }}>导入教材</Text>
       </Button>
+    </View>
+  );
+}
+
+type Deed = { id: string; title: string; run: () => void };
+type Question = {
+  title: string;
+  body: string;
+  act?: string;
+  danger?: boolean;
+  // Something more to do along with it, which cannot be undone.
+  also?: string;
+  run?: (also: boolean) => void;
+};
+
+function BookLine(props: { flow: Flow; book: Book; fresh: boolean; more: () => void; deeds: Deed[][] }) {
+  const { flow, book } = props;
+  const shown = createAnimatedValue(props.fresh && !reduced() ? 0 : 1);
+  if (props.fresh && !reduced()) void shown.timing(1, reveal(true));
+  const dots = (press: () => void) => (
+    <Glyph popup id={"more-" + book.id} name="more" label={"《" + book.title + "》的更多操作"} onPress={press} />
+  );
+  return (
+    <View testID={"line-" + book.id} style={{ opacity: shown }}>
+      <BookButton id="open" flow={flow} book={book} onPress={() => flow.switchTo(book)} />
       <View class="absolute top-0 bottom-0 justify-center" style={{ right: 0, pointerEvents: "box-none" }}>
         <If when={wide()} else={dots(props.more)}>
           <Menu
@@ -98,7 +162,7 @@ function BookLine(props: { flow: Flow; book: Book; fresh: boolean; more: () => v
             offset={t.space[4]}
             margin={t.space[12]}
             popupStyle={{
-              minWidth: t.space[48] * 5,
+              minWidth: t.space[48] * 4,
               padding: t.space[4],
               borderRadius: t.radius.panel,
               borderCurve: "continuous",
@@ -120,13 +184,11 @@ function BookLine(props: { flow: Flow; book: Book; fresh: boolean; more: () => v
                   <MenuItem
                     testID={deed.id}
                     accessibilityLabel={deed.title}
-                    accessibilityDescription={deed.hint}
                     onSelect={deed.run}
                     class="justify-center"
                     style={{
                       minHeight: t.component.primary.height,
                       paddingHorizontal: t.space[12],
-                      paddingVertical: t.space[8],
                       borderRadius: t.radius.control,
                       borderCurve: "continuous",
                     }}
@@ -134,9 +196,6 @@ function BookLine(props: { flow: Flow; book: Book; fresh: boolean; more: () => v
                     activeStyle={{ backgroundColor: ink("pressed") }}
                   >
                     <Text style={{ ...t.type.control, fontWeight: t.weight.regular, color: ink("title") }}>{deed.title}</Text>
-                    <If when={!!deed.hint}>
-                      <Caption>{deed.hint}</Caption>
-                    </If>
                   </MenuItem>
                 ))}
               </>
@@ -148,8 +207,12 @@ function BookLine(props: { flow: Flow; book: Book; fresh: boolean; more: () => v
   );
 }
 
+const lost = "进度、做题和复习记录都会清空，不能恢复。";
 function Ask(props: { open: boolean; question?: Question; close: () => void }) {
   const said = () => props.question;
+  // Empty again each time it opens.
+  const also = linkedSignal<boolean>(() => props.open && false);
+  const body = () => (also() ? lost : said()?.body);
   return (
     <Dialog
       testID="ask"
@@ -157,7 +220,7 @@ function Ask(props: { open: boolean; question?: Question; close: () => void }) {
       animation={reduced() ? "none" : "fade"}
       role={said()?.act ? "alertdialog" : "dialog"}
       accessibilityLabel={said()?.title}
-      accessibilityDescription={said()?.body}
+      accessibilityDescription={body()}
       onOpenChange={(e) => {
         if (!e.open) props.close();
       }}
@@ -175,17 +238,62 @@ function Ask(props: { open: boolean; question?: Question; close: () => void }) {
     >
       <View style={{ gap: t.space[8] }}>
         <Text role="header" style={{ ...type().heading, color: ink("title") }}>{said()?.title}</Text>
-        <Text style={{ ...tool.content, color: ink("body") }}>{said()?.body}</Text>
+        <Text style={{ ...tool.content, color: ink("body") }}>{body()}</Text>
       </View>
+      <If when={!!said()?.also}>
+        <Checkbox
+          testID="ask-also"
+          accessibilityLabel={said()?.also}
+          checked={also()}
+          onChange={(e) => also.set(e.checked)}
+          class="flex-row items-center"
+          style={{
+            minHeight: t.hit.touch,
+            marginVertical: -t.space[12],
+            marginHorizontal: -t.space[8],
+            paddingHorizontal: t.space[8],
+            gap: t.space[12],
+            borderRadius: t.radius.control,
+            borderCurve: "continuous",
+            transitionProperty: "background-color",
+            transitionDuration: respond(),
+          }}
+          hoverStyle={{ backgroundColor: ink("hover") }}
+          activeStyle={{ backgroundColor: ink("pressed") }}
+          focusVisibleStyle={{ boxShadow: ring() }}
+          indicator={
+            <View
+              class="items-center justify-center"
+              style={{
+                width: t.component.icon.size,
+                height: t.component.icon.size,
+                borderRadius: t.radius.small,
+                borderCurve: "continuous",
+                backgroundColor: also() ? ink("action") : "transparent",
+                boxShadow: "inset 0 0 0 " + t.optical.step + "px " + ink(also() ? "action" : "outline"),
+                transitionProperty: "background-color, box-shadow",
+                transitionDuration: respond(),
+              }}
+            >
+              <If when={also()}>
+                <SymbolIcon on name="check" size={t.component.icon.inline} />
+              </If>
+            </View>
+          }
+        >
+          <Text style={{ ...tool.content, color: ink("title") }}>{said()?.also}</Text>
+        </Checkbox>
+      </If>
       <View class="flex-row justify-end" style={{ gap: t.gap.action }}>
         <Action id="ask-no" size="large" label={said()?.act ? "取消" : "知道了"} onPress={props.close} />
         <If when={!!said()?.act}>
           <Action
             id="ask-yes"
             variant="primary"
+            danger={said()?.danger || also()}
             label={said()?.act ?? ""}
             onPress={() => {
-              said()?.run?.();
+              said()?.run?.(also());
               props.close();
             }}
           />
@@ -242,33 +350,39 @@ export function ShelfTab(props: { flow: Flow }) {
   };
   const write = (book: Book, file: string) => () =>
     ask({ title: "导出《" + book.title + "》", body: "正式的应用会让你选存到哪里，然后写出" + file + "。样张不写文件。" });
+  const begun = (book: Book) => flow.place(book) !== undefined;
   const deeds = (book: Book): Deed[][] => [
     [
-      { id: "export-lectio", title: "导出 .lectio", hint: "给也用 Lectio 的人", run: write(book, "一个 .lectio 文件") },
-      { id: "export-page", title: "导出网页", hint: "用浏览器打开，不用装 Lectio", run: write(book, "一个网页文件") },
-      { id: "export-pdf", title: "导出 PDF", hint: "用来打印", run: write(book, " PDF") },
+      { id: "export-lectio", title: "导出 .lectio", run: write(book, "一个 .lectio 文件") },
+      { id: "export-page", title: "导出网页", run: write(book, "一个网页文件") },
+      { id: "export-pdf", title: "导出 PDF", run: write(book, " PDF") },
     ],
     [
-      {
+      ...(begun(book) ? [{
         id: "clear",
         title: "清除学习记录",
         run: () =>
           ask({
             title: "清除《" + book.title + "》的学习记录？",
-            body: "学到哪、做过的题和复习安排都会清空，不能恢复。别的书不受影响。",
+            body: lost,
             act: "清除记录",
+            danger: true,
             run: () => flow.clear(book),
           }),
-      },
+      }] : []),
       {
         id: "remove",
         title: "移除这本书",
         run: () =>
           ask({
             title: "移除《" + book.title + "》？",
-            body: "书会从书架上拿掉，学习记录留着。以后再导入这本，可以接着学。",
+            body: begun(book) ? "学习记录会留着，再导入就能接着学。" : "以后想学，可以再导入。",
             act: "移除",
-            run: () => flow.remove(book),
+            also: begun(book) ? "同时清除学习记录" : undefined,
+            run: (also) => {
+              if (also) flow.clear(book);
+              flow.remove(book);
+            },
           }),
       },
     ],
@@ -288,7 +402,7 @@ export function ShelfTab(props: { flow: Flow }) {
                 </If>
                 <If when={!wide()}>
                   <View style={{ marginRight: -(t.hit.touch - t.component.icon.size) / 2 }}>
-                    <Glyph id="settings" name="settings" label="设置" onPress={() => flow.route.set({ page: "settings" })} />
+                    <Glyph id="settings" name="gear" label="设置" onPress={() => flow.route.set({ page: "settings" })} />
                   </View>
                 </If>
               </View>
@@ -332,7 +446,7 @@ export function ShelfTab(props: { flow: Flow }) {
                     <View style={{ height: t.optical.step, margin: t.space[12], backgroundColor: tint("divider") }} />
                   </If>
                   {group.map((deed) => (
-                    <Row id={deed.id} title={deed.title} hint={deed.hint} onPress={deed.run} />
+                    <Row id={deed.id} title={deed.title} onPress={deed.run} />
                   ))}
                 </>
               ))}

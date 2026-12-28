@@ -95,13 +95,11 @@ export function SettingsPage(props: { flow: Flow; exit?: () => void }) {
               <View
                 style={{
                   padding: t.space[16],
-                  gap: t.space[4],
                   borderRadius: t.radius.panel,
                   borderCurve: "continuous",
                   backgroundColor: ink("experiment"),
                 }}
               >
-                <Caption>讲义里的正文</Caption>
                 <Text style={{ ...type().body, color: ink("body") }}>
                   页面大小为 4 KiB 时，地址的低 12 位是页内偏移。FIFO 换出最早装入的页，LRU 换出最久没用的页。
                 </Text>

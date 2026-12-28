@@ -107,7 +107,7 @@ function Side(props: { flow: Flow }) {
           <Row
             id="settings"
             dense
-            icon="settings"
+            icon="gear"
             title="设置"
             selected={flow.route().page === "settings"}
             onPress={() => flow.route.set({ page: "settings" })}

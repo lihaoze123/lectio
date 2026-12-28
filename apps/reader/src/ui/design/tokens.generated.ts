@@ -365,7 +365,13 @@ export const tokens = {
         "divider": "#0000001C",
         "tile": "#FFFFFF",
         "well": "#0000000E",
-        "marker": "#FBE7A1"
+        "marker": "#FBE7A1",
+        "danger": "#B73626",
+        "dangerTop": "#C54534",
+        "dangerPressed": "#9C2B1D",
+        "dangerEdge": "#84210F",
+        "dangerGlint": "#E48472",
+        "onDanger": "#FFFFFF"
       },
       "dark": {
         "canvas": "#161617",
@@ -384,7 +390,13 @@ export const tokens = {
         "divider": "#FFFFFF2B",
         "tile": "#38383B",
         "well": "#00000048",
-        "marker": "#66562A"
+        "marker": "#66562A",
+        "danger": "#FFAB9B",
+        "dangerTop": "#FFBAAD",
+        "dangerPressed": "#F29784",
+        "dangerEdge": "#C76C5A",
+        "dangerGlint": "#FFD9D1",
+        "onDanger": "#3B0D06"
       }
     },
     "shadow": {

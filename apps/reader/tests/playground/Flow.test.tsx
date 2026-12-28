@@ -713,7 +713,8 @@ for (const [name, size] of [
     await app.press("book-name");
     await app.press("import");
     await app.waitFor("book-binary");
-    await app.press("panel-close");
+    await app.press(size === phone ? "panel-close" : "book-name");
+    await app.waitUntil(() => !app.shows("book-binary"));
     // Beside the pages where there is room, on the shelf where there is not.
     if (size === phone) await app.press("tab-shelf");
     await app.press("settings");
@@ -732,3 +733,42 @@ for (const [name, size] of [
       await app.waitFor("shelf");
     } else expect(app.accessibility("settings")?.selected).toBe(true);
   });
+
+test("移除时可以一起清除记录，没学过的书没有记录可清", async () => {
+  const app = await open("../../playground/Flow.tsx", phone);
+  await app.press("tab-shelf");
+  await app.press("more-binary");
+  await app.waitFor("remove");
+  expect(app.shows("clear")).toBe(false);
+  await app.press("remove");
+  await app.waitFor("ask-yes");
+  expect(app.shows("ask-also")).toBe(false);
+  await app.press("ask-no");
+  await app.waitUntil(() => !app.shows("ask-no"));
+  // Left alone, the record stays. The box is empty again each time.
+  const remove = async (also: boolean) => {
+    await app.press("more-os");
+    await app.press("remove");
+    await app.waitFor("ask-also");
+    expect(app.accessibility("ask-also")?.checked).toBe("false");
+    expect(app.texts("ask").join("")).toContain("学习记录会留着");
+    if (also) {
+      await app.press("ask-also");
+      await app.waitUntil(() => app.texts("ask").join("").includes("不能恢复"));
+      expect(app.texts("ask").join("")).not.toContain("会留着");
+    }
+    await app.press("ask-yes");
+    await app.waitUntil(() => !app.shows("open-os") && !app.shows("ask-yes"));
+    await app.press("import");
+    await app.waitFor("open-os");
+  };
+  await app.press("more-os");
+  await app.press("remove");
+  await app.press("ask-also");
+  await app.press("ask-no");
+  await app.waitUntil(() => !app.shows("ask-no"));
+  await remove(false);
+  expect(app.accessibility("open-os")?.name).toBe("操作系统，3.4 页面置换");
+  await remove(true);
+  expect(app.accessibility("open-os")?.name).toBe("操作系统，还没开始");
+});

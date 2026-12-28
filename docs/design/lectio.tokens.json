@@ -301,7 +301,13 @@
         "divider": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.0, 0.0, 0.0], "hex": "#000000", "alpha": 0.109804}},
         "tile": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [1.0, 1.0, 1.0], "hex": "#FFFFFF", "alpha": 1}},
         "well": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.0, 0.0, 0.0], "hex": "#000000", "alpha": 0.054902}},
-        "marker": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.984314, 0.905882, 0.631373], "hex": "#FBE7A1", "alpha": 1}}
+        "marker": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.984314, 0.905882, 0.631373], "hex": "#FBE7A1", "alpha": 1}},
+        "danger": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.717647, 0.211765, 0.14902], "hex": "#B73626", "alpha": 1}},
+        "dangerTop": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.772549, 0.270588, 0.203922], "hex": "#C54534", "alpha": 1}},
+        "dangerPressed": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.611765, 0.168627, 0.113725], "hex": "#9C2B1D", "alpha": 1}},
+        "dangerEdge": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.517647, 0.129412, 0.058824], "hex": "#84210F", "alpha": 1}},
+        "dangerGlint": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.894118, 0.517647, 0.447059], "hex": "#E48472", "alpha": 1}},
+        "onDanger": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [1.0, 1.0, 1.0], "hex": "#FFFFFF", "alpha": 1}}
       },
       "dark": {
         "canvas": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.086275, 0.086275, 0.090196], "hex": "#161617", "alpha": 1}},
@@ -320,7 +326,13 @@
         "divider": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [1.0, 1.0, 1.0], "hex": "#FFFFFF", "alpha": 0.168627}},
         "tile": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.219608, 0.219608, 0.231373], "hex": "#38383B", "alpha": 1}},
         "well": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.0, 0.0, 0.0], "hex": "#000000", "alpha": 0.282353}},
-        "marker": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.4, 0.337255, 0.164706], "hex": "#66562A", "alpha": 1}}
+        "marker": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.4, 0.337255, 0.164706], "hex": "#66562A", "alpha": 1}},
+        "danger": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [1.0, 0.670588, 0.607843], "hex": "#FFAB9B", "alpha": 1}},
+        "dangerTop": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [1.0, 0.729412, 0.678431], "hex": "#FFBAAD", "alpha": 1}},
+        "dangerPressed": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.94902, 0.592157, 0.517647], "hex": "#F29784", "alpha": 1}},
+        "dangerEdge": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.780392, 0.423529, 0.352941], "hex": "#C76C5A", "alpha": 1}},
+        "dangerGlint": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [1.0, 0.85098, 0.819608], "hex": "#FFD9D1", "alpha": 1}},
+        "onDanger": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.231373, 0.05098, 0.023529], "hex": "#3B0D06", "alpha": 1}}
       }
     },
     "shadow": {

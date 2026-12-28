@@ -154,7 +154,7 @@ const palettes = [
   },
   {
     title: "含义",
-    note: "蓝色表示操作和选中，绿色正确，红色错误，黄色是学习者的标记。对错另有图标或文字。",
+    note: "蓝色表示操作和选中，绿色正确，红色表示错误和不能恢复的操作，黄色是学习者的标记。对错另有图标或文字。",
     roles: [
       ["action", "主操作"],
       ["onAction", "主操作文字"],
@@ -165,6 +165,7 @@ const palettes = [
       ["correctSurface", "正确答案底色"],
       ["error", "错误"],
       ["marker", "学习者标记"],
+      ["danger", "不能恢复的操作"],
     ],
   },
   {
@@ -452,7 +453,8 @@ const named: Record<SymbolName, string> = {
   path: "学习、连线",
   quiz: "练习",
   shelf: "书架",
-  settings: "设置、调节",
+  gear: "设置",
+  settings: "调节",
   search: "查找",
   book: "讲义",
   library: "教材库",

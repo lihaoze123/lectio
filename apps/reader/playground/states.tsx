@@ -74,15 +74,16 @@ export function StateSheet() {
           }}
         >
           <If when={width() > 0}>
-            {(["primary", "quiet"] as const).map((variant) =>
-              row(variant === "primary" ? "主按钮" : "普通按钮", buttons, 104, (item, i) => (
+            {(["primary", "danger", "quiet"] as const).map((variant) =>
+              row({ primary: "主按钮", danger: "不能恢复的操作", quiet: "普通按钮" }[variant], buttons, 104, (item, i) => (
                 <View class="flex-row">
                   <Action
                     id={"state-" + variant + "-" + i}
-                    label="检查"
-                    icon="check"
+                    label={variant === "danger" ? "清除记录" : "检查"}
+                    icon={variant === "danger" ? undefined : "check"}
                     size="large"
-                    variant={variant}
+                    variant={variant === "danger" ? "primary" : variant}
+                    danger={variant === "danger"}
                     show={item.show}
                     disabled={item.disabled}
                     onPress={nothing}

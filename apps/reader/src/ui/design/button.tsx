@@ -2,7 +2,7 @@ import { signal, Text, View, type ViewRef } from "nsh";
 import { Button, Tooltip } from "nsh/base";
 import { Icon, type Glyph } from "../icons";
 import { press, tipMotion } from "./motion";
-import { compact, hit, ink, isSmall, pilot, reduced, ring, type Shown, t, tint } from "./theme";
+import { compact, hit, ink, isSmall, pilot, reduced, ring, type Ink, type Shown, type Tint, t, tint } from "./theme";
 
 type Props = {
   id: string;
@@ -15,6 +15,8 @@ type Props = {
   hint?: string;
   accessibilityLabel?: string;
   variant?: "primary" | "secondary" | "quiet";
+  // A main button for what cannot be undone.
+  danger?: boolean;
   disabled?: boolean;
   // Keep a range control in the tab order at its endpoint. Repeated activation
   // then stays on that same endpoint instead of changing direction.
@@ -52,17 +54,20 @@ export function Action(props: Props) {
         : (props.disabled && filled()) || (props.shell && props.iconOnly)
           ? "muted-foreground"
           : "foreground";
+  const tone = (part: "" | "Top" | "Pressed" | "Edge" | "Glint") =>
+    props.danger ? tint(("danger" + part) as Tint) : ink(("action" + part) as Ink);
   const label = () =>
     raised() ? "onAction" : secondary() ? "onSelected" : props.disabled && filled() ? "secondary" : "title";
   const trailing = () => props.icon === "next" && !props.iconOnly;
   const travel = () => (held() && !reduced() ? t.component.primary.travel : 0);
   const small = () => (props.shell ? isSmall() : compact());
   const height = () => hit(large() ? t.component.primary.height : t.component.button.height, small());
-  const pressed = () => ink(primary() ? "actionPressed" : "pressed");
+  const pressed = () => (primary() ? tone("Pressed") : ink("pressed"));
   const surface = () => {
     if (held()) return pressed();
     if (!filled()) return "transparent";
-    return ink(raised() ? "action" : secondary() ? "selected" : "hover");
+    if (raised()) return tone("");
+    return ink(secondary() ? "selected" : "hover");
   };
   const edge = () => t.component.primary.edge - travel();
   // The translucent finish leaves the actual fill free to respond to hover/press.
@@ -74,11 +79,11 @@ export function Action(props: Props) {
     "inset 0 " +
     t.component.primary.highlight +
     "px 0 " +
-    ink(held() ? "actionTop" : "actionGlint") +
+    tone(held() ? "Top" : "Glint") +
     ", inset 0 -" +
     edge() +
     "px 0 " +
-    ink("actionEdge");
+    tone("Edge");
   const focusRing = () =>
     "0 0 0 " +
     t.component.focus.width +
@@ -94,7 +99,7 @@ export function Action(props: Props) {
       : held()
         ? pressed()
         : raised()
-          ? ink("actionTop")
+          ? tone("Top")
           : secondary()
             ? ink("selected")
             : ink("hover"),
@@ -182,7 +187,7 @@ export function Action(props: Props) {
               flexShrink: 1,
               numberOfLines: props.truncate ? 1 : undefined,
               fontWeight: filled() && !pilot() ? t.weight.strong : t.weight.medium,
-              color: off() ? tint("disabled") : ink(label()),
+              color: off() ? tint("disabled") : props.danger && raised() ? tint("onDanger") : ink(label()),
             }}
           >
             {props.label}

@@ -6,7 +6,7 @@ import { menuMotion, menuSurface, press, respond } from "../../src/ui/design/mot
 import { SymbolIcon } from "../../src/ui/design/symbols";
 import { compact, depth, ink, over, reduced, ring, t, tint, tool, type } from "../../src/ui/design/theme";
 import { Caption, Column, Panel, Row, inset, wide } from "./parts";
-import { importer } from "./shelf";
+import { PickBook, importer } from "./shelf";
 import type { Flow } from "./course";
 import { isPoint, written, type Section, type Step } from "./outline";
 
@@ -346,6 +346,34 @@ export function LearnMap(props: { flow: Flow }) {
     if (!step) return flow.steps().some(written) ? "这本书学完了，去练习" : "样张没写这本的讲义";
     return (flow.own().last ? "继续：" : "开始：") + step.title;
   };
+  const name = (
+    <Button
+      testID="book-name"
+      hasPopup
+      accessibilityLabel={"当前教材，" + flow.book().title + "，点按更换"}
+      expanded={books()}
+      onPress={() => {
+        if (!wide()) books.set(true);
+      }}
+      class="flex-row items-center"
+      style={{
+        flexShrink: 1,
+        minHeight: t.hit.touch,
+        paddingHorizontal: t.space[16],
+        gap: t.gap.inline,
+        borderRadius: t.radius.control,
+        borderCurve: "continuous",
+      }}
+      hoverStyle={{ backgroundColor: ink("hover") }}
+      activeStyle={{ backgroundColor: ink("pressed") }}
+      focusVisibleStyle={{ boxShadow: ring() }}
+    >
+      <Text role="header" style={{ ...type().heading, color: ink("title"), flexShrink: 1, numberOfLines: 1 }}>
+        {flow.book().title}
+      </Text>
+      <SymbolIcon name="swap" size={t.component.icon.inline} />
+    </Button>
+  );
   // The button keeps its place while a bubble offers the same thing, but steps back.
   const quiet = () => flow.offered() !== undefined;
   const sections = () => flow.book().chapters[flow.chapter()].sections;
@@ -360,29 +388,34 @@ export function LearnMap(props: { flow: Flow }) {
       <Column narrow top={wide() ? t.space[24] : t.space[4]} bottom={t.space[8]}>
         {/* Both rows share their edges: the washes line up with the bar, the words and icons with its own. */}
         <View class="flex-row items-center justify-between" style={{ gap: t.gap.inline }}>
-          <Button
-            testID="book-name"
-            hasPopup
-            accessibilityLabel={"当前教材，" + flow.book().title + "，点按更换"}
-            onPress={() => books.set(true)}
-            class="flex-row items-center"
-            style={{
-              flexShrink: 1,
-              minHeight: t.hit.touch,
-              paddingHorizontal: t.space[16],
-              gap: t.gap.inline,
-              borderRadius: t.radius.control,
-              borderCurve: "continuous",
-            }}
-            hoverStyle={{ backgroundColor: ink("hover") }}
-            activeStyle={{ backgroundColor: ink("pressed") }}
-            focusVisibleStyle={{ boxShadow: ring() }}
+          <If
+            when={wide()}
+            else={name}
           >
-            <Text role="header" style={{ ...type().heading, color: ink("title"), flexShrink: 1, numberOfLines: 1 }}>
-              {flow.book().title}
-            </Text>
-            <SymbolIcon name="swap" size={t.component.icon.inline} />
-          </Button>
+            <Popover
+              open={books()}
+              onOpenChange={(e) => books.set(e.open)}
+              placement="bottom"
+              align="start"
+              offset={t.space[4]}
+              margin={t.space[16]}
+              popupStyle={{
+                width: t.space[24] * 15,
+                maxHeight: windowSize().height * 0.6,
+                borderRadius: t.radius.panel,
+                borderCurve: "continuous",
+                backgroundColor: ink("floating"),
+                boxShadow: depth("float"),
+                ...menuSurface("top left"),
+              }}
+              {...menuMotion()}
+              trigger={name}
+            >
+              <Scroll style={{ maxHeight: windowSize().height * 0.6 }}>
+                <PickBook flow={flow} bring={bring} close={() => books.set(false)} />
+              </Scroll>
+            </Popover>
+          </If>
           <Button
             testID="open-search"
             accessibilityLabel="查找知识点"
@@ -440,11 +473,12 @@ export function LearnMap(props: { flow: Flow }) {
           onPress={flow.resume}
         />
       </Column>
-      <Panel open={books()} title="我的教材" close={() => books.set(false)}>
-        <View style={{ paddingHorizontal: t.space[12], paddingBottom: t.space[24] }}>
-          <BookRows flow={flow} close={() => books.set(false)} />
-          <Row id="import" icon="add" title="导入教材" onPress={bring} />
-        </View>
+      <Panel open={books() && !wide()} title="换一本书" close={() => books.set(false)}>
+        <Scroll style={{ flexShrink: 1 }}>
+          <View style={{ paddingHorizontal: t.space[8], paddingBottom: t.space[16] }}>
+            <PickBook flow={flow} bring={bring} close={() => books.set(false)} />
+          </View>
+        </Scroll>
       </Panel>
       <Notice />
     </View>
@@ -656,27 +690,3 @@ function Path(props: {
 const Rule = () => <View class="flex-1" style={{ height: t.optical.step, backgroundColor: tint("divider") }} />;
 // The first section needs no heading: the bar above it already says the name.
 const heading = (s: number) => (s ? Math.ceil(fontScale() * tool.prompt.lineHeight) + t.space[48] + t.space[24] : t.space[24]);
-
-export function BookRows(props: { flow: Flow; close?: () => void }) {
-  const { flow } = props;
-  return (
-    <View>
-      {flow.shelf().map((book) => {
-        const count = () => flow.count(book);
-        return (
-          <Row
-            id={"book-" + book.id}
-            icon="book"
-            title={book.title}
-            hint={"学了 " + count().done + " / " + count().all + " 个知识点"}
-            right={flow.book() === book ? "正在学" : undefined}
-            onPress={() => {
-              props.close?.();
-              flow.switchTo(book);
-            }}
-          />
-        );
-      })}
-    </View>
-  );
-}
