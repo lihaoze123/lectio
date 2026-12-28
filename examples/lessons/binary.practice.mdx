@@ -1,0 +1,33 @@
+import { Blank, Feedback, Fill, Hint, Right, Wrong } from "lectio";
+
+## 为什么 1011 能表示十一？
+
+<Fill name="decimal">
+  二进制 1101 等于十进制的多少？
+
+  | 二进制 | 十进制 |
+  | --- | --- |
+  | 1101 | <Blank answer="13" /> |
+
+  <Hint>从右往左写出 1、2、4、8，再看哪几位是 1。</Hint>
+  <Right>1101 在 8、4、1 这三位上是 1，加起来是 13。</Right>
+  <Wrong>从右往左，每一位依次代表 1、2、4、8。把是 1 的那几位加起来。</Wrong>
+  <Feedback for="11">二进制 1011 才是 11。看清哪一位是 0。</Feedback>
+  <Feedback for="14">14 是 1110，最右边一位是 0。</Feedback>
+</Fill>
+
+## 四位能表示多大的数？
+
+<Fill name="count">
+  五位二进制一共能表示多少个数？
+
+  | 位数 | 能表示的数 |
+  | --- | --- |
+  | 4 位 | 16 个 |
+  | 5 位 | <Blank answer="32" /> 个 |
+
+  <Hint>四位是 16 个，多一位会怎样？</Hint>
+  <Right>多一位就翻一倍，是 32 个：从 0 到 31。</Right>
+  <Wrong>每多一位，能表示的数就翻一倍。</Wrong>
+  <Feedback for="31">31 是最大的数，别忘了还有 0。</Feedback>
+</Fill>

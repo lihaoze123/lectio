@@ -166,6 +166,7 @@ export async function print(sdk: string, program: string, questions: Question[])
     const content = node.children.find((c) => contents.includes(c.type));
     const p = (content?.props ?? {}) as unknown as { lines: { id: string; text: string }[]; items: { id: string; text: string }[]; columns: { id: string; name: string }[]; rows: { id: string; cells: string[] }[]; wide: { nodes: { id: string; text: string }[] }; parts: { id: string; name: string }[] };
     const called = (id: string) => {
+      if (q.options) return q.options.find((o) => o.id === id)!.text;
       if (content?.type === "Code") return "第 " + (p.lines.findIndex((l) => l.id === id) + 1) + " 行 " + p.lines.find((l) => l.id === id)!.text.trim();
       if (content?.type === "Sequence") return "第 " + id + " 次的 " + p.items.find((i) => i.id === id)!.text;
       if (content?.type === "Table") {
@@ -177,7 +178,7 @@ export async function print(sdk: string, program: string, questions: Question[])
       if (content?.type === "Drawing") return p.parts.find((x) => x.id === id)!.name;
       return madeParts(node).find((x) => x.id === id)?.text ?? id;
     };
-    const { name, use, label, among, answer, blanks, right, notes } = q;
+    const { name, use, label, among, answer, blanks, right, notes, options } = q;
     return {
       type: "Question",
       props: {
@@ -186,9 +187,10 @@ export async function print(sdk: string, program: string, questions: Question[])
         use,
         label,
         among: among ?? [],
-        answers: blanks ? blanks.map((b) => b.answer) : (use === "reveal" ? (among ?? []) : (answer ?? [])).map(called),
+        options: (options ?? []).map((o) => o.text),
+        answers: use === "write" ? ["参考说法"] : blanks ? blanks.map((b) => b.answer) : (use === "reveal" ? (among ?? []) : (answer ?? [])).map(called),
         right: right ?? "",
-        notes: Object.entries(notes ?? {}).map(([part, text]) => ({ part: called(part), text })),
+        notes: Object.entries(notes ?? {}).map(([part, text]) => ({ part: use === "fill" ? part : called(part), text })),
         after: [],
       },
       children: strip(node.children),

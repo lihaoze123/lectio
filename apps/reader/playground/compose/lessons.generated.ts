@@ -2,6 +2,46 @@
 import type { Built } from "./manifest";
 
 export const lessons: Record<string, Built> = {
+ "allotment.practice": {
+  "files": [
+   {
+    "name": "allotment.practice.mdx",
+    "source": "import { Blank, Feedback, Fill, Hint, Right, Wrong } from \"lectio\";\n\n## 工作集\n\n<Fill name=\"window\">\n  最近 5 次访问作窗口，工作集有几页？\n\n  | 窗口里的访问 | 工作集 |\n  | --- | --- |\n  | 2、1、3、2、4 | <Blank answer=\"4\" /> 页 |\n\n  <Hint>重复的页只数一次。</Hint>\n  <Right>工作集只数窗口里出现过的不同页：1、2、3、4，一共 4 页。</Right>\n  <Wrong>把窗口里出现过的页各数一次。</Wrong>\n  <Feedback for=\"5\">5 是访问次数，里面有重复的页。</Feedback>\n  <Feedback for=\"3\">除了 1、2、3，还有 4。</Feedback>\n</Fill>"
+   }
+  ],
+  "program": "var m=Object.create;var c=Object.defineProperty;var f=Object.getOwnPropertyDescriptor;var _=Object.getOwnPropertyNames;var u=Object.getPrototypeOf,b=Object.prototype.hasOwnProperty;var p=(t,e)=>{for(var o in e)c(t,o,{get:e[o],enumerable:!0})},h=(t,e,o,d)=>{if(e&&typeof e==\"object\"||typeof e==\"function\")for(let r of _(e))!b.call(t,r)&&r!==o&&c(t,r,{get:()=>e[r],enumerable:!(d=f(e,r))||d.enumerable});return t};var x=(t,e,o)=>(o=t!=null?m(u(t)):{},h(e||!t||!t.__esModule?c(o,\"default\",{value:t,enumerable:!0}):o,t)),g=t=>h(c({},\"__esModule\",{value:!0}),t);var y={};p(y,{default:()=>s});module.exports=g(y);var n=require(\"lectio/jsx-runtime\"),i=x(require(\"lectio\")),w=require(\"lectio\");function a(t){let e={h2:\"h2\",table:\"table\",tbody:\"tbody\",td:\"td\",th:\"th\",thead:\"thead\",tr:\"tr\",...t.components};return i||l(\"_lectio\",!1),i.Question||l(\"_lectio.Question\",!0),i.Table||l(\"_lectio.Table\",!0),(0,n.jsxs)(n.Fragment,{children:[(0,n.jsx)(e.h2,{children:\"工作集\"}),`\n`,(0,n.jsx)(i.Question,{name:\"window\",children:(0,n.jsx)(i.Table,{children:(0,n.jsxs)(e.table,{children:[(0,n.jsx)(e.thead,{children:(0,n.jsxs)(e.tr,{children:[(0,n.jsx)(e.th,{children:\"窗口里的访问\"}),(0,n.jsx)(e.th,{children:\"工作集\"})]})}),(0,n.jsx)(e.tbody,{children:(0,n.jsxs)(e.tr,{children:[(0,n.jsx)(e.td,{children:\"2、1、3、2、4\"}),(0,n.jsxs)(e.td,{children:[\"\",\" 页\"]})]})})]})})})]})}function s(t={}){let{wrapper:e}=t.components||{};return e?(0,n.jsx)(e,{...t,children:(0,n.jsx)(a,{...t})}):a(t)}function l(t,e){throw new Error(\"Expected \"+(e?\"component\":\"object\")+\" `\"+t+\"` to be defined: you likely forgot to import, pass, or provide it.\")}\n",
+  "manifest": {
+   "sdk": "0.1",
+   "headings": [
+    {
+     "level": 2,
+     "text": "工作集"
+    }
+   ],
+   "questions": [
+    {
+     "use": "fill",
+     "name": "window",
+     "label": "最近 5 次访问作窗口，工作集有几页？",
+     "under": "工作集",
+     "hint": "重复的页只数一次。",
+     "right": "工作集只数窗口里出现过的不同页：1、2、3、4，一共 4 页。",
+     "wrong": "把窗口里出现过的页各数一次。",
+     "blanks": [
+      {
+       "part": "1-2",
+       "answer": "4"
+      }
+     ],
+     "notes": {
+      "3": "除了 1、2、3，还有 4。",
+      "5": "5 是访问次数，里面有重复的页。"
+     }
+    }
+   ],
+   "text": "工作集 最近 5 次访问作窗口，工作集有几页？ 窗口里的访问 工作集 2、1、3、2、4 页"
+  }
+ },
  "binary": {
   "files": [
    {
@@ -27,6 +67,68 @@ export const lessons: Record<string, Built> = {
    "text": "为什么 1011 能表示十一？ 二进制从右往左，每一位代表的大小依次是 1、2、4、8，每往左一位就翻倍。这个大小叫 位权 。 位权 8 4 2 1 这一位 1 0 1 1 哪一位是 1，就加上那一位的位权。8 + 2 + 1，正好是 11。 四位能表示多大的数？ 四位全是 1，就是 8 + 4 + 2 + 1，等于 15。再算上 0，一共能表示 16 个数。 每多一位，能表示的个数就翻一倍。"
   }
  },
+ "binary.practice": {
+  "files": [
+   {
+    "name": "binary.practice.mdx",
+    "source": "import { Blank, Feedback, Fill, Hint, Right, Wrong } from \"lectio\";\n\n## 为什么 1011 能表示十一？\n\n<Fill name=\"decimal\">\n  二进制 1101 等于十进制的多少？\n\n  | 二进制 | 十进制 |\n  | --- | --- |\n  | 1101 | <Blank answer=\"13\" /> |\n\n  <Hint>从右往左写出 1、2、4、8，再看哪几位是 1。</Hint>\n  <Right>1101 在 8、4、1 这三位上是 1，加起来是 13。</Right>\n  <Wrong>从右往左，每一位依次代表 1、2、4、8。把是 1 的那几位加起来。</Wrong>\n  <Feedback for=\"11\">二进制 1011 才是 11。看清哪一位是 0。</Feedback>\n  <Feedback for=\"14\">14 是 1110，最右边一位是 0。</Feedback>\n</Fill>\n\n## 四位能表示多大的数？\n\n<Fill name=\"count\">\n  五位二进制一共能表示多少个数？\n\n  | 位数 | 能表示的数 |\n  | --- | --- |\n  | 4 位 | 16 个 |\n  | 5 位 | <Blank answer=\"32\" /> 个 |\n\n  <Hint>四位是 16 个，多一位会怎样？</Hint>\n  <Right>多一位就翻一倍，是 32 个：从 0 到 31。</Right>\n  <Wrong>每多一位，能表示的数就翻一倍。</Wrong>\n  <Feedback for=\"31\">31 是最大的数，别忘了还有 0。</Feedback>\n</Fill>"
+   }
+  ],
+  "program": "var m=Object.create;var l=Object.defineProperty;var _=Object.getOwnPropertyDescriptor;var b=Object.getOwnPropertyNames;var u=Object.getPrototypeOf,f=Object.prototype.hasOwnProperty;var p=(n,e)=>{for(var r in e)l(n,r,{get:e[r],enumerable:!0})},h=(n,e,r,o)=>{if(e&&typeof e==\"object\"||typeof e==\"function\")for(let c of b(e))!f.call(n,c)&&c!==r&&l(n,c,{get:()=>e[c],enumerable:!(o=_(e,c))||o.enumerable});return n};var x=(n,e,r)=>(r=n!=null?m(u(n)):{},h(e||!n||!n.__esModule?l(r,\"default\",{value:n,enumerable:!0}):r,n)),y=n=>h(l({},\"__esModule\",{value:!0}),n);var g={};p(g,{default:()=>s});module.exports=y(g);var t=require(\"lectio/jsx-runtime\"),i=x(require(\"lectio\")),F=require(\"lectio\");function a(n){let e={h2:\"h2\",table:\"table\",tbody:\"tbody\",td:\"td\",th:\"th\",thead:\"thead\",tr:\"tr\",...n.components};return i||d(\"_lectio\",!1),i.Question||d(\"_lectio.Question\",!0),i.Table||d(\"_lectio.Table\",!0),(0,t.jsxs)(t.Fragment,{children:[(0,t.jsx)(e.h2,{children:\"为什么 1011 能表示十一？\"}),`\n`,(0,t.jsx)(i.Question,{name:\"decimal\",children:(0,t.jsx)(i.Table,{children:(0,t.jsxs)(e.table,{children:[(0,t.jsx)(e.thead,{children:(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.th,{children:\"二进制\"}),(0,t.jsx)(e.th,{children:\"十进制\"})]})}),(0,t.jsx)(e.tbody,{children:(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.td,{children:\"1101\"}),(0,t.jsx)(e.td,{children:\"\"})]})})]})})}),`\n`,(0,t.jsx)(e.h2,{children:\"四位能表示多大的数？\"}),`\n`,(0,t.jsx)(i.Question,{name:\"count\",children:(0,t.jsx)(i.Table,{children:(0,t.jsxs)(e.table,{children:[(0,t.jsx)(e.thead,{children:(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.th,{children:\"位数\"}),(0,t.jsx)(e.th,{children:\"能表示的数\"})]})}),(0,t.jsxs)(e.tbody,{children:[(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.td,{children:\"4 位\"}),(0,t.jsx)(e.td,{children:\"16 个\"})]}),(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.td,{children:\"5 位\"}),(0,t.jsxs)(e.td,{children:[\"\",\" 个\"]})]})]})]})})})]})}function s(n={}){let{wrapper:e}=n.components||{};return e?(0,t.jsx)(e,{...n,children:(0,t.jsx)(a,{...n})}):a(n)}function d(n,e){throw new Error(\"Expected \"+(e?\"component\":\"object\")+\" `\"+n+\"` to be defined: you likely forgot to import, pass, or provide it.\")}\n",
+  "manifest": {
+   "sdk": "0.1",
+   "headings": [
+    {
+     "level": 2,
+     "text": "为什么 1011 能表示十一？"
+    },
+    {
+     "level": 2,
+     "text": "四位能表示多大的数？"
+    }
+   ],
+   "questions": [
+    {
+     "use": "fill",
+     "name": "decimal",
+     "label": "二进制 1101 等于十进制的多少？",
+     "under": "为什么 1011 能表示十一？",
+     "hint": "从右往左写出 1、2、4、8，再看哪几位是 1。",
+     "right": "1101 在 8、4、1 这三位上是 1，加起来是 13。",
+     "wrong": "从右往左，每一位依次代表 1、2、4、8。把是 1 的那几位加起来。",
+     "blanks": [
+      {
+       "part": "1-2",
+       "answer": "13"
+      }
+     ],
+     "notes": {
+      "11": "二进制 1011 才是 11。看清哪一位是 0。",
+      "14": "14 是 1110，最右边一位是 0。"
+     }
+    },
+    {
+     "use": "fill",
+     "name": "count",
+     "label": "五位二进制一共能表示多少个数？",
+     "under": "四位能表示多大的数？",
+     "hint": "四位是 16 个，多一位会怎样？",
+     "right": "多一位就翻一倍，是 32 个：从 0 到 31。",
+     "wrong": "每多一位，能表示的数就翻一倍。",
+     "blanks": [
+      {
+       "part": "2-2",
+       "answer": "32"
+      }
+     ],
+     "notes": {
+      "31": "31 是最大的数，别忘了还有 0。"
+     }
+    }
+   ],
+   "text": "为什么 1011 能表示十一？ 二进制 1101 等于十进制的多少？ 二进制 十进制 1101 四位能表示多大的数？ 五位二进制一共能表示多少个数？ 位数 能表示的数 4 位 16 个 5 位 个"
+  }
+ },
  "clock": {
   "files": [
    {
@@ -50,9 +152,10 @@ export const lessons: Record<string, Built> = {
    ],
    "questions": [
     {
-     "name": "guess",
      "use": "pick",
+     "name": "guess",
      "label": "指针现在指着第 3 页，顺时针走。会换出哪一页？",
+     "under": "时钟算法会换出谁？",
      "right": "对，第 7 页是走过去遇到的第一个没用过的。",
      "wrong": "从指针指着的那一页开始，顺时针找第一个没用过的。",
      "answer": [
@@ -80,8 +183,8 @@ export const lessons: Record<string, Built> = {
    "headings": [],
    "questions": [
     {
-     "name": "question",
      "use": "fill",
+     "name": "question",
      "label": "算出两种情况的合计。",
      "right": "对，差的正好是一次访问内存。",
      "wrong": "把同一列的三个数加起来。",
@@ -113,8 +216,8 @@ export const lessons: Record<string, Built> = {
    "headings": [],
    "questions": [
     {
-     "name": "question",
      "use": "mark",
+     "name": "question",
      "label": "标出所有花在访问内存上的时间。",
      "right": "对。命中时一次，没有命中时两次。",
      "wrong": "访问一次内存要 100 纳秒。",
@@ -149,8 +252,8 @@ export const lessons: Record<string, Built> = {
    "headings": [],
    "questions": [
     {
-     "name": "question",
      "use": "pick",
+     "name": "question",
      "label": "没有命中比命中慢，慢在哪一格？",
      "right": "对，慢在多读了一次页表。",
      "wrong": "一行一行比，看哪一步两边不一样。",
@@ -186,8 +289,8 @@ export const lessons: Record<string, Built> = {
    "headings": [],
    "questions": [
     {
-     "name": "question",
      "use": "reveal",
+     "name": "question",
      "label": "先在心里加一加，合计各是多少？",
      "right": "差的正好是一次访问内存。",
      "among": [
@@ -197,6 +300,56 @@ export const lessons: Record<string, Built> = {
     }
    ],
    "text": "先在心里加一加，合计各是多少？ 步骤（纳秒） 命中 没有命中 查快表 1 1 读页表 0 100 读数据 100 100 合计 101 201"
+  }
+ },
+ "demand.practice": {
+  "files": [
+   {
+    "name": "demand.practice.mdx",
+    "source": "import { Feedback, Hint, Option, Pick, Right } from \"lectio\";\n\n## 缺页处理\n\n<Pick name=\"absent\" answer=\"free\">\n  要读的页还没装入内存，系统还有空闲的页框。会发生什么？\n\n  <Option id=\"hit\">直接命中</Option>\n  <Option id=\"free\">缺页，不用换出</Option>\n  <Option id=\"full\">缺页，必须换出</Option>\n\n  <Hint>先看页在不在，再看有没有空位。</Hint>\n  <Right>页不在内存里就会缺页。还有空闲的页框，直接装进去就行。</Right>\n  <Feedback for=\"hit\">有空位，不等于要读的页已经在内存里。</Feedback>\n  <Feedback for=\"full\">还有空位，不用换出别的页。</Feedback>\n</Pick>"
+   }
+  ],
+  "program": "var u=Object.create;var r=Object.defineProperty;var d=Object.getOwnPropertyDescriptor;var _=Object.getOwnPropertyNames;var p=Object.getPrototypeOf,h=Object.prototype.hasOwnProperty;var x=(e,t)=>{for(var n in t)r(e,n,{get:t[n],enumerable:!0})},a=(e,t,n,s)=>{if(t&&typeof t==\"object\"||typeof t==\"function\")for(let i of _(t))!h.call(e,i)&&i!==n&&r(e,i,{get:()=>t[i],enumerable:!(s=d(t,i))||s.enumerable});return e};var g=(e,t,n)=>(n=e!=null?u(p(e)):{},a(t||!e||!e.__esModule?r(n,\"default\",{value:e,enumerable:!0}):n,e)),j=e=>a(r({},\"__esModule\",{value:!0}),e);var b={};x(b,{default:()=>l});module.exports=j(b);var o=require(\"lectio/jsx-runtime\"),c=g(require(\"lectio\")),k=require(\"lectio\");function m(e){let t={h2:\"h2\",...e.components};return c||f(\"_lectio\",!1),c.Question||f(\"_lectio.Question\",!0),(0,o.jsxs)(o.Fragment,{children:[(0,o.jsx)(t.h2,{children:\"缺页处理\"}),`\n`,(0,o.jsx)(c.Question,{name:\"absent\"})]})}function l(e={}){let{wrapper:t}=e.components||{};return t?(0,o.jsx)(t,{...e,children:(0,o.jsx)(m,{...e})}):m(e)}function f(e,t){throw new Error(\"Expected \"+(t?\"component\":\"object\")+\" `\"+e+\"` to be defined: you likely forgot to import, pass, or provide it.\")}\n",
+  "manifest": {
+   "sdk": "0.1",
+   "headings": [
+    {
+     "level": 2,
+     "text": "缺页处理"
+    }
+   ],
+   "questions": [
+    {
+     "use": "pick",
+     "name": "absent",
+     "label": "要读的页还没装入内存，系统还有空闲的页框。会发生什么？",
+     "under": "缺页处理",
+     "hint": "先看页在不在，再看有没有空位。",
+     "right": "页不在内存里就会缺页。还有空闲的页框，直接装进去就行。",
+     "options": [
+      {
+       "id": "hit",
+       "text": "直接命中"
+      },
+      {
+       "id": "free",
+       "text": "缺页，不用换出"
+      },
+      {
+       "id": "full",
+       "text": "缺页，必须换出"
+      }
+     ],
+     "answer": [
+      "free"
+     ],
+     "notes": {
+      "hit": "有空位，不等于要读的页已经在内存里。",
+      "full": "还有空位，不用换出别的页。"
+     }
+    }
+   ],
+   "text": "缺页处理 要读的页还没装入内存，系统还有空闲的页框。会发生什么？ 直接命中 缺页，不用换出 缺页，必须换出"
   }
  },
  "load-fill": {
@@ -212,8 +365,8 @@ export const lessons: Record<string, Built> = {
    "headings": [],
    "questions": [
     {
-     "name": "question",
      "use": "fill",
+     "name": "question",
      "label": "补上两处变量名。",
      "right": "对。查表用页号，偏移照抄。",
      "wrong": "查表要用页号，最后还得加上页内的位置。",
@@ -247,8 +400,8 @@ export const lessons: Record<string, Built> = {
    "headings": [],
    "questions": [
     {
-     "name": "question",
      "use": "mark",
+     "name": "question",
      "label": "快表没有命中时，哪几行要访问内存？都标出来。",
      "right": "对。先读页表，再读数据，一共两次。",
      "wrong": "快表在处理器里，查它和往里记都不用访问内存。",
@@ -278,8 +431,8 @@ export const lessons: Record<string, Built> = {
    "headings": [],
    "questions": [
     {
-     "name": "question",
      "use": "pick",
+     "name": "question",
      "label": "哪一行把虚拟地址里的页号算了出来？",
      "right": "对。除以页大小，取整数部分。",
      "wrong": "页号是地址里有几个整页。",
@@ -308,8 +461,8 @@ export const lessons: Record<string, Built> = {
    "headings": [],
    "questions": [
     {
-     "name": "question",
      "use": "reveal",
+     "name": "question",
      "label": "快表里没有找到，接下来要做哪两件事？",
      "right": "先从页表里查到页框号，再记进快表。",
      "among": [
@@ -340,9 +493,10 @@ export const lessons: Record<string, Built> = {
    ],
    "questions": [
     {
-     "name": "where",
      "use": "mark",
+     "name": "where",
      "label": "没有命中时，哪几处要访问内存？",
+     "under": "快表没有命中，要多走哪一步？",
      "right": "对，一共两次。",
      "wrong": "看看每一格下面写着它在哪里。",
      "answer": [
@@ -409,9 +563,10 @@ export const lessons: Record<string, Built> = {
    ],
    "questions": [
     {
-     "name": "victim",
      "use": "pick",
+     "name": "victim",
      "label": "四个页框里依次装入了 1、2、3、4，刚才又读了 1 和 2。现在要读 5，FIFO 换出哪一页？",
+     "under": "谁先来，谁先走",
      "right": "1 最早装入，刚刚用过也照样先走。",
      "wrong": "只看装入的先后，后来读的两次都是命中。",
      "answer": [
@@ -422,9 +577,10 @@ export const lessons: Record<string, Built> = {
      }
     },
     {
-     "name": "next",
      "use": "mark",
+     "name": "next",
      "label": "从第 5 次往后看，标出 1、2、3 各自下一次用到的位置。",
+     "under": "要是能预知后面",
      "right": "3 要到第 10 次才用到，所以换出 3。",
      "wrong": "每一页只标一处，就是从第 5 次往后，它第一次出现的地方。",
      "among": [
@@ -447,9 +603,10 @@ export const lessons: Record<string, Built> = {
      }
     },
     {
-     "name": "unused",
      "use": "pick",
+     "name": "unused",
      "label": "现在要读 5，LRU 换出哪一页？",
+     "under": "用过去猜将来",
      "right": "3 最久没用过，换出它，接下来读 1 和 2 就都能命中。",
      "wrong": "看右边一列，找最早的那一次。",
      "among": [
@@ -467,6 +624,216 @@ export const lessons: Record<string, Built> = {
     }
    ],
    "text": "内存满了，该换出谁？ 程序要读的页不在内存里，就会发生 缺页 ，系统得从磁盘把它读进来。只要还有空着的页框，放进去就行。麻烦在页框都占满的时候。 要放进第 4 页，得先换出一页。这一步叫 页面置换 ，决定换出谁的规则叫 置换算法 。 选错了要付代价。刚换出的页如果马上又要用，就得再缺页一次，再读一次磁盘，而磁盘比内存慢得多。所以各种算法都在回答同一个问题：换出谁，以后的缺页最少？ 这一节只用一串访问来比较它们。程序依次读这 12 次，格子里是页号，页框一开始都是空的。 谁先来，谁先走 最容易想到的规则是排队。 先进先出 （FIFO）换出最早装入的那一页，不管它刚才有没有用过。 给程序 3 个页框，前三次正好填满。从第 4 次开始，每装入一页都要先换出一页。 往下走，看每次换出的是谁。最左边的那一页最早装入。 12 次访问缺页 9 次。前 3 次只是填满空页框，真正换出的是后面 6 次。 缺页和置换是两件事 ，有空位时，缺页也不用换出谁。 第 8、9 次读的页已经在内存里，这叫 命中 。命中不算重新装入，所以排队的先后不变。 四个页框里依次装入了 1、2、3、4，刚才又读了 1 和 2。现在要读 5，FIFO 换出哪一页？ 多给一个页框，反而更糟 页框多了，能留下的页也多，缺页应该只会变少。还是这串访问，还是 FIFO，数一数： 页框 1 个 2 个 3 个 4 个 5 个 缺页次数 12 12 9 10 5 从 3 个加到 4 个，缺页反而多了一次。这叫 Belady 异常 。 问题出在第 7 次。在这之前，4 个页框还领先：第 5、6 次读 1 和 2 都命中，省下了两次缺页。可是命中不改变先后，1 和 2 仍然排在最前面。 从第 6 次往下走，看领先是怎么丢掉的。 读完第 6 次，4 个页框少缺页两次 读 5，3 个页框换出 4，4 个页框换出 1 读 1，3 个页框命中，4 个页框缺页，又换出 2 读 2，3 个页框命中，4 个页框又缺页，两边打平 读完全部，3 个页框缺页 9 次，4 个页框 10 次 4 个页框接连换出的，偏偏都是下一次要用的页。FIFO 只记得谁先来，看不出谁还有用。 要是能预知后面 换出谁最好，其实取决于以后。 最佳置换 （OPT）往后看：谁最晚才再用到，就换出谁。再也用不到的，最先换出。 回到 3 个页框、第 4 次访问的时候。内存里是 1、2、3，要装入 4。 从第 5 次往后看，标出 1、2、3 各自下一次用到的位置。 每次都这样选，这串访问只缺页 7 次，没有别的算法能比它更少。 可是程序运行时，没人知道后面会读什么，所以 OPT 没法真的用。它是一把尺子：别的算法和它比一比，就知道还差多少。 用过去猜将来 看不到将来，还可以看过去。刚用过的页，往往很快又会用到。很久没用的页，多半暂时也用不上。 最近最久未使用 （LRU）就按这个来：谁最久没用过，就换出谁。 再看 4 个页框读第 7 次的时候，FIFO 就是在这里选错的。内存里的四页，各有两个时间可以看： 现在要读 5，LRU 换出哪一页？ 内存里的页 什么时候装入 上一次用到 第 1 页 第 1 次 第 5 次 第 2 页 第 2 次 第 6 次 第 3 页 第 3 次 第 3 次 第 4 页 第 4 次 第 4 次 这样一来，4 个页框只缺页 8 次，比 FIFO 少两次。而且 LRU 不会出现 Belady 异常：页框多一个，原来能留下的页还是都留着。OPT 也是这样。 代价在记录。要知道谁最久没用，每次读写内存都得记一笔，这太贵了。 记不起时间，就记一位 真实的系统多用近似的办法。 时钟算法 给每个页框只配一个 访问位 ：这一页被用到，硬件就给它做个记号。 页框排成一圈。要换出一页时，指针挨个看过去：用过的，抹掉记号，先放过。没用过的，就换出它。 换一组更多的页框，跟着指针走一遍。 第 3 页用过，抹掉记号，先放过它 第 1 页也用过，同样放过 第 7 页没用过，就换出它 新的页放进 7 空出来的位置，指针再往前走一格，下次从那里接着看。被放过的页如果一直没再用到，指针转回来时就轮到它了。所以留下的，大致是最近用过的页。 还有一笔账要算。改过的页，换出之前得先写回磁盘，没改过的可以直接丢掉。所以有的系统会在没用过的页里，先挑没改过的。 放在一起看 同一串访问，三种算法各缺页几次？时钟算法是 LRU 的近似，就不单独列了。 算法 换出谁 3 个页框 4 个页框 FIFO 最早装入的 9 次 10 次 LRU 最久没用过的 10 次 8 次 OPT 最晚才再用到的 7 次 6 次 3 个页框时，LRU 比 FIFO 还多缺页一次。过去只是一种猜测，总有猜错的时候。一串访问比不出算法的好坏，要拿真实程序的访问来比，LRU 才通常更接近 OPT。 再好的算法，也只能在现有的页框里挑。如果程序眼下反复要用的页，本来就比页框多，换出谁都会马上再缺页。那时该问的就不是换出谁，而是该给它几个页框。"
+  }
+ },
+ "replacement.practice": {
+  "files": [
+   {
+    "name": "replacement.practice.mdx",
+    "source": "import { Feedback, Fill, Blank, Hint, Option, Pick, Right, Write, Wrong } from \"lectio\";\nimport { Clock } from \"./clock.tsx\";\nimport { Memory } from \"./memory.tsx\";\n\n{/* “3.4 页面置换”的练习题。二级标题和讲义里的一样，答错时靠它找到该看的那一段。 */}\n\n## 内存满了，该换出谁？\n\n<Fill name=\"empty\">\n  三个页框一开始是空的，依次读 1、2、1、3。缺页几次？换出几次？\n\n  | 缺页 | 换出 |\n  | --- | --- |\n  | <Blank answer=\"3\" /> 次 | <Blank answer=\"0\" /> 次 |\n\n  <Hint>把缺页和换出分开数。</Hint>\n  <Right>1、2、3 第一次读时各缺页一次，第二次读 1 是命中。三页正好都放得下，一次也不用换出。</Right>\n  <Wrong>页不在内存里就算缺页。没有空页框了，才需要换出。</Wrong>\n</Fill>\n\n## 谁先来，谁先走\n\n<Pick name=\"fifo-hit\" answer=\"2\">\n  现在要装入 6，FIFO 换出哪一页？\n\n  <Memory before={[2, 5, 3, 2]} pages={[5, 2, 3]} />\n\n  <Hint>只看装入的先后。</Hint>\n  <Right>2 最早装入。后来又读了一次，只是命中，它仍然先走。</Right>\n  <Feedback for=\"5\">2 比 5 更早装入。重读 2 不会改变先后。</Feedback>\n  <Feedback for=\"3\">3 是最后装入的。</Feedback>\n</Pick>\n\n<Pick name=\"fifo-victim\" answer=\"4\">\n  页框已经满了，现在要读第 5 页。FIFO 换出哪一页？\n\n  <Memory name=\"从最早装入的开始排\" pages={[4, 1, 2]} />\n\n  <Hint>找最早装入的那一页。</Hint>\n  <Right>换出最早装入的 4，再装入 5。剩下的先后是 1、2、5。</Right>\n  <Feedback for=\"1\">1 比 4 晚装入。</Feedback>\n  <Feedback for=\"2\">2 是最后装入的。</Feedback>\n</Pick>\n\n## 多给一个页框，反而更糟\n\n<Pick name=\"belady-any\" answer=\"either\">\n  换一串访问，仍然用 FIFO，页框从 3 个加到 4 个。缺页次数会怎样？\n\n  <Option id=\"less\">一定变少</Option>\n  <Option id=\"more\">一定变多</Option>\n  <Option id=\"either\">可能变少，也可能变多</Option>\n\n  <Hint>讲义里那串访问变多了。换一串，也一定这样吗？</Hint>\n  <Right>多数访问序列会因为页框变多而少缺页，但 FIFO 不保证这一点。</Right>\n  <Feedback for=\"less\">讲义里那串访问就变多了。</Feedback>\n  <Feedback for=\"more\">多数时候还是会变少，变多是例外。</Feedback>\n</Pick>\n\n## 要是能预知后面\n\n<Pick name=\"opt-last\" answer=\"2\">\n  现在要装入 4，OPT 换出哪一页？\n\n  <Memory pages={[1, 2, 3]} next={[1, 3, 1, 2]} />\n\n  <Hint>往后看，找每一页第一次出现的位置。</Hint>\n  <Right>往后先用到 1，再用到 3，最后才是 2。换出最晚用到的 2。</Right>\n  <Feedback for=\"1\">装入 4 以后，马上就要读 1。</Feedback>\n  <Feedback for=\"3\">3 比 2 更早用到。</Feedback>\n</Pick>\n\n<Pick name=\"future\" answer=\"2\">\n  现在要装入 4，OPT 换出哪一页？\n\n  <Memory pages={[1, 2, 3]} next={[3, 1, 3, 1]} />\n\n  <Hint>有没有哪一页后面再也不出现？</Hint>\n  <Right>后面只用到 3 和 1。2 再也用不到，换出它没有任何代价。</Right>\n  <Feedback for=\"1\">1 后面还会用到。</Feedback>\n  <Feedback for=\"3\">装入 4 以后，马上就要读 3。</Feedback>\n</Pick>\n\n## 用过去猜将来\n\n<Pick name=\"lru-hit\" answer=\"5\">\n  现在要装入 6，LRU 换出哪一页？\n\n  <Memory before={[2, 5, 3, 2]} pages={[5, 2, 3]} />\n\n  <Hint>从最后一次访问往回看，谁最久没出现？</Hint>\n  <Right>按上一次使用排，从早到晚是 5、3、2，所以换出 5。同一串访问，FIFO 换出的是 2。</Right>\n  <Feedback for=\"2\">2 刚刚才用过。这是 FIFO 的选法。</Feedback>\n  <Feedback for=\"3\">3 比 5 更晚用过。</Feedback>\n</Pick>\n\n<Pick name=\"oldest\" answer=\"3\">\n  现在要装入 4，LRU 换出哪一页？\n\n  <Memory before={[1, 2, 3, 1, 2]} pages={[1, 2, 3]} />\n\n  <Hint>从右往左，找每一页最后出现的位置。</Hint>\n  <Right>1 和 2 后来都又用过，只有 3 没有，所以换出 3。</Right>\n  <Feedback for=\"1\">1 在第 4 次又用过。</Feedback>\n  <Feedback for=\"2\">2 刚刚才用过。</Feedback>\n</Pick>\n\n<Write name=\"tell-difference\">\n  不看讲解，用一两句话说说：LRU 和 FIFO 差在哪里？\n\n  <Right>两种算法看的时间不一样。FIFO 看什么时候装入，命中不改变先后。LRU 看上一次什么时候用，每次命中都会让这一页排到最后。</Right>\n</Write>\n\n## 记不起时间，就记一位\n\n<Pick name=\"clock-zero\" answer=\"2\">\n  指针从第 4 页开始，顺时针往下看。时钟算法换出哪一页？\n\n  <Clock pages={[4, 5, 2, 7]} used={[4, 5]} />\n\n  <Hint>指针遇到用过的页做什么？遇到没用过的呢？</Hint>\n  <Right>4 和 5 用过，抹掉记号，先放过。接着遇到 2，它没用过，就换出它。</Right>\n  <Feedback for=\"4\">4 用过，先抹掉记号，放过它。</Feedback>\n  <Feedback for=\"5\">5 也用过，同样先放过。</Feedback>\n  <Feedback for=\"7\">指针还没走到 7，就已经找到了。</Feedback>\n</Pick>"
+   },
+   {
+    "name": "clock.tsx",
+    "source": "import { Box, Part, Text } from \"lectio\";\n\n// 页框排成一圈，指针指着其中一页。走过的页，记号已经抹掉。\nexport function Clock({ pages, used, hand = 0 }: { pages: number[]; used: number[]; hand?: number }) {\n  const tile = 56;\n  const ring = 96;\n  const side = 2 * ring + tile;\n  const angle = (i: number) => (360 / pages.length) * i;\n\n  return (\n    <Box width={side} height={side} center>\n      <Box left={0} top={0} width={side} height={side} rotate={angle(hand)} label={`指针指着第 ${pages[hand]} 页`}>\n        <Box left={side / 2 - 2} top={tile + 8} width={4} height={ring - tile / 2 - 8} tone=\"action\" round=\"full\" />\n      </Box>\n      <Box left={side / 2 - 8} top={side / 2 - 8} width={16} height={16} tone=\"action\" round=\"full\" />\n      {pages.map((page, i) => {\n        const fresh = used.includes(page) && i >= hand;\n        const a = (angle(i) * Math.PI) / 180;\n        return (\n          <Box key={page} left={ring + ring * Math.sin(a)} top={ring - ring * Math.cos(a)}>\n            <Part id={page} name={`第 ${page} 页`} note={fresh ? \"最近用过\" : \"没用过\"} width={tile} height={tile}>\n              <Text size=\"title\">{page}</Text>\n              <Text size=\"small\">{fresh ? \"用过\" : \"没用\"}</Text>\n            </Part>\n          </Box>\n        );\n      })}\n    </Box>\n  );\n}"
+   },
+   {
+    "name": "memory.tsx",
+    "source": "import { Box, Part, Text } from \"lectio\";\n\n// 一行读过或要读的页，只看不动。\nfunction Visits({ name, pages }: { name: string; pages: number[] }) {\n  return (\n    <Box gap={4} label={`${name}：${pages.join(\"、\")}`}>\n      <Text size=\"small\">{name}</Text>\n      <Box direction=\"row\" wrap gap={4}>\n        {pages.map((page, i) => (\n          <Box key={i} width={32} height={32} tone=\"muted\" round=\"small\" align=\"center\" justify=\"center\">\n            <Text>{page}</Text>\n          </Box>\n        ))}\n      </Box>\n    </Box>\n  );\n}\n\n// 练习用：内存里的页，和它之前、之后的访问。点一页来作答。\nexport function Memory({ name = \"内存里的页\", pages, before, next }: { name?: string; pages: number[]; before?: number[]; next?: number[] }) {\n  return (\n    <Box gap={16}>\n      {before && <Visits name=\"到现在读过的，从左到右\" pages={before} />}\n      <Box gap={4}>\n        <Text size=\"small\">{name}</Text>\n        <Box direction=\"row\" gap={4}>\n          {pages.map((page) => (\n            <Part key={page} id={page} name={`第 ${page} 页`} width={48} height={48}>\n              <Text size=\"title\">{page}</Text>\n            </Part>\n          ))}\n        </Box>\n      </Box>\n      {next && <Visits name=\"接下来要读的，从左到右\" pages={next} />}\n    </Box>\n  );\n}"
+   }
+  ],
+  "program": "var T=Object.create;var u=Object.defineProperty;var k=Object.getOwnPropertyDescriptor;var M=Object.getOwnPropertyNames;var z=Object.getPrototypeOf,P=Object.prototype.hasOwnProperty;var j=(n,t)=>{for(var i in t)u(n,i,{get:t[i],enumerable:!0})},_=(n,t,i,a)=>{if(t&&typeof t==\"object\"||typeof t==\"function\")for(let c of M(t))!P.call(n,c)&&c!==i&&u(n,c,{get:()=>t[c],enumerable:!(a=k(t,c))||a.enumerable});return n};var $=(n,t,i)=>(i=n!=null?T(z(n)):{},_(t||!n||!n.__esModule?u(i,\"default\",{value:n,enumerable:!0}):i,n)),C=n=>_(u({},\"__esModule\",{value:!0}),n);var F={};j(F,{default:()=>Q});module.exports=C(F);var e=require(\"lectio/jsx-runtime\"),o=$(require(\"lectio\")),W=require(\"lectio\");var d=require(\"lectio\"),s=require(\"lectio/jsx-runtime\");function y({pages:n,used:t,hand:i=0}){let g=h=>360/n.length*h;return(0,s.jsxs)(d.Box,{width:248,height:248,center:!0,children:[(0,s.jsx)(d.Box,{left:0,top:0,width:248,height:248,rotate:g(i),label:`指针指着第 ${n[i]} 页`,children:(0,s.jsx)(d.Box,{left:248/2-2,top:64,width:4,height:96-56/2-8,tone:\"action\",round:\"full\"})}),(0,s.jsx)(d.Box,{left:248/2-8,top:248/2-8,width:16,height:16,tone:\"action\",round:\"full\"}),n.map((h,p)=>{let x=t.includes(h)&&p>=i,b=g(p)*Math.PI/180;return(0,s.jsx)(d.Box,{left:96+96*Math.sin(b),top:96-96*Math.cos(b),children:(0,s.jsxs)(d.Part,{id:h,name:`第 ${h} 页`,note:x?\"最近用过\":\"没用过\",width:56,height:56,children:[(0,s.jsx)(d.Text,{size:\"title\",children:h}),(0,s.jsx)(d.Text,{size:\"small\",children:x?\"用过\":\"没用\"})]})},h)})]})}var l=require(\"lectio\"),r=require(\"lectio/jsx-runtime\");function w({name:n,pages:t}){return(0,r.jsxs)(l.Box,{gap:4,label:`${n}：${t.join(\"、\")}`,children:[(0,r.jsx)(l.Text,{size:\"small\",children:n}),(0,r.jsx)(l.Box,{direction:\"row\",wrap:!0,gap:4,children:t.map((i,a)=>(0,r.jsx)(l.Box,{width:32,height:32,tone:\"muted\",round:\"small\",align:\"center\",justify:\"center\",children:(0,r.jsx)(l.Text,{children:i})},a))})]})}function m({name:n=\"内存里的页\",pages:t,before:i,next:a}){return(0,r.jsxs)(l.Box,{gap:16,children:[i&&(0,r.jsx)(w,{name:\"到现在读过的，从左到右\",pages:i}),(0,r.jsxs)(l.Box,{gap:4,children:[(0,r.jsx)(l.Text,{size:\"small\",children:n}),(0,r.jsx)(l.Box,{direction:\"row\",gap:4,children:t.map(c=>(0,r.jsx)(l.Part,{id:c,name:`第 ${c} 页`,width:48,height:48,children:(0,r.jsx)(l.Text,{size:\"title\",children:c})},c))})]}),a&&(0,r.jsx)(w,{name:\"接下来要读的，从左到右\",pages:a})]})}function B(n){let t={h2:\"h2\",table:\"table\",tbody:\"tbody\",td:\"td\",th:\"th\",thead:\"thead\",tr:\"tr\",...n.components};return o||f(\"_lectio\",!1),o.Question||f(\"_lectio.Question\",!0),o.Table||f(\"_lectio.Table\",!0),(0,e.jsxs)(e.Fragment,{children:[`\n`,(0,e.jsx)(t.h2,{children:\"内存满了，该换出谁？\"}),`\n`,(0,e.jsx)(o.Question,{name:\"empty\",children:(0,e.jsx)(o.Table,{children:(0,e.jsxs)(t.table,{children:[(0,e.jsx)(t.thead,{children:(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.th,{children:\"缺页\"}),(0,e.jsx)(t.th,{children:\"换出\"})]})}),(0,e.jsx)(t.tbody,{children:(0,e.jsxs)(t.tr,{children:[(0,e.jsxs)(t.td,{children:[\"\",\" 次\"]}),(0,e.jsxs)(t.td,{children:[\"\",\" 次\"]})]})})]})})}),`\n`,(0,e.jsx)(t.h2,{children:\"谁先来，谁先走\"}),`\n`,(0,e.jsx)(o.Question,{name:\"fifo-hit\",children:(0,e.jsx)(m,{before:[2,5,3,2],pages:[5,2,3]})}),`\n`,(0,e.jsx)(o.Question,{name:\"fifo-victim\",children:(0,e.jsx)(m,{name:\"从最早装入的开始排\",pages:[4,1,2]})}),`\n`,(0,e.jsx)(t.h2,{children:\"多给一个页框，反而更糟\"}),`\n`,(0,e.jsx)(o.Question,{name:\"belady-any\"}),`\n`,(0,e.jsx)(t.h2,{children:\"要是能预知后面\"}),`\n`,(0,e.jsx)(o.Question,{name:\"opt-last\",children:(0,e.jsx)(m,{pages:[1,2,3],next:[1,3,1,2]})}),`\n`,(0,e.jsx)(o.Question,{name:\"future\",children:(0,e.jsx)(m,{pages:[1,2,3],next:[3,1,3,1]})}),`\n`,(0,e.jsx)(t.h2,{children:\"用过去猜将来\"}),`\n`,(0,e.jsx)(o.Question,{name:\"lru-hit\",children:(0,e.jsx)(m,{before:[2,5,3,2],pages:[5,2,3]})}),`\n`,(0,e.jsx)(o.Question,{name:\"oldest\",children:(0,e.jsx)(m,{before:[1,2,3,1,2],pages:[1,2,3]})}),`\n`,(0,e.jsx)(o.Question,{name:\"tell-difference\"}),`\n`,(0,e.jsx)(t.h2,{children:\"记不起时间，就记一位\"}),`\n`,(0,e.jsx)(o.Question,{name:\"clock-zero\",children:(0,e.jsx)(y,{pages:[4,5,2,7],used:[4,5]})})]})}function Q(n={}){let{wrapper:t}=n.components||{};return t?(0,e.jsx)(t,{...n,children:(0,e.jsx)(B,{...n})}):B(n)}function f(n,t){throw new Error(\"Expected \"+(t?\"component\":\"object\")+\" `\"+n+\"` to be defined: you likely forgot to import, pass, or provide it.\")}\n",
+  "manifest": {
+   "sdk": "0.1",
+   "headings": [
+    {
+     "level": 2,
+     "text": "内存满了，该换出谁？"
+    },
+    {
+     "level": 2,
+     "text": "谁先来，谁先走"
+    },
+    {
+     "level": 2,
+     "text": "多给一个页框，反而更糟"
+    },
+    {
+     "level": 2,
+     "text": "要是能预知后面"
+    },
+    {
+     "level": 2,
+     "text": "用过去猜将来"
+    },
+    {
+     "level": 2,
+     "text": "记不起时间，就记一位"
+    }
+   ],
+   "questions": [
+    {
+     "use": "fill",
+     "name": "empty",
+     "label": "三个页框一开始是空的，依次读 1、2、1、3。缺页几次？换出几次？",
+     "under": "内存满了，该换出谁？",
+     "hint": "把缺页和换出分开数。",
+     "right": "1、2、3 第一次读时各缺页一次，第二次读 1 是命中。三页正好都放得下，一次也不用换出。",
+     "wrong": "页不在内存里就算缺页。没有空页框了，才需要换出。",
+     "blanks": [
+      {
+       "part": "1-1",
+       "answer": "3"
+      },
+      {
+       "part": "1-2",
+       "answer": "0"
+      }
+     ]
+    },
+    {
+     "use": "pick",
+     "name": "fifo-hit",
+     "label": "现在要装入 6，FIFO 换出哪一页？",
+     "under": "谁先来，谁先走",
+     "hint": "只看装入的先后。",
+     "right": "2 最早装入。后来又读了一次，只是命中，它仍然先走。",
+     "answer": [
+      "2"
+     ],
+     "notes": {
+      "3": "3 是最后装入的。",
+      "5": "2 比 5 更早装入。重读 2 不会改变先后。"
+     }
+    },
+    {
+     "use": "pick",
+     "name": "fifo-victim",
+     "label": "页框已经满了，现在要读第 5 页。FIFO 换出哪一页？",
+     "under": "谁先来，谁先走",
+     "hint": "找最早装入的那一页。",
+     "right": "换出最早装入的 4，再装入 5。剩下的先后是 1、2、5。",
+     "answer": [
+      "4"
+     ],
+     "notes": {
+      "1": "1 比 4 晚装入。",
+      "2": "2 是最后装入的。"
+     }
+    },
+    {
+     "use": "pick",
+     "name": "belady-any",
+     "label": "换一串访问，仍然用 FIFO，页框从 3 个加到 4 个。缺页次数会怎样？",
+     "under": "多给一个页框，反而更糟",
+     "hint": "讲义里那串访问变多了。换一串，也一定这样吗？",
+     "right": "多数访问序列会因为页框变多而少缺页，但 FIFO 不保证这一点。",
+     "options": [
+      {
+       "id": "less",
+       "text": "一定变少"
+      },
+      {
+       "id": "more",
+       "text": "一定变多"
+      },
+      {
+       "id": "either",
+       "text": "可能变少，也可能变多"
+      }
+     ],
+     "answer": [
+      "either"
+     ],
+     "notes": {
+      "less": "讲义里那串访问就变多了。",
+      "more": "多数时候还是会变少，变多是例外。"
+     }
+    },
+    {
+     "use": "pick",
+     "name": "opt-last",
+     "label": "现在要装入 4，OPT 换出哪一页？",
+     "under": "要是能预知后面",
+     "hint": "往后看，找每一页第一次出现的位置。",
+     "right": "往后先用到 1，再用到 3，最后才是 2。换出最晚用到的 2。",
+     "answer": [
+      "2"
+     ],
+     "notes": {
+      "1": "装入 4 以后，马上就要读 1。",
+      "3": "3 比 2 更早用到。"
+     }
+    },
+    {
+     "use": "pick",
+     "name": "future",
+     "label": "现在要装入 4，OPT 换出哪一页？",
+     "under": "要是能预知后面",
+     "hint": "有没有哪一页后面再也不出现？",
+     "right": "后面只用到 3 和 1。2 再也用不到，换出它没有任何代价。",
+     "answer": [
+      "2"
+     ],
+     "notes": {
+      "1": "1 后面还会用到。",
+      "3": "装入 4 以后，马上就要读 3。"
+     }
+    },
+    {
+     "use": "pick",
+     "name": "lru-hit",
+     "label": "现在要装入 6，LRU 换出哪一页？",
+     "under": "用过去猜将来",
+     "hint": "从最后一次访问往回看，谁最久没出现？",
+     "right": "按上一次使用排，从早到晚是 5、3、2，所以换出 5。同一串访问，FIFO 换出的是 2。",
+     "answer": [
+      "5"
+     ],
+     "notes": {
+      "2": "2 刚刚才用过。这是 FIFO 的选法。",
+      "3": "3 比 5 更晚用过。"
+     }
+    },
+    {
+     "use": "pick",
+     "name": "oldest",
+     "label": "现在要装入 4，LRU 换出哪一页？",
+     "under": "用过去猜将来",
+     "hint": "从右往左，找每一页最后出现的位置。",
+     "right": "1 和 2 后来都又用过，只有 3 没有，所以换出 3。",
+     "answer": [
+      "3"
+     ],
+     "notes": {
+      "1": "1 在第 4 次又用过。",
+      "2": "2 刚刚才用过。"
+     }
+    },
+    {
+     "use": "write",
+     "name": "tell-difference",
+     "label": "不看讲解，用一两句话说说：LRU 和 FIFO 差在哪里？",
+     "under": "用过去猜将来",
+     "right": "两种算法看的时间不一样。FIFO 看什么时候装入，命中不改变先后。LRU 看上一次什么时候用，每次命中都会让这一页排到最后。"
+    },
+    {
+     "use": "pick",
+     "name": "clock-zero",
+     "label": "指针从第 4 页开始，顺时针往下看。时钟算法换出哪一页？",
+     "under": "记不起时间，就记一位",
+     "hint": "指针遇到用过的页做什么？遇到没用过的呢？",
+     "right": "4 和 5 用过，抹掉记号，先放过。接着遇到 2，它没用过，就换出它。",
+     "answer": [
+      "2"
+     ],
+     "notes": {
+      "4": "4 用过，先抹掉记号，放过它。",
+      "5": "5 也用过，同样先放过。",
+      "7": "指针还没走到 7，就已经找到了。"
+     }
+    }
+   ],
+   "text": "内存满了，该换出谁？ 三个页框一开始是空的，依次读 1、2、1、3。缺页几次？换出几次？ 缺页 换出 次 次 谁先来，谁先走 现在要装入 6，FIFO 换出哪一页？ 页框已经满了，现在要读第 5 页。FIFO 换出哪一页？ 多给一个页框，反而更糟 换一串访问，仍然用 FIFO，页框从 3 个加到 4 个。缺页次数会怎样？ 一定变少 一定变多 可能变少，也可能变多 要是能预知后面 现在要装入 4，OPT 换出哪一页？ 现在要装入 4，OPT 换出哪一页？ 用过去猜将来 现在要装入 6，LRU 换出哪一页？ 现在要装入 4，LRU 换出哪一页？ 不看讲解，用一两句话说说：LRU 和 FIFO 差在哪里？ 记不起时间，就记一位 指针从第 4 页开始，顺时针往下看。时钟算法换出哪一页？"
   }
  },
  "route": {
@@ -488,9 +855,10 @@ export const lessons: Record<string, Built> = {
    ],
    "questions": [
     {
-     "name": "cut",
      "use": "mark",
+     "name": "cut",
      "label": "如果 B 和 C 之间的路断了，从 A 到 D 的最短路经过哪几条线？",
+     "under": "一步步走最短路",
      "right": "对，4 + 1 = 5。另一条要 1 + 5 = 6。",
      "wrong": "还剩两条走法，把每条的代价加起来比一比。",
      "among": [
@@ -553,9 +921,10 @@ export const lessons: Record<string, Built> = {
    ],
    "questions": [
     {
-     "name": "physical",
      "use": "fill",
+     "name": "physical",
      "label": "虚拟地址 1054 对应哪个物理地址？",
+     "under": "程序给出的地址，在内存的哪里？",
      "right": "1054 = 1 × 1024 + 30，换成 4 × 1024 + 30 = 4126。",
      "wrong": "先从 1054 里去掉一个整页，剩下的是偏移。再从页框 4 的起点往后数。",
      "blanks": [
@@ -573,6 +942,84 @@ export const lessons: Record<string, Built> = {
    "text": "程序给出的地址，在内存的哪里？ 程序用的是 虚拟地址 。它按固定大小分成页，物理内存也分成同样大小的页框。 页表 记着哪一页放在哪个页框。 要找地址 8205，先把它拆成两段。每页 4096 字节，8205 里有 2 个整页，还剩 13。所以它在第 2 页， 页内偏移 是 13。 再查页表。假如第 2 页放在页框 7，换掉的只是页号，偏移照抄： 虚拟地址 物理地址 在哪一块 第 2 页 页框 7 页内偏移 13 13 算出来 2 × 4096 + 13 = 8205 7 × 4096 + 13 = 28685 换一组数试试。每页 1024 字节，第 1 页放在页框 4。 虚拟地址 1054 对应哪个物理地址？ 页内偏移 物理地址"
   }
  },
+ "translation.practice": {
+  "files": [
+   {
+    "name": "translation.practice.mdx",
+    "source": "import { Blank, Feedback, Fill, Hint, Right, Wrong } from \"lectio\";\n\n## 程序给出的地址，在内存的哪里？\n\n<Fill name=\"translate\">\n  每页 1024 字节，第 2 页放在页框 5。虚拟地址 2100 对应哪个物理地址？\n\n  | 虚拟地址 | 物理地址 |\n  | --- | --- |\n  | 2100 | <Blank answer=\"5172\" /> |\n\n  <Hint>先算 2100 里有几个 1024，还剩多少。</Hint>\n  <Right>2100 = 2 × 1024 + 52。页号 2 换成页框 5，偏移 52 照抄，得到 5 × 1024 + 52 = 5172。</Right>\n  <Wrong>先从 2100 里去掉整页，剩下的是偏移。再从页框 5 的起点往后数。</Wrong>\n  <Feedback for=\"5120\">这是页框 5 的起点，还没加偏移。</Feedback>\n  <Feedback for=\"2100\">这还是转换之前的地址。</Feedback>\n</Fill>\n\n<Fill name=\"offset\">\n  按字节编址，一页 8 KiB。页内偏移要占几位？\n\n  | 一页的大小 | 页内偏移 |\n  | --- | --- |\n  | 8 KiB | <Blank answer=\"13\" /> 位 |\n\n  <Hint>8 KiB 是多少字节？它是 2 的几次方？</Hint>\n  <Right>8 KiB 是 8192 字节，也就是 2 的 13 次方，所以要 13 位。</Right>\n  <Wrong>要能分清一页里的每个字节：几位二进制正好数得完 8192 个？</Wrong>\n  <Feedback for=\"12\">12 位只够 4 KiB。</Feedback>\n  <Feedback for=\"8\">8 位只能区分 256 个字节。</Feedback>\n</Fill>\n\n<Fill name=\"lookup\">\n  每页 4096 字节，第 3 页放在页框 6，页内偏移是 20。物理地址是多少？\n\n  | 位置 | 物理地址 |\n  | --- | --- |\n  | 页框 6，偏移 20 | <Blank answer=\"24596\" /> |\n\n  <Hint>先算页框从哪里开始，再加偏移。</Hint>\n  <Right>页框 6 从 6 × 4096 = 24576 开始，加上偏移 20，得到 24596。</Right>\n  <Wrong>物理地址是页框的起点，再往后数偏移那么多字节。</Wrong>\n  <Feedback for=\"24576\">这是页框 6 的起点，还差偏移。</Feedback>\n  <Feedback for=\"12308\">这里用的是页号 3，应该换成页框号。</Feedback>\n</Fill>"
+   }
+  ],
+  "program": "var b=Object.create;var c=Object.defineProperty;var _=Object.getOwnPropertyDescriptor;var m=Object.getOwnPropertyNames;var f=Object.getPrototypeOf,u=Object.prototype.hasOwnProperty;var p=(n,e)=>{for(var r in e)c(n,r,{get:e[r],enumerable:!0})},h=(n,e,r,o)=>{if(e&&typeof e==\"object\"||typeof e==\"function\")for(let l of m(e))!u.call(n,l)&&l!==r&&c(n,l,{get:()=>e[l],enumerable:!(o=_(e,l))||o.enumerable});return n};var x=(n,e,r)=>(r=n!=null?b(f(n)):{},h(e||!n||!n.__esModule?c(r,\"default\",{value:n,enumerable:!0}):r,n)),y=n=>h(c({},\"__esModule\",{value:!0}),n);var g={};p(g,{default:()=>s});module.exports=y(g);var t=require(\"lectio/jsx-runtime\"),i=x(require(\"lectio\")),Q=require(\"lectio\");function a(n){let e={h2:\"h2\",table:\"table\",tbody:\"tbody\",td:\"td\",th:\"th\",thead:\"thead\",tr:\"tr\",...n.components};return i||d(\"_lectio\",!1),i.Question||d(\"_lectio.Question\",!0),i.Table||d(\"_lectio.Table\",!0),(0,t.jsxs)(t.Fragment,{children:[(0,t.jsx)(e.h2,{children:\"程序给出的地址，在内存的哪里？\"}),`\n`,(0,t.jsx)(i.Question,{name:\"translate\",children:(0,t.jsx)(i.Table,{children:(0,t.jsxs)(e.table,{children:[(0,t.jsx)(e.thead,{children:(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.th,{children:\"虚拟地址\"}),(0,t.jsx)(e.th,{children:\"物理地址\"})]})}),(0,t.jsx)(e.tbody,{children:(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.td,{children:\"2100\"}),(0,t.jsx)(e.td,{children:\"\"})]})})]})})}),`\n`,(0,t.jsx)(i.Question,{name:\"offset\",children:(0,t.jsx)(i.Table,{children:(0,t.jsxs)(e.table,{children:[(0,t.jsx)(e.thead,{children:(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.th,{children:\"一页的大小\"}),(0,t.jsx)(e.th,{children:\"页内偏移\"})]})}),(0,t.jsx)(e.tbody,{children:(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.td,{children:\"8 KiB\"}),(0,t.jsxs)(e.td,{children:[\"\",\" 位\"]})]})})]})})}),`\n`,(0,t.jsx)(i.Question,{name:\"lookup\",children:(0,t.jsx)(i.Table,{children:(0,t.jsxs)(e.table,{children:[(0,t.jsx)(e.thead,{children:(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.th,{children:\"位置\"}),(0,t.jsx)(e.th,{children:\"物理地址\"})]})}),(0,t.jsx)(e.tbody,{children:(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.td,{children:\"页框 6，偏移 20\"}),(0,t.jsx)(e.td,{children:\"\"})]})})]})})})]})}function s(n={}){let{wrapper:e}=n.components||{};return e?(0,t.jsx)(e,{...n,children:(0,t.jsx)(a,{...n})}):a(n)}function d(n,e){throw new Error(\"Expected \"+(e?\"component\":\"object\")+\" `\"+n+\"` to be defined: you likely forgot to import, pass, or provide it.\")}\n",
+  "manifest": {
+   "sdk": "0.1",
+   "headings": [
+    {
+     "level": 2,
+     "text": "程序给出的地址，在内存的哪里？"
+    }
+   ],
+   "questions": [
+    {
+     "use": "fill",
+     "name": "translate",
+     "label": "每页 1024 字节，第 2 页放在页框 5。虚拟地址 2100 对应哪个物理地址？",
+     "under": "程序给出的地址，在内存的哪里？",
+     "hint": "先算 2100 里有几个 1024，还剩多少。",
+     "right": "2100 = 2 × 1024 + 52。页号 2 换成页框 5，偏移 52 照抄，得到 5 × 1024 + 52 = 5172。",
+     "wrong": "先从 2100 里去掉整页，剩下的是偏移。再从页框 5 的起点往后数。",
+     "blanks": [
+      {
+       "part": "1-2",
+       "answer": "5172"
+      }
+     ],
+     "notes": {
+      "2100": "这还是转换之前的地址。",
+      "5120": "这是页框 5 的起点，还没加偏移。"
+     }
+    },
+    {
+     "use": "fill",
+     "name": "offset",
+     "label": "按字节编址，一页 8 KiB。页内偏移要占几位？",
+     "under": "程序给出的地址，在内存的哪里？",
+     "hint": "8 KiB 是多少字节？它是 2 的几次方？",
+     "right": "8 KiB 是 8192 字节，也就是 2 的 13 次方，所以要 13 位。",
+     "wrong": "要能分清一页里的每个字节：几位二进制正好数得完 8192 个？",
+     "blanks": [
+      {
+       "part": "1-2",
+       "answer": "13"
+      }
+     ],
+     "notes": {
+      "8": "8 位只能区分 256 个字节。",
+      "12": "12 位只够 4 KiB。"
+     }
+    },
+    {
+     "use": "fill",
+     "name": "lookup",
+     "label": "每页 4096 字节，第 3 页放在页框 6，页内偏移是 20。物理地址是多少？",
+     "under": "程序给出的地址，在内存的哪里？",
+     "hint": "先算页框从哪里开始，再加偏移。",
+     "right": "页框 6 从 6 × 4096 = 24576 开始，加上偏移 20，得到 24596。",
+     "wrong": "物理地址是页框的起点，再往后数偏移那么多字节。",
+     "blanks": [
+      {
+       "part": "1-2",
+       "answer": "24596"
+      }
+     ],
+     "notes": {
+      "12308": "这里用的是页号 3，应该换成页框号。",
+      "24576": "这是页框 6 的起点，还差偏移。"
+     }
+    }
+   ],
+   "text": "程序给出的地址，在内存的哪里？ 每页 1024 字节，第 2 页放在页框 5。虚拟地址 2100 对应哪个物理地址？ 虚拟地址 物理地址 2100 按字节编址，一页 8 KiB。页内偏移要占几位？ 一页的大小 页内偏移 8 KiB 位 每页 4096 字节，第 3 页放在页框 6，页内偏移是 20。物理地址是多少？ 位置 物理地址 页框 6，偏移 20"
+  }
+ },
  "visits-fill": {
   "files": [
    {
@@ -586,8 +1033,8 @@ export const lessons: Record<string, Built> = {
    "headings": [],
    "questions": [
     {
-     "name": "question",
      "use": "fill",
+     "name": "question",
      "label": "依次访问地址 0、4096、8192、100、12288、5000，每页 4096 字节。补上最后两次的页号。",
      "right": "对。地址除以 4096，取整数部分。",
      "wrong": "用地址除以 4096，取整数部分。",
@@ -619,8 +1066,8 @@ export const lessons: Record<string, Built> = {
    "headings": [],
    "questions": [
     {
-     "name": "question",
      "use": "mark",
+     "name": "question",
      "label": "三个页框，一开始是空的，按先进先出换页。标出每一次缺页。",
      "right": "对。第 4 次和第 6 次要的页都还在内存里。",
      "wrong": "前三次装满页框，之后看要的页还在不在。",
@@ -652,8 +1099,8 @@ export const lessons: Record<string, Built> = {
    "headings": [],
    "questions": [
     {
-     "name": "question",
      "use": "pick",
+     "name": "question",
      "label": "三个页框，一开始是空的，按先进先出换页。第几次访问才第一次换出别的页？",
      "right": "对。这时三个页框都占着，要装入第 3 页，换出第 0 页。",
      "wrong": "页框没占满，或者要的页还在，都不用换出。",
@@ -678,8 +1125,8 @@ export const lessons: Record<string, Built> = {
    "headings": [],
    "questions": [
     {
-     "name": "question",
      "use": "reveal",
+     "name": "question",
      "label": "依次访问地址 0、4096、8192、100、12288、5000，每页 4096 字节。最后三次各是第几页？",
      "right": "地址除以 4096，取整数部分。",
      "among": [

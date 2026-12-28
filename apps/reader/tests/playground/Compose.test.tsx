@@ -257,3 +257,22 @@ test("正文里的图、教具和小节各留各的空", async () => {
   expect(box("fifo").y - before.y - before.height).toBe(tool);
   expect(under("fifo", "victim")).toBeGreaterThan(tool * 2);
 });
+
+test("文字选项、写一写和填错的反馈，放进讲义里也能用，还能再试一次", async () => {
+  const app = await open("./Asked.fixture.tsx", { width: 800, height: 3000 });
+  await app.press("belady-any-option-0");
+  await app.press("belady-any-check");
+  await app.waitFor("讲义里那串访问就变多了。");
+  // Trying again would mean nothing if the answer were shown now.
+  expect(app.accessibility("belady-any-option-2")?.name).not.toContain("正确");
+  await app.press("belady-any-check");
+  await app.press("belady-any-option-2");
+  await app.press("belady-any-check");
+  await app.waitFor("多数访问序列会因为页框变多而少缺页，但 FIFO 不保证这一点。");
+  await app.type("tell-difference-text", "看的时间不一样");
+  await app.press("tell-difference-check");
+  expect(app.texts("tell-difference-status").join("")).toContain("参考说法");
+  await app.type("lookup-blank-0", "12308");
+  await app.press("lookup-check");
+  expect(app.texts("lookup-status").join("")).toContain("应该换成页框号");
+});

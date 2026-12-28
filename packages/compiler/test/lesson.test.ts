@@ -151,3 +151,27 @@ test("SVG 里会联网、会看不清和读不出的都拒绝", async () => {
     ] as const).map(([inside, words]) => says(draw(ok + inside), top + 6, words)),
   );
 });
+const more = all.replace("Pick,", "Pick, Option, Hint, Write,");
+test("选择题可以只写文字选项，上面配一份只看的内容也行", async () => {
+  const choice = (inside: string, open = 'answer="b"') => more + `## 一节\n\n<Pick ${open}>\n  哪个对？\n\n${inside}\n</Pick>`;
+  const two = '  <Option id="a">甲</Option>\n  <Option id="b">乙</Option>\n';
+  const { manifest, handout } = await build(choice(two + '  <Hint>想想</Hint>\n  <Feedback for="a">不是甲</Feedback>'));
+  const { options, answer, notes, hint, under } = manifest.questions[0];
+  assert.deepEqual([options, answer, notes, hint, under], [[{ id: "a", text: "甲" }, { id: "b", text: "乙" }], ["b"], { a: "不是甲" }, "想想", "一节"]);
+  assert.deepEqual([(handout.at(-1)!.props as any).options, (handout.at(-1)!.props as any).answers], [["甲", "乙"], ["乙"]]);
+  assert.deepEqual(await lines(choice(two + "\n  ```c\n  x();\n  ```")), []);
+  await says(choice(two, 'answer="c"'), top + 3, /找不到 “c”.*a、b/);
+  await says(choice('  <Option id="b">乙</Option>'), top + 3, /至少要有两个/);
+  await says(choice(two + '  <Option id="a">丙</Option>'), top + 8, /都叫 “a”/);
+});
+test("填空可以针对某个错误的数说一句，写一写要有参考", async () => {
+  const fill = (inside: string) => more + `<Fill>\n  填空\n\n  | 和 |\n  | --- |\n  | <Blank answer="3" /> |\n\n${inside}\n</Fill>`;
+  assert.deepEqual((await build(fill('  <Feedback for="4">多了一</Feedback>'))).manifest.questions[0].notes, { "4": "多了一" });
+  await says(fill('  <Feedback for="3">对</Feedback>'), top + 8, /是正确答案/);
+  const write = (inside: string) => more + `<Write name="own">\n  说说看\n\n${inside}\n</Write>`;
+  const { manifest, program } = await build(write("  <Right>参考七三九一</Right>"));
+  assert.deepEqual([manifest.questions[0].use, manifest.questions[0].right], ["write", "参考七三九一"]);
+  assert.ok(!program.includes("七三九一"));
+  await says(write(""), top + 1, /参考说法/);
+  await says(write("  <Right>好</Right>\n  <Wrong>差</Wrong>"), top + 5, /不判对错/);
+});

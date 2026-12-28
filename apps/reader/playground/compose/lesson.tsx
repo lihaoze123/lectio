@@ -9,7 +9,9 @@ import { Modes } from "../../src/ui/design/samples";
 import { Heading, Paragraph, Section } from "../../src/ui/design/type";
 import { depth, ink, ring, t, tint, tool } from "../../src/ui/design/theme";
 import { Tray, scaled } from "../primitives/kit";
-import { behaviours, type Run } from "./behaviours";
+import { ChoiceList } from "../../src/ui/design/choice";
+import { Draft } from "../primitives/reflect";
+import { behaviours, type Held, type Run } from "./behaviours";
 import "./drawing";
 import { Part, type Link } from "./link";
 import type { Question } from "./manifest";
@@ -319,12 +321,68 @@ function Draw(props: { node: Live; room: Room }) {
 }
 
 // One question. The content comes from the lesson, all the rest from the manifest.
+const nameOf = (node: Live) => untracked(() => (node.props() as { name: string }).name);
+const partsIn = (nodes: Live[]): string[] =>
+  nodes.flatMap((n) => (kinds[n.type.toLowerCase()] ? kindOf(thingOf(n)).parts(thingOf(n)) : n.type === "Part" ? [(n.props() as { part: string }).part] : partsIn(n.kids())));
+// What is asked in words, and what is answered in words.
+function Words(props: { name: string; run: Run }) {
+  const { choice, draft, label, checked } = props.run;
+  return (
+    <>
+      <If when={!!choice}>
+        <ChoiceList
+          id={props.name + "-option"}
+          prompt={label}
+          options={choice?.options ?? []}
+          value={choice?.value() ?? null}
+          correctIndex={choice?.correct()}
+          onSelect={(i) => choice!.pick(i)}
+        />
+      </If>
+      <If when={!!draft}>
+        <Draft
+          id={props.name + "-text"}
+          label={label}
+          value={draft?.text() ?? ""}
+          placeholder="想到什么先写什么"
+          height={t.space[48] * 2 + t.space[24]}
+          locked={checked()}
+          onChange={(text) => draft!.set(text)}
+        />
+      </If>
+    </>
+  );
+}
+
+/** One question of a lesson by itself, without its words and buttons. The answer is kept by the page. */
+export function QuestionPart(props: { id: string; reading: Reading; task: Question; held: Held }) {
+  const { reading, task } = props;
+  const { room, roots, broken } = reading;
+  const node = () => roots().filter((n) => n.type === "Question" && nameOf(n) === task.name);
+  const run = behaviours[task.use](task, () => partsIn(node()), props.id, props.held);
+  return (
+    <View style={{ gap: t.gap.block }}>
+      <Each of={node().filter((n) => n.kids().length)} key={(n) => String(n.id)}>
+        {(n) => (
+          <Tray id={props.id + "-content"}>
+            {() => <Nodes of={n().kids()} room={{ ...room, name: props.id, link: run.link, first: undefined }} />}
+          </Tray>
+        )}
+      </Each>
+      <If when={task.use !== "write"} else={<Tray id={props.id + "-content"}>{() => <Words name={props.id} run={run} />}</Tray>}>
+        <Words name={props.id} run={run} />
+      </If>
+      <If when={!!broken()}>
+        <Text testID={props.id + "-broken"} style={{ ...t.type.control, color: ink("error") }}>{"这道题停下了：" + broken()}</Text>
+      </If>
+    </View>
+  );
+}
+
 function Asked(props: { node: Live; room: Room }) {
   const { node, room } = props;
-  const name = untracked(() => (node.props() as { name: string }).name);
-  const made = (nodes: Live[]): string[] =>
-    nodes.flatMap((n) => (kinds[n.type.toLowerCase()] ? kindOf(thingOf(n)).parts(thingOf(n)) : n.type === "Part" ? [(n.props() as { part: string }).part] : made(n.kids())));
-  const run = room.run(name, () => made(node.kids()));
+  const name = nameOf(node);
+  const run = room.run(name, () => partsIn(node.kids()));
   if (!run) return <></>;
   return (
     <View style={{ paddingVertical: free.tool }}>
@@ -342,7 +400,12 @@ function Asked(props: { node: Live; room: Room }) {
         onCheck={run.check}
         onRetry={run.retry}
       >
-        {() => <Nodes of={node.kids()} room={{ ...room, name, link: run.link, first: undefined }} />}
+        {() => (
+          <View style={{ gap: t.gap.paragraph }}>
+            <Nodes of={node.kids()} room={{ ...room, name, link: run.link, first: undefined }} />
+            <Words name={name} run={run} />
+          </View>
+        )}
       </Tray>
     </View>
   );

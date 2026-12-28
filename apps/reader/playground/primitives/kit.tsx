@@ -267,7 +267,8 @@ export function useTask() {
 
 type TrayProps = {
   id: string;
-  task: string;
+  // Left out where the page itself asks.
+  task?: string;
   // Left out where nothing is checked: then there is no last row either.
   status?: string;
   ready?: boolean;
@@ -286,7 +287,7 @@ type TrayProps = {
 };
 // The board every primitive is laid on: one sentence of task, the thing to
 // handle, and one place for the result and the action.
-export function Bench(props: TrayProps & { title: string }) {
+export function Bench(props: TrayProps & { title: string; task: string }) {
   return (
     <View style={{ gap: t.gap.block }}>
       <Heading title={props.title} label="交互原语" id="primitive-title" />
@@ -312,12 +313,14 @@ export function Tray(props: TrayProps) {
             backgroundColor: ink("experiment"),
           }}
         >
-          <Text
-            testID={props.id + "-task"}
-            style={{ ...tool.prompt, color: ink("title") }}
-          >
-            {props.task}
-          </Text>
+          <If when={props.task !== undefined}>
+            <Text
+              testID={props.id + "-task"}
+              style={{ ...tool.prompt, color: ink("title") }}
+            >
+              {props.task}
+            </Text>
+          </If>
           <If when={inner() > 0}>{props.children(inner)}</If>
           <If when={props.status !== undefined}>
           <View

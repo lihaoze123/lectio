@@ -25,13 +25,19 @@ export class LessonError extends Error {
 }
 export type Question = {
   name: string;
-  use: "mark" | "pick" | "fill" | "reveal";
+  use: "mark" | "pick" | "fill" | "reveal" | "write";
   label: string;
+  // The second-level heading it stands under. It says what the question is about.
+  under?: string;
+  // Said in words, not pointed at in the content. The parts are these ids.
+  options?: { id: string; text: string }[];
   among?: string[];
   answer?: string[];
   blanks?: { part: string; answer: string; code?: boolean }[];
   right?: string;
   wrong?: string;
+  hint?: string;
+  // By part. For a blank, by what was filled in.
   notes?: Record<string, string>;
 };
 export type Manifest = {
@@ -75,13 +81,16 @@ const shapes: Record<string, z.ZodType> = {
   Pick: z.strictObject({ name: word.optional(), among: refs.optional(), answer: ref.transform((r) => [r]) }),
   Fill: z.strictObject({ name: word.optional() }),
   Reveal: z.strictObject({ name: word.optional(), parts: refs }),
+  Write: z.strictObject({ name: word.optional() }),
+  Option: z.strictObject({ id: word }),
+  Hint: z.strictObject({}),
   Right: z.strictObject({}),
   Wrong: z.strictObject({}),
   Feedback: z.strictObject({ for: ref }),
   Blank: z.strictObject({ for: z.string().optional(), answer: z.union([z.string().min(1), z.number()]).transform(String) }),
 };
-const questions = ["Mark", "Pick", "Fill", "Reveal"];
-const inQuestion = [...questions, "Right", "Wrong", "Feedback", "Blank"];
+const questions = ["Mark", "Pick", "Fill", "Reveal", "Write"];
+const inQuestion = [...questions, "Right", "Wrong", "Hint", "Feedback", "Blank"];
 
 // Only values written out. An answer that has to be worked out cannot be checked here.
 function still(n: Tree): unknown {
@@ -310,8 +319,11 @@ class Reader {
     for (let i = 2; !p?.name && this.asked.some((a) => a.name === name); i++) name = "question-" + i;
     if (this.asked.some((a) => a.name === name)) this.say(n, "两道题都叫 “" + name + "”");
     const q: Asked = { name, use, label: "", line: n.position!.start.line, among: p?.among ?? p?.parts, answer: p?.answer, blanks: [], notes: [] };
+    const under = this.headings.findLast((x) => x.level <= 2);
+    if (under) q.under = under.text;
     const label: string[] = [];
     const inside: Node[] = [];
+    const options: { id: string; text: string }[] = [];
     const gaps: (Asked["blanks"][number] & { for?: string; node: Node })[] = [];
     for (const c of n.children ?? []) {
       if (c.type === "text" && !c.value!.trim()) continue;
@@ -319,13 +331,23 @@ class Reader {
       else if (c.type === "text" && !inside.length) label.push(this.plain(c).trim());
       else if (c.name === "Right" || c.name === "Wrong") {
         const key = c.name === "Right" ? "right" : "wrong";
-        if (use === "reveal" && key === "wrong") this.say(c, "<Reveal> 不判对错，不能写 <Wrong>");
+        if ((use === "reveal" || use === "write") && key === "wrong") this.say(c, "<" + n.name + "> 不判对错，不能写 <Wrong>");
         if (q[key]) this.say(c, "<" + c.name + "> 写了两遍");
         this.take(c, this.attrs(c));
         q[key] = this.words(c);
+      } else if (c.name === "Hint") {
+        if (use === "reveal" || use === "write") this.say(c, "<" + n.name + "> 不判对错，不用写 <Hint>");
+        if (q.hint) this.say(c, "<Hint> 写了两遍");
+        this.take(c, this.attrs(c));
+        q.hint = this.words(c);
+      } else if (c.name === "Option") {
+        const o = this.take<{ id: string }>(c, this.attrs(c));
+        if (use !== "pick") this.say(c, "<Option> 只能放在 <Pick> 里");
+        if (o && options.some((x) => x.id === o.id)) this.say(c, "两个选项都叫 “" + o.id + "”");
+        if (o) options.push({ id: o.id, text: this.words(c) });
       } else if (c.name === "Feedback") {
         const f = this.take<{ for: Ref }>(c, this.attrs(c));
-        if (use === "fill" || use === "reveal") this.say(c, "<Feedback> 只能放在 <Mark> 和 <Pick> 里");
+        if (use === "reveal" || use === "write") this.say(c, "<" + n.name + "> 不判对错，不能写 <Feedback>");
         if (f) q.notes.push({ ref: f.for, text: this.words(c), line: c.position!.start.line });
       } else if (c.name === "Blank") {
         const gap = this.blank(c);
@@ -336,7 +358,13 @@ class Reader {
     q.label = label.join("");
     if (!q.label) this.say(n, "<" + n.name + "> 开头要有题干");
     this.text.push(q.label);
-    if (inside.length !== 1) this.say(n, inside.length ? "一道题只能问一份内容" : "<" + n.name + "> 里没有要问的内容");
+    if (options.length) q.options = options;
+    if (options.length === 1) this.say(n, "至少要有两个 <Option>");
+    if (options.length && q.among) this.say(n, "写了 <Option> 就不用写 among");
+    if (use === "write" && !q.right) this.say(n, "<Write> 要有 <Right>，写一段参考说法");
+    this.text.push(...options.map((o) => o.text));
+    // Words to choose from, or to write, can do without a picture.
+    if (inside.length !== 1 && !(!inside.length && (options.length || use === "write"))) this.say(n, inside.length ? "一道题只能问一份内容" : "<" + n.name + "> 里没有要问的内容");
     const fill = use === "fill";
     const children = inside.map((c) => {
       const mine = gaps as never[];
@@ -474,16 +502,21 @@ export async function buildLesson(path: string): Promise<Built> {
   const made = reader.asked.map((q): Question => {
     let node: Drawn | undefined;
     for (const tree of run.trees) walk(tree, (n) => n.type === "Question" && n.props.name === q.name && (node ??= n));
-    const { line, blanks, notes, among: _a, answer: _b, ...rest } = q;
+    const { line, blanks, notes, use, among: _a, answer: _b, ...more } = q;
+    const rest = { use, ...more };
     if (!node) return (say(line, "试运行时没有出现这道题，没法核对答案"), rest);
     const content = node.children.find((n) => contents.includes(n.type));
     const parts = content ? partsOf(content) : madeParts(node);
+    const { options } = q;
+    if (options) parts.splice(0, parts.length, ...options);
+    if (use === "write") return rest;
     if (!parts.length) say(line, "这份内容里没有能作答的部位。自己写的教具要用 <Part> 说明有哪几处");
     const seek = (at: number, r: Ref) => {
       const p = (content?.props ?? {}) as { columns?: { id: string; name: string }[]; rows?: { id: string; cells: string[] }[] };
       let part: string | undefined;
       let hint = "可用的有：" + list(parts.map((x) => x.id).filter((id) => content?.type !== "Code" || !/^\d+$/.test(id)));
-      if (content?.type === "Table") {
+      if (options) part = options.find((x) => x.id === r)?.id;
+      else if (content?.type === "Table") {
         hint = "表格要写 { row, column }，行名有：" + list(p.rows!.map((x) => x.cells[0])) + "，列名有：" + list(p.columns!.map((x) => x.name)) + "，重名的指不到";
         if (typeof r === "object" && "row" in r) {
           const [y, x] = [p.rows!.filter((l) => l.cells[0] === r.row), p.columns!.filter((c) => c.name === r.column)];
@@ -493,7 +526,7 @@ export async function buildLesson(path: string): Promise<Built> {
         hint = "序列要写 { position }，从 1 到 " + parts.length;
         if (typeof r === "object" && "position" in r) part = parts[r.position - 1]?.id;
       } else part = parts.find((x) => x.id === r)?.id;
-      if (!part && content && typeof r === "string" && arrowsOf(content).includes(r)) say(at, "“" + r + "” 是连线，流程图里只有格子能作答。要点线请用 <Drawing>");
+      if (!part && content && !options && typeof r === "string" && arrowsOf(content).includes(r)) say(at, "“" + r + "” 是连线，流程图里只有格子能作答。要点线请用 <Drawing>");
       else if (!part) say(at, "找不到 " + (typeof r === "string" ? "“" + r + "”" : JSON.stringify(r)) + "。" + hint);
       return part ?? "";
     };
@@ -507,6 +540,14 @@ export async function buildLesson(path: string): Promise<Built> {
     if (among) for (const a of answer ?? []) if (a && !among.includes(a)) say(line, "答案 “" + a + "” 不在 among 里");
     const said: Record<string, string> = {};
     for (const note of notes) {
+      if (use === "fill") {
+        // One wrong value, told apart by what was filled in.
+        if (typeof note.ref !== "string") say(note.line, "填空的 <Feedback> 要写填错的内容，例如 for=\"5120\"");
+        else if (blanks.some((b) => b.answer === note.ref)) say(note.line, "“" + note.ref + "” 是正确答案，读者填它时不会看到 <Feedback>");
+        else if (said[note.ref]) say(note.line, "“" + note.ref + "” 已经写过 <Feedback>");
+        else said[note.ref] = note.text;
+        continue;
+      }
       const part = seek(note.line, note.ref);
       if (part && answer?.includes(part)) say(note.line, "这一处是正确答案，读者选它时不会看到 <Feedback>");
       if (said[part]) say(note.line, "这一处已经写过 <Feedback>");
@@ -531,7 +572,7 @@ export async function buildLesson(path: string): Promise<Built> {
   if (reader.problems.length) throw sorted();
   return {
     handout: paper.nodes,
-    notices: paper.notices.map((n) => reader.file + " " + n),
+    notices: [...paper.notices, ...made.filter((q) => q.hint).map((q) => "“" + q.name + "” 的 <Hint> 只在练习里出现，讲义和打印版都不显示")].map((n) => reader.file + " " + n),
     files: trial.files.filter((f) => !f.includes(":")).sort((a, b) => Number(b.endsWith(".mdx")) - Number(a.endsWith(".mdx"))).map((name) => ({ name, source: readFileSync(resolve(dirname(file), name), "utf8").trimEnd() })),
     program: release.program,
     manifest: {

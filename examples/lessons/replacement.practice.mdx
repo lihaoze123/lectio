@@ -1,0 +1,126 @@
+import { Feedback, Fill, Blank, Hint, Option, Pick, Right, Write, Wrong } from "lectio";
+import { Clock } from "./clock.tsx";
+import { Memory } from "./memory.tsx";
+
+{/* “3.4 页面置换”的练习题。二级标题和讲义里的一样，答错时靠它找到该看的那一段。 */}
+
+## 内存满了，该换出谁？
+
+<Fill name="empty">
+  三个页框一开始是空的，依次读 1、2、1、3。缺页几次？换出几次？
+
+  | 缺页 | 换出 |
+  | --- | --- |
+  | <Blank answer="3" /> 次 | <Blank answer="0" /> 次 |
+
+  <Hint>把缺页和换出分开数。</Hint>
+  <Right>1、2、3 第一次读时各缺页一次，第二次读 1 是命中。三页正好都放得下，一次也不用换出。</Right>
+  <Wrong>页不在内存里就算缺页。没有空页框了，才需要换出。</Wrong>
+</Fill>
+
+## 谁先来，谁先走
+
+<Pick name="fifo-hit" answer="2">
+  现在要装入 6，FIFO 换出哪一页？
+
+  <Memory before={[2, 5, 3, 2]} pages={[5, 2, 3]} />
+
+  <Hint>只看装入的先后。</Hint>
+  <Right>2 最早装入。后来又读了一次，只是命中，它仍然先走。</Right>
+  <Feedback for="5">2 比 5 更早装入。重读 2 不会改变先后。</Feedback>
+  <Feedback for="3">3 是最后装入的。</Feedback>
+</Pick>
+
+<Pick name="fifo-victim" answer="4">
+  页框已经满了，现在要读第 5 页。FIFO 换出哪一页？
+
+  <Memory name="从最早装入的开始排" pages={[4, 1, 2]} />
+
+  <Hint>找最早装入的那一页。</Hint>
+  <Right>换出最早装入的 4，再装入 5。剩下的先后是 1、2、5。</Right>
+  <Feedback for="1">1 比 4 晚装入。</Feedback>
+  <Feedback for="2">2 是最后装入的。</Feedback>
+</Pick>
+
+## 多给一个页框，反而更糟
+
+<Pick name="belady-any" answer="either">
+  换一串访问，仍然用 FIFO，页框从 3 个加到 4 个。缺页次数会怎样？
+
+  <Option id="less">一定变少</Option>
+  <Option id="more">一定变多</Option>
+  <Option id="either">可能变少，也可能变多</Option>
+
+  <Hint>讲义里那串访问变多了。换一串，也一定这样吗？</Hint>
+  <Right>多数访问序列会因为页框变多而少缺页，但 FIFO 不保证这一点。</Right>
+  <Feedback for="less">讲义里那串访问就变多了。</Feedback>
+  <Feedback for="more">多数时候还是会变少，变多是例外。</Feedback>
+</Pick>
+
+## 要是能预知后面
+
+<Pick name="opt-last" answer="2">
+  现在要装入 4，OPT 换出哪一页？
+
+  <Memory pages={[1, 2, 3]} next={[1, 3, 1, 2]} />
+
+  <Hint>往后看，找每一页第一次出现的位置。</Hint>
+  <Right>往后先用到 1，再用到 3，最后才是 2。换出最晚用到的 2。</Right>
+  <Feedback for="1">装入 4 以后，马上就要读 1。</Feedback>
+  <Feedback for="3">3 比 2 更早用到。</Feedback>
+</Pick>
+
+<Pick name="future" answer="2">
+  现在要装入 4，OPT 换出哪一页？
+
+  <Memory pages={[1, 2, 3]} next={[3, 1, 3, 1]} />
+
+  <Hint>有没有哪一页后面再也不出现？</Hint>
+  <Right>后面只用到 3 和 1。2 再也用不到，换出它没有任何代价。</Right>
+  <Feedback for="1">1 后面还会用到。</Feedback>
+  <Feedback for="3">装入 4 以后，马上就要读 3。</Feedback>
+</Pick>
+
+## 用过去猜将来
+
+<Pick name="lru-hit" answer="5">
+  现在要装入 6，LRU 换出哪一页？
+
+  <Memory before={[2, 5, 3, 2]} pages={[5, 2, 3]} />
+
+  <Hint>从最后一次访问往回看，谁最久没出现？</Hint>
+  <Right>按上一次使用排，从早到晚是 5、3、2，所以换出 5。同一串访问，FIFO 换出的是 2。</Right>
+  <Feedback for="2">2 刚刚才用过。这是 FIFO 的选法。</Feedback>
+  <Feedback for="3">3 比 5 更晚用过。</Feedback>
+</Pick>
+
+<Pick name="oldest" answer="3">
+  现在要装入 4，LRU 换出哪一页？
+
+  <Memory before={[1, 2, 3, 1, 2]} pages={[1, 2, 3]} />
+
+  <Hint>从右往左，找每一页最后出现的位置。</Hint>
+  <Right>1 和 2 后来都又用过，只有 3 没有，所以换出 3。</Right>
+  <Feedback for="1">1 在第 4 次又用过。</Feedback>
+  <Feedback for="2">2 刚刚才用过。</Feedback>
+</Pick>
+
+<Write name="tell-difference">
+  不看讲解，用一两句话说说：LRU 和 FIFO 差在哪里？
+
+  <Right>两种算法看的时间不一样。FIFO 看什么时候装入，命中不改变先后。LRU 看上一次什么时候用，每次命中都会让这一页排到最后。</Right>
+</Write>
+
+## 记不起时间，就记一位
+
+<Pick name="clock-zero" answer="2">
+  指针从第 4 页开始，顺时针往下看。时钟算法换出哪一页？
+
+  <Clock pages={[4, 5, 2, 7]} used={[4, 5]} />
+
+  <Hint>指针遇到用过的页做什么？遇到没用过的呢？</Hint>
+  <Right>4 和 5 用过，抹掉记号，先放过。接着遇到 2，它没用过，就换出它。</Right>
+  <Feedback for="4">4 用过，先抹掉记号，放过它。</Feedback>
+  <Feedback for="5">5 也用过，同样先放过。</Feedback>
+  <Feedback for="7">指针还没走到 7，就已经找到了。</Feedback>
+</Pick>

@@ -1,12 +1,13 @@
 // What can be done with parts. It runs in the app, never in the lesson, which is
 // told only whether a question was solved. A behaviour remembers which part was touched and
 // judges it. It works on ids alone and never asks what the content is.
-import { Image, View, computed, signal, type InputRef } from "nsh";
+import { Image, View, signal, type InputRef } from "nsh";
 import { Input } from "nsh/base";
 import { hit, ink, t, tint, tool } from "../../src/ui/design/theme";
 import { scaled } from "../primitives/kit";
 import check from "../../src/ui/icons/check.svg";
 import cross from "../../src/ui/icons/close.svg";
+import { empty, filled, fits, passed, slip, type Given } from "./judge";
 import type { Link, Look } from "./link";
 import type { Question } from "./manifest";
 
@@ -23,58 +24,87 @@ export type Run = {
   retry: () => void;
   labels?: readonly [string, string];
   icons?: readonly ["next", "reset"];
+  // Options said in words. The content above them is only looked at.
+  choice?: { options: readonly string[]; value: () => number | null; pick: (i: number) => void; correct: () => number | undefined };
+  // Words of one's own.
+  draft?: { text: () => string; set: (text: string) => void };
 };
-export type Behaviour = (task: Question, parts: () => readonly string[], id: string) => Run;
+/** Where an answer is kept. A lesson keeps its own, a round of questions keeps it with the round. */
+export type Held = {
+  given: () => Given;
+  set: (given: Given) => void;
+  checked: () => boolean;
+  check: (yes: boolean) => void;
+  // There is no second try, so the right answer is shown beside a wrong one.
+  final?: boolean;
+};
+const hold = (): Held => {
+  const given = signal<Given>([]);
+  const checked = signal(false);
+  return { given, set: given.set, checked, check: checked.set };
+};
+export type Behaviour = (task: Question, parts: () => readonly string[], id: string, held?: Held) => Run;
 
 function choosing(one: boolean): Behaviour {
-  return (task, parts) => {
+  return (task, parts, _, held = hold()) => {
     const among = () => task.among ?? parts();
     const answer = task.answer ?? [];
-    const chosen = signal<readonly string[]>([]);
-    const checked = signal(false);
-    const passed = computed(() => chosen().length === answer.length && answer.every((id) => chosen().includes(id)));
+    const { given: chosen, checked, final } = held;
+    const right = () => passed(task, chosen());
     const has = (id: string) => chosen().includes(id);
+    const { options } = task;
     return {
       label: task.label,
-      link: {
-        takes: (id) => among().includes(id),
-        locked: checked,
-        press: (id) => chosen.set(has(id) ? chosen().filter((x) => x !== id) : one ? [id] : [...chosen(), id]),
-        look: (id): Look => {
-          if (!checked()) return !has(id) ? "plain" : one ? "picked" : "marked";
-          // A single choice shows only its own verdict, so a second try is still a try.
-          if (has(id)) return answer.includes(id) ? "right" : "wrong";
-          return !one && answer.includes(id) ? "missed" : "plain";
-        },
+      link: options
+        ? { look: () => "plain" }
+        : {
+            takes: (id) => among().includes(id),
+            locked: checked,
+            press: (id) => held.set(has(id) ? chosen().filter((x) => x !== id) : one ? [id] : [...chosen(), id]),
+            look: (id): Look => {
+              if (!checked()) return !has(id) ? "plain" : one ? "picked" : "marked";
+              if (has(id)) return answer.includes(id) ? "right" : "wrong";
+              if (!answer.includes(id)) return "plain";
+              // A single choice shows only its own verdict, so a second try is still a try.
+              if (final && (one || !chosen().length)) return "right";
+              return one ? "plain" : "missed";
+            },
+          },
+      choice: options && {
+        options: options.map((o) => o.text),
+        value: () => (chosen().length ? options.findIndex((o) => o.id === chosen()[0]) : null),
+        pick: (i) => held.set([options[i].id]),
+        correct: () => (!checked() ? undefined : final || right() ? options.findIndex((o) => o.id === answer[0]) : -1),
       },
       status: () => {
-        if (!checked()) return one ? (chosen().length ? "" : "点一处") : chosen().length ? "已标 " + chosen().length + " 处" : "点一下标上，再点一下去掉";
+        if (!checked()) return one ? (chosen().length ? "" : options ? "选一项" : "点一处") : chosen().length ? "已标 " + chosen().length + " 处" : "点一下标上，再点一下去掉";
         // Several wrong at once: speak about the one touched first.
-        const slip = chosen().find((id) => !answer.includes(id) && task.notes?.[id]);
-        return (passed() ? task.right : slip ? task.notes![slip] : task.wrong) ?? (passed() ? "对。" : "不对，再想想。");
+        return (right() ? task.right : (slip(task, chosen()) ?? task.wrong)) ?? (right() ? "对。" : "不对，再想想。");
       },
-      ready: () => chosen().length > 0,
+      ready: () => filled(task, chosen()),
       dirty: () => !one && chosen().length > 0,
       checked,
-      passed: () => checked() && passed(),
-      clear: () => chosen.set([]),
-      check: () => checked.set(true),
-      retry: () => checked.set(false),
+      passed: () => checked() && right(),
+      clear: () => held.set([]),
+      check: () => held.check(true),
+      retry: () => held.check(false),
     };
   };
 }
 
-const normal = (s: string) => s.normalize("NFKC").trim();
-const fill: Behaviour = (task, _, id) => {
+const fill: Behaviour = (task, _, id, held = hold()) => {
   const blanks = task.blanks ?? [];
-  const values = blanks.map(() => signal(""));
+  const { given, checked } = held;
+  const typed = (i: number) => given()[i] ?? "";
+  // Asked for without a try: the answers stand in the blanks.
+  const shown = () => !!held.final && checked() && empty(given());
+  const value = (i: number) => (shown() ? blanks[i].answer : typed(i));
+  const put = (at: number, text: string) => held.set(blanks.map((_, i) => (i === at ? text : typed(i))));
   const refs: InputRef[] = [];
-  const checked = signal(false);
   const focused = signal(-1);
-  const ok = (i: number) => normal(values[i]()) === normal(blanks[i].answer);
+  const ok = (i: number) => fits(value(i), blanks[i].answer);
   const right = () => blanks.filter((_, i) => ok(i)).length;
-  const ready = () => values.every((v) => normal(v()) !== "");
-  const passed = () => checked() && right() === blanks.length;
+  const all = () => checked() && right() === blanks.length;
   return {
     label: task.label,
     link: {
@@ -93,8 +123,8 @@ const fill: Behaviour = (task, _, id) => {
               }}
               testID={id + "-blank-" + i}
               accessibilityLabel={"第 " + (i + 1) + " 处空" + (checked() ? (ok(i) ? "，正确" : "，不对") : "")}
-              value={values[i]()}
-              onChange={(e) => values[i].set(e.value)}
+              value={value(i)}
+              onChange={(e) => put(i, e.value)}
               readonly={checked()}
               keyboardType={/^\d+$/.test(blanks[i].answer) ? "number-pad" : "default"}
               autoCapitalize="none"
@@ -105,9 +135,9 @@ const fill: Behaviour = (task, _, id) => {
                 if (focused() === i) focused.set(-1);
               }}
               onSubmit={() => {
-                const next = values.findIndex((v) => !normal(v()));
+                const next = blanks.findIndex((_, i) => !value(i).trim());
                 if (next >= 0) refs[next]?.focus();
-                else checked.set(true);
+                else held.check(true);
               }}
               style={{
                 ...(whole ? tool.prompt : blanks[i].code ? t.type.code : tool.content),
@@ -151,17 +181,17 @@ const fill: Behaviour = (task, _, id) => {
     },
     status: () =>
       checked()
-        ? passed()
+        ? all()
           ? (task.right ?? "全对。")
-          : "对了 " + right() + " 处，共 " + blanks.length + " 处。" + (task.wrong ?? "")
+          : "对了 " + right() + " 处，共 " + blanks.length + " 处。" + (slip(task, given()) ?? task.wrong ?? "")
         : "填好后按回车",
-    ready,
-    dirty: () => values.some((v) => v() !== ""),
+    ready: () => filled(task, given()),
+    dirty: () => given().some((x) => x !== ""),
     checked,
-    passed,
-    clear: () => values.forEach((v) => v.set("")),
-    check: () => checked.set(true),
-    retry: () => checked.set(false),
+    passed: all,
+    clear: () => held.set([]),
+    check: () => held.check(true),
+    retry: () => held.check(false),
   };
 };
 
@@ -194,9 +224,29 @@ const reveal: Behaviour = (task) => {
   };
 };
 
-export const behaviours: Record<string, Behaviour> = {
+// Written first, compared after. Nobody grades it but the reader.
+const write: Behaviour = (task, _, __, held = hold()) => {
+  const { given, checked } = held;
+  return {
+    label: task.label,
+    link: { look: () => "plain" },
+    draft: { text: () => given()[0] ?? "", set: (text) => held.set([text]) },
+    status: () => (checked() ? "参考说法：" + task.right : "写给自己看，不算对错"),
+    ready: () => filled(task, given()),
+    dirty: () => given().some((x) => x !== ""),
+    checked,
+    passed: () => false,
+    clear: () => held.set([]),
+    check: () => held.check(true),
+    retry: () => held.check(false),
+    labels: ["对照一下", "接着改"],
+  };
+};
+
+export const behaviours: Record<Question["use"], Behaviour> = {
   mark: choosing(false),
   pick: choosing(true),
   fill,
   reveal,
+  write,
 };

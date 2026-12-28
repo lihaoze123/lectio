@@ -1,0 +1,17 @@
+import { Blank, Feedback, Fill, Hint, Right, Wrong } from "lectio";
+
+## 工作集
+
+<Fill name="window">
+  最近 5 次访问作窗口，工作集有几页？
+
+  | 窗口里的访问 | 工作集 |
+  | --- | --- |
+  | 2、1、3、2、4 | <Blank answer="4" /> 页 |
+
+  <Hint>重复的页只数一次。</Hint>
+  <Right>工作集只数窗口里出现过的不同页：1、2、3、4，一共 4 页。</Right>
+  <Wrong>把窗口里出现过的页各数一次。</Wrong>
+  <Feedback for="5">5 是访问次数，里面有重复的页。</Feedback>
+  <Feedback for="3">除了 1、2、3，还有 4。</Feedback>
+</Fill>

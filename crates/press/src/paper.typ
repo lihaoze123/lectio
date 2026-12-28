@@ -238,7 +238,7 @@
   }))
 }
 
-#let asks = (mark: "把符合的都圈出来", pick: "圈出一处", fill: "填在方框里", reveal: "先想好，再翻到最后看答案")
+#let asks = (mark: "把符合的都圈出来", pick: "圈出一处", fill: "填在方框里", reveal: "先想好，再翻到最后看答案", write: "写在空白处，再和最后的参考对照")
 #let question(lesson, node) = {
   let p = node.props
   let marks = if p.use == "reveal" { (among: (), covered: p.among) } else { (among: p.among, covered: ()) }
@@ -250,8 +250,11 @@
       text(weight: 600, fill: ink.title, p.label),
     ))
     stack(spacing: 9pt, ..node.children.map(n => draw(n, marks)))
+    let options = p.at("options", default: ())
+    if options.len() > 0 { block(above: 9pt, stack(spacing: 8pt, ..options.map(o => grid(columns: (auto, 1fr), column-gutter: 7pt, box(baseline: 1pt, circle(radius: 4pt, stroke: .8pt + ink.edge)), o)))) }
+    if p.use == "write" { v(64pt) }
     block(above: 10pt, small({
-      asks.at(p.use)
+      if options.len() > 0 { "圈出一项" } else { asks.at(p.use) }
       // Lines in a picture have no box around them.
       if marks.among.len() > 0 and not node.children.any(n => n.type in ("Drawing", "Diagram")) { "，只在有框的几处里选" }
       h(1fr)
@@ -312,7 +315,7 @@
         text(weight: 600, fill: ink.title, p.answers.join("；")),
       ))#label("answer-" + l.id + "-" + str(p.n))]
       if p.right != "" { par(p.right) }
-      for n in p.notes { par[#text(ink.soft)[选了#n.part：]#n.text] }
+      for n in p.notes { par[#text(ink.soft)[#(if p.use == "fill" { "填了 " } else { "选了" })#n.part：]#n.text] }
       nodes(l, p.after)
     }
   }

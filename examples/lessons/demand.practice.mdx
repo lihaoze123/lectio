@@ -1,0 +1,16 @@
+import { Feedback, Hint, Option, Pick, Right } from "lectio";
+
+## 缺页处理
+
+<Pick name="absent" answer="free">
+  要读的页还没装入内存，系统还有空闲的页框。会发生什么？
+
+  <Option id="hit">直接命中</Option>
+  <Option id="free">缺页，不用换出</Option>
+  <Option id="full">缺页，必须换出</Option>
+
+  <Hint>先看页在不在，再看有没有空位。</Hint>
+  <Right>页不在内存里就会缺页。还有空闲的页框，直接装进去就行。</Right>
+  <Feedback for="hit">有空位，不等于要读的页已经在内存里。</Feedback>
+  <Feedback for="full">还有空位，不用换出别的页。</Feedback>
+</Pick>
