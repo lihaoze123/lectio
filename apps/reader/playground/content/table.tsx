@@ -62,7 +62,7 @@ const pad = t.space[12];
 const gap = () => (compact() ? t.space[12] : t.space[16]);
 // The narrowest a column can be: a short value stays whole, a phrase may fold
 // after eight characters, a name of four or more in the head may take two lines.
-// A blank is never narrower than a number of five digits needs.
+// A blank is as wide as its answer needs.
 const ems = (text: string) =>
   [...text].reduce((sum, c) => sum + (c > "\u2e7f" ? 1 : c === " " ? 0.3 : /[A-Z]/.test(c) ? 0.75 : 0.62), 0);
 const least = (props: Props, at: number, whole = false) =>
@@ -71,7 +71,11 @@ const least = (props: Props, at: number, whole = false) =>
       (whole || ems(props.columns[at].name) < 4
         ? Math.ceil(ems(props.columns[at].name))
         : Math.ceil(ems(props.columns[at].name) / 2)) * t.type.control.fontSize,
-      ...props.rows.map((r) => (slot.test(r.cells[at]) ? 6 + ems(r.cells[at]) : Math.min(8, ems(r.cells[at]))) * tool.content.fontSize),
+      ...props.rows.map((r) => {
+        const text = r.cells[at];
+        const blank = slot.test(text) && (props.link?.blank?.(r.id + "-" + props.columns[at].id)?.width ?? t.space[48] * 2);
+        return blank ? blank + ems(text.replace(slot, "")) * tool.content.fontSize : Math.min(8, ems(text)) * tool.content.fontSize;
+      }),
     ),
   );
 

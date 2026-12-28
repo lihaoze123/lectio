@@ -117,7 +117,9 @@ const fill: Behaviour = (task, _, id, held = hold()) => {
         const i = blanks.findIndex((b) => b.part === part);
         if (i < 0) return undefined;
         const size = blanks[i].answer.length;
+        const wide = Math.max(t.space[48], size * 10 + t.space[48]);
         return {
+          width: wide,
           node: (whole) => (
             <View>
             <Input
@@ -144,7 +146,7 @@ const fill: Behaviour = (task, _, id, held = hold()) => {
               }}
               style={{
                 ...(whole ? tool.prompt : blanks[i].code ? t.type.code : tool.content),
-                width: scaled(whole ? Math.max(t.space[48], size * 12 + t.space[24]) : Math.max(t.space[48], size * 10 + t.space[48])),
+                width: scaled(whole ? Math.max(t.space[48], size * 12 + t.space[24]) : wide),
                 height: scaled(whole ? t.space[48] : hit(t.space[32])),
                 paddingHorizontal: t.space[4],
                 textAlign: "center",

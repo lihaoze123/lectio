@@ -10,7 +10,8 @@ import cross from "../../src/ui/icons/close.svg";
 
 export type Look = "plain" | "lit" | "marked" | "picked" | "covered" | "right" | "wrong" | "missed";
 // `whole` is for a blank that is all its part holds: it takes the place of the part.
-export type Blank = { node: (whole?: boolean) => JSX.Element };
+// `width` is its room in a line of text, before the reader's text size.
+export type Blank = { node: (whole?: boolean) => JSX.Element; width?: number };
 // Where a blank goes. The compiler leaves one private character in its place.
 export const slot = /[\ue000-\uf8ff]/;
 export type Link = {

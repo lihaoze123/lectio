@@ -116,6 +116,8 @@ export function Paragraph(props: {
       }}
       styles={{
         paragraph: { ...type().body, ...(even() ? { textAlign: "justify" as const } : {}), ...(props.medium ? { fontWeight: t.weight.medium } : {}), color: ink(props.color ?? "body") },
+        // Left alone, it is 13 points whatever stands around it.
+        code: { fontSize: type().body.fontSize * 0.92 },
         strong: { color: ink("title"), fontWeight: pilot() ? t.pilot.weight.heading : t.weight.strong },
         ...(pilot() ? { listMarker: { ...type().body, fontVariant: "tabular-nums" as const, color: ink("secondary") } } : {}),
         link: {
