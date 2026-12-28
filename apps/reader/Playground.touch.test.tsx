@@ -60,3 +60,22 @@ test("访问序列保留原生滑块的读屏角色和键盘焦点", async () =>
   await app.keyboard.press("end");
   expect(app.texts("fifo-step")).toEqual(["第 12 / 12 步"]);
 });
+
+test("知识点页里竖着滑过卡片是滚页，横着拖才是换位", async () => {
+  const app = await open("./Flow.tsx", { width: 390, height: 560, platform: "ios", reducedMotion: true });
+  await app.press("step-lru");
+  await app.press("bubble-start");
+  await app.waitFor("act-order");
+  while (app.shows("往下看")) {
+    await app.press("proceed");
+    await app.wait(60);
+  }
+  const y = app.layout("act-order")!.y;
+  const place = () => app.accessibility("order-page-1")!.name;
+  const before = place();
+  await app.drag("order-page-1", { x: 0, y: -80 });
+  expect(place()).toBe(before);
+  expect(Math.abs(app.layout("act-order")!.y - y) > 20).toBe(true);
+  await app.drag("order-page-1", { x: 170, y: 0 });
+  expect(place()).toContain("第 3 个换出");
+});

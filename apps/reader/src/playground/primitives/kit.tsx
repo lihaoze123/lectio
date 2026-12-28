@@ -45,6 +45,8 @@ type PieceProps = {
   turn?: () => number;
   pigment?: Pigment;
   grip?: boolean;
+  // A row moves sideways only, and leaves a vertical swipe to the page.
+  sideways?: boolean;
   centered?: boolean;
   // Operators need the weight of the words beside them.
   glyph?: boolean;
@@ -107,7 +109,8 @@ export function Piece(props: PieceProps) {
     dragging.set(false);
   };
   const pan = PanResponder.create({
-    onMoveShouldSetPanResponder: (_, g) => !props.locked() && Math.hypot(g.dx, g.dy) > t.space[4],
+    onMoveShouldSetPanResponder: (_, g) => 
+      !props.locked() && Math.hypot(g.dx, g.dy) > t.space[4] && (!props.sideways || Math.abs(g.dx) >= Math.abs(g.dy)),
     onPanResponderGrant: () => {
       travelled = { x: 0, y: 0 };
       from = props.box();
@@ -262,13 +265,11 @@ export function useTask() {
   return { checked };
 }
 
-// The board every primitive is laid on: one sentence of task, the thing to
-// handle, and one place for the result and the action.
-export function Bench(props: {
+type TrayProps = {
   id: string;
-  title: string;
   task: string;
-  status: string;
+  // Left out where nothing is checked: then there is no last row either.
+  status?: string;
   ready?: boolean;
   checked?: boolean;
   passed?: boolean;
@@ -282,13 +283,22 @@ export function Bench(props: {
   onClear?: () => void;
   dirty?: boolean;
   children: (width: () => number) => JSX.Element;
-}) {
+};
+// The board every primitive is laid on: one sentence of task, the thing to
+// handle, and one place for the result and the action.
+export function Bench(props: TrayProps & { title: string }) {
+  return (
+    <View style={{ gap: t.gap.block }}>
+      <Heading title={props.title} label="交互原语" id="primitive-title" />
+      <Tray {...props} />
+    </View>
+  );
+}
+export function Tray(props: TrayProps) {
   const width = signal(0);
   const inset = () => stageInset(width());
   const inner = () => Math.max(0, width() - 2 * inset());
   return (
-    <View style={{ gap: t.gap.block }}>
-      <Heading title={props.title} label="交互原语" id="primitive-title" />
       <Stage>
         <View
           testID={props.id}
@@ -309,6 +319,7 @@ export function Bench(props: {
             {props.task}
           </Text>
           <If when={inner() > 0}>{props.children(inner)}</If>
+          <If when={props.status !== undefined}>
           <View
             class="flex-row items-center justify-between"
             style={{ gap: t.gap.inline, minHeight: t.component.primary.height }}
@@ -348,9 +359,9 @@ export function Bench(props: {
               </If>
             </View>
           </View>
+          </If>
         </View>
       </Stage>
-    </View>
   );
 }
 

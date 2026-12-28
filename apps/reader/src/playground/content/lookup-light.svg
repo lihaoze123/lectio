@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="168" viewBox="0 0 400 168" font-family="Source Han Sans SC, Noto Sans CJK SC, sans-serif" text-anchor="middle" fill="#1C1C1E">
+  <g fill="#F0F0EF">
+    <rect width="96" height="56" rx="8"/>
+    <rect x="152" width="96" height="56" rx="8"/>
+    <rect x="304" width="96" height="56" rx="8"/>
+    <rect x="152" y="112" width="96" height="56" rx="8"/>
+  </g>
+  <g font-size="16" font-weight="500">
+    <text x="48" y="34">虚拟地址</text><text x="200" y="34">快表</text>
+    <text x="352" y="25">数据</text><text x="200" y="137">页表</text>
+  </g>
+  <g font-size="14" fill="#5A5A5E">
+    <text x="352" y="45">内存</text><text x="200" y="157">内存</text>
+    <text x="124" y="19">先查</text><text x="276" y="19">命中</text>
+    <text x="210" y="89" text-anchor="start">没有命中</text>
+    <text x="300" y="131">再读数据</text>
+  </g>
+  <g fill="none" stroke="#87878A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M104 28h40m-6-6 6 6-6 6"/>
+    <path d="M256 28h40m-6-6 6 6-6 6"/>
+    <path d="M200 64v40m-6-6 6 6 6-6"/>
+    <path d="M256 140h88q8 0 8-8V64m-6 6 6-6 6 6"/>
+  </g>
+</svg>

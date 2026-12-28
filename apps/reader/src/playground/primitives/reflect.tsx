@@ -10,7 +10,7 @@ function Caption(props: { children: string }) {
 }
 
 // The learner writes on the same white paper the pieces are cut from.
-function Draft(props: {
+export function Draft(props: {
   id: string;
   label: string;
   value: string;

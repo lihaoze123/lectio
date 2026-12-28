@@ -2,6 +2,8 @@
 
 Lectio 让读者用同一份教材连续阅读、沿知识点探索和主动练习。作者用声明式内容表达教学意图，读者可以离线学习，独立保管自己的数据。
 
+**设计交接**　[Playground 对齐到哪、下一步谈什么](execution/PLAYGROUND-HANDOFF.md)。
+
 **工程交接**　[从本地提交接手](execution/M4-HANDOFF.md)，查看[功能矩阵](execution/M4-VERIFICATION.md)、[分组证据](execution/M4-REVIEWS.md)和[教学原语专项](execution/M3-PRIMITIVES.md)。工程完成后的设计选择和最终验收留给后续对话。
 
 [Linux 阅读器](linux/RUN.md)　[制作教材](author/README.md)　[边写边预览](author/PREVIEW.md)　[打包格式](protocol/PACKAGE.md)　[个人文件](protocol/VAULT.md)

@@ -22,6 +22,8 @@ import { Interactions } from "./interactions";
 import { Primitive, primitives } from "./primitives";
 import { Skeleton } from "./skeleton";
 import { Room } from "./stage";
+import { Content } from "./content";
+import { LearningFlow } from "./flow";
 
 const lecture = { id: "lesson", title: "交互讲义", book: "虚拟内存", icon: "book" } as const;
 const groups = [
@@ -42,11 +44,23 @@ const groups = [
       { id: "skeleton", title: "页面骨架", icon: "panel" },
     ],
   },
+  { label: "内容示例", items: [{ id: "content", title: "讲义内容", icon: "book" }] },
+  { label: "完整流程", items: [{ id: "flow", title: "从地图学到结果", icon: "path" }] },
   { label: "交互原语", items: primitives },
 ] as const;
 const entries = [lecture, ...groups.flatMap((group) => [...group.items])];
 
 export function Playground() {
+  // The flow is an app of its own size. It takes the whole window until the reader leaves it.
+  const flowing = signal(false);
+  return (
+    <If when={flowing()} else={<Samples openFlow={() => flowing.set(true)} />}>
+      <LearningFlow exit={() => flowing.set(false)} />
+    </If>
+  );
+}
+
+function Samples(props: { openFlow: () => void }) {
   const active = signal("lesson");
   const expanded = signal(true);
   const overlay = signal(false);
@@ -105,6 +119,7 @@ export function Playground() {
     void Storage.setItem(key, open ? "expanded" : "collapsed").catch(() => {});
   }
   function select(id: string) {
+    if (id === "flow") return props.openFlow();
     if (id !== active()) {
       active.set(id);
       scrolled.set(false);
@@ -246,6 +261,9 @@ export function Playground() {
             </If>
             <If when={active() === "skeleton"}>
               <Skeleton />
+            </If>
+            <If when={active() === "content"}>
+              <Content />
             </If>
             </Room.Provider>
           </View>

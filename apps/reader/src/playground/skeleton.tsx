@@ -12,9 +12,9 @@ const windows = [
   { name: "窄", width: 390, inset: t.reader.compactInset, top: t.pilot.page.top.compact },
 ] as const;
 const views: readonly (readonly [string, SymbolName])[] = [
-  ["阅读", "book"],
-  ["地图", "path"],
+  ["学习", "path"],
   ["练习", "quiz"],
+  ["我的", "person"],
 ];
 const tall = 720;
 
@@ -44,13 +44,13 @@ function Frame(props: { size: number; reading: boolean; open: boolean; room: num
       <Text style={{ ...t.type.caption, color: ink(on ? "title" : "secondary"), numberOfLines: 1 }}>{text}</Text>
     </If>
   );
-  const row = (text: string, on: boolean, icon?: SymbolName, deep = false) => (
+  const row = (text: string, on: boolean, icon?: SymbolName) => (
     <View
       class="flex-row items-center"
       style={{
         minHeight: words() ? t.space[24] : t.space[8],
         gap: t.gap.inline,
-        paddingLeft: deep ? t.space[24] : t.space[8],
+        paddingLeft: t.space[8],
         paddingRight: t.space[4],
         borderRadius: t.radius.small,
         borderCurve: "continuous",
@@ -74,16 +74,14 @@ function Frame(props: { size: number; reading: boolean; open: boolean; room: num
       }}
     >
       <View class="justify-center" style={{ height: px(t.component.toolbar.height), paddingLeft: t.space[8] }}>
-        {label("虚拟内存", true)}
+        {label(props.reading ? "返回地图" : "Lectio", true)}
       </View>
-      {views.map(([name, icon], i) => row(name, i === 0 && !props.reading, icon))}
+      <If when={!props.reading}>{views.map(([name, icon], i) => row(name, i === 0, icon))}</If>
       <If when={props.reading}>
         <View style={{ marginTop: words() ? t.space[12] : t.space[8], gap: t.gap.label }}>
-          {row("地址翻译", false)}
-          {row("页面置换", false)}
-          {row("先进先出", true, undefined, true)}
-          {row("最近最少使用", false, undefined, true)}
-          {row("工作集", false)}
+          {row("先进先出 FIFO", true)}
+          {row("Belady 异常", false)}
+          {row("最佳置换 OPT", false)}
         </View>
       </If>
     </View>
@@ -120,12 +118,12 @@ function Frame(props: { size: number; reading: boolean; open: boolean; room: num
             gap: t.gap.inline,
           }}
         >
-          <If when={!docked()}>
+          <If when={!docked() && props.reading}>
             <SymbolIcon
-              name={props.size === 2 && !props.reading ? "back" : props.size === 0 ? "panelOpen" : "menu"}
+              name="back"
               size={words() ? t.component.icon.inline : t.space[8]}
             />
-            <If when={props.reading}>{label("虚拟内存", true)}</If>
+            {label("页面置换", true)}
           </If>
         </View>
         <View
@@ -135,7 +133,7 @@ function Frame(props: { size: number; reading: boolean; open: boolean; room: num
         >
           <If when={words()} else={line("50%", "title")}>
             <Text style={{ ...t.type.control, color: ink("title") }}>
-              {props.reading ? "先进先出" : "虚拟内存"}
+              {props.reading ? "先进先出 FIFO" : "3.4 页面置换"}
             </Text>
           </If>
           <If
@@ -166,7 +164,7 @@ function Frame(props: { size: number; reading: boolean; open: boolean; room: num
             {lines("40%")}
           </If>
         </View>
-        <If when={props.size === 2 && !props.reading}>
+        <If when={props.size > 0 && !props.reading}>
           <View
             testID="skeleton-tabs"
             class="flex-row"
@@ -187,7 +185,22 @@ function Frame(props: { size: number; reading: boolean; open: boolean; room: num
           class="absolute inset-0"
           style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: tint("scrim") }}
         >
-          {rail()}
+          <If when={props.size === 2} else={rail()}>
+            <View
+              class="absolute left-0 right-0 bottom-0"
+              style={{
+                padding: px(t.space[16]),
+                gap: t.gap.label,
+                backgroundColor: ink("floating"),
+                borderTopLeftRadius: px(t.radius.panel),
+                borderTopRightRadius: px(t.radius.panel),
+              }}
+            >
+              {row("先进先出 FIFO", true)}
+              {row("Belady 异常", false)}
+              {row("最佳置换 OPT", false)}
+            </View>
+          </If>
         </View>
       </If>
     </View>
@@ -200,19 +213,19 @@ export function Skeleton() {
   const page = signal(1);
   const open = signal(size() === 0);
   const width = signal(0);
-  // Three views already sit at the bottom of the narrow book home.
-  const none = () => size() === 2 && page() === 0;
+  // Without a docked rail the three entries already sit at the bottom.
+  const none = () => size() > 0 && page() === 0;
   const restore = () => open.set(size() === 0);
   const about = () =>
     size() === 0
       ? open()
         ? "侧栏固定，正文在余下的区域居中，宽 688。"
-        : "收起侧栏后，正文在整个窗口居中。讲义的书名移到顶栏。"
-      : size() === 1
-        ? "正文独占窗口，目录按需从左侧滑出。"
-        : none()
-          ? "三个入口放在底部，左上角返回书架。"
-          : "进入讲义后底部导航隐藏，目录从左侧滑出。";
+        : "收起侧栏后，正文在整个窗口居中。"
+      : none()
+        ? "三个入口放在底部。"
+        : size() === 1
+          ? "进入知识点后底部导航隐藏，目录按需从左侧滑出。"
+          : "进入知识点后底部导航隐藏，目录从底部拉起。";
   return (
     <View style={{ gap: t.pilot.gap.section }}>
       <Heading title="页面骨架" label="交互组件" />
@@ -224,7 +237,7 @@ export function Skeleton() {
           <Modes
             id="skeleton-page"
             label="页面"
-            labels={["教材首页", "讲义"]}
+            labels={["学习", "知识点"]}
             value={page()}
             choose={(i) => {
               page.set(i);

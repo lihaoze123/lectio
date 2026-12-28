@@ -2,6 +2,9 @@ import { Image } from "nsh";
 import { Icon, type Glyph } from "../icons";
 import { ink, t } from "./theme";
 import menu from "./icons/menu.svg";
+import person from "./icons/person.svg";
+import caution from "./icons/caution.svg";
+import down from "./icons/down.svg";
 import book from "./icons/book.svg";
 import palette from "./icons/palette.svg";
 import shape from "./icons/shape.svg";
@@ -30,6 +33,9 @@ import rate from "./icons/rate.svg";
 import rubric from "./icons/rubric.svg";
 const paths = {
   menu,
+  person,
+  down,
+  caution,
   sort,
   match,
   assemble,
@@ -57,13 +63,14 @@ const paths = {
   automatic,
 };
 export type SymbolName = Glyph | keyof typeof paths;
-export function SymbolIcon(props: { name: SymbolName; active?: boolean; size?: number }) {
+// `on` is for a glyph that lies on the action color.
+export function SymbolIcon(props: { name: SymbolName; active?: boolean; on?: boolean; size?: number }) {
   const size = () => props.size ?? t.component.icon.size;
   return (
     <If
       when={props.name in paths}
       else={
-        <Icon name={props.name as Glyph} size={size()} ink={props.active ? "primary" : "muted-foreground"} />
+        <Icon name={props.name as Glyph} size={size()} ink={props.on ? "primary-foreground" : props.active ? "primary" : "muted-foreground"} />
       }
     >
       <Image
@@ -73,7 +80,7 @@ export function SymbolIcon(props: { name: SymbolName; active?: boolean; size?: n
           width: size(),
           height: size(),
           objectFit: "contain",
-          tintColor: ink(props.active ? "action" : "secondary"),
+          tintColor: ink(props.on ? "onAction" : props.active ? "action" : "secondary"),
         }}
       />
     </If>
