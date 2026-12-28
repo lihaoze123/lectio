@@ -27,12 +27,24 @@ export class LessonError extends Error {
 }
 export type Question = {
   name: string;
-  use: "mark" | "pick" | "fill" | "reveal" | "write";
+  use: "mark" | "pick" | "fill" | "reveal" | "write" | "order" | "sort" | "match" | "connect" | "assemble";
   label: string;
   // The second-level heading it stands under. It says what the question is about.
   under?: string;
   // Said in words, not pointed at in the content. The parts are these ids.
   options?: { id: string; text: string }[];
+  // Things to move, as they first lie: the slips of <Order> and <Sort>, the left side
+  // of <Match> and <Connect>, the words of <Assemble>. `answer` then has the place of
+  // each by its number, or for <Order> and <Assemble> the numbers of the slips in a row.
+  pieces?: string[];
+  // Where they go: the boxes of <Sort>, or the right side.
+  places?: string[];
+  heads?: [string, string];
+  // Only one slip in each box.
+  one?: boolean;
+  // What stands before the line of <Assemble>, and every line that is right.
+  lead?: string;
+  ways?: string[][];
   among?: string[];
   answer?: string[];
   blanks?: { part: string; answer: string; code?: boolean }[];
@@ -97,11 +109,13 @@ type Asked = Omit<Question, "among" | "answer" | "blanks" | "notes"> & {
   answer?: Ref[];
   blanks: { answer: string; hole: string; code?: boolean; line: number }[];
   notes: { ref: Ref; text: string; line: number }[];
+  slots?: string[];
 };
 
 const word = z.string().regex(/^[A-Za-z][\w-]*$/, "名字要以字母开头，只含字母、数字、横线和下划线");
 const ref = z.union([z.union([z.string(), z.number()]).transform(String), z.strictObject({ row: z.string(), column: z.string() }), z.strictObject({ position: z.int() })]);
 const phrase = z.string("要写一段文字").trim().min(1, "不能空着").max(100, "太长，最多 100 字");
+const extras = z.array(z.union([z.string().trim().min(1), z.number()]).transform(String), "要写成一组，例如 [\"页号\"]").min(1);
 const refs = z.union([ref.transform((r) => [r]), z.array(ref).min(1)]);
 export const shapes: Record<string, z.ZodObject> = {
   Point: z.strictObject({ id: word, title: phrase.optional(), goal: phrase.optional(), aliases: phrase.optional() }),
@@ -110,6 +124,11 @@ export const shapes: Record<string, z.ZodObject> = {
   Fill: z.strictObject({ name: word.optional() }),
   Reveal: z.strictObject({ name: word.optional(), parts: refs }),
   Write: z.strictObject({ name: word.optional() }),
+  Order: z.strictObject({ name: word.optional() }),
+  Sort: z.strictObject({ name: word.optional(), one: z.literal(true).optional(), extra: extras.optional() }),
+  Match: z.strictObject({ name: word.optional() }),
+  Connect: z.strictObject({ name: word.optional() }),
+  Assemble: z.strictObject({ name: word.optional(), extra: extras.optional() }),
   Option: z.strictObject({ id: word }),
   Hint: z.strictObject({}),
   Right: z.strictObject({}),
@@ -117,7 +136,8 @@ export const shapes: Record<string, z.ZodObject> = {
   Feedback: z.strictObject({ for: ref }),
   Blank: z.strictObject({ for: z.string().optional(), answer: z.union([z.string().min(1), z.number()]).transform(String) }),
 };
-const questions = ["Mark", "Pick", "Fill", "Reveal", "Write"];
+const moved = ["Order", "Sort", "Match", "Connect", "Assemble"];
+const questions = ["Mark", "Pick", "Fill", "Reveal", "Write", ...moved];
 const inQuestion = [...questions, "Right", "Wrong", "Hint", "Feedback", "Blank"];
 
 // Only values written out. An answer that has to be worked out cannot be checked here.
@@ -137,6 +157,20 @@ function still(n: Tree): unknown {
 const bad = (): never => {
   throw Error();
 };
+// The same every time the lesson is built or opened, and never the right order already.
+function shuffled<T>(all: T[], seed: string): T[] {
+  let state = [...seed].reduce((h, c) => Math.imul(h ^ c.codePointAt(0)!, 16777619), 2166136261) >>> 0;
+  const next = (n: number) => ((state = (Math.imul(state, 1664525) + 1013904223) >>> 0) >>> 8) % n;
+  const out = [...all];
+  for (let tries = 0; tries < 20; tries++) {
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = next(i + 1);
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+    if (out.some((x, i) => x !== all[i])) break;
+  }
+  return out;
+}
 const isTag = (n: Node) => n.type === "mdxJsxFlowElement" || n.type === "mdxJsxTextElement";
 const list = (names: Iterable<string>) => [...names].join("、") || "（无）";
 function visit(value: unknown, see: (n: Tree) => void) {
@@ -452,9 +486,98 @@ class Reader {
     return p && { ...p, hole: hole(this.holes++), line: n.position!.start.line, node: n };
   }
 
+  // The author writes how it should be. Here it is taken apart.
+  private puzzle(n: Node, q: Asked, inside: Node[], extra: string[], one: boolean) {
+    const wrong = (at: Node, message: string) => void this.say(at, message);
+    const [body, ...rest] = inside;
+    const want = { order: "一个 1. 2. 3. 编号的列表，按正确的顺序写", sort: "一个两层列表，外层是类名，里层是属于它的", match: "一张两列的表格，每行是一对", connect: "一张两列的表格，每行是一条连线", assemble: "一个列表，每项是一种正确的拼法，词块写成 `行内代码`" }[q.use as "order"];
+    const table = q.use === "match" || q.use === "connect";
+    if (rest.length || body?.type !== (table ? "table" : "list") || (!table && !!(body as { ordered?: boolean }).ordered !== (q.use === "order"))) return wrong(body ?? n, "<" + n.name + "> 里要写" + want);
+    const said = (c: Node) => this.plain(c).trim();
+    const same = (all: string[], what: string) => {
+      const twice = all.find((x, i) => all.indexOf(x) < i);
+      if (twice !== undefined) wrong(n, what + " “" + twice + "” 写了两遍，分不清哪个是哪个");
+      const long = all.find((x) => x.length > 40);
+      if (long) wrong(n, "“" + long.slice(0, 12) + "…” 太长，纸片上最多 40 字");
+      if (all.some((x) => !x)) wrong(n, "有一处是空的");
+    };
+    const many = (all: unknown[], least: number, most: number, what: string) => {
+      if (all.length < least || all.length > most) wrong(n, what + "要有 " + least + " 到 " + most + " 个，现在有 " + all.length + " 个");
+    };
+    const items = body.children ?? [];
+    if (q.use === "order") {
+      const right = items.map(said);
+      same(right, "");
+      many(right, 3, 8, "要排的");
+      q.pieces = shuffled(right, q.name);
+      q.slots = right.map((x) => String(q.pieces!.indexOf(x)));
+    } else if (table) {
+      const cells = items.map((row) => (row.children ?? []).map(said));
+      if (cells.some((c) => c.length !== 2)) return wrong(body, "<" + n.name + "> 的表格要正好两列");
+      const [heads, ...rows] = cells;
+      if (rows.some(([a, b]) => !a && !b)) return wrong(body, "有一行是空的");
+      if (q.use === "match" && rows.some(([a, b]) => !a || !b)) wrong(body, "<Match> 的每一行都要成对。有的没有对应，用 <Connect>");
+      const [left, right] = [rows.map((x) => x[0]).filter(Boolean), rows.map((x) => x[1]).filter(Boolean)];
+      same(left, "左边");
+      same(right, "右边");
+      many(left, 2, 5, "左边");
+      many(right, 2, 5, "右边");
+      q.heads = [heads[0], heads[1]];
+      q.pieces = left;
+      q.places = shuffled(right, q.name);
+      q.slots = left.map((x) => String(q.places!.indexOf(rows.find((row) => row[0] === x)![1])).replace("-1", ""));
+    } else if (q.use === "sort") {
+      const boxes = items.map((li) => {
+        const [name, inner, ...more] = li.children ?? [];
+        if (!name || name.type !== "paragraph" || more.length || (inner && inner.type !== "list")) wrong(li, "<Sort> 的外层写类名，里层列出属于它的");
+        return { name: name ? said(name) : "", all: (inner?.children ?? []).map(said) };
+      });
+      const all = [...boxes.flatMap((b) => b.all), ...extra];
+      same(boxes.map((b) => b.name), "类名");
+      same(all, "");
+      many(boxes, 2, 4, "类");
+      many(all, 2, 10, "要归类的");
+      if (one && boxes.some((b) => b.all.length !== 1)) wrong(n, "写了 one，每一类里要正好有一个");
+      if (one) q.one = true;
+      q.places = boxes.map((b) => b.name);
+      q.pieces = shuffled(all, q.name);
+      q.slots = q.pieces.map((x) => String(boxes.findIndex((b) => b.all.includes(x))).replace("-1", ""));
+    } else {
+      const ways = items.map((li) => {
+        const parts = li.children?.[0]?.children ?? [];
+        const from = parts.findIndex((c) => c.type === "inlineCode");
+        const lead = parts.slice(0, Math.max(0, from)).map((c) => this.plain(c)).join("").trim();
+        const line = parts.slice(Math.max(0, from));
+        if (from < 0 || line.some((c) => c.type !== "inlineCode" && !(c.type === "text" && !c.value!.trim()))) wrong(li, "<Assemble> 的每一项里，词块都写成 `行内代码`，前面可以有一句开头");
+        return { lead, line: line.filter((c) => c.type === "inlineCode").map((c) => c.value!.trim()) };
+      });
+      const words = [...ways[0].line, ...extra];
+      for (const w of ways) {
+        const left = [...words];
+        for (const x of w.line) {
+          const at = left.indexOf(x);
+          if (at < 0) wrong(n, "第一种拼法里没有 “" + x + "”，几种拼法要用同样的词块，多出来的写进 extra");
+          else left.splice(at, 1);
+        }
+      }
+      if (new Set(ways.map((w) => w.line.join("\n"))).size < ways.length) wrong(n, "有两种拼法一样");
+      many(words, 2, 10, "词块");
+      if (words.some((x) => x.length > 12)) wrong(n, "一个词块最多 12 个字");
+      q.lead = ways[0].lead;
+      q.ways = ways.map((w) => w.line);
+      q.pieces = shuffled(words, q.name);
+      const used = new Set<number>();
+      q.slots = ways[0].line.map((x) => {
+        const at = q.pieces!.findIndex((y, i) => y === x && !used.has(i));
+        used.add(at);
+        return String(at);
+      });
+    }
+  }
+
   private question(n: Node): Node {
     const use = n.name!.toLowerCase() as Question["use"];
-    const p = this.take<{ name?: string; among?: Ref[]; answer?: Ref[]; parts?: Ref[] }>(n, this.attrs(n));
+    const p = this.take<{ name?: string; among?: Ref[]; answer?: Ref[]; parts?: Ref[]; one?: true; extra?: string[] }>(n, this.attrs(n));
     let name = p?.name ?? "question";
     for (let i = 2; !p?.name && this.asked.some((a) => a.name === name); i++) name = "question-" + i;
     if (this.asked.some((a) => a.name === name)) this.say(n, "两道题都叫 “" + name + "”");
@@ -488,6 +611,7 @@ class Reader {
       } else if (c.name === "Feedback") {
         const f = this.take<{ for: Ref }>(c, this.attrs(c));
         if (use === "reveal" || use === "write") this.say(c, "<" + n.name + "> 不判对错，不能写 <Feedback>");
+        else if (moved.includes(n.name!)) this.say(c, "<" + n.name + "> 不能写 <Feedback>，要提醒的话写进 <Wrong>");
         if (f) q.notes.push({ ref: f.for, text: this.words(c), line: c.position!.start.line });
       } else if (c.name === "Blank") {
         const gap = this.blank(c);
@@ -497,6 +621,11 @@ class Reader {
     }
     q.label = label.join("");
     if (!q.label) this.say(n, "<" + n.name + "> 开头要有题干");
+    if (moved.includes(n.name!)) {
+      this.puzzle(n, q, inside, p?.extra ?? [], !!p?.one);
+      this.asked.push(q);
+      return this.tag("Question", n, [this.attribute("name", name)]);
+    }
     if (options.length) q.options = options;
     if (options.length === 1) this.say(n, "至少要有两个 <Option>");
     if (options.length && q.among) this.say(n, "写了 <Option> 就不用写 among");
@@ -664,9 +793,10 @@ export async function buildLesson(path: string): Promise<Built> {
   const made = reader.asked.map((q): Question => {
     let node: Drawn | undefined;
     for (const tree of run.trees) walk(tree, (n) => n.type === "Question" && n.props.name === q.name && (node ??= n));
-    const { line, blanks, notes, use, among: _a, answer: _b, ...more } = q;
+    const { line, blanks, notes, use, among: _a, answer: _b, slots, ...more } = q;
     const rest = { use, ...more };
     if (!node) return (say(line, "试运行时没有出现这道题，没法核对答案"), rest);
+    if (slots) return { ...rest, answer: slots };
     const content = node.children.find((n) => contents.includes(n.type));
     const parts = content ? partsOf(content) : madeParts(node);
     const { options } = q;

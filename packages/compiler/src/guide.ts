@@ -38,7 +38,7 @@ export function parameters() {
     if (name === "Option") continue;
     const said = Object.entries(shape.shape).map(([key, value]) => {
       const takes = (x: unknown) => (value as { safeParse: (x: unknown) => { success: boolean } }).safeParse(x).success;
-      const type = takes(["a"]) ? "Spot | Spot[]" : takes({ position: 1 }) ? "Spot" : takes(1) ? "string | number" : "string";
+      const type = !takes("a") && takes(true) ? "boolean" : takes(["a"]) && !takes({ position: 1 }) ? "string[]" : takes(["a"]) ? "Spot | Spot[]" : takes({ position: 1 }) ? "Spot" : takes(1) ? "string | number" : "string";
       return key + (takes(undefined) ? "?" : "") + ": " + type;
     });
     lines.push("<" + name + "> " + (said.join("; ") || "没有属性"));

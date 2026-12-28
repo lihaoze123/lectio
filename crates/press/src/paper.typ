@@ -293,7 +293,20 @@
   }))
 }
 
-#let asks = (mark: "把符合的都圈出来", pick: "圈出一处", fill: "填在方框里", reveal: "先想好，再翻到最后看答案", write: "写在空白处，再和最后的参考对照")
+#let asks = (mark: "把符合的都圈出来", pick: "圈出一处", fill: "填在方框里", reveal: "先想好，再翻到最后看答案", write: "写在空白处，再和最后的参考对照", order: "在前面填上序号", sort: "写进下面的框里", match: "把对应的连起来", connect: "从左往右画箭头，有的可能没有", assemble: "按顺序写在横线上")
+#let slip(body) = box(stroke: .8pt + ink.edge, radius: 5pt, inset: (x: 7pt, y: 5pt), body)
+#let puzzle(p) = if p.use == "order" {
+  stack(spacing: 7pt, ..p.pieces.map(x => grid(columns: (22pt, 1fr), column-gutter: 8pt, align: horizon, rect(width: 22pt, height: 18pt, radius: 4pt, stroke: .8pt + ink.edge), x)))
+} else if p.use == "sort" {
+  stack(spacing: 10pt,
+    par(leading: 11pt, p.pieces.map(slip).join(h(6pt))),
+    grid(columns: (1fr,) * p.places.len(), column-gutter: 8pt, ..p.places.map(x => rect(width: 100%, height: if p.one { 44pt } else { 74pt }, radius: 7pt, stroke: .8pt + ink.line, inset: 7pt, text(9pt, fill: ink.soft, x)))))
+} else if p.use == "assemble" {
+  stack(spacing: 14pt, par(leading: 11pt, p.pieces.map(slip).join(h(6pt))), grid(columns: (auto, 1fr), column-gutter: 8pt, align: bottom, p.lead, line(length: 100%, stroke: .8pt + ink.edge)))
+} else {
+  let side(all, head, dot) = stack(spacing: 8pt, text(9pt, fill: ink.soft, head), ..all.map(x => rect(width: 100%, radius: 5pt, stroke: .8pt + ink.edge, inset: (x: 8pt, y: 7pt), { x; place(dot + horizon, dx: if dot == left { -11pt } else { 11pt }, circle(radius: 2.5pt, fill: white, stroke: .8pt + ink.edge)) })))
+  grid(columns: (3fr, 2fr, 4fr), side(p.pieces, p.heads.at(0), right), [], side(p.places, p.heads.at(1), left))
+}
 #let question(lesson, node) = {
   let p = node.props
   let marks = if p.use == "reveal" { (among: (), covered: p.among) } else { (among: p.among, covered: ()) }
@@ -304,7 +317,8 @@
       text(weight: 600, fill: ink.action)[第 #p.n 题],
       text(weight: 600, fill: ink.title, p.label),
     ))
-    stack(spacing: 9pt, ..node.children.map(n => draw(n, marks)))
+    if node.children.len() > 0 { stack(spacing: 9pt, ..node.children.map(n => draw(n, marks))) }
+    if "pieces" in p { puzzle(p) }
     let options = p.at("options", default: ())
     if options.len() > 0 { block(above: 9pt, stack(spacing: 8pt, ..options.map(o => grid(columns: (auto, 1fr), column-gutter: 7pt, box(baseline: 1pt, circle(radius: 4pt, stroke: .8pt + ink.edge)), o)))) }
     if p.use == "write" { v(64pt) }

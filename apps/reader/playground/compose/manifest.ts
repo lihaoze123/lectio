@@ -1,12 +1,24 @@
 // What the compiler makes of a lesson. Written by packages/compiler/src/lesson.ts.
 export type Question = {
   name: string;
-  use: "mark" | "pick" | "fill" | "reveal" | "write";
+  use: "mark" | "pick" | "fill" | "reveal" | "write" | "order" | "sort" | "match" | "connect" | "assemble";
   label: string;
   // The second-level heading it stands under.
   under?: string;
   // Said in words, not pointed at in the content. The parts are these ids.
   options?: readonly { id: string; text: string }[];
+  // Things to move, as they first lie: the slips of <Order> and <Sort>, the left side
+  // of <Match> and <Connect>, the words of <Assemble>. `answer` then has the place of
+  // each by its number, or for <Order> and <Assemble> the numbers of the slips in a row.
+  pieces?: readonly string[];
+  // Where they go: the boxes of <Sort>, or the right side.
+  places?: readonly string[];
+  heads?: readonly [string, string];
+  // Only one slip in each box.
+  one?: boolean;
+  // What stands before the line of <Assemble>, and every line that is right.
+  lead?: string;
+  ways?: readonly (readonly string[])[];
   // Parts that take part. Left out: all of them.
   among?: readonly string[];
   answer?: readonly string[];

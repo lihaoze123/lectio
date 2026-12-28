@@ -1,4 +1,4 @@
-import { Blank, Drawing, Example, Feedback, Fill, Option, Pick, Point, Right, Wrong } from "lectio";
+import { Blank, Drawing, Example, Feedback, Fill, Option, Order, Pick, Point, Right, Wrong } from "lectio";
 
 export const cell = 28;
 export const left = [60, 212];
@@ -32,6 +32,21 @@ export const left = [60, 212];
   <Right>只有第一次读 5 时缺页。加上原来的 2、3、4，一共占了 4 个页框。</Right>
   <Wrong>装入过的页，再读就是命中。逐个对一对，哪一页是第一次读到。</Wrong>
 </Fill>
+
+缺页以后，系统要做好几件事，程序才能接着走。
+
+<Order name="fault">
+  处理一次缺页，按什么顺序做？
+
+  1. 查页表，发现存在位是 0
+  2. 找一个空闲的页框
+  3. 把这一页从磁盘读进这个页框
+  4. 在页表里填上页框号，把存在位改成 1
+  5. 重新执行刚才那条指令
+
+  <Right>页表要等读完才改。改早了，程序会读到还没装好的页。</Right>
+  <Wrong>存在位一改成 1，程序就会直接去读那个页框。想想改之前要先准备好什么。</Wrong>
+</Order>
 
 ## 用到才装，为什么不慢
 

@@ -903,10 +903,10 @@ export const lessons: Record<string, Built> = {
   "files": [
    {
     "name": "demand.mdx",
-    "source": "import { Blank, Drawing, Example, Feedback, Fill, Option, Pick, Point, Right, Wrong } from \"lectio\";\n\nexport const cell = 28;\nexport const left = [60, 212];\n\n# 看一幅插图，要装入整本图册吗？\n\n<Point id=\"demand\" title=\"用到才装入\" goal=\"看看不装入整个文件，程序怎样照样能读\" aliases=\"请求调页 按需调页\" />\n\n一本图册的文件有 400 KiB，按 4 KiB 一页来分，正好 100 页。看图程序打开它，只看其中一幅插图。要是先把 100 页都读进内存，既要等磁盘，又要占 100 个页框，大部分却根本用不上。\n\n系统的做法是先一页也不装，只记下这 100 页对应文件的哪一段[^mapped]，存在位都写 0。程序真的读到哪一页，就缺页一次，这时才把那一页装进来。这叫**请求分页**[^demand]，也就是用到才装。\n\n放大插图时，程序依次读第 2、3、2、4 页：\n\n| 读第几页 | 结果 | 内存里有 |\n| --- | --- | --- |\n| 2 | 缺页 | 2 |\n| 3 | 缺页 | 2、3 |\n| 2 | 命中 | 2、3 |\n| 4 | 缺页 | 2、3、4 |\n\n读了四次，只装入 3 页。其余 97 页一直留在磁盘上，程序也察觉不到，它看到的地址照样从头连到尾。\n\n<Fill name=\"next\">\n  程序接着读第 3、5、2、5 页，页框还够用。又缺页几次？现在一共占了几个页框？\n\n  | 又缺页 | 一共占了 |\n  | --- | --- |\n  | <Blank answer=\"1\" /> 次 | <Blank answer=\"4\" /> 个 |\n\n  <Right>只有第一次读 5 时缺页。加上原来的 2、3、4，一共占了 4 个页框。</Right>\n  <Wrong>装入过的页，再读就是命中。逐个对一对，哪一页是第一次读到。</Wrong>\n</Fill>\n\n## 用到才装，为什么不慢\n\n<Point id=\"locality\" title=\"局部性原理\" goal=\"知道怎样读内存才少缺页\" aliases=\"时间局部性 空间局部性\" />\n\n每一页第一次读到时，都要等一次磁盘。如果每次读的都是新的一页，这样装反而更慢。好在程序的访问往往集中在几处，这叫**局部性**[^locality]。看一段把像素加起来的循环：\n\n```c\nfor (int i = 0; i < n; i++) {\n    sum += pixels[i];\n}\n```\n\n每一轮执行的都是同样几条指令。刚用过的，马上又会用到，这是**时间局部性**。数组里的像素每个只读一次，但下一个就在旁边。用过一处，附近的也快要用到，这是**空间局部性**。\n\n一个像素占 1 字节，一页就放得下 4096 个。读一页里的第一个像素时缺页，整页都装了进来，后面 4095 次全都命中。\n\n换一种读法，结果就不一样了。假设图片每行正好 4096 个像素，一行占一页：\n\n<Drawing alt=\"图片的前四行，每行占一页。左边横着读，四个像素都在第 0 页。右边竖着读，四个像素分别在第 0、1、2、3 页。\" caption=\"每行占一页，圆点是要读的四个像素\">\n  <svg viewBox=\"0 0 324 148\">\n    {[\"横着读\", \"竖着读\"].map((name, g) => (\n      <g>\n        <text x={left[g] + 56} y=\"12\" textAnchor=\"middle\" fontSize=\"13\">{name}</text>\n        {[0, 1, 2, 3].map((row) => (\n          <g>\n            <rect x={left[g]} y={30 + row * cell} width={4 * cell} height={cell} />\n            {[1, 2, 3].map((n) => <line x1={left[g] + n * cell} y1={30 + row * cell} x2={left[g] + n * cell} y2={30 + (row + 1) * cell} />)}\n          </g>\n        ))}\n        {[0, 1, 2, 3].map((n) => (\n          <circle cx={left[g] + cell / 2 + (g ? 0 : n * cell)} cy={30 + cell / 2 + (g ? n * cell : 0)} r=\"5\" fill=\"currentColor\" stroke=\"none\" />\n        ))}\n      </g>\n    ))}\n    {[0, 1, 2, 3].map((row) => <text x=\"48\" y={30 + row * cell + cell / 2} textAnchor=\"end\" dominantBaseline=\"central\" fontSize=\"13\">第 {row} 页</text>)}\n  </svg>\n</Drawing>\n\n<Fill name=\"direction\">\n  两种读法各读 100 个像素，都从左上角开始，图片还没有装入。各缺页几次？\n\n  | 读法 | 缺页 |\n  | --- | --- |\n  | 横着读 | <Blank answer=\"1\" /> 次 |\n  | 竖着读 | <Blank answer=\"100\" /> 次 |\n\n  <Right>横着读，100 个像素都在同一页。竖着读，每个像素都在新的一页。</Right>\n  <Wrong>先想每个像素在哪一页。同一行的都在同一页，换一行就换了一页。</Wrong>\n  <Feedback for=\"4\">4 是图里画出来的行数。这次要往下读 100 行。</Feedback>\n</Fill>\n\n算出来的和是一样的，快慢却差得很远。所以处理大图时，要顺着像素在内存里存放的次序读。\n\n## 缺页要多少见才行\n\n<Point id=\"access-time\" title=\"有效访问时间\" goal=\"算出缺页会让程序慢多少\" aliases=\"平均访问时间 EAT AMAT 预读\" />\n\n缺页一次有多贵？读一次内存约 100 纳秒，从机械硬盘读一页约 10 毫秒，差了 10 万倍。\n\n<Example>\n  读一次内存 100 纳秒，缺页一次多花 10 毫秒。每 1000 次访问缺页一次，平均一次要多久？\n\n  1. 不管缺不缺页，最后都要读一次内存，100 纳秒。\n  2. 10 毫秒是 1000 万纳秒，摊到 1000 次上，每次多花 $10000000 \\div 1000 = 10000$ 纳秒。\n  3. 加起来，$100 + 10000 = 10100$ 纳秒。\n\n  平均 10100 纳秒，是不缺页时的 101 倍。\n</Example>\n\n换成别的数也一样算。设读一次内存要 $m$，缺页一次多花 $d$，缺页的比例是 $p$，那么平均每次要：\n\n$$\nT = m + p\\,d\n$$\n\n这叫**有效访问时间**[^time]。\n\n<Pick name=\"rare\" answer=\"rarely\">\n  要让平均用时只比不缺页时多一成，至少要多少次访问才缺页一次？\n\n  <Option id=\"often\">每 1 万次一次</Option>\n  <Option id=\"sometimes\">每 10 万次一次</Option>\n  <Option id=\"rarely\">每 100 万次一次</Option>\n\n  <Right>多一成就是多 10 纳秒。10 毫秒要摊到 100 万次访问上，每次才多花 10 纳秒。</Right>\n  <Feedback for=\"often\">这样平均每次多花 1000 纳秒，是读一次内存的 10 倍。</Feedback>\n  <Feedback for=\"sometimes\">这样平均每次多花 100 纳秒，用时翻了一倍。</Feedback>\n</Pick>\n\n照这样算，横着读图时每 4096 次缺页一次，还是太多。所以系统看出程序在顺着读，就会提前把后面几页也装进来，这叫**预读**。\n\n更要紧的是，装进来的页能反复用到。前提是它还留在内存里。页框一旦不够，就得换出一些页，换错了又要再等一次磁盘。\n\n[^mapped]: [John Bell，Operating Systems: Virtual Memory](https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/9_VirtualMemory.html)，9.7.1 节，把文件映射到地址空间。\n[^demand]: [《Operating Systems: Three Easy Pieces》第 22 章](https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys-policy.pdf)，22.10 节，请求分页和预读。\n[^locality]: [《Operating Systems: Three Easy Pieces》第 22 章](https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys-policy.pdf)，22.5 节，两种局部性。\n[^time]: [《Operating Systems: Three Easy Pieces》第 22 章](https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys-policy.pdf)，22.1 节，平均访问时间，两个用时也取自这里。"
+    "source": "import { Blank, Drawing, Example, Feedback, Fill, Option, Order, Pick, Point, Right, Wrong } from \"lectio\";\n\nexport const cell = 28;\nexport const left = [60, 212];\n\n# 看一幅插图，要装入整本图册吗？\n\n<Point id=\"demand\" title=\"用到才装入\" goal=\"看看不装入整个文件，程序怎样照样能读\" aliases=\"请求调页 按需调页\" />\n\n一本图册的文件有 400 KiB，按 4 KiB 一页来分，正好 100 页。看图程序打开它，只看其中一幅插图。要是先把 100 页都读进内存，既要等磁盘，又要占 100 个页框，大部分却根本用不上。\n\n系统的做法是先一页也不装，只记下这 100 页对应文件的哪一段[^mapped]，存在位都写 0。程序真的读到哪一页，就缺页一次，这时才把那一页装进来。这叫**请求分页**[^demand]，也就是用到才装。\n\n放大插图时，程序依次读第 2、3、2、4 页：\n\n| 读第几页 | 结果 | 内存里有 |\n| --- | --- | --- |\n| 2 | 缺页 | 2 |\n| 3 | 缺页 | 2、3 |\n| 2 | 命中 | 2、3 |\n| 4 | 缺页 | 2、3、4 |\n\n读了四次，只装入 3 页。其余 97 页一直留在磁盘上，程序也察觉不到，它看到的地址照样从头连到尾。\n\n<Fill name=\"next\">\n  程序接着读第 3、5、2、5 页，页框还够用。又缺页几次？现在一共占了几个页框？\n\n  | 又缺页 | 一共占了 |\n  | --- | --- |\n  | <Blank answer=\"1\" /> 次 | <Blank answer=\"4\" /> 个 |\n\n  <Right>只有第一次读 5 时缺页。加上原来的 2、3、4，一共占了 4 个页框。</Right>\n  <Wrong>装入过的页，再读就是命中。逐个对一对，哪一页是第一次读到。</Wrong>\n</Fill>\n\n缺页以后，系统要做好几件事，程序才能接着走。\n\n<Order name=\"fault\">\n  处理一次缺页，按什么顺序做？\n\n  1. 查页表，发现存在位是 0\n  2. 找一个空闲的页框\n  3. 把这一页从磁盘读进这个页框\n  4. 在页表里填上页框号，把存在位改成 1\n  5. 重新执行刚才那条指令\n\n  <Right>页表要等读完才改。改早了，程序会读到还没装好的页。</Right>\n  <Wrong>存在位一改成 1，程序就会直接去读那个页框。想想改之前要先准备好什么。</Wrong>\n</Order>\n\n## 用到才装，为什么不慢\n\n<Point id=\"locality\" title=\"局部性原理\" goal=\"知道怎样读内存才少缺页\" aliases=\"时间局部性 空间局部性\" />\n\n每一页第一次读到时，都要等一次磁盘。如果每次读的都是新的一页，这样装反而更慢。好在程序的访问往往集中在几处，这叫**局部性**[^locality]。看一段把像素加起来的循环：\n\n```c\nfor (int i = 0; i < n; i++) {\n    sum += pixels[i];\n}\n```\n\n每一轮执行的都是同样几条指令。刚用过的，马上又会用到，这是**时间局部性**。数组里的像素每个只读一次，但下一个就在旁边。用过一处，附近的也快要用到，这是**空间局部性**。\n\n一个像素占 1 字节，一页就放得下 4096 个。读一页里的第一个像素时缺页，整页都装了进来，后面 4095 次全都命中。\n\n换一种读法，结果就不一样了。假设图片每行正好 4096 个像素，一行占一页：\n\n<Drawing alt=\"图片的前四行，每行占一页。左边横着读，四个像素都在第 0 页。右边竖着读，四个像素分别在第 0、1、2、3 页。\" caption=\"每行占一页，圆点是要读的四个像素\">\n  <svg viewBox=\"0 0 324 148\">\n    {[\"横着读\", \"竖着读\"].map((name, g) => (\n      <g>\n        <text x={left[g] + 56} y=\"12\" textAnchor=\"middle\" fontSize=\"13\">{name}</text>\n        {[0, 1, 2, 3].map((row) => (\n          <g>\n            <rect x={left[g]} y={30 + row * cell} width={4 * cell} height={cell} />\n            {[1, 2, 3].map((n) => <line x1={left[g] + n * cell} y1={30 + row * cell} x2={left[g] + n * cell} y2={30 + (row + 1) * cell} />)}\n          </g>\n        ))}\n        {[0, 1, 2, 3].map((n) => (\n          <circle cx={left[g] + cell / 2 + (g ? 0 : n * cell)} cy={30 + cell / 2 + (g ? n * cell : 0)} r=\"5\" fill=\"currentColor\" stroke=\"none\" />\n        ))}\n      </g>\n    ))}\n    {[0, 1, 2, 3].map((row) => <text x=\"48\" y={30 + row * cell + cell / 2} textAnchor=\"end\" dominantBaseline=\"central\" fontSize=\"13\">第 {row} 页</text>)}\n  </svg>\n</Drawing>\n\n<Fill name=\"direction\">\n  两种读法各读 100 个像素，都从左上角开始，图片还没有装入。各缺页几次？\n\n  | 读法 | 缺页 |\n  | --- | --- |\n  | 横着读 | <Blank answer=\"1\" /> 次 |\n  | 竖着读 | <Blank answer=\"100\" /> 次 |\n\n  <Right>横着读，100 个像素都在同一页。竖着读，每个像素都在新的一页。</Right>\n  <Wrong>先想每个像素在哪一页。同一行的都在同一页，换一行就换了一页。</Wrong>\n  <Feedback for=\"4\">4 是图里画出来的行数。这次要往下读 100 行。</Feedback>\n</Fill>\n\n算出来的和是一样的，快慢却差得很远。所以处理大图时，要顺着像素在内存里存放的次序读。\n\n## 缺页要多少见才行\n\n<Point id=\"access-time\" title=\"有效访问时间\" goal=\"算出缺页会让程序慢多少\" aliases=\"平均访问时间 EAT AMAT 预读\" />\n\n缺页一次有多贵？读一次内存约 100 纳秒，从机械硬盘读一页约 10 毫秒，差了 10 万倍。\n\n<Example>\n  读一次内存 100 纳秒，缺页一次多花 10 毫秒。每 1000 次访问缺页一次，平均一次要多久？\n\n  1. 不管缺不缺页，最后都要读一次内存，100 纳秒。\n  2. 10 毫秒是 1000 万纳秒，摊到 1000 次上，每次多花 $10000000 \\div 1000 = 10000$ 纳秒。\n  3. 加起来，$100 + 10000 = 10100$ 纳秒。\n\n  平均 10100 纳秒，是不缺页时的 101 倍。\n</Example>\n\n换成别的数也一样算。设读一次内存要 $m$，缺页一次多花 $d$，缺页的比例是 $p$，那么平均每次要：\n\n$$\nT = m + p\\,d\n$$\n\n这叫**有效访问时间**[^time]。\n\n<Pick name=\"rare\" answer=\"rarely\">\n  要让平均用时只比不缺页时多一成，至少要多少次访问才缺页一次？\n\n  <Option id=\"often\">每 1 万次一次</Option>\n  <Option id=\"sometimes\">每 10 万次一次</Option>\n  <Option id=\"rarely\">每 100 万次一次</Option>\n\n  <Right>多一成就是多 10 纳秒。10 毫秒要摊到 100 万次访问上，每次才多花 10 纳秒。</Right>\n  <Feedback for=\"often\">这样平均每次多花 1000 纳秒，是读一次内存的 10 倍。</Feedback>\n  <Feedback for=\"sometimes\">这样平均每次多花 100 纳秒，用时翻了一倍。</Feedback>\n</Pick>\n\n照这样算，横着读图时每 4096 次缺页一次，还是太多。所以系统看出程序在顺着读，就会提前把后面几页也装进来，这叫**预读**。\n\n更要紧的是，装进来的页能反复用到。前提是它还留在内存里。页框一旦不够，就得换出一些页，换错了又要再等一次磁盘。\n\n[^mapped]: [John Bell，Operating Systems: Virtual Memory](https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/9_VirtualMemory.html)，9.7.1 节，把文件映射到地址空间。\n[^demand]: [《Operating Systems: Three Easy Pieces》第 22 章](https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys-policy.pdf)，22.10 节，请求分页和预读。\n[^locality]: [《Operating Systems: Three Easy Pieces》第 22 章](https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys-policy.pdf)，22.5 节，两种局部性。\n[^time]: [《Operating Systems: Three Easy Pieces》第 22 章](https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys-policy.pdf)，22.1 节，平均访问时间，两个用时也取自这里。"
    }
   ],
-  "program": "var u=Object.create;var s=Object.defineProperty;var y=Object.getOwnPropertyDescriptor;var f=Object.getOwnPropertyNames;var g=Object.getPrototypeOf,b=Object.prototype.hasOwnProperty;var T=(n,t)=>{for(var r in t)s(n,r,{get:t[r],enumerable:!0})},_=(n,t,r,d)=>{if(t&&typeof t==\"object\"||typeof t==\"function\")for(let c of f(t))!b.call(n,c)&&c!==r&&s(n,c,{get:()=>t[c],enumerable:!(d=y(t,c))||d.enumerable});return n};var C=(n,t,r)=>(r=n!=null?u(g(n)):{},_(t||!n||!n.__esModule?s(r,\"default\",{value:n,enumerable:!0}):r,n)),N=n=>_(s({},\"__esModule\",{value:!0}),n);var S={};T(S,{cell:()=>l,default:()=>x,left:()=>o});module.exports=N(S);var e=require(\"lectio/jsx-runtime\"),i=C(require(\"lectio\")),a=require(\"lectio\"),l=28,o=[60,212];function m(n){let t={a:\"a\",h1:\"h1\",h2:\"h2\",li:\"li\",ol:\"ol\",p:\"p\",strong:\"strong\",table:\"table\",tbody:\"tbody\",td:\"td\",th:\"th\",thead:\"thead\",tr:\"tr\",...n.components};return i||h(\"_lectio\",!1),i.Cite||h(\"_lectio.Cite\",!0),i.Code||h(\"_lectio.Code\",!0),i.Formula||h(\"_lectio.Formula\",!0),i.Note||h(\"_lectio.Note\",!0),i.Notes||h(\"_lectio.Notes\",!0),i.Question||h(\"_lectio.Question\",!0),i.Table||h(\"_lectio.Table\",!0),i.Tex||h(\"_lectio.Tex\",!0),(0,e.jsxs)(e.Fragment,{children:[(0,e.jsx)(t.h1,{children:\"看一幅插图，要装入整本图册吗？\"}),`\n`,(0,e.jsx)(t.p,{children:\"一本图册的文件有 400 KiB，按 4 KiB 一页来分，正好 100 页。看图程序打开它，只看其中一幅插图。要是先把 100 页都读进内存，既要等磁盘，又要占 100 个页框，大部分却根本用不上。\"}),`\n`,(0,e.jsxs)(t.p,{children:[\"系统的做法是先一页也不装，只记下这 100 页对应文件的哪一段\",(0,e.jsx)(i.Cite,{n:\"1\"}),\"，存在位都写 0。程序真的读到哪一页，就缺页一次，这时才把那一页装进来。这叫\",(0,e.jsx)(t.strong,{children:\"请求分页\"}),(0,e.jsx)(i.Cite,{n:\"2\"}),\"，也就是用到才装。\"]}),`\n`,(0,e.jsx)(t.p,{children:\"放大插图时，程序依次读第 2、3、2、4 页：\"}),`\n`,(0,e.jsx)(i.Table,{children:(0,e.jsxs)(t.table,{children:[(0,e.jsx)(t.thead,{children:(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.th,{children:\"读第几页\"}),(0,e.jsx)(t.th,{children:\"结果\"}),(0,e.jsx)(t.th,{children:\"内存里有\"})]})}),(0,e.jsxs)(t.tbody,{children:[(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.td,{children:\"2\"}),(0,e.jsx)(t.td,{children:\"缺页\"}),(0,e.jsx)(t.td,{children:\"2\"})]}),(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.td,{children:\"3\"}),(0,e.jsx)(t.td,{children:\"缺页\"}),(0,e.jsx)(t.td,{children:\"2、3\"})]}),(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.td,{children:\"2\"}),(0,e.jsx)(t.td,{children:\"命中\"}),(0,e.jsx)(t.td,{children:\"2、3\"})]}),(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.td,{children:\"4\"}),(0,e.jsx)(t.td,{children:\"缺页\"}),(0,e.jsx)(t.td,{children:\"2、3、4\"})]})]})]})}),`\n`,(0,e.jsx)(t.p,{children:\"读了四次，只装入 3 页。其余 97 页一直留在磁盘上，程序也察觉不到，它看到的地址照样从头连到尾。\"}),`\n`,(0,e.jsx)(i.Question,{name:\"next\",children:(0,e.jsx)(i.Table,{children:(0,e.jsxs)(t.table,{children:[(0,e.jsx)(t.thead,{children:(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.th,{children:\"又缺页\"}),(0,e.jsx)(t.th,{children:\"一共占了\"})]})}),(0,e.jsx)(t.tbody,{children:(0,e.jsxs)(t.tr,{children:[(0,e.jsxs)(t.td,{children:[\"\",\" 次\"]}),(0,e.jsxs)(t.td,{children:[\"\",\" 个\"]})]})})]})})}),`\n`,(0,e.jsx)(t.h2,{children:\"用到才装，为什么不慢\"}),`\n`,(0,e.jsxs)(t.p,{children:[\"每一页第一次读到时，都要等一次磁盘。如果每次读的都是新的一页，这样装反而更慢。好在程序的访问往往集中在几处，这叫\",(0,e.jsx)(t.strong,{children:\"局部性\"}),(0,e.jsx)(i.Cite,{n:\"3\"}),\"。看一段把像素加起来的循环：\"]}),`\n`,(0,e.jsx)(i.Code,{data:'{\"language\":\"c\",\"lines\":[{\"id\":\"1\",\"text\":\"for (int i = 0; i < n; i++) {\"},{\"id\":\"2\",\"text\":\"    sum += pixels[i];\"},{\"id\":\"3\",\"text\":\"}\"}]}'}),`\n`,(0,e.jsxs)(t.p,{children:[\"每一轮执行的都是同样几条指令。刚用过的，马上又会用到，这是\",(0,e.jsx)(t.strong,{children:\"时间局部性\"}),\"。数组里的像素每个只读一次，但下一个就在旁边。用过一处，附近的也快要用到，这是\",(0,e.jsx)(t.strong,{children:\"空间局部性\"}),\"。\"]}),`\n`,(0,e.jsx)(t.p,{children:\"一个像素占 1 字节，一页就放得下 4096 个。读一页里的第一个像素时缺页，整页都装了进来，后面 4095 次全都命中。\"}),`\n`,(0,e.jsx)(t.p,{children:\"换一种读法，结果就不一样了。假设图片每行正好 4096 个像素，一行占一页：\"}),`\n`,(0,e.jsx)(a.Drawing,{alt:\"图片的前四行，每行占一页。左边横着读，四个像素都在第 0 页。右边竖着读，四个像素分别在第 0、1、2、3 页。\",caption:\"每行占一页，圆点是要读的四个像素\",children:(0,e.jsxs)(\"svg\",{viewBox:\"0 0 324 148\",children:[[\"横着读\",\"竖着读\"].map((r,d)=>(0,e.jsxs)(\"g\",{children:[(0,e.jsx)(\"text\",{x:o[d]+56,y:\"12\",textAnchor:\"middle\",fontSize:\"13\",children:r}),[0,1,2,3].map(c=>(0,e.jsxs)(\"g\",{children:[(0,e.jsx)(\"rect\",{x:o[d],y:30+c*l,width:4*l,height:l}),[1,2,3].map(p=>(0,e.jsx)(\"line\",{x1:o[d]+p*l,y1:30+c*l,x2:o[d]+p*l,y2:30+(c+1)*l}))]})),[0,1,2,3].map(c=>(0,e.jsx)(\"circle\",{cx:o[d]+l/2+(d?0:c*l),cy:30+l/2+(d?c*l:0),r:\"5\",fill:\"currentColor\",stroke:\"none\"}))]})),[0,1,2,3].map(r=>(0,e.jsxs)(\"text\",{x:\"48\",y:30+r*l+l/2,textAnchor:\"end\",dominantBaseline:\"central\",fontSize:\"13\",children:[\"第 \",r,\" 页\"]}))]})}),`\n`,(0,e.jsx)(i.Question,{name:\"direction\",children:(0,e.jsx)(i.Table,{children:(0,e.jsxs)(t.table,{children:[(0,e.jsx)(t.thead,{children:(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.th,{children:\"读法\"}),(0,e.jsx)(t.th,{children:\"缺页\"})]})}),(0,e.jsxs)(t.tbody,{children:[(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.td,{children:\"横着读\"}),(0,e.jsxs)(t.td,{children:[\"\",\" 次\"]})]}),(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.td,{children:\"竖着读\"}),(0,e.jsxs)(t.td,{children:[\"\",\" 次\"]})]})]})]})})}),`\n`,(0,e.jsx)(t.p,{children:\"算出来的和是一样的，快慢却差得很远。所以处理大图时，要顺着像素在内存里存放的次序读。\"}),`\n`,(0,e.jsx)(t.h2,{children:\"缺页要多少见才行\"}),`\n`,(0,e.jsx)(t.p,{children:\"缺页一次有多贵？读一次内存约 100 纳秒，从机械硬盘读一页约 10 毫秒，差了 10 万倍。\"}),`\n`,(0,e.jsxs)(a.Example,{children:[(0,e.jsx)(t.p,{children:\"读一次内存 100 纳秒，缺页一次多花 10 毫秒。每 1000 次访问缺页一次，平均一次要多久？\"}),(0,e.jsxs)(t.ol,{children:[`\n`,(0,e.jsx)(t.li,{children:\"不管缺不缺页，最后都要读一次内存，100 纳秒。\"}),`\n`,(0,e.jsxs)(t.li,{children:[\"10 毫秒是 1000 万纳秒，摊到 1000 次上，每次多花 \",(0,e.jsx)(i.Tex,{tex:\"10000000 \\\\div 1000 = 10000\"}),\" 纳秒。\"]}),`\n`,(0,e.jsxs)(t.li,{children:[\"加起来，\",(0,e.jsx)(i.Tex,{tex:\"100 + 10000 = 10100\"}),\" 纳秒。\"]}),`\n`]}),(0,e.jsx)(t.p,{children:\"平均 10100 纳秒，是不缺页时的 101 倍。\"})]}),`\n`,(0,e.jsxs)(t.p,{children:[\"换成别的数也一样算。设读一次内存要 \",(0,e.jsx)(i.Tex,{tex:\"m\"}),\"，缺页一次多花 \",(0,e.jsx)(i.Tex,{tex:\"d\"}),\"，缺页的比例是 \",(0,e.jsx)(i.Tex,{tex:\"p\"}),\"，那么平均每次要：\"]}),`\n`,(0,e.jsx)(i.Formula,{tex:\"T = m + p\\\\,d\"}),`\n`,(0,e.jsxs)(t.p,{children:[\"这叫\",(0,e.jsx)(t.strong,{children:\"有效访问时间\"}),(0,e.jsx)(i.Cite,{n:\"4\"}),\"。\"]}),`\n`,(0,e.jsx)(i.Question,{name:\"rare\"}),`\n`,(0,e.jsxs)(t.p,{children:[\"照这样算，横着读图时每 4096 次缺页一次，还是太多。所以系统看出程序在顺着读，就会提前把后面几页也装进来，这叫\",(0,e.jsx)(t.strong,{children:\"预读\"}),\"。\"]}),`\n`,(0,e.jsx)(t.p,{children:\"更要紧的是，装进来的页能反复用到。前提是它还留在内存里。页框一旦不够，就得换出一些页，换错了又要再等一次磁盘。\"}),`\n`,(0,e.jsxs)(i.Notes,{children:[(0,e.jsxs)(i.Note,{children:[(0,e.jsx)(t.a,{href:\"https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/9_VirtualMemory.html\",children:\"John Bell，Operating Systems: Virtual Memory\"}),\"，9.7.1 节，把文件映射到地址空间。\"]}),(0,e.jsxs)(i.Note,{children:[(0,e.jsx)(t.a,{href:\"https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys-policy.pdf\",children:\"《Operating Systems: Three Easy Pieces》第 22 章\"}),\"，22.10 节，请求分页和预读。\"]}),(0,e.jsxs)(i.Note,{children:[(0,e.jsx)(t.a,{href:\"https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys-policy.pdf\",children:\"《Operating Systems: Three Easy Pieces》第 22 章\"}),\"，22.5 节，两种局部性。\"]}),(0,e.jsxs)(i.Note,{children:[(0,e.jsx)(t.a,{href:\"https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys-policy.pdf\",children:\"《Operating Systems: Three Easy Pieces》第 22 章\"}),\"，22.1 节，平均访问时间，两个用时也取自这里。\"]})]})]})}function x(n={}){let{wrapper:t}=n.components||{};return t?(0,e.jsx)(t,{...n,children:(0,e.jsx)(m,{...n})}):m(n)}function h(n,t){throw new Error(\"Expected \"+(t?\"component\":\"object\")+\" `\"+n+\"` to be defined: you likely forgot to import, pass, or provide it.\")}\n",
+  "program": "var u=Object.create;var s=Object.defineProperty;var f=Object.getOwnPropertyDescriptor;var y=Object.getOwnPropertyNames;var g=Object.getPrototypeOf,b=Object.prototype.hasOwnProperty;var T=(n,t)=>{for(var r in t)s(n,r,{get:t[r],enumerable:!0})},_=(n,t,r,d)=>{if(t&&typeof t==\"object\"||typeof t==\"function\")for(let c of y(t))!b.call(n,c)&&c!==r&&s(n,c,{get:()=>t[c],enumerable:!(d=f(t,c))||d.enumerable});return n};var C=(n,t,r)=>(r=n!=null?u(g(n)):{},_(t||!n||!n.__esModule?s(r,\"default\",{value:n,enumerable:!0}):r,n)),N=n=>_(s({},\"__esModule\",{value:!0}),n);var O={};T(O,{cell:()=>l,default:()=>x,left:()=>o});module.exports=N(O);var e=require(\"lectio/jsx-runtime\"),i=C(require(\"lectio\")),a=require(\"lectio\"),l=28,o=[60,212];function m(n){let t={a:\"a\",h1:\"h1\",h2:\"h2\",li:\"li\",ol:\"ol\",p:\"p\",strong:\"strong\",table:\"table\",tbody:\"tbody\",td:\"td\",th:\"th\",thead:\"thead\",tr:\"tr\",...n.components};return i||h(\"_lectio\",!1),i.Cite||h(\"_lectio.Cite\",!0),i.Code||h(\"_lectio.Code\",!0),i.Formula||h(\"_lectio.Formula\",!0),i.Note||h(\"_lectio.Note\",!0),i.Notes||h(\"_lectio.Notes\",!0),i.Question||h(\"_lectio.Question\",!0),i.Table||h(\"_lectio.Table\",!0),i.Tex||h(\"_lectio.Tex\",!0),(0,e.jsxs)(e.Fragment,{children:[(0,e.jsx)(t.h1,{children:\"看一幅插图，要装入整本图册吗？\"}),`\n`,(0,e.jsx)(t.p,{children:\"一本图册的文件有 400 KiB，按 4 KiB 一页来分，正好 100 页。看图程序打开它，只看其中一幅插图。要是先把 100 页都读进内存，既要等磁盘，又要占 100 个页框，大部分却根本用不上。\"}),`\n`,(0,e.jsxs)(t.p,{children:[\"系统的做法是先一页也不装，只记下这 100 页对应文件的哪一段\",(0,e.jsx)(i.Cite,{n:\"1\"}),\"，存在位都写 0。程序真的读到哪一页，就缺页一次，这时才把那一页装进来。这叫\",(0,e.jsx)(t.strong,{children:\"请求分页\"}),(0,e.jsx)(i.Cite,{n:\"2\"}),\"，也就是用到才装。\"]}),`\n`,(0,e.jsx)(t.p,{children:\"放大插图时，程序依次读第 2、3、2、4 页：\"}),`\n`,(0,e.jsx)(i.Table,{children:(0,e.jsxs)(t.table,{children:[(0,e.jsx)(t.thead,{children:(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.th,{children:\"读第几页\"}),(0,e.jsx)(t.th,{children:\"结果\"}),(0,e.jsx)(t.th,{children:\"内存里有\"})]})}),(0,e.jsxs)(t.tbody,{children:[(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.td,{children:\"2\"}),(0,e.jsx)(t.td,{children:\"缺页\"}),(0,e.jsx)(t.td,{children:\"2\"})]}),(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.td,{children:\"3\"}),(0,e.jsx)(t.td,{children:\"缺页\"}),(0,e.jsx)(t.td,{children:\"2、3\"})]}),(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.td,{children:\"2\"}),(0,e.jsx)(t.td,{children:\"命中\"}),(0,e.jsx)(t.td,{children:\"2、3\"})]}),(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.td,{children:\"4\"}),(0,e.jsx)(t.td,{children:\"缺页\"}),(0,e.jsx)(t.td,{children:\"2、3、4\"})]})]})]})}),`\n`,(0,e.jsx)(t.p,{children:\"读了四次，只装入 3 页。其余 97 页一直留在磁盘上，程序也察觉不到，它看到的地址照样从头连到尾。\"}),`\n`,(0,e.jsx)(i.Question,{name:\"next\",children:(0,e.jsx)(i.Table,{children:(0,e.jsxs)(t.table,{children:[(0,e.jsx)(t.thead,{children:(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.th,{children:\"又缺页\"}),(0,e.jsx)(t.th,{children:\"一共占了\"})]})}),(0,e.jsx)(t.tbody,{children:(0,e.jsxs)(t.tr,{children:[(0,e.jsxs)(t.td,{children:[\"\",\" 次\"]}),(0,e.jsxs)(t.td,{children:[\"\",\" 个\"]})]})})]})})}),`\n`,(0,e.jsx)(t.p,{children:\"缺页以后，系统要做好几件事，程序才能接着走。\"}),`\n`,(0,e.jsx)(i.Question,{name:\"fault\"}),`\n`,(0,e.jsx)(t.h2,{children:\"用到才装，为什么不慢\"}),`\n`,(0,e.jsxs)(t.p,{children:[\"每一页第一次读到时，都要等一次磁盘。如果每次读的都是新的一页，这样装反而更慢。好在程序的访问往往集中在几处，这叫\",(0,e.jsx)(t.strong,{children:\"局部性\"}),(0,e.jsx)(i.Cite,{n:\"3\"}),\"。看一段把像素加起来的循环：\"]}),`\n`,(0,e.jsx)(i.Code,{data:'{\"language\":\"c\",\"lines\":[{\"id\":\"1\",\"text\":\"for (int i = 0; i < n; i++) {\"},{\"id\":\"2\",\"text\":\"    sum += pixels[i];\"},{\"id\":\"3\",\"text\":\"}\"}]}'}),`\n`,(0,e.jsxs)(t.p,{children:[\"每一轮执行的都是同样几条指令。刚用过的，马上又会用到，这是\",(0,e.jsx)(t.strong,{children:\"时间局部性\"}),\"。数组里的像素每个只读一次，但下一个就在旁边。用过一处，附近的也快要用到，这是\",(0,e.jsx)(t.strong,{children:\"空间局部性\"}),\"。\"]}),`\n`,(0,e.jsx)(t.p,{children:\"一个像素占 1 字节，一页就放得下 4096 个。读一页里的第一个像素时缺页，整页都装了进来，后面 4095 次全都命中。\"}),`\n`,(0,e.jsx)(t.p,{children:\"换一种读法，结果就不一样了。假设图片每行正好 4096 个像素，一行占一页：\"}),`\n`,(0,e.jsx)(a.Drawing,{alt:\"图片的前四行，每行占一页。左边横着读，四个像素都在第 0 页。右边竖着读，四个像素分别在第 0、1、2、3 页。\",caption:\"每行占一页，圆点是要读的四个像素\",children:(0,e.jsxs)(\"svg\",{viewBox:\"0 0 324 148\",children:[[\"横着读\",\"竖着读\"].map((r,d)=>(0,e.jsxs)(\"g\",{children:[(0,e.jsx)(\"text\",{x:o[d]+56,y:\"12\",textAnchor:\"middle\",fontSize:\"13\",children:r}),[0,1,2,3].map(c=>(0,e.jsxs)(\"g\",{children:[(0,e.jsx)(\"rect\",{x:o[d],y:30+c*l,width:4*l,height:l}),[1,2,3].map(p=>(0,e.jsx)(\"line\",{x1:o[d]+p*l,y1:30+c*l,x2:o[d]+p*l,y2:30+(c+1)*l}))]})),[0,1,2,3].map(c=>(0,e.jsx)(\"circle\",{cx:o[d]+l/2+(d?0:c*l),cy:30+l/2+(d?c*l:0),r:\"5\",fill:\"currentColor\",stroke:\"none\"}))]})),[0,1,2,3].map(r=>(0,e.jsxs)(\"text\",{x:\"48\",y:30+r*l+l/2,textAnchor:\"end\",dominantBaseline:\"central\",fontSize:\"13\",children:[\"第 \",r,\" 页\"]}))]})}),`\n`,(0,e.jsx)(i.Question,{name:\"direction\",children:(0,e.jsx)(i.Table,{children:(0,e.jsxs)(t.table,{children:[(0,e.jsx)(t.thead,{children:(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.th,{children:\"读法\"}),(0,e.jsx)(t.th,{children:\"缺页\"})]})}),(0,e.jsxs)(t.tbody,{children:[(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.td,{children:\"横着读\"}),(0,e.jsxs)(t.td,{children:[\"\",\" 次\"]})]}),(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.td,{children:\"竖着读\"}),(0,e.jsxs)(t.td,{children:[\"\",\" 次\"]})]})]})]})})}),`\n`,(0,e.jsx)(t.p,{children:\"算出来的和是一样的，快慢却差得很远。所以处理大图时，要顺着像素在内存里存放的次序读。\"}),`\n`,(0,e.jsx)(t.h2,{children:\"缺页要多少见才行\"}),`\n`,(0,e.jsx)(t.p,{children:\"缺页一次有多贵？读一次内存约 100 纳秒，从机械硬盘读一页约 10 毫秒，差了 10 万倍。\"}),`\n`,(0,e.jsxs)(a.Example,{children:[(0,e.jsx)(t.p,{children:\"读一次内存 100 纳秒，缺页一次多花 10 毫秒。每 1000 次访问缺页一次，平均一次要多久？\"}),(0,e.jsxs)(t.ol,{children:[`\n`,(0,e.jsx)(t.li,{children:\"不管缺不缺页，最后都要读一次内存，100 纳秒。\"}),`\n`,(0,e.jsxs)(t.li,{children:[\"10 毫秒是 1000 万纳秒，摊到 1000 次上，每次多花 \",(0,e.jsx)(i.Tex,{tex:\"10000000 \\\\div 1000 = 10000\"}),\" 纳秒。\"]}),`\n`,(0,e.jsxs)(t.li,{children:[\"加起来，\",(0,e.jsx)(i.Tex,{tex:\"100 + 10000 = 10100\"}),\" 纳秒。\"]}),`\n`]}),(0,e.jsx)(t.p,{children:\"平均 10100 纳秒，是不缺页时的 101 倍。\"})]}),`\n`,(0,e.jsxs)(t.p,{children:[\"换成别的数也一样算。设读一次内存要 \",(0,e.jsx)(i.Tex,{tex:\"m\"}),\"，缺页一次多花 \",(0,e.jsx)(i.Tex,{tex:\"d\"}),\"，缺页的比例是 \",(0,e.jsx)(i.Tex,{tex:\"p\"}),\"，那么平均每次要：\"]}),`\n`,(0,e.jsx)(i.Formula,{tex:\"T = m + p\\\\,d\"}),`\n`,(0,e.jsxs)(t.p,{children:[\"这叫\",(0,e.jsx)(t.strong,{children:\"有效访问时间\"}),(0,e.jsx)(i.Cite,{n:\"4\"}),\"。\"]}),`\n`,(0,e.jsx)(i.Question,{name:\"rare\"}),`\n`,(0,e.jsxs)(t.p,{children:[\"照这样算，横着读图时每 4096 次缺页一次，还是太多。所以系统看出程序在顺着读，就会提前把后面几页也装进来，这叫\",(0,e.jsx)(t.strong,{children:\"预读\"}),\"。\"]}),`\n`,(0,e.jsx)(t.p,{children:\"更要紧的是，装进来的页能反复用到。前提是它还留在内存里。页框一旦不够，就得换出一些页，换错了又要再等一次磁盘。\"}),`\n`,(0,e.jsxs)(i.Notes,{children:[(0,e.jsxs)(i.Note,{children:[(0,e.jsx)(t.a,{href:\"https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/9_VirtualMemory.html\",children:\"John Bell，Operating Systems: Virtual Memory\"}),\"，9.7.1 节，把文件映射到地址空间。\"]}),(0,e.jsxs)(i.Note,{children:[(0,e.jsx)(t.a,{href:\"https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys-policy.pdf\",children:\"《Operating Systems: Three Easy Pieces》第 22 章\"}),\"，22.10 节，请求分页和预读。\"]}),(0,e.jsxs)(i.Note,{children:[(0,e.jsx)(t.a,{href:\"https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys-policy.pdf\",children:\"《Operating Systems: Three Easy Pieces》第 22 章\"}),\"，22.5 节，两种局部性。\"]}),(0,e.jsxs)(i.Note,{children:[(0,e.jsx)(t.a,{href:\"https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys-policy.pdf\",children:\"《Operating Systems: Three Easy Pieces》第 22 章\"}),\"，22.1 节，平均访问时间，两个用时也取自这里。\"]})]})]})}function x(n={}){let{wrapper:t}=n.components||{};return t?(0,e.jsx)(t,{...n,children:(0,e.jsx)(m,{...n})}):m(n)}function h(n,t){throw new Error(\"Expected \"+(t?\"component\":\"object\")+\" `\"+n+\"` to be defined: you likely forgot to import, pass, or provide it.\")}\n",
   "manifest": {
    "sdk": "0.1",
    "title": "看一幅插图，要装入整本图册吗？",
@@ -964,6 +964,28 @@ export const lessons: Record<string, Built> = {
        "part": "1-2",
        "answer": "4"
       }
+     ]
+    },
+    {
+     "use": "order",
+     "name": "fault",
+     "label": "处理一次缺页，按什么顺序做？",
+     "under": "看一幅插图，要装入整本图册吗？",
+     "right": "页表要等读完才改。改早了，程序会读到还没装好的页。",
+     "wrong": "存在位一改成 1，程序就会直接去读那个页框。想想改之前要先准备好什么。",
+     "pieces": [
+      "把这一页从磁盘读进这个页框",
+      "找一个空闲的页框",
+      "在页表里填上页框号，把存在位改成 1",
+      "查页表，发现存在位是 0",
+      "重新执行刚才那条指令"
+     ],
+     "answer": [
+      "3",
+      "1",
+      "0",
+      "2",
+      "4"
      ]
     },
     {
@@ -1055,6 +1077,10 @@ export const lessons: Record<string, Built> = {
     },
     {
      "text": "读了四次，只装入 3 页。其余 97 页一直留在磁盘上，程序也察觉不到，它看到的地址照样从头连到尾。",
+     "under": "看一幅插图，要装入整本图册吗？"
+    },
+    {
+     "text": "缺页以后，系统要做好几件事，程序才能接着走。",
      "under": "看一幅插图，要装入整本图册吗？"
     },
     {
@@ -1600,10 +1626,10 @@ export const lessons: Record<string, Built> = {
   "files": [
    {
     "name": "demand.practice.mdx",
-    "source": "import { Blank, Feedback, Fill, Hint, Option, Pick, Right, Wrong } from \"lectio\";\n\n## 看一幅插图，要装入整本图册吗？\n\n<Fill name=\"first-read\">\n  页都没有装入，页框够用。依次读第 1、4、1、6、4 页，缺页几次？\n\n  | 读的次数 | 缺页 |\n  | --- | --- |\n  | 5 次 | <Blank answer=\"3\" /> 次 |\n\n  <Hint>哪几次读到的是新的一页？</Hint>\n  <Right>第一次读 1、4、6 时各缺页一次。再读 1 和 4 时，它们已经在内存里了。</Right>\n  <Wrong>用到才装，装过就留着。只数第一次读到的页。</Wrong>\n  <Feedback for=\"5\">5 是一共读的次数，有两次读的是装入过的页。</Feedback>\n</Fill>\n\n## 用到才装，为什么不慢\n\n<Pick name=\"kind\" answer=\"space\">\n  程序把一个数组从头到尾读一遍，每个元素只读一次。只看数组，这体现了哪种局部性？\n\n  <Option id=\"time\">时间局部性</Option>\n  <Option id=\"space\">空间局部性</Option>\n  <Option id=\"none\">都没有</Option>\n\n  <Hint>有没有哪个元素读了第二次？下一个要读的在哪里？</Hint>\n  <Right>没有元素读第二次，但下一个要读的总在旁边，所以是空间局部性。</Right>\n  <Feedback for=\"time\">时间局部性说的是刚用过的还会再用。这里每个元素只读一次。</Feedback>\n  <Feedback for=\"none\">下一个要读的元素总在旁边，这就是一种规律。</Feedback>\n</Pick>\n\n## 缺页要多少见才行\n\n<Fill name=\"effective\">\n  读一次内存 100 纳秒，缺页一次多花 10 毫秒。每 20 万次访问缺页一次，平均一次要多久？\n\n  | 平均多花 | 平均用时 |\n  | --- | --- |\n  | <Blank answer=\"50\" /> 纳秒 | <Blank answer=\"150\" /> 纳秒 |\n\n  <Hint>10 毫秒是 1000 万纳秒，摊到 20 万次上。</Hint>\n  <Right>10000000 ÷ 200000 = 50，加上读一次内存的 100 纳秒，平均 150 纳秒。</Right>\n  <Wrong>先把 10 毫秒换成纳秒，平均摊到每次访问上，再加上读内存的时间。</Wrong>\n</Fill>"
+    "source": "import { Blank, Feedback, Fill, Hint, Option, Pick, Right, Sort, Wrong } from \"lectio\";\n\n## 看一幅插图，要装入整本图册吗？\n\n<Fill name=\"first-read\">\n  页都没有装入，页框够用。依次读第 1、4、1、6、4 页，缺页几次？\n\n  | 读的次数 | 缺页 |\n  | --- | --- |\n  | 5 次 | <Blank answer=\"3\" /> 次 |\n\n  <Hint>哪几次读到的是新的一页？</Hint>\n  <Right>第一次读 1、4、6 时各缺页一次。再读 1 和 4 时，它们已经在内存里了。</Right>\n  <Wrong>用到才装，装过就留着。只数第一次读到的页。</Wrong>\n  <Feedback for=\"5\">5 是一共读的次数，有两次读的是装入过的页。</Feedback>\n</Fill>\n\n<Sort name=\"hit-or-fault\">\n  第 2、5 页已经装入，页框还够用。接着读这五次，哪几次缺页？\n\n  - 命中\n    - 第 1 次，读 2\n    - 第 3 次，读 7\n    - 第 4 次，读 5\n  - 缺页\n    - 第 2 次，读 7\n    - 第 5 次，读 3\n\n  <Hint>读到一页时，先想它是不是已经装入过。</Hint>\n  <Right>第 2 次读 7 时才把它装入，第 3 次再读就命中了。</Right>\n  <Wrong>按先后一次一次来，每次缺页后，内存里会多一页。</Wrong>\n</Sort>\n\n## 用到才装，为什么不慢\n\n<Pick name=\"kind\" answer=\"space\">\n  程序把一个数组从头到尾读一遍，每个元素只读一次。只看数组，这体现了哪种局部性？\n\n  <Option id=\"time\">时间局部性</Option>\n  <Option id=\"space\">空间局部性</Option>\n  <Option id=\"none\">都没有</Option>\n\n  <Hint>有没有哪个元素读了第二次？下一个要读的在哪里？</Hint>\n  <Right>没有元素读第二次，但下一个要读的总在旁边，所以是空间局部性。</Right>\n  <Feedback for=\"time\">时间局部性说的是刚用过的还会再用。这里每个元素只读一次。</Feedback>\n  <Feedback for=\"none\">下一个要读的元素总在旁边，这就是一种规律。</Feedback>\n</Pick>\n\n## 缺页要多少见才行\n\n<Fill name=\"effective\">\n  读一次内存 100 纳秒，缺页一次多花 10 毫秒。每 20 万次访问缺页一次，平均一次要多久？\n\n  | 平均多花 | 平均用时 |\n  | --- | --- |\n  | <Blank answer=\"50\" /> 纳秒 | <Blank answer=\"150\" /> 纳秒 |\n\n  <Hint>10 毫秒是 1000 万纳秒，摊到 20 万次上。</Hint>\n  <Right>10000000 ÷ 200000 = 50，加上读一次内存的 100 纳秒，平均 150 纳秒。</Right>\n  <Wrong>先把 10 毫秒换成纳秒，平均摊到每次访问上，再加上读内存的时间。</Wrong>\n</Fill>"
    }
   ],
-  "program": "var f=Object.create;var l=Object.defineProperty;var m=Object.getOwnPropertyDescriptor;var _=Object.getOwnPropertyNames;var b=Object.getPrototypeOf,u=Object.prototype.hasOwnProperty;var p=(n,e)=>{for(var r in e)l(n,r,{get:e[r],enumerable:!0})},h=(n,e,r,d)=>{if(e&&typeof e==\"object\"||typeof e==\"function\")for(let c of _(e))!u.call(n,c)&&c!==r&&l(n,c,{get:()=>e[c],enumerable:!(d=m(e,c))||d.enumerable});return n};var x=(n,e,r)=>(r=n!=null?f(b(n)):{},h(e||!n||!n.__esModule?l(r,\"default\",{value:n,enumerable:!0}):r,n)),y=n=>h(l({},\"__esModule\",{value:!0}),n);var g={};p(g,{default:()=>s});module.exports=y(g);var t=require(\"lectio/jsx-runtime\"),i=x(require(\"lectio\")),k=require(\"lectio\");function a(n){let e={h2:\"h2\",table:\"table\",tbody:\"tbody\",td:\"td\",th:\"th\",thead:\"thead\",tr:\"tr\",...n.components};return i||o(\"_lectio\",!1),i.Question||o(\"_lectio.Question\",!0),i.Table||o(\"_lectio.Table\",!0),(0,t.jsxs)(t.Fragment,{children:[(0,t.jsx)(e.h2,{children:\"看一幅插图，要装入整本图册吗？\"}),`\n`,(0,t.jsx)(i.Question,{name:\"first-read\",children:(0,t.jsx)(i.Table,{children:(0,t.jsxs)(e.table,{children:[(0,t.jsx)(e.thead,{children:(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.th,{children:\"读的次数\"}),(0,t.jsx)(e.th,{children:\"缺页\"})]})}),(0,t.jsx)(e.tbody,{children:(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.td,{children:\"5 次\"}),(0,t.jsxs)(e.td,{children:[\"\",\" 次\"]})]})})]})})}),`\n`,(0,t.jsx)(e.h2,{children:\"用到才装，为什么不慢\"}),`\n`,(0,t.jsx)(i.Question,{name:\"kind\"}),`\n`,(0,t.jsx)(e.h2,{children:\"缺页要多少见才行\"}),`\n`,(0,t.jsx)(i.Question,{name:\"effective\",children:(0,t.jsx)(i.Table,{children:(0,t.jsxs)(e.table,{children:[(0,t.jsx)(e.thead,{children:(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.th,{children:\"平均多花\"}),(0,t.jsx)(e.th,{children:\"平均用时\"})]})}),(0,t.jsx)(e.tbody,{children:(0,t.jsxs)(e.tr,{children:[(0,t.jsxs)(e.td,{children:[\"\",\" 纳秒\"]}),(0,t.jsxs)(e.td,{children:[\"\",\" 纳秒\"]})]})})]})})})]})}function s(n={}){let{wrapper:e}=n.components||{};return e?(0,t.jsx)(e,{...n,children:(0,t.jsx)(a,{...n})}):a(n)}function o(n,e){throw new Error(\"Expected \"+(e?\"component\":\"object\")+\" `\"+n+\"` to be defined: you likely forgot to import, pass, or provide it.\")}\n",
+  "program": "var f=Object.create;var c=Object.defineProperty;var m=Object.getOwnPropertyDescriptor;var _=Object.getOwnPropertyNames;var u=Object.getPrototypeOf,b=Object.prototype.hasOwnProperty;var p=(n,e)=>{for(var r in e)c(n,r,{get:e[r],enumerable:!0})},h=(n,e,r,d)=>{if(e&&typeof e==\"object\"||typeof e==\"function\")for(let o of _(e))!b.call(n,o)&&o!==r&&c(n,o,{get:()=>e[o],enumerable:!(d=m(e,o))||d.enumerable});return n};var x=(n,e,r)=>(r=n!=null?f(u(n)):{},h(e||!n||!n.__esModule?c(r,\"default\",{value:n,enumerable:!0}):r,n)),y=n=>h(c({},\"__esModule\",{value:!0}),n);var g={};p(g,{default:()=>s});module.exports=y(g);var t=require(\"lectio/jsx-runtime\"),i=x(require(\"lectio\")),j=require(\"lectio\");function a(n){let e={h2:\"h2\",table:\"table\",tbody:\"tbody\",td:\"td\",th:\"th\",thead:\"thead\",tr:\"tr\",...n.components};return i||l(\"_lectio\",!1),i.Question||l(\"_lectio.Question\",!0),i.Table||l(\"_lectio.Table\",!0),(0,t.jsxs)(t.Fragment,{children:[(0,t.jsx)(e.h2,{children:\"看一幅插图，要装入整本图册吗？\"}),`\n`,(0,t.jsx)(i.Question,{name:\"first-read\",children:(0,t.jsx)(i.Table,{children:(0,t.jsxs)(e.table,{children:[(0,t.jsx)(e.thead,{children:(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.th,{children:\"读的次数\"}),(0,t.jsx)(e.th,{children:\"缺页\"})]})}),(0,t.jsx)(e.tbody,{children:(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.td,{children:\"5 次\"}),(0,t.jsxs)(e.td,{children:[\"\",\" 次\"]})]})})]})})}),`\n`,(0,t.jsx)(i.Question,{name:\"hit-or-fault\"}),`\n`,(0,t.jsx)(e.h2,{children:\"用到才装，为什么不慢\"}),`\n`,(0,t.jsx)(i.Question,{name:\"kind\"}),`\n`,(0,t.jsx)(e.h2,{children:\"缺页要多少见才行\"}),`\n`,(0,t.jsx)(i.Question,{name:\"effective\",children:(0,t.jsx)(i.Table,{children:(0,t.jsxs)(e.table,{children:[(0,t.jsx)(e.thead,{children:(0,t.jsxs)(e.tr,{children:[(0,t.jsx)(e.th,{children:\"平均多花\"}),(0,t.jsx)(e.th,{children:\"平均用时\"})]})}),(0,t.jsx)(e.tbody,{children:(0,t.jsxs)(e.tr,{children:[(0,t.jsxs)(e.td,{children:[\"\",\" 纳秒\"]}),(0,t.jsxs)(e.td,{children:[\"\",\" 纳秒\"]})]})})]})})})]})}function s(n={}){let{wrapper:e}=n.components||{};return e?(0,t.jsx)(e,{...n,children:(0,t.jsx)(a,{...n})}):a(n)}function l(n,e){throw new Error(\"Expected \"+(e?\"component\":\"object\")+\" `\"+n+\"` to be defined: you likely forgot to import, pass, or provide it.\")}\n",
   "manifest": {
    "sdk": "0.1",
    "headings": [
@@ -1639,6 +1665,33 @@ export const lessons: Record<string, Built> = {
      "notes": {
       "5": "5 是一共读的次数，有两次读的是装入过的页。"
      }
+    },
+    {
+     "use": "sort",
+     "name": "hit-or-fault",
+     "label": "第 2、5 页已经装入，页框还够用。接着读这五次，哪几次缺页？",
+     "under": "看一幅插图，要装入整本图册吗？",
+     "hint": "读到一页时，先想它是不是已经装入过。",
+     "right": "第 2 次读 7 时才把它装入，第 3 次再读就命中了。",
+     "wrong": "按先后一次一次来，每次缺页后，内存里会多一页。",
+     "places": [
+      "命中",
+      "缺页"
+     ],
+     "pieces": [
+      "第 5 次，读 3",
+      "第 3 次，读 7",
+      "第 1 次，读 2",
+      "第 2 次，读 7",
+      "第 4 次，读 5"
+     ],
+     "answer": [
+      "1",
+      "0",
+      "0",
+      "1",
+      "0"
+     ]
     },
     {
      "use": "pick",
@@ -1982,6 +2035,255 @@ export const lessons: Record<string, Built> = {
      "text": "去内存里读数据，100 纳秒",
      "under": "快表没有命中，要多走哪一步？",
      "board": "lookup"
+    }
+   ],
+   "formulas": {}
+  }
+ },
+ "moves": {
+  "files": [
+   {
+    "name": "moves.mdx",
+    "source": "import { Assemble, Connect, Match, Order, Point, Right, Sort, Wrong } from \"lectio\";\n\n# 动手摆一摆\n\n<Point id=\"moves\" title=\"动手摆一摆\" goal=\"试试六种要动手的题\" />\n\n## 排先后\n\n<Order name=\"steps\">\n  要读的页不在内存里，按什么顺序处理？\n\n  1. 查页表，发现存在位是 0\n  2. 腾出一个空闲页框\n  3. 把这一页从磁盘读进页框\n  4. 改好页表，重新执行原来的指令\n\n  <Right>页表最后才改，这时页已经装好了。</Right>\n  <Wrong>先想哪一步发现了问题，再想哪一步之后程序才能接着走。</Wrong>\n</Order>\n\n## 分一分\n\n<Sort name=\"who\">\n  由硬件查页表的机器上，这些事由谁来做？\n\n  - 处理器\n    - 查快表\n    - 发出缺页异常\n    - 检查访问权限\n  - 操作系统\n    - 挑选换出的页\n    - 从磁盘装入页\n\n  <Right>处理器发现问题，操作系统来解决。</Right>\n</Sort>\n\n<Sort name=\"queue\" one extra={[2]}>\n  三个页框，按 FIFO 依次读 1、2、3、4、1。现在队列里是谁？\n\n  - 队首\n    - 3\n  - 中间\n    - 4\n  - 队尾\n    - 1\n\n  <Right>第 2 页刚被换出。</Right>\n</Sort>\n\n## 连起来\n\n<Match name=\"fields\">\n  地址和页表项里的这些信息，各自回答什么问题？\n\n  | 信息 | 问题 |\n  | --- | --- |\n  | 页号 | 查页表的哪一行？ |\n  | 页内偏移 | 在页框里走多远？ |\n  | 存在位 | 页在不在内存里？ |\n  | 脏位 | 换出前要不要写回？ |\n\n  <Right>地址管前两问，标志位管后两问。</Right>\n</Match>\n\n<Connect name=\"mapping\">\n  页 0 在页框 2，页 1 在页框 0，页 3 在页框 1，页 2 不在内存。画出映射。\n\n  | 虚拟页 | 页框 |\n  | --- | --- |\n  | 页 0 | 页框 2 |\n  | 页 1 | 页框 0 |\n  | 页 2 | |\n  | 页 3 | 页框 1 |\n\n  <Right>页 2 没有箭头，访问它就会缺页。</Right>\n</Connect>\n\n## 拼一拼\n\n<Assemble name=\"address\" extra={[\"页号\"]}>\n  已经查到页框号，拼出物理地址的算式。有一块用不上。\n\n  - 物理地址 = `页框号` `×` `页大小` `+` `页内偏移`\n  - `页大小` `×` `页框号` `+` `页内偏移`\n  - `页内偏移` `+` `页框号` `×` `页大小`\n  - `页内偏移` `+` `页大小` `×` `页框号`\n\n  <Right>先找到页框的起点，再加上偏移。</Right>\n  <Wrong>偏移之前，要先找到页框的起点。</Wrong>\n</Assemble>"
+   }
+  ],
+  "program": "var u=Object.create;var c=Object.defineProperty;var d=Object.getOwnPropertyDescriptor;var _=Object.getOwnPropertyNames;var f=Object.getPrototypeOf,p=Object.prototype.hasOwnProperty;var x=(e,n)=>{for(var i in n)c(e,i,{get:n[i],enumerable:!0})},l=(e,n,i,s)=>{if(n&&typeof n==\"object\"||typeof n==\"function\")for(let r of _(n))!p.call(e,r)&&r!==i&&c(e,r,{get:()=>n[r],enumerable:!(s=d(n,r))||s.enumerable});return e};var Q=(e,n,i)=>(i=e!=null?u(f(e)):{},l(n||!e||!e.__esModule?c(i,\"default\",{value:e,enumerable:!0}):i,e)),g=e=>l(c({},\"__esModule\",{value:!0}),e);var j={};x(j,{default:()=>h});module.exports=g(j);var t=require(\"lectio/jsx-runtime\"),o=Q(require(\"lectio\")),w=require(\"lectio\");function m(e){let n={h1:\"h1\",h2:\"h2\",...e.components};return o||a(\"_lectio\",!1),o.Question||a(\"_lectio.Question\",!0),(0,t.jsxs)(t.Fragment,{children:[(0,t.jsx)(n.h1,{children:\"动手摆一摆\"}),`\n`,(0,t.jsx)(n.h2,{children:\"排先后\"}),`\n`,(0,t.jsx)(o.Question,{name:\"steps\"}),`\n`,(0,t.jsx)(n.h2,{children:\"分一分\"}),`\n`,(0,t.jsx)(o.Question,{name:\"who\"}),`\n`,(0,t.jsx)(o.Question,{name:\"queue\"}),`\n`,(0,t.jsx)(n.h2,{children:\"连起来\"}),`\n`,(0,t.jsx)(o.Question,{name:\"fields\"}),`\n`,(0,t.jsx)(o.Question,{name:\"mapping\"}),`\n`,(0,t.jsx)(n.h2,{children:\"拼一拼\"}),`\n`,(0,t.jsx)(o.Question,{name:\"address\"})]})}function h(e={}){let{wrapper:n}=e.components||{};return n?(0,t.jsx)(n,{...e,children:(0,t.jsx)(m,{...e})}):m(e)}function a(e,n){throw new Error(\"Expected \"+(n?\"component\":\"object\")+\" `\"+e+\"` to be defined: you likely forgot to import, pass, or provide it.\")}\n",
+  "manifest": {
+   "sdk": "0.1",
+   "title": "动手摆一摆",
+   "headings": [
+    {
+     "level": 1,
+     "text": "动手摆一摆"
+    },
+    {
+     "level": 2,
+     "text": "排先后"
+    },
+    {
+     "level": 2,
+     "text": "分一分"
+    },
+    {
+     "level": 2,
+     "text": "连起来"
+    },
+    {
+     "level": 2,
+     "text": "拼一拼"
+    }
+   ],
+   "points": [
+    {
+     "id": "moves",
+     "title": "动手摆一摆",
+     "goal": "试试六种要动手的题",
+     "under": "动手摆一摆"
+    }
+   ],
+   "questions": [
+    {
+     "use": "order",
+     "name": "steps",
+     "label": "要读的页不在内存里，按什么顺序处理？",
+     "under": "排先后",
+     "right": "页表最后才改，这时页已经装好了。",
+     "wrong": "先想哪一步发现了问题，再想哪一步之后程序才能接着走。",
+     "pieces": [
+      "把这一页从磁盘读进页框",
+      "查页表，发现存在位是 0",
+      "腾出一个空闲页框",
+      "改好页表，重新执行原来的指令"
+     ],
+     "answer": [
+      "1",
+      "2",
+      "0",
+      "3"
+     ]
+    },
+    {
+     "use": "sort",
+     "name": "who",
+     "label": "由硬件查页表的机器上，这些事由谁来做？",
+     "under": "分一分",
+     "right": "处理器发现问题，操作系统来解决。",
+     "places": [
+      "处理器",
+      "操作系统"
+     ],
+     "pieces": [
+      "查快表",
+      "检查访问权限",
+      "挑选换出的页",
+      "发出缺页异常",
+      "从磁盘装入页"
+     ],
+     "answer": [
+      "0",
+      "0",
+      "1",
+      "0",
+      "1"
+     ]
+    },
+    {
+     "use": "sort",
+     "name": "queue",
+     "label": "三个页框，按 FIFO 依次读 1、2、3、4、1。现在队列里是谁？",
+     "under": "分一分",
+     "right": "第 2 页刚被换出。",
+     "one": true,
+     "places": [
+      "队首",
+      "中间",
+      "队尾"
+     ],
+     "pieces": [
+      "4",
+      "2",
+      "1",
+      "3"
+     ],
+     "answer": [
+      "1",
+      "",
+      "2",
+      "0"
+     ]
+    },
+    {
+     "use": "match",
+     "name": "fields",
+     "label": "地址和页表项里的这些信息，各自回答什么问题？",
+     "under": "连起来",
+     "right": "地址管前两问，标志位管后两问。",
+     "heads": [
+      "信息",
+      "问题"
+     ],
+     "pieces": [
+      "页号",
+      "页内偏移",
+      "存在位",
+      "脏位"
+     ],
+     "places": [
+      "在页框里走多远？",
+      "查页表的哪一行？",
+      "换出前要不要写回？",
+      "页在不在内存里？"
+     ],
+     "answer": [
+      "1",
+      "0",
+      "3",
+      "2"
+     ]
+    },
+    {
+     "use": "connect",
+     "name": "mapping",
+     "label": "页 0 在页框 2，页 1 在页框 0，页 3 在页框 1，页 2 不在内存。画出映射。",
+     "under": "连起来",
+     "right": "页 2 没有箭头，访问它就会缺页。",
+     "heads": [
+      "虚拟页",
+      "页框"
+     ],
+     "pieces": [
+      "页 0",
+      "页 1",
+      "页 2",
+      "页 3"
+     ],
+     "places": [
+      "页框 1",
+      "页框 0",
+      "页框 2"
+     ],
+     "answer": [
+      "2",
+      "1",
+      "",
+      "0"
+     ]
+    },
+    {
+     "use": "assemble",
+     "name": "address",
+     "label": "已经查到页框号，拼出物理地址的算式。有一块用不上。",
+     "under": "拼一拼",
+     "right": "先找到页框的起点，再加上偏移。",
+     "wrong": "偏移之前，要先找到页框的起点。",
+     "lead": "物理地址 =",
+     "ways": [
+      [
+       "页框号",
+       "×",
+       "页大小",
+       "+",
+       "页内偏移"
+      ],
+      [
+       "页大小",
+       "×",
+       "页框号",
+       "+",
+       "页内偏移"
+      ],
+      [
+       "页内偏移",
+       "+",
+       "页框号",
+       "×",
+       "页大小"
+      ],
+      [
+       "页内偏移",
+       "+",
+       "页大小",
+       "×",
+       "页框号"
+      ]
+     ],
+     "pieces": [
+      "×",
+      "+",
+      "页号",
+      "页大小",
+      "页内偏移",
+      "页框号"
+     ],
+     "answer": [
+      "5",
+      "0",
+      "3",
+      "1",
+      "4"
+     ]
+    }
+   ],
+   "text": [
+    {
+     "text": "动手摆一摆",
+     "under": "动手摆一摆"
+    },
+    {
+     "text": "排先后",
+     "under": "排先后"
+    },
+    {
+     "text": "分一分",
+     "under": "分一分"
+    },
+    {
+     "text": "连起来",
+     "under": "连起来"
+    },
+    {
+     "text": "拼一拼",
+     "under": "拼一拼"
     }
    ],
    "formulas": {}
@@ -3979,7 +4281,7 @@ export const lessons: Record<string, Built> = {
   "files": [
    {
     "name": "replacement.practice.mdx",
-    "source": "import { Feedback, Fill, Blank, Hint, Option, Pick, Right, Write, Wrong } from \"lectio\";\nimport { Clock } from \"./clock.tsx\";\nimport { Memory } from \"./memory.tsx\";\n\n{/* “3.4 页面置换”的练习题。二级标题和讲义里的一样，答错时靠它找到该看的那一段。 */}\n\n## 内存满了，该换出谁？\n\n<Fill name=\"empty\">\n  三个页框一开始是空的，依次读 1、2、1、3。缺页几次？换出几次？\n\n  | 缺页 | 换出 |\n  | --- | --- |\n  | <Blank answer=\"3\" /> 次 | <Blank answer=\"0\" /> 次 |\n\n  <Hint>把缺页和换出分开数。</Hint>\n  <Right>1、2、3 第一次读时各缺页一次，第二次读 1 是命中。三页正好都放得下，一次也不用换出。</Right>\n  <Wrong>页不在内存里就算缺页。没有空页框了，才需要换出。</Wrong>\n</Fill>\n\n## 谁先来，谁先走\n\n<Pick name=\"fifo-hit\" answer=\"2\">\n  现在要装入 6，FIFO 换出哪一页？\n\n  <Memory before={[2, 5, 3, 2]} pages={[5, 2, 3]} />\n\n  <Hint>只看装入的先后。</Hint>\n  <Right>2 最早装入。后来又读了一次，只是命中，它仍然先走。</Right>\n  <Feedback for=\"5\">2 比 5 更早装入。重读 2 不会改变先后。</Feedback>\n  <Feedback for=\"3\">3 是最后装入的。</Feedback>\n</Pick>\n\n<Pick name=\"fifo-victim\" answer=\"4\">\n  页框已经满了，现在要读第 5 页。FIFO 换出哪一页？\n\n  <Memory name=\"从最早装入的开始排\" pages={[4, 1, 2]} />\n\n  <Hint>找最早装入的那一页。</Hint>\n  <Right>换出最早装入的 4，再装入 5。剩下的先后是 1、2、5。</Right>\n  <Feedback for=\"1\">1 比 4 晚装入。</Feedback>\n  <Feedback for=\"2\">2 是最后装入的。</Feedback>\n</Pick>\n\n## 多给一个页框，反而更糟\n\n<Pick name=\"belady-any\" answer=\"either\">\n  换一串访问，仍然用 FIFO，页框从 3 个加到 4 个。缺页次数会怎样？\n\n  <Option id=\"less\">一定变少</Option>\n  <Option id=\"more\">一定变多</Option>\n  <Option id=\"either\">可能变少，也可能变多</Option>\n\n  <Hint>讲义里那串访问变多了。换一串，也一定这样吗？</Hint>\n  <Right>多数访问序列会因为页框变多而少缺页，但 FIFO 不保证这一点。</Right>\n  <Feedback for=\"less\">讲义里那串访问就变多了。</Feedback>\n  <Feedback for=\"more\">多数时候还是会变少，变多是例外。</Feedback>\n</Pick>\n\n## 要是能预知后面\n\n<Pick name=\"opt-last\" answer=\"2\">\n  现在要装入 4，OPT 换出哪一页？\n\n  <Memory pages={[1, 2, 3]} next={[1, 3, 1, 2]} />\n\n  <Hint>往后看，找每一页第一次出现的位置。</Hint>\n  <Right>往后先用到 1，再用到 3，最后才是 2。换出最晚用到的 2。</Right>\n  <Feedback for=\"1\">装入 4 以后，马上就要读 1。</Feedback>\n  <Feedback for=\"3\">3 比 2 更早用到。</Feedback>\n</Pick>\n\n<Pick name=\"future\" answer=\"2\">\n  现在要装入 4，OPT 换出哪一页？\n\n  <Memory pages={[1, 2, 3]} next={[3, 1, 3, 1]} />\n\n  <Hint>有没有哪一页后面再也不出现？</Hint>\n  <Right>后面只用到 3 和 1。2 再也用不到，换出它没有任何代价。</Right>\n  <Feedback for=\"1\">1 后面还会用到。</Feedback>\n  <Feedback for=\"3\">装入 4 以后，马上就要读 3。</Feedback>\n</Pick>\n\n## 用过去猜将来\n\n<Pick name=\"lru-hit\" answer=\"5\">\n  现在要装入 6，LRU 换出哪一页？\n\n  <Memory before={[2, 5, 3, 2]} pages={[5, 2, 3]} />\n\n  <Hint>从最后一次访问往回看，谁最久没出现？</Hint>\n  <Right>按上一次使用排，从早到晚是 5、3、2，所以换出 5。同一串访问，FIFO 换出的是 2。</Right>\n  <Feedback for=\"2\">2 刚刚才用过。这是 FIFO 的选法。</Feedback>\n  <Feedback for=\"3\">3 比 5 更晚用过。</Feedback>\n</Pick>\n\n<Pick name=\"oldest\" answer=\"3\">\n  现在要装入 4，LRU 换出哪一页？\n\n  <Memory before={[1, 2, 3, 1, 2]} pages={[1, 2, 3]} />\n\n  <Hint>从右往左，找每一页最后出现的位置。</Hint>\n  <Right>1 和 2 后来都又用过，只有 3 没有，所以换出 3。</Right>\n  <Feedback for=\"1\">1 在第 4 次又用过。</Feedback>\n  <Feedback for=\"2\">2 刚刚才用过。</Feedback>\n</Pick>\n\n<Write name=\"tell-difference\">\n  不看讲解，用一两句话说说：LRU 和 FIFO 差在哪里？\n\n  <Right>两种算法看的时间不一样。FIFO 看什么时候装入，命中不改变先后。LRU 看上一次什么时候用，每次命中都会让这一页排到最后。</Right>\n</Write>\n\n## 记不起时间，就记一位\n\n<Pick name=\"clock-zero\" answer=\"2\">\n  指针从第 4 页开始，顺时针往下看。时钟算法换出哪一页？\n\n  <Clock pages={[4, 5, 2, 7]} used={[4, 5]} />\n\n  <Hint>指针遇到用过的页做什么？遇到没用过的呢？</Hint>\n  <Right>4 和 5 用过，抹掉记号，先放过。接着遇到 2，它没用过，就换出它。</Right>\n  <Feedback for=\"4\">4 用过，先抹掉记号，放过它。</Feedback>\n  <Feedback for=\"5\">5 也用过，同样先放过。</Feedback>\n  <Feedback for=\"7\">指针还没走到 7，就已经找到了。</Feedback>\n</Pick>"
+    "source": "import { Blank, Feedback, Fill, Hint, Match, Option, Pick, Right, Write, Wrong } from \"lectio\";\nimport { Clock } from \"./clock.tsx\";\nimport { Memory } from \"./memory.tsx\";\n\n{/* “3.4 页面置换”的练习题。二级标题和讲义里的一样，答错时靠它找到该看的那一段。 */}\n\n## 内存满了，该换出谁？\n\n<Fill name=\"empty\">\n  三个页框一开始是空的，依次读 1、2、1、3。缺页几次？换出几次？\n\n  | 缺页 | 换出 |\n  | --- | --- |\n  | <Blank answer=\"3\" /> 次 | <Blank answer=\"0\" /> 次 |\n\n  <Hint>把缺页和换出分开数。</Hint>\n  <Right>1、2、3 第一次读时各缺页一次，第二次读 1 是命中。三页正好都放得下，一次也不用换出。</Right>\n  <Wrong>页不在内存里就算缺页。没有空页框了，才需要换出。</Wrong>\n</Fill>\n\n## 谁先来，谁先走\n\n<Pick name=\"fifo-hit\" answer=\"2\">\n  现在要装入 6，FIFO 换出哪一页？\n\n  <Memory before={[2, 5, 3, 2]} pages={[5, 2, 3]} />\n\n  <Hint>只看装入的先后。</Hint>\n  <Right>2 最早装入。后来又读了一次，只是命中，它仍然先走。</Right>\n  <Feedback for=\"5\">2 比 5 更早装入。重读 2 不会改变先后。</Feedback>\n  <Feedback for=\"3\">3 是最后装入的。</Feedback>\n</Pick>\n\n<Pick name=\"fifo-victim\" answer=\"4\">\n  页框已经满了，现在要读第 5 页。FIFO 换出哪一页？\n\n  <Memory name=\"从最早装入的开始排\" pages={[4, 1, 2]} />\n\n  <Hint>找最早装入的那一页。</Hint>\n  <Right>换出最早装入的 4，再装入 5。剩下的先后是 1、2、5。</Right>\n  <Feedback for=\"1\">1 比 4 晚装入。</Feedback>\n  <Feedback for=\"2\">2 是最后装入的。</Feedback>\n</Pick>\n\n## 多给一个页框，反而更糟\n\n<Pick name=\"belady-any\" answer=\"either\">\n  换一串访问，仍然用 FIFO，页框从 3 个加到 4 个。缺页次数会怎样？\n\n  <Option id=\"less\">一定变少</Option>\n  <Option id=\"more\">一定变多</Option>\n  <Option id=\"either\">可能变少，也可能变多</Option>\n\n  <Hint>讲义里那串访问变多了。换一串，也一定这样吗？</Hint>\n  <Right>多数访问序列会因为页框变多而少缺页，但 FIFO 不保证这一点。</Right>\n  <Feedback for=\"less\">讲义里那串访问就变多了。</Feedback>\n  <Feedback for=\"more\">多数时候还是会变少，变多是例外。</Feedback>\n</Pick>\n\n## 要是能预知后面\n\n<Pick name=\"opt-last\" answer=\"2\">\n  现在要装入 4，OPT 换出哪一页？\n\n  <Memory pages={[1, 2, 3]} next={[1, 3, 1, 2]} />\n\n  <Hint>往后看，找每一页第一次出现的位置。</Hint>\n  <Right>往后先用到 1，再用到 3，最后才是 2。换出最晚用到的 2。</Right>\n  <Feedback for=\"1\">装入 4 以后，马上就要读 1。</Feedback>\n  <Feedback for=\"3\">3 比 2 更早用到。</Feedback>\n</Pick>\n\n<Pick name=\"future\" answer=\"2\">\n  现在要装入 4，OPT 换出哪一页？\n\n  <Memory pages={[1, 2, 3]} next={[3, 1, 3, 1]} />\n\n  <Hint>有没有哪一页后面再也不出现？</Hint>\n  <Right>后面只用到 3 和 1。2 再也用不到，换出它没有任何代价。</Right>\n  <Feedback for=\"1\">1 后面还会用到。</Feedback>\n  <Feedback for=\"3\">装入 4 以后，马上就要读 3。</Feedback>\n</Pick>\n\n## 用过去猜将来\n\n<Pick name=\"lru-hit\" answer=\"5\">\n  现在要装入 6，LRU 换出哪一页？\n\n  <Memory before={[2, 5, 3, 2]} pages={[5, 2, 3]} />\n\n  <Hint>从最后一次访问往回看，谁最久没出现？</Hint>\n  <Right>按上一次使用排，从早到晚是 5、3、2，所以换出 5。同一串访问，FIFO 换出的是 2。</Right>\n  <Feedback for=\"2\">2 刚刚才用过。这是 FIFO 的选法。</Feedback>\n  <Feedback for=\"3\">3 比 5 更晚用过。</Feedback>\n</Pick>\n\n<Pick name=\"oldest\" answer=\"3\">\n  现在要装入 4，LRU 换出哪一页？\n\n  <Memory before={[1, 2, 3, 1, 2]} pages={[1, 2, 3]} />\n\n  <Hint>从右往左，找每一页最后出现的位置。</Hint>\n  <Right>1 和 2 后来都又用过，只有 3 没有，所以换出 3。</Right>\n  <Feedback for=\"1\">1 在第 4 次又用过。</Feedback>\n  <Feedback for=\"2\">2 刚刚才用过。</Feedback>\n</Pick>\n\n<Write name=\"tell-difference\">\n  不看讲解，用一两句话说说：LRU 和 FIFO 差在哪里？\n\n  <Right>两种算法看的时间不一样。FIFO 看什么时候装入，命中不改变先后。LRU 看上一次什么时候用，每次命中都会让这一页排到最后。</Right>\n</Write>\n\n## 记不起时间，就记一位\n\n<Pick name=\"clock-zero\" answer=\"2\">\n  指针从第 4 页开始，顺时针往下看。时钟算法换出哪一页？\n\n  <Clock pages={[4, 5, 2, 7]} used={[4, 5]} />\n\n  <Hint>指针遇到用过的页做什么？遇到没用过的呢？</Hint>\n  <Right>4 和 5 用过，抹掉记号，先放过。接着遇到 2，它没用过，就换出它。</Right>\n  <Feedback for=\"4\">4 用过，先抹掉记号，放过它。</Feedback>\n  <Feedback for=\"5\">5 也用过，同样先放过。</Feedback>\n  <Feedback for=\"7\">指针还没走到 7，就已经找到了。</Feedback>\n</Pick>\n\n## 放在一起看\n\n<Match name=\"who-leaves\">\n  三种算法，各换出谁？\n\n  | 算法 | 换出 |\n  | --- | --- |\n  | FIFO | 最早装入的 |\n  | LRU | 最久没用过的 |\n  | OPT | 最晚才再用到的 |\n\n  <Hint>有一种要看以后，有一种要看上次用到的时候。</Hint>\n  <Right>FIFO 看装入，LRU 看过去，OPT 看将来。</Right>\n  <Wrong>想想每种算法要记住或预知什么。</Wrong>\n</Match>"
    },
    {
     "name": "clock.tsx",
@@ -3990,7 +4292,7 @@ export const lessons: Record<string, Built> = {
     "source": "import { Box, Part, Text } from \"lectio\";\n\n// 一行读过或要读的页，只看不动。\nfunction Visits({ name, pages }: { name: string; pages: number[] }) {\n  return (\n    <Box gap={4} label={`${name}：${pages.join(\"、\")}`}>\n      <Text size=\"small\">{name}</Text>\n      <Box direction=\"row\" wrap gap={4}>\n        {pages.map((page, i) => (\n          <Box key={i} width={32} height={32} tone=\"muted\" round=\"small\" align=\"center\" justify=\"center\">\n            <Text>{page}</Text>\n          </Box>\n        ))}\n      </Box>\n    </Box>\n  );\n}\n\n// 练习用：内存里的页，和它之前、之后的访问。点一页来作答。\nexport function Memory({ name = \"内存里的页\", pages, before, next }: { name?: string; pages: number[]; before?: number[]; next?: number[] }) {\n  return (\n    <Box gap={16}>\n      {before && <Visits name=\"到现在读过的，从左到右\" pages={before} />}\n      <Box gap={4}>\n        <Text size=\"small\">{name}</Text>\n        <Box direction=\"row\" gap={4}>\n          {pages.map((page) => (\n            <Part key={page} id={page} name={`第 ${page} 页`} width={48} height={48}>\n              <Text size=\"title\">{page}</Text>\n            </Part>\n          ))}\n        </Box>\n      </Box>\n      {next && <Visits name=\"接下来要读的，从左到右\" pages={next} />}\n    </Box>\n  );\n}"
    }
   ],
-  "program": "var T=Object.create;var u=Object.defineProperty;var k=Object.getOwnPropertyDescriptor;var M=Object.getOwnPropertyNames;var z=Object.getPrototypeOf,P=Object.prototype.hasOwnProperty;var j=(n,t)=>{for(var i in t)u(n,i,{get:t[i],enumerable:!0})},_=(n,t,i,a)=>{if(t&&typeof t==\"object\"||typeof t==\"function\")for(let c of M(t))!P.call(n,c)&&c!==i&&u(n,c,{get:()=>t[c],enumerable:!(a=k(t,c))||a.enumerable});return n};var $=(n,t,i)=>(i=n!=null?T(z(n)):{},_(t||!n||!n.__esModule?u(i,\"default\",{value:n,enumerable:!0}):i,n)),C=n=>_(u({},\"__esModule\",{value:!0}),n);var F={};j(F,{default:()=>Q});module.exports=C(F);var e=require(\"lectio/jsx-runtime\"),o=$(require(\"lectio\")),W=require(\"lectio\");var d=require(\"lectio\"),s=require(\"lectio/jsx-runtime\");function y({pages:n,used:t,hand:i=0}){let g=h=>360/n.length*h;return(0,s.jsxs)(d.Box,{width:248,height:248,center:!0,children:[(0,s.jsx)(d.Box,{left:0,top:0,width:248,height:248,rotate:g(i),label:`指针指着第 ${n[i]} 页`,children:(0,s.jsx)(d.Box,{left:248/2-2,top:64,width:4,height:96-56/2-8,tone:\"action\",round:\"full\"})}),(0,s.jsx)(d.Box,{left:248/2-8,top:248/2-8,width:16,height:16,tone:\"action\",round:\"full\"}),n.map((h,p)=>{let x=t.includes(h)&&p>=i,b=g(p)*Math.PI/180;return(0,s.jsx)(d.Box,{left:96+96*Math.sin(b),top:96-96*Math.cos(b),children:(0,s.jsxs)(d.Part,{id:h,name:`第 ${h} 页`,note:x?\"最近用过\":\"没用过\",width:56,height:56,children:[(0,s.jsx)(d.Text,{size:\"title\",children:h}),(0,s.jsx)(d.Text,{size:\"small\",children:x?\"用过\":\"没用\"})]})},h)})]})}var l=require(\"lectio\"),r=require(\"lectio/jsx-runtime\");function w({name:n,pages:t}){return(0,r.jsxs)(l.Box,{gap:4,label:`${n}：${t.join(\"、\")}`,children:[(0,r.jsx)(l.Text,{size:\"small\",children:n}),(0,r.jsx)(l.Box,{direction:\"row\",wrap:!0,gap:4,children:t.map((i,a)=>(0,r.jsx)(l.Box,{width:32,height:32,tone:\"muted\",round:\"small\",align:\"center\",justify:\"center\",children:(0,r.jsx)(l.Text,{children:i})},a))})]})}function m({name:n=\"内存里的页\",pages:t,before:i,next:a}){return(0,r.jsxs)(l.Box,{gap:16,children:[i&&(0,r.jsx)(w,{name:\"到现在读过的，从左到右\",pages:i}),(0,r.jsxs)(l.Box,{gap:4,children:[(0,r.jsx)(l.Text,{size:\"small\",children:n}),(0,r.jsx)(l.Box,{direction:\"row\",gap:4,children:t.map(c=>(0,r.jsx)(l.Part,{id:c,name:`第 ${c} 页`,width:48,height:48,children:(0,r.jsx)(l.Text,{size:\"title\",children:c})},c))})]}),a&&(0,r.jsx)(w,{name:\"接下来要读的，从左到右\",pages:a})]})}function B(n){let t={h2:\"h2\",table:\"table\",tbody:\"tbody\",td:\"td\",th:\"th\",thead:\"thead\",tr:\"tr\",...n.components};return o||f(\"_lectio\",!1),o.Question||f(\"_lectio.Question\",!0),o.Table||f(\"_lectio.Table\",!0),(0,e.jsxs)(e.Fragment,{children:[`\n`,(0,e.jsx)(t.h2,{children:\"内存满了，该换出谁？\"}),`\n`,(0,e.jsx)(o.Question,{name:\"empty\",children:(0,e.jsx)(o.Table,{children:(0,e.jsxs)(t.table,{children:[(0,e.jsx)(t.thead,{children:(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.th,{children:\"缺页\"}),(0,e.jsx)(t.th,{children:\"换出\"})]})}),(0,e.jsx)(t.tbody,{children:(0,e.jsxs)(t.tr,{children:[(0,e.jsxs)(t.td,{children:[\"\",\" 次\"]}),(0,e.jsxs)(t.td,{children:[\"\",\" 次\"]})]})})]})})}),`\n`,(0,e.jsx)(t.h2,{children:\"谁先来，谁先走\"}),`\n`,(0,e.jsx)(o.Question,{name:\"fifo-hit\",children:(0,e.jsx)(m,{before:[2,5,3,2],pages:[5,2,3]})}),`\n`,(0,e.jsx)(o.Question,{name:\"fifo-victim\",children:(0,e.jsx)(m,{name:\"从最早装入的开始排\",pages:[4,1,2]})}),`\n`,(0,e.jsx)(t.h2,{children:\"多给一个页框，反而更糟\"}),`\n`,(0,e.jsx)(o.Question,{name:\"belady-any\"}),`\n`,(0,e.jsx)(t.h2,{children:\"要是能预知后面\"}),`\n`,(0,e.jsx)(o.Question,{name:\"opt-last\",children:(0,e.jsx)(m,{pages:[1,2,3],next:[1,3,1,2]})}),`\n`,(0,e.jsx)(o.Question,{name:\"future\",children:(0,e.jsx)(m,{pages:[1,2,3],next:[3,1,3,1]})}),`\n`,(0,e.jsx)(t.h2,{children:\"用过去猜将来\"}),`\n`,(0,e.jsx)(o.Question,{name:\"lru-hit\",children:(0,e.jsx)(m,{before:[2,5,3,2],pages:[5,2,3]})}),`\n`,(0,e.jsx)(o.Question,{name:\"oldest\",children:(0,e.jsx)(m,{before:[1,2,3,1,2],pages:[1,2,3]})}),`\n`,(0,e.jsx)(o.Question,{name:\"tell-difference\"}),`\n`,(0,e.jsx)(t.h2,{children:\"记不起时间，就记一位\"}),`\n`,(0,e.jsx)(o.Question,{name:\"clock-zero\",children:(0,e.jsx)(y,{pages:[4,5,2,7],used:[4,5]})})]})}function Q(n={}){let{wrapper:t}=n.components||{};return t?(0,e.jsx)(t,{...n,children:(0,e.jsx)(B,{...n})}):B(n)}function f(n,t){throw new Error(\"Expected \"+(t?\"component\":\"object\")+\" `\"+n+\"` to be defined: you likely forgot to import, pass, or provide it.\")}\n",
+  "program": "var T=Object.create;var u=Object.defineProperty;var k=Object.getOwnPropertyDescriptor;var M=Object.getOwnPropertyNames;var z=Object.getPrototypeOf,P=Object.prototype.hasOwnProperty;var j=(n,t)=>{for(var i in t)u(n,i,{get:t[i],enumerable:!0})},_=(n,t,i,s)=>{if(t&&typeof t==\"object\"||typeof t==\"function\")for(let c of M(t))!P.call(n,c)&&c!==i&&u(n,c,{get:()=>t[c],enumerable:!(s=k(t,c))||s.enumerable});return n};var $=(n,t,i)=>(i=n!=null?T(z(n)):{},_(t||!n||!n.__esModule?u(i,\"default\",{value:n,enumerable:!0}):i,n)),C=n=>_(u({},\"__esModule\",{value:!0}),n);var F={};j(F,{default:()=>B});module.exports=C(F);var e=require(\"lectio/jsx-runtime\"),o=$(require(\"lectio\")),W=require(\"lectio\");var a=require(\"lectio\"),h=require(\"lectio/jsx-runtime\");function y({pages:n,used:t,hand:i=0}){let g=d=>360/n.length*d;return(0,h.jsxs)(a.Box,{width:248,height:248,center:!0,children:[(0,h.jsx)(a.Box,{left:0,top:0,width:248,height:248,rotate:g(i),label:`指针指着第 ${n[i]} 页`,children:(0,h.jsx)(a.Box,{left:248/2-2,top:64,width:4,height:96-56/2-8,tone:\"action\",round:\"full\"})}),(0,h.jsx)(a.Box,{left:248/2-8,top:248/2-8,width:16,height:16,tone:\"action\",round:\"full\"}),n.map((d,p)=>{let x=t.includes(d)&&p>=i,b=g(p)*Math.PI/180;return(0,h.jsx)(a.Box,{left:96+96*Math.sin(b),top:96-96*Math.cos(b),children:(0,h.jsxs)(a.Part,{id:d,name:`第 ${d} 页`,note:x?\"最近用过\":\"没用过\",width:56,height:56,children:[(0,h.jsx)(a.Text,{size:\"title\",children:d}),(0,h.jsx)(a.Text,{size:\"small\",children:x?\"用过\":\"没用\"})]})},d)})]})}var l=require(\"lectio\"),r=require(\"lectio/jsx-runtime\");function w({name:n,pages:t}){return(0,r.jsxs)(l.Box,{gap:4,label:`${n}：${t.join(\"、\")}`,children:[(0,r.jsx)(l.Text,{size:\"small\",children:n}),(0,r.jsx)(l.Box,{direction:\"row\",wrap:!0,gap:4,children:t.map((i,s)=>(0,r.jsx)(l.Box,{width:32,height:32,tone:\"muted\",round:\"small\",align:\"center\",justify:\"center\",children:(0,r.jsx)(l.Text,{children:i})},s))})]})}function m({name:n=\"内存里的页\",pages:t,before:i,next:s}){return(0,r.jsxs)(l.Box,{gap:16,children:[i&&(0,r.jsx)(w,{name:\"到现在读过的，从左到右\",pages:i}),(0,r.jsxs)(l.Box,{gap:4,children:[(0,r.jsx)(l.Text,{size:\"small\",children:n}),(0,r.jsx)(l.Box,{direction:\"row\",gap:4,children:t.map(c=>(0,r.jsx)(l.Part,{id:c,name:`第 ${c} 页`,width:48,height:48,children:(0,r.jsx)(l.Text,{size:\"title\",children:c})},c))})]}),s&&(0,r.jsx)(w,{name:\"接下来要读的，从左到右\",pages:s})]})}function Q(n){let t={h2:\"h2\",table:\"table\",tbody:\"tbody\",td:\"td\",th:\"th\",thead:\"thead\",tr:\"tr\",...n.components};return o||f(\"_lectio\",!1),o.Question||f(\"_lectio.Question\",!0),o.Table||f(\"_lectio.Table\",!0),(0,e.jsxs)(e.Fragment,{children:[`\n`,(0,e.jsx)(t.h2,{children:\"内存满了，该换出谁？\"}),`\n`,(0,e.jsx)(o.Question,{name:\"empty\",children:(0,e.jsx)(o.Table,{children:(0,e.jsxs)(t.table,{children:[(0,e.jsx)(t.thead,{children:(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.th,{children:\"缺页\"}),(0,e.jsx)(t.th,{children:\"换出\"})]})}),(0,e.jsx)(t.tbody,{children:(0,e.jsxs)(t.tr,{children:[(0,e.jsxs)(t.td,{children:[\"\",\" 次\"]}),(0,e.jsxs)(t.td,{children:[\"\",\" 次\"]})]})})]})})}),`\n`,(0,e.jsx)(t.h2,{children:\"谁先来，谁先走\"}),`\n`,(0,e.jsx)(o.Question,{name:\"fifo-hit\",children:(0,e.jsx)(m,{before:[2,5,3,2],pages:[5,2,3]})}),`\n`,(0,e.jsx)(o.Question,{name:\"fifo-victim\",children:(0,e.jsx)(m,{name:\"从最早装入的开始排\",pages:[4,1,2]})}),`\n`,(0,e.jsx)(t.h2,{children:\"多给一个页框，反而更糟\"}),`\n`,(0,e.jsx)(o.Question,{name:\"belady-any\"}),`\n`,(0,e.jsx)(t.h2,{children:\"要是能预知后面\"}),`\n`,(0,e.jsx)(o.Question,{name:\"opt-last\",children:(0,e.jsx)(m,{pages:[1,2,3],next:[1,3,1,2]})}),`\n`,(0,e.jsx)(o.Question,{name:\"future\",children:(0,e.jsx)(m,{pages:[1,2,3],next:[3,1,3,1]})}),`\n`,(0,e.jsx)(t.h2,{children:\"用过去猜将来\"}),`\n`,(0,e.jsx)(o.Question,{name:\"lru-hit\",children:(0,e.jsx)(m,{before:[2,5,3,2],pages:[5,2,3]})}),`\n`,(0,e.jsx)(o.Question,{name:\"oldest\",children:(0,e.jsx)(m,{before:[1,2,3,1,2],pages:[1,2,3]})}),`\n`,(0,e.jsx)(o.Question,{name:\"tell-difference\"}),`\n`,(0,e.jsx)(t.h2,{children:\"记不起时间，就记一位\"}),`\n`,(0,e.jsx)(o.Question,{name:\"clock-zero\",children:(0,e.jsx)(y,{pages:[4,5,2,7],used:[4,5]})}),`\n`,(0,e.jsx)(t.h2,{children:\"放在一起看\"}),`\n`,(0,e.jsx)(o.Question,{name:\"who-leaves\"})]})}function B(n={}){let{wrapper:t}=n.components||{};return t?(0,e.jsx)(t,{...n,children:(0,e.jsx)(Q,{...n})}):Q(n)}function f(n,t){throw new Error(\"Expected \"+(t?\"component\":\"object\")+\" `\"+n+\"` to be defined: you likely forgot to import, pass, or provide it.\")}\n",
   "manifest": {
    "sdk": "0.1",
    "headings": [
@@ -4017,6 +4319,10 @@ export const lessons: Record<string, Built> = {
     {
      "level": 2,
      "text": "记不起时间，就记一位"
+    },
+    {
+     "level": 2,
+     "text": "放在一起看"
     }
    ],
    "points": [],
@@ -4181,6 +4487,34 @@ export const lessons: Record<string, Built> = {
       "5": "5 也用过，同样先放过。",
       "7": "指针还没走到 7，就已经找到了。"
      }
+    },
+    {
+     "use": "match",
+     "name": "who-leaves",
+     "label": "三种算法，各换出谁？",
+     "under": "放在一起看",
+     "hint": "有一种要看以后，有一种要看上次用到的时候。",
+     "right": "FIFO 看装入，LRU 看过去，OPT 看将来。",
+     "wrong": "想想每种算法要记住或预知什么。",
+     "heads": [
+      "算法",
+      "换出"
+     ],
+     "pieces": [
+      "FIFO",
+      "LRU",
+      "OPT"
+     ],
+     "places": [
+      "最久没用过的",
+      "最晚才再用到的",
+      "最早装入的"
+     ],
+     "answer": [
+      "2",
+      "0",
+      "1"
+     ]
     }
    ],
    "text": [
@@ -4207,6 +4541,10 @@ export const lessons: Record<string, Built> = {
     {
      "text": "记不起时间，就记一位",
      "under": "记不起时间，就记一位"
+    },
+    {
+     "text": "放在一起看",
+     "under": "放在一起看"
     }
    ],
    "formulas": {}

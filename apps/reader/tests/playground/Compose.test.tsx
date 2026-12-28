@@ -284,6 +284,61 @@ for (const width of [1120, 320])
     expect(app.enabled("try-sequence-reset")).toBe(false);
   });
 
+for (const width of [1120, 320])
+  test(`${width} 宽时六种要动手的题都能点着做对，做错了标得出是哪一处`, async () => {
+    const app = await start("moves", width);
+    const ask = Object.fromEntries(lessons.moves.manifest.questions.map((q) => [q.name, q]));
+    const done = async (name: string) => {
+      expect(right(app.layout(name + "-check")!)).toBeLessThanOrEqual(width);
+      await app.press(name + "-check");
+      expect(app.texts(name + "-status")).toEqual([ask[name].right]);
+    };
+    const { steps } = ask;
+    // Pick one up, press where it goes.
+    for (const [to, id] of steps.answer!.entries()) {
+      const at = () => steps.pieces!.map((_, i) => app.accessibility("steps-slip-" + i)!.name!.match(/第 (\d) 步/)![1]);
+      const there = at().indexOf(String(to + 1));
+      if (there === Number(id)) continue;
+      await app.press("steps-slip-" + id);
+      await app.press("steps-slip-" + there);
+      await app.waitUntil(() => at()[Number(id)] === String(to + 1));
+    }
+    await done("steps");
+    for (const name of ["who", "queue"]) {
+      for (const [i, to] of ask[name].answer!.entries()) {
+        if (!to) continue;
+        await app.press(name + "-sort-item-" + i);
+        await app.press(name + "-sort-bin-" + to, { position: { x: 12, y: 8 } });
+      }
+      await done(name);
+    }
+    for (const name of ["fields", "mapping"]) {
+      const { answer } = ask[name];
+      if (name === "fields") {
+        // Every one a row too low.
+        for (const [i, to] of answer!.entries()) {
+          await app.press("fields-link-left-" + i);
+          await app.press("fields-link-right-" + ((Number(to) + 1) % 4));
+        }
+        await app.press("fields-check");
+        expect(app.texts("fields-status")).toEqual(["对了 0 处，共 4 处。"]);
+        expect(app.accessibility("fields-link-left-0")?.name).toContain("不对");
+        await app.press("fields-check");
+        await app.press("fields-clear");
+      }
+      for (const [i, to] of answer!.entries()) {
+        if (!to) continue;
+        await app.press(name + "-link-left-" + i);
+        await app.press(name + "-link-right-" + to);
+      }
+      await done(name);
+    }
+    // Another way of putting it that is right as well.
+    const { pieces, ways } = ask.address;
+    for (const word of ways![2]) await app.press("address-line-word-" + pieces!.indexOf(word));
+    await done("address");
+  });
+
 test("图变的时候，认得出哪根线是哪根，线头一直搭在它连的东西上", () => {
   // A rotation: what hung on 7 goes to 2, and 11 takes 7 in place of 2.
   expect(match([["11", "2"], ["2", "7"], ["7", "5"]], [["11", "7"], ["7", "2"], ["2", "5"]])).toEqual([0, 1, 2]);

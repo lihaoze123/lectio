@@ -1,8 +1,8 @@
-import { Text, View, signal, type ViewRef } from "nsh";
+import { Text, View, signal, type Signal, type ViewRef } from "nsh";
 import { Button } from "nsh/base";
 import { respond, wave } from "../../src/ui/design/motion";
-import { ink, over as tone, ring, t, tint } from "../../src/ui/design/theme";
-import { Bench, Piece, inside, pigments, scaled, useTask, type Box } from "./kit";
+import { ink, over as tone, ring, t, tint, tool } from "../../src/ui/design/theme";
+import { Bench, Piece, inside, pigments, scaled, tall, useTask, type Box, type Verdict } from "./kit";
 
 type Item = { label: string; answer: number | null; pigment?: number };
 type Spec = {
@@ -17,25 +17,33 @@ type Spec = {
 };
 
 // Classify and Place are the same gesture. Only how much a bin holds differs.
-function Sorter(props: { spec: Spec }) {
-  const { spec } = props;
-  const { checked } = useTask();
-  const home = spec.items.map(() => null as number | null);
+export function SortBoard(props: {
+  id: string;
+  items: readonly { label: string; pigment?: number }[];
+  bins: readonly string[];
+  // One piece per bin turns sorting into placing.
+  single?: boolean;
+  width: () => number;
+  places: () => readonly (number | null)[];
+  set: (places: readonly (number | null)[]) => void;
+  held: Signal<number | null>;
+  locked: () => boolean;
+  verdict: (id: number) => Verdict;
+  passed: () => boolean;
+}) {
+  const { width, places, held } = props;
+  const spec = props;
+  const labels = spec.items.map((item) => item.label);
+  // A number is a card. Words need a slip as wide as they are.
+  const words = labels.some((label) => label.length > 2);
+  const wanted = () => (words ? Math.max(...labels.map((label) => label.length)) * scaled(tool.content.fontSize) + t.space[24] : t.fifo.width);
   // Bins keep arrival order, so a piece lands under the ones already there.
-  const places = signal<(number | null)[]>(home);
-  const arrival = signal<number[]>([]);
-  const held = signal<number | null>(null);
+  const arrival = signal<readonly number[]>(places().flatMap((p, id) => (p === null ? [] : [id])));
   const over = signal<number | null>(null);
   const nodes: ViewRef[] = [];
   const members = (bin: number) => arrival().filter((id) => places()[id] === bin);
   // Box by box, then down each one.
   const reading = () => spec.bins.flatMap((_, i) => members(i));
-  const placed = () => places().filter((p) => p !== null).length;
-  const ready = () =>
-    spec.single ? spec.bins.every((_, i) => members(i).length === 1) : placed() === spec.items.length;
-  const right = (id: number) => places()[id] === spec.items[id].answer;
-  const score = () => spec.items.filter((item, id) => item.answer !== null && right(id)).length;
-  const total = spec.items.filter((item) => item.answer !== null).length;
 
   function put(id: number, bin: number | null) {
     const next = [...places()];
@@ -48,7 +56,7 @@ function Sorter(props: { spec: Spec }) {
     }
     next[id] = bin;
     arrival.set([...arrival().filter((n) => n !== id), id]);
-    places.set(next);
+    props.set(next);
   }
   function choose(bin: number | null) {
     const id = held();
@@ -62,6 +70,181 @@ function Sorter(props: { spec: Spec }) {
     if (picked !== null && picked !== id && places()[id] !== null) return choose(places()[id]);
     held.set(picked === id ? null : id);
   }
+  const gap = t.space[12];
+  const pad = t.space[8];
+  const caption = () => scaled(t.type.control.lineHeight) * Math.max(...spec.bins.map((name) => Math.ceil((name.length * scaled(t.type.control.fontSize)) / Math.max(1, binWidth() - 2 * t.space[12])))) + t.space[16];
+  // A place fits its card, so it reads as a slot and not as a form area.
+  const binWidth = () => {
+    const share = (width() - gap * (spec.bins.length - 1)) / spec.bins.length;
+    return spec.single ? Math.min(share, wanted() + 2 * t.space[16]) : share;
+  };
+  const binLeft = () => (width() - spec.bins.length * (binWidth() + gap) + gap) / 2;
+  // Four cards keep one row even in the narrowest window.
+  const card = () =>
+    Math.min(
+      wanted(),
+      Math.floor((width() - pad * (spec.items.length - 1)) / spec.items.length),
+    );
+  const tile = () =>
+    spec.single
+      ? { w: card(), h: words ? tall(labels, card() - t.space[8]) : Math.round((card() * t.fifo.height) / t.fifo.width) }
+      : { w: binWidth() - 2 * pad, h: Math.max(scaled(binWidth() < 200 ? 56 : 44), tall(labels, binWidth() - 2 * pad - 2 * t.space[12] - t.component.icon.size - t.space[8])) };
+  const columns = () =>
+    (spec.single ? spec.items.length : spec.bins.length);
+  const rows = () => Math.ceil(spec.items.length / columns());
+  const trayHeight = () => rows() * (tile().h + pad) - pad;
+  const binTop = () => trayHeight() + t.space[24];
+  const depth = () =>
+    spec.single ? 1 : Math.max(3, ...spec.bins.map((_, i) => members(i).length + (over() === i ? 1 : 0)));
+  const binHeight = () => caption() + depth() * (tile().h + pad);
+  const bin = (i: number): Box => ({
+    x: binLeft() + i * (binWidth() + gap),
+    y: binTop(),
+    w: binWidth(),
+    h: binHeight(),
+  });
+  const trayBox = (id: number): Box => {
+    const lane = columns() * (tile().w + pad) - pad;
+    return {
+      // Tray columns share their edges with the bins below.
+      x: spec.single
+        ? (width() - lane) / 2 + id * (tile().w + pad)
+        : (id % columns()) * (binWidth() + gap) + pad,
+      y: Math.floor(id / columns()) * (tile().h + pad),
+      ...tile(),
+    };
+  };
+  const box = (id: number): Box => {
+    const at = places()[id];
+    if (at === null) return trayBox(id);
+    const b = bin(at);
+    const row = members(at).indexOf(id);
+    return {
+      x: spec.single ? b.x + (b.w - tile().w) / 2 : b.x + pad,
+      y: b.y + caption() + Math.max(0, row) * (tile().h + pad),
+      ...tile(),
+    };
+  };
+  // Every bin that would take the piece shows its rim. The one under it turns blue.
+  const rim = (i: number) => {
+    if (held() === null && over() !== i) return undefined;
+    const aimed = over() === i;
+    return (
+      "inset 0 0 0 " +
+      (aimed ? t.component.focus.width : t.optical.step) +
+      "px " +
+      ink(aimed ? "action" : "outline")
+    );
+  };
+  const find = (x: number, y: number) => {
+    const i = spec.bins.findIndex((_, n) => inside(bin(n), x, y));
+    return i < 0 ? null : i;
+  };
+  return (
+    <View style={{ height: binTop() + binHeight() }}>
+      {spec.items.map((_, id) => (
+        <View
+          accessible={false}
+          class="absolute"
+          style={{
+            left: trayBox(id).x,
+            top: trayBox(id).y,
+            width: tile().w,
+            height: tile().h,
+            borderRadius: t.radius.control,
+            borderCurve: "continuous",
+            backgroundColor: tint("well"),
+          }}
+        />
+      ))}
+      {spec.bins.map((name, i) => (
+        <Button
+          testID={spec.id + "-bin-" + i}
+          accessibilityLabel={
+            name +
+            "，" +
+            (members(i).length
+              ? "已放" + members(i).map((id) => spec.items[id].label).join("、")
+              : "空")
+          }
+          disabled={props.locked() || held() === null}
+          onPress={() => choose(i)}
+          class="absolute"
+          style={{
+            left: bin(i).x,
+            top: bin(i).y,
+            width: bin(i).w,
+            height: bin(i).h,
+            paddingTop: t.space[8],
+            paddingHorizontal: t.space[12],
+            borderRadius: t.radius.panel,
+            borderCurve: "continuous",
+            backgroundColor: over() === i ? tone("experiment", "well", "hover") : tint("well"),
+            boxShadow: rim(i),
+            transitionProperty: "background-color",
+            transitionDuration: respond(),
+          }}
+          hoverStyle={{ backgroundColor: held() !== null ? tone("experiment", "well", "hover") : tint("well") }}
+          activeStyle={{ backgroundColor: tone("experiment", "well", "pressed") }}
+          focusVisibleStyle={{ boxShadow: ring(rim(i)) }}
+        >
+          <Text
+            style={{
+              ...t.type.control,
+              textAlign: spec.single ? "center" : "left",
+              color: ink("secondary"),
+            }}
+          >
+            {name}
+          </Text>
+        </Button>
+      ))}
+      {spec.items.map((item, id) => (
+        <Piece
+          id={spec.id + "-item-" + id}
+          label={item.label}
+          place={places()[id] === null ? "未放" : "在" + spec.bins[places()[id]!]}
+          box={() => box(id)}
+          width={width}
+          held={() => held() === id}
+          locked={props.locked}
+          centered={spec.single}
+          pigment={item.pigment === undefined ? undefined : pigments[item.pigment]}
+          verdict={() =>
+            places()[id] === null ? undefined : props.verdict(id)
+          }
+          turn={() => (props.passed() ? wave(reading().indexOf(id), reading().length) : 0)}
+          nodeRef={(node) => {
+            nodes[id] = node;
+          }}
+          keys={{ escape: () => held.set(null) }}
+          onPress={() => press(id)}
+          onLift={() => held.set(null)}
+          onDrag={(x, y) => over.set(find(x, y))}
+          onDrop={(x, y, finished) => {
+            over.set(null);
+            if (finished) put(id, find(x, y));
+          }}
+        />
+      ))}
+    </View>
+  );
+}
+
+function Sorter(props: { spec: Spec }) {
+  const { spec } = props;
+  const { checked } = useTask();
+  const home = spec.items.map(() => null as number | null);
+  const places = signal<(number | null)[]>(home);
+  const held = signal<number | null>(null);
+  const members = (bin: number) => places().filter((p) => p === bin);
+  const placed = () => places().filter((p) => p !== null).length;
+  const ready = () =>
+    spec.single ? spec.bins.every((_, i) => members(i).length === 1) : placed() === spec.items.length;
+  const right = (id: number) => places()[id] === spec.items[id].answer;
+  const score = () => spec.items.filter((item, id) => item.answer !== null && right(id)).length;
+  const total = spec.items.filter((item) => item.answer !== null).length;
+
   const status = () => {
     if (checked()) return score() === total ? spec.done : "放对了 " + score() + " 张，共 " + total + " 张。";
     if (held() !== null) return "点一个框放下";
@@ -80,7 +263,6 @@ function Sorter(props: { spec: Spec }) {
       onClear={() => {
         held.set(null);
         places.set(home);
-        arrival.set([]);
       }}
       onCheck={() => {
         held.set(null);
@@ -88,167 +270,21 @@ function Sorter(props: { spec: Spec }) {
       }}
       onRetry={() => checked.set(false)}
     >
-      {(width) => {
-        const gap = t.space[12];
-        const pad = t.space[8];
-        const caption = () => scaled(t.type.control.lineHeight) + t.space[16];
-        // A place fits its card, so it reads as a slot and not as a form area.
-        const binWidth = () => {
-          const share = (width() - gap * (spec.bins.length - 1)) / spec.bins.length;
-          return spec.single ? Math.min(share, t.fifo.width + 2 * t.space[16]) : share;
-        };
-        const binLeft = () => (width() - spec.bins.length * (binWidth() + gap) + gap) / 2;
-        // Four cards keep one row even in the narrowest window.
-        const card = () =>
-          Math.min(
-            t.fifo.width,
-            Math.floor((width() - pad * (spec.items.length - 1)) / spec.items.length),
-          );
-        const tile = () =>
-          spec.single
-            ? { w: card(), h: Math.round((card() * t.fifo.height) / t.fifo.width) }
-            : { w: binWidth() - 2 * pad, h: scaled(binWidth() < 200 ? 56 : 44) };
-        const columns = () =>
-          (spec.single ? spec.items.length : spec.bins.length);
-        const rows = () => Math.ceil(spec.items.length / columns());
-        const trayHeight = () => rows() * (tile().h + pad) - pad;
-        const binTop = () => trayHeight() + t.space[24];
-        const depth = () =>
-          spec.single ? 1 : Math.max(3, ...spec.bins.map((_, i) => members(i).length + (over() === i ? 1 : 0)));
-        const binHeight = () => caption() + depth() * (tile().h + pad);
-        const bin = (i: number): Box => ({
-          x: binLeft() + i * (binWidth() + gap),
-          y: binTop(),
-          w: binWidth(),
-          h: binHeight(),
-        });
-        const trayBox = (id: number): Box => {
-          const lane = columns() * (tile().w + pad) - pad;
-          return {
-            // Tray columns share their edges with the bins below.
-            x: spec.single
-              ? (width() - lane) / 2 + id * (tile().w + pad)
-              : (id % columns()) * (binWidth() + gap) + pad,
-            y: Math.floor(id / columns()) * (tile().h + pad),
-            ...tile(),
-          };
-        };
-        const box = (id: number): Box => {
-          const at = places()[id];
-          if (at === null) return trayBox(id);
-          const b = bin(at);
-          const row = members(at).indexOf(id);
-          return {
-            x: spec.single ? b.x + (b.w - tile().w) / 2 : b.x + pad,
-            y: b.y + caption() + Math.max(0, row) * (tile().h + pad),
-            ...tile(),
-          };
-        };
-        // Every bin that would take the piece shows its rim. The one under it turns blue.
-        const rim = (i: number) => {
-          if (held() === null && over() !== i) return undefined;
-          const aimed = over() === i;
-          return (
-            "inset 0 0 0 " +
-            (aimed ? t.component.focus.width : t.optical.step) +
-            "px " +
-            ink(aimed ? "action" : "outline")
-          );
-        };
-        const find = (x: number, y: number) => {
-          const i = spec.bins.findIndex((_, n) => inside(bin(n), x, y));
-          return i < 0 ? null : i;
-        };
-        return (
-          <View style={{ height: binTop() + binHeight() }}>
-            {spec.items.map((_, id) => (
-              <View
-                accessible={false}
-                class="absolute"
-                style={{
-                  left: trayBox(id).x,
-                  top: trayBox(id).y,
-                  width: tile().w,
-                  height: tile().h,
-                  borderRadius: t.radius.control,
-                  borderCurve: "continuous",
-                  backgroundColor: tint("well"),
-                }}
-              />
-            ))}
-            {spec.bins.map((name, i) => (
-              <Button
-                testID={spec.id + "-bin-" + i}
-                accessibilityLabel={
-                  name +
-                  "，" +
-                  (members(i).length
-                    ? "已放" + members(i).map((id) => spec.items[id].label).join("、")
-                    : "空")
-                }
-                disabled={checked() || held() === null}
-                onPress={() => choose(i)}
-                class="absolute"
-                style={{
-                  left: bin(i).x,
-                  top: bin(i).y,
-                  width: bin(i).w,
-                  height: bin(i).h,
-                  paddingTop: t.space[8],
-                  paddingHorizontal: t.space[12],
-                  borderRadius: t.radius.panel,
-                  borderCurve: "continuous",
-                  backgroundColor: over() === i ? tone("experiment", "well", "hover") : tint("well"),
-                  boxShadow: rim(i),
-                  transitionProperty: "background-color",
-                  transitionDuration: respond(),
-                }}
-                hoverStyle={{ backgroundColor: held() !== null ? tone("experiment", "well", "hover") : tint("well") }}
-                activeStyle={{ backgroundColor: tone("experiment", "well", "pressed") }}
-                focusVisibleStyle={{ boxShadow: ring(rim(i)) }}
-              >
-                <Text
-                  style={{
-                    ...t.type.control,
-                    textAlign: spec.single ? "center" : "left",
-                    color: ink("secondary"),
-                  }}
-                >
-                  {name}
-                </Text>
-              </Button>
-            ))}
-            {spec.items.map((item, id) => (
-              <Piece
-                id={spec.id + "-item-" + id}
-                label={item.label}
-                place={places()[id] === null ? "未放" : "在" + spec.bins[places()[id]!]}
-                box={() => box(id)}
-                width={width}
-                held={() => held() === id}
-                locked={checked}
-                centered={spec.single}
-                pigment={item.pigment === undefined ? undefined : pigments[item.pigment]}
-                verdict={() =>
-                  checked() && places()[id] !== null ? (right(id) ? "right" : "wrong") : undefined
-                }
-                turn={() => (score() === total ? wave(reading().indexOf(id), total) : 0)}
-                nodeRef={(node) => {
-                  nodes[id] = node;
-                }}
-                keys={{ escape: () => held.set(null) }}
-                onPress={() => press(id)}
-                onLift={() => held.set(null)}
-                onDrag={(x, y) => over.set(find(x, y))}
-                onDrop={(x, y, finished) => {
-                  over.set(null);
-                  if (finished) put(id, find(x, y));
-                }}
-              />
-            ))}
-          </View>
-        );
-      }}
+      {(width) => (
+        <SortBoard
+          id={spec.id}
+          items={spec.items}
+          bins={spec.bins}
+          single={spec.single}
+          width={width}
+          places={places}
+          set={(next) => places.set([...next])}
+          held={held}
+          locked={checked}
+          verdict={(id) => (checked() ? (right(id) ? "right" : "wrong") : undefined)}
+          passed={() => checked() && score() === total}
+        />
+      )}
     </Bench>
   );
 }

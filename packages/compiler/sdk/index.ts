@@ -84,7 +84,7 @@ export const Board = kit<{ name?: string; handout?: (() => void)[] } & Children>
 // The compiler puts this where a question was written. The answer is not here.
 export const Question = kit<{ name: string } & Children>("Question", "name", (p) => h(Here.Provider, { value: null }, host("Question", { name: p.name, at: p.__at }, p.children)));
 const misplaced = (name: string) =>
-  kit<Children & Record<string, unknown>>(name, "name among answer parts for id title goal aliases", (p) => {
+  kit<Children & Record<string, unknown>>(name, "name among answer parts for id title goal aliases one extra", (p) => {
     say(p.__at, "<" + name + "> 要直接写在讲义正文里，不能放进组件、{…} 或循环，否则没法提前核对答案");
     return null;
   });
@@ -93,6 +93,11 @@ export const Pick = misplaced("Pick");
 export const Fill = misplaced("Fill");
 export const Reveal = misplaced("Reveal");
 export const Write = misplaced("Write");
+export const Order = misplaced("Order");
+export const Sort = misplaced("Sort");
+export const Match = misplaced("Match");
+export const Connect = misplaced("Connect");
+export const Assemble = misplaced("Assemble");
 export const Point = misplaced("Point");
 export const Hint = misplaced("Hint");
 export const Right = misplaced("Right");

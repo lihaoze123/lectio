@@ -1,10 +1,14 @@
 // What can be done with parts. It runs in the app, never in the lesson, which is
 // told only whether a question was solved. A behaviour remembers which part was touched and
 // judges it. It works on ids alone and never asks what the content is.
-import { Image, View, signal, type InputRef } from "nsh";
+import { Image, View, signal, type InputRef, type JSX } from "nsh";
 import { Input } from "nsh/base";
 import { hit, ink, t, tint, tool } from "../../src/ui/design/theme";
-import { scaled } from "../primitives/kit";
+import { WordBoard } from "../primitives/assemble";
+import { scaled, type Verdict } from "../primitives/kit";
+import { LinkBoard } from "../primitives/link";
+import { OrderBoard } from "../primitives/order";
+import { SortBoard } from "../primitives/sorter";
 import check from "../../src/ui/icons/check.svg";
 import cross from "../../src/ui/icons/close.svg";
 import { empty, filled, fits, passed, slip, type Given } from "./judge";
@@ -26,6 +30,8 @@ export type Run = {
   icons?: readonly ["next", "reset"];
   // Options said in words. The content above them is only looked at.
   choice?: { options: readonly string[]; value: () => number | null; pick: (i: number) => void; correct: () => number | undefined };
+  // Things to move. They need to know how much room there is.
+  board?: (width: () => number) => JSX.Element;
   // Words of one's own.
   draft?: { text: () => string; set: (text: string) => void };
 };
@@ -248,10 +254,84 @@ const write: Behaviour = (task, _, __, held = hold()) => {
   };
 };
 
+// Slips to move about. What is kept is where each one went, by its number.
+const moving: Behaviour = (task, _, id, held = hold()) => {
+  const { use, pieces = [], places = [], answer = [] } = task;
+  const { checked } = held;
+  const [picked, other] = [signal<number | null>(null), signal<number | null>(null)];
+  // Asked for without a try: the answer lies there.
+  const shown = () => !!held.final && !held.asLeft && checked() && empty(held.given());
+  const now = () => (shown() ? answer : held.given());
+  const judged = () => checked() && !(held.asLeft && empty(held.given()));
+  const right = () => passed(task, now());
+  const line = () => now().map(Number);
+  const order = () => (now().length ? line() : pieces.map((_, i) => i));
+  const spots = () => pieces.map((_, i) => (now()[i] ? Number(now()[i]) : null));
+  const ok = (i: number) => (use === "order" ? answer[order().indexOf(i)] === String(i) : (now()[i] ?? "") === answer[i]);
+  const verdict = (i: number): Verdict => (judged() ? (ok(i) ? "right" : "wrong") : undefined);
+  const set = (next: readonly (number | null)[]) => {
+    const texts = next.map((n) => (n === null ? "" : String(n)));
+    // Back where it all began counts as not begun.
+    const same = use === "order" ? next.every((n, i) => n === i) : !texts.some(Boolean);
+    held.set(same ? [] : texts);
+  };
+  const release = () => {
+    picked.set(null);
+    other.set(null);
+  };
+  const all = () => judged() && right();
+  const count = () => (use === "sort" ? pieces.filter((_, i) => now()[i] && ok(i)).length : pieces.filter((_, i) => ok(i)).length);
+  const total = use === "sort" ? answer.filter(Boolean).length : pieces.length;
+  const ways: Partial<Record<Question["use"], string>> = {
+    order: "拖动，或点一下拿起再点目标位置",
+    sort: "拖进框里，或点一下纸片再点框",
+    match: "拖动圆点，或依次点两端",
+    connect: "拖动圆点，或依次点两端",
+    assemble: "点词块放上去，或直接拖",
+  };
+  return {
+    label: task.label,
+    link: { look: () => "plain" },
+    board: (width) =>
+      use === "order" ? (
+        <OrderBoard id={id + "-slip"} labels={pieces} width={width} order={order} set={set} held={picked} locked={checked} verdict={verdict} passed={all} />
+      ) : use === "sort" ? (
+        <SortBoard id={id + "-sort"} items={pieces.map((label) => ({ label }))} bins={places} single={task.one} width={width} places={spots} set={set} held={picked} locked={checked} verdict={verdict} passed={all} />
+      ) : use === "assemble" ? (
+        <WordBoard id={id + "-line"} lead={task.lead ?? ""} words={pieces} width={width} line={line} set={set} locked={checked} passed={all} />
+      ) : (
+        <LinkBoard id={id + "-link"} left={pieces} right={places} heads={task.heads ?? ["", ""]} directed={use === "connect"} width={width} links={spots} set={set} held={picked} heldRight={other} checked={judged} ok={ok} passed={all} />
+      ),
+    status: () => {
+      if (!checked()) return ways[use]!;
+      if (right()) return task.right ?? "全对。";
+      return (use === "assemble" ? "" : "对了 " + count() + " 处，共 " + total + " 处。") + (task.wrong ?? (use === "assemble" ? "不对，再想想。" : ""));
+    },
+    ready: () => filled(task, now()),
+    dirty: () => !empty(held.given()),
+    checked,
+    passed: all,
+    clear: () => {
+      release();
+      held.set([]);
+    },
+    check: () => {
+      release();
+      held.check(true);
+    },
+    retry: () => held.check(false),
+  };
+};
+
 export const behaviours: Record<Question["use"], Behaviour> = {
   mark: choosing(false),
   pick: choosing(true),
   fill,
   reveal,
   write,
+  order: moving,
+  sort: moving,
+  match: moving,
+  connect: moving,
+  assemble: moving,
 };

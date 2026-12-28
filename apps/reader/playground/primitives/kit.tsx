@@ -31,6 +31,13 @@ export const inside = (b: Box, x: number, y: number) =>
 // Native text grows with the system setting, so computed boxes grow with it.
 export const scaled = (n: number) => Math.ceil(n * Math.max(1, fontScale()));
 
+// How tall a piece has to be for the longest of these. A full-width glyph is one em.
+export const tall = (labels: readonly string[], room: number) => {
+  const em = scaled(tool.content.fontSize);
+  const wide = (text: string) => [...text].reduce((sum, c) => sum + (c < "\u2e80" ? 0.6 : 1), 0) * em;
+  return Math.max(...labels.map((text) => Math.ceil(wide(text) / Math.max(em, room - em / 2)))) * scaled(tool.content.lineHeight) + t.space[16];
+};
+
 type PieceProps = {
   id: string;
   label: string;

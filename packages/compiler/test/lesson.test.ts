@@ -135,6 +135,29 @@ test("能改的一串：换过的数仍是数，刻度不缩回去，写错的�
   assert.match((await lines(lesson(good, false))).join(), /要放进 <Board>/);
   assert.match((await lines(lesson("<Sequence edit={[1, 2]} items={[1, 2]} />"))).join(), /items 要写一个 signal/);
 });
+test("要动手的题照正确的样子写，拆开以后才进清单，不进程序", async () => {
+  const ask = async (tag: string, body: string, more = "") => {
+    const made = await build(`import { ${tag} } from "lectio";\n\n<${tag} name="q"${more}>\n  怎么摆？\n\n${body}\n</${tag}>`);
+    return { q: made.manifest.questions[0], made };
+  };
+  const { q: order, made } = await ask("Order", "  1. 甲\n  2. 乙\n  3. 丙");
+  assert.deepEqual(order.answer!.map((i) => order.pieces![Number(i)]), ["甲", "乙", "丙"]);
+  assert.notDeepEqual(order.pieces, ["甲", "乙", "丙"]);
+  assert.ok(!made.program.includes("甲") && !JSON.stringify(made.manifest.text).includes("甲"));
+  const { q: sort } = await ask("Sort", "  - 单\n    - 一\n    - 三\n  - 双\n    - 二", ' extra={["零"]}');
+  assert.deepEqual(sort.pieces!.map((x, i) => x + (sort.places![Number(sort.answer![i] || 9)] ?? "")).sort(), ["一单", "三单", "二双", "零"].sort());
+  const { q: connect } = await ask("Connect", "  | 页 | 框 |\n  | --- | --- |\n  | 甲 | 一 |\n  | 乙 | |\n  | 丙 | 二 |");
+  assert.deepEqual(connect.pieces!.map((x, i) => x + (connect.answer![i] && connect.places![Number(connect.answer![i])])), ["甲一", "乙", "丙二"]);
+  const { q: line } = await ask("Assemble", "  - 和 = `甲` `+` `乙`\n  - `乙` `+` `甲`", ' extra={["丙"]}');
+  assert.deepEqual([line.lead, line.answer!.map((i) => line.pieces![Number(i)]).join(""), line.ways], ["和 =", "甲+乙", [["甲", "+", "乙"], ["乙", "+", "甲"]]]);
+  const bad = async (tag: string, body: string, words: RegExp, more = "") => assert.match((await lines(`import { ${tag}, Feedback } from "lectio";\n\n<${tag}${more}>\n  怎么摆？\n\n${body}\n</${tag}>`)).join(), words);
+  await bad("Order", "  - 甲\n  - 乙\n  - 丙", /编号的列表/);
+  await bad("Order", "  1. 甲\n  2. 甲\n  3. 丙", /写了两遍/);
+  await bad("Sort", "  - 单\n    - 一\n    - 三\n  - 双\n    - 二", /正好有一个/, " one");
+  await bad("Match", "  | 页 | 框 |\n  | --- | --- |\n  | 甲 | 一 |\n  | 乙 | |", /都要成对/);
+  await bad("Assemble", "  - `甲` `+` `乙`\n  - `乙` `-` `甲`", /没有 “-”/);
+  await bad("Order", '  1. 甲\n  2. 乙\n  3. 丙\n\n  <Feedback for="甲">不对</Feedback>', /不能写 <Feedback>/);
+});
 test("步骤自己带着图，不写就沿用上一步的", async () => {
   const lesson = (last: string) => all + 'export const Dot = ({ x }) => <Drawing alt="图"><svg viewBox="0 0 90 90"><circle id={"p" + x} cx={x} cy="9" r="5"><title>点</title></circle></svg></Drawing>;\n\n<Board>\n  说明\n\n  <Steps>\n    <Step show={<Dot x={10} />}>甲</Step>\n    <Step highlight={["' + last + '"]}>乙</Step>\n    <Step show={<Dot x={20} />} highlight={["p20"]}>丙</Step>\n  </Steps>\n</Board>';
   const [board] = (await first(lesson("p10"))).filter((n: any) => n.type === "Board");

@@ -55,6 +55,13 @@ const find = (tree: Node[], id: number) => {
 
 class Stop extends Error {}
 
+/** The answer of a question that is answered by moving things. */
+const inWords = ({ use, pieces = [], places = [], answer = [] }: Question) =>
+  use === "order" ? answer.map((x, i) => i + 1 + ". " + pieces[Number(x)])
+  : use === "assemble" ? [answer.map((x) => pieces[Number(x)]).join(" ")]
+  : use === "sort" ? places.map((name, i) => name + "：" + pieces.filter((_, n) => answer[n] === String(i)).join("、"))
+  : pieces.map((name, i) => name + " → " + (places[Number(answer[i] || NaN)] ?? "没有"));
+
 export async function print(sdk: string, program: string, questions: Question[], set: Plans) {
   const told = writer(set.inline);
   const problems: Problem[] = [];
@@ -194,7 +201,7 @@ export async function print(sdk: string, program: string, questions: Question[],
       if (content?.type === "Chart") return partsOf(content).find((x) => x.id === id)!.text;
       return madeParts(node).find((x) => x.id === id)?.text ?? id;
     };
-    const { name, use, label, among, answer, blanks, right, notes, options } = q;
+    const { name, use, label, among, answer, blanks, right, notes, options, pieces, places, heads, one, lead } = q;
     return {
       type: "Question",
       props: {
@@ -204,7 +211,8 @@ export async function print(sdk: string, program: string, questions: Question[],
         label,
         among: among ?? [],
         options: (options ?? []).map((o) => o.text),
-        answers: use === "write" ? ["参考说法"] : blanks ? blanks.map((b) => b.answer) : (use === "reveal" ? (among ?? []) : (answer ?? [])).map(called),
+        ...(pieces && { pieces, places: places ?? [], heads: heads ?? [], one: !!one, lead: lead ?? "", taken: answer!.filter(Boolean).length }),
+        answers: pieces ? inWords(q) : use === "write" ? ["参考说法"] : blanks ? blanks.map((b) => b.answer) : (use === "reveal" ? (among ?? []) : (answer ?? [])).map(called),
         right: right ?? "",
         notes: Object.entries(notes ?? {}).map(([part, text]) => ({ part: use === "fill" ? part : called(part), text })),
         after: [],

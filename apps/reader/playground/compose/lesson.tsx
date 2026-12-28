@@ -598,6 +598,9 @@ export function QuestionPart(props: { id: string; reading: Reading; task: Questi
           </Tray>
         )}
       </Each>
+      <If when={!!run.board}>
+        <Tray id={props.id + "-content"}>{(width) => run.board!(width)}</Tray>
+      </If>
       <If when={task.use !== "write"} else={<Tray id={props.id + "-content"}>{() => <Words name={props.id} run={run} />}</Tray>}>
         <Words name={props.id} run={run} />
       </If>
@@ -630,8 +633,9 @@ function Asked(props: { node: Live; room: Room }) {
         onCheck={run.check}
         onRetry={run.retry}
       >
-        {() => (
+        {(width) => (
           <View style={{ gap: t.gap.paragraph }}>
+            {run.board?.(width)}
             <Nodes of={node.kids()} room={{ ...room, name, link: run.link, first: undefined }} />
             <Words name={name} run={run} />
           </View>

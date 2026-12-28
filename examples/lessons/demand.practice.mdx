@@ -1,4 +1,4 @@
-import { Blank, Feedback, Fill, Hint, Option, Pick, Right, Wrong } from "lectio";
+import { Blank, Feedback, Fill, Hint, Option, Pick, Right, Sort, Wrong } from "lectio";
 
 ## 看一幅插图，要装入整本图册吗？
 
@@ -14,6 +14,22 @@ import { Blank, Feedback, Fill, Hint, Option, Pick, Right, Wrong } from "lectio"
   <Wrong>用到才装，装过就留着。只数第一次读到的页。</Wrong>
   <Feedback for="5">5 是一共读的次数，有两次读的是装入过的页。</Feedback>
 </Fill>
+
+<Sort name="hit-or-fault">
+  第 2、5 页已经装入，页框还够用。接着读这五次，哪几次缺页？
+
+  - 命中
+    - 第 1 次，读 2
+    - 第 3 次，读 7
+    - 第 4 次，读 5
+  - 缺页
+    - 第 2 次，读 7
+    - 第 5 次，读 3
+
+  <Hint>读到一页时，先想它是不是已经装入过。</Hint>
+  <Right>第 2 次读 7 时才把它装入，第 3 次再读就命中了。</Right>
+  <Wrong>按先后一次一次来，每次缺页后，内存里会多一页。</Wrong>
+</Sort>
 
 ## 用到才装，为什么不慢
 

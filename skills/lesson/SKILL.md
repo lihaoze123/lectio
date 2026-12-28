@@ -39,6 +39,7 @@ description: 用标准 MDX 写一节带教具、插图、公式和练习的 Lect
 | 比几种情况 | `<Board>` 加 `<Choose>` | 情况可以并排写进一张表时 |
 | 调一个量看结果 | `<Board>` 加 `<Slider>`、`<Button>` | 只是为了让页面能动 |
 | 问一句 | `<Pick>`、`<Mark>`、`<Fill>`、`<Reveal>`、`<Write>` | 问正文里刚写过的原话 |
+| 排先后、归类、配对、拼算式 | `<Order>`、`<Sort>`、`<Match>`、`<Connect>`、`<Assemble>` | 点一下就能答的，用 `<Pick>` |
 
 ## 正文
 
@@ -363,9 +364,79 @@ export function Split() {
 - `<Reveal>`　先自己想，再逐个揭开。不判对错。
 - `<Write>`　用自己的话写，再和 `<Right>` 里的参考说法对照。不判对错。
 
+还有五种要动手摆。它们不放别的内容，**照正确的样子写**，应用打乱了给读者。可以写 `<Right>`、`<Wrong>` 和 `<Hint>`，不能写 `<Feedback>`。一张纸片上最多 40 字，越短越好。
+
+- `<Order>`　排先后。写一个编号列表，3 到 8 条。先后本身就是要学的才用，几步可以互换的不用。
+- `<Sort>`　归类。写一个两层列表，外层是类名，2 到 4 类。每类正好放一个时写 `one`。哪一类都不属于的写进 `extra`，只和 `one` 一起用。
+- `<Match>`　配对。写一张两列的表，每行是一对，2 到 5 对。
+- `<Connect>`　从左往右画箭头。也是一张两列的表，没有去处的，右边那格留空。
+- `<Assemble>`　把词块拼成一行。写一个列表，每项是一种正确的拼法，词块写成行内代码。多出来的词块写进 `extra`。
+
 题目里还可以写：`<Right>` 答对后的解析，`<Wrong>` 答错后的提示（不要直接说出答案），`<Feedback>` 针对某一个错。填空有几个空时，`for` 里的内容填进哪个空，只要在那里是错的，就显示这一句，所以两个答案填反了也能写。`<Hint>` 是答题前能看的提示，只写在练习文件里。
 
 `among` 限定只在哪几处里选。指一处内容，代码写行的记号，图写 `id`，表格写 `{ row: "第一列的字", column: "表头" }`，序列写 `{ position: 3 }`。
+
+````mdx
+import { Assemble, Connect, Match, Order, Right, Sort, Wrong } from "lectio";
+
+<Order name="boot">
+  按下电源以后，先后发生什么？
+
+  1. 运行固件里的程序
+  2. 装入引导程序
+  3. 启动内核
+
+  <Right>每一步都由前一步装入。</Right>
+  <Wrong>想想每一步的程序是谁放进内存的。</Wrong>
+</Order>
+
+<Sort name="volatile">
+  断电以后，这些地方的数据还在吗？
+
+  - 还在
+    - 磁盘
+    - 闪存
+  - 不在了
+    - 内存
+    - 寄存器
+</Sort>
+
+<Sort name="heap" one extra={[9]}>
+  最小堆里依次插入 5、3、8。现在哪个数在哪里？
+
+  - 根
+    - 3
+  - 左孩子
+    - 5
+  - 右孩子
+    - 8
+</Sort>
+
+<Match name="units">
+  这些量用什么单位？
+
+  | 量 | 单位 |
+  | --- | --- |
+  | 主频 | 赫兹 |
+  | 容量 | 字节 |
+</Match>
+
+<Connect name="pointers">
+  a 指向 y，b 是空指针。画出来。
+
+  | 指针 | 变量 |
+  | --- | --- |
+  | a | y |
+  | b | |
+  | | x |
+</Connect>
+
+<Assemble name="average" extra={["-"]}>
+  拼出两个数的平均值。有一块用不上。
+
+  - 平均值 = `(a + b)` `÷` `2`
+</Assemble>
+````
 
 ````mdx
 import { Blank, Feedback, Fill, Mark, Option, Pick, Reveal, Right, Sequence, Show, Write, Wrong, solved } from "lectio";
@@ -485,6 +556,11 @@ import { Blank, Feedback, Fill, Hint, Right, Wrong } from "lectio";
 <Fill> name?: string
 <Reveal> name?: string; parts: Spot | Spot[]
 <Write> name?: string
+<Order> name?: string
+<Sort> name?: string; one?: boolean; extra?: string[]
+<Match> name?: string
+<Connect> name?: string
+<Assemble> name?: string; extra?: string[]
 <Hint> 没有属性
 <Right> 没有属性
 <Wrong> 没有属性

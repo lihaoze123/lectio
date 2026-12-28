@@ -1,4 +1,4 @@
-import { Feedback, Fill, Blank, Hint, Option, Pick, Right, Write, Wrong } from "lectio";
+import { Blank, Feedback, Fill, Hint, Match, Option, Pick, Right, Write, Wrong } from "lectio";
 import { Clock } from "./clock.tsx";
 import { Memory } from "./memory.tsx";
 
@@ -124,3 +124,19 @@ import { Memory } from "./memory.tsx";
   <Feedback for="5">5 也用过，同样先放过。</Feedback>
   <Feedback for="7">指针还没走到 7，就已经找到了。</Feedback>
 </Pick>
+
+## 放在一起看
+
+<Match name="who-leaves">
+  三种算法，各换出谁？
+
+  | 算法 | 换出 |
+  | --- | --- |
+  | FIFO | 最早装入的 |
+  | LRU | 最久没用过的 |
+  | OPT | 最晚才再用到的 |
+
+  <Hint>有一种要看以后，有一种要看上次用到的时候。</Hint>
+  <Right>FIFO 看装入，LRU 看过去，OPT 看将来。</Right>
+  <Wrong>想想每种算法要记住或预知什么。</Wrong>
+</Match>

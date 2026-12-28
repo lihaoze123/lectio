@@ -10,7 +10,7 @@ test("焦点环空出间隙并保留选中边，选中不改变字重", async ()
   const ring = () => layers().filter((layer) => !layer.inset).map((layer) => layer.spread);
   expect(edge()).toBe(2);
   expect(ring()).toEqual([]);
-  for (let i = 0; i < 40 && !ring().length; i++) await app.keyboard.press("tab");
+  for (let i = 0; i < 60 && !ring().length; i++) await app.keyboard.press("tab");
   expect(app.accessibility("single-0")?.checked).toBe("true");
   expect(ring()).toEqual([2, 4]);
   expect(edge()).toBe(2);

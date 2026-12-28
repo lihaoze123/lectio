@@ -6,7 +6,7 @@ import { respond, wave } from "../../src/ui/design/motion";
 import { Block, Named, Tile, Tiles, Turn, half, third } from "./blocks";
 import { Disclosure } from "../../src/ui/design/disclosure";
 import { compact, ink, ring, t, tint, tool, type } from "../../src/ui/design/theme";
-import { empty, filled, passed, slip } from "../compose/judge";
+import { inWords, empty, filled, passed, slip } from "../compose/judge";
 import { QuestionPart, read } from "../compose/lesson";
 import { lessons } from "../compose/lessons.generated";
 import { Paper } from "./paper";
@@ -37,7 +37,7 @@ function Body(props: { id: string; quiz: Quiz; held: Held }) {
 function Fits(props: { task: Quiz["task"] }) {
   return (
     <Text testID="answers" style={{ ...tool.content, color: ink("title") }}>
-      {"正确答案：" + (props.task.blanks ?? []).map((b) => b.answer).join("，")}
+      {"正确答案：" + inWords(props.task)}
     </Text>
   );
 }
@@ -147,7 +147,7 @@ function Asking(props: { flow: Flow }) {
                         <If when={isTold(quiz)}>
                           <Caption>参考说法</Caption>
                         </If>
-                        <If when={!!task.blanks && !good() && !empty(mine().given)}>
+                        <If when={(!!task.blanks || !!task.pieces) && !good() && !empty(mine().given)}>
                           <Fits task={task} />
                         </If>
                         <Text testID="reason" style={{ ...tool.content, color: ink("body") }}>
@@ -277,7 +277,7 @@ function Looked(props: { id: string; quiz: Quiz; answer: Answer; point: Point; e
         <If when={empty(answer.given)}>
           <Text style={{ ...tool.content, color: ink("title") }}>这题没答。</Text>
         </If>
-        <If when={!!quiz.task.blanks && !passed(quiz.task, answer.given)}>
+        <If when={(!!quiz.task.blanks || !!quiz.task.pieces) && !passed(quiz.task, answer.given)}>
           <Fits task={quiz.task} />
         </If>
         <Text style={{ ...tool.content, color: ink("body") }}>{quiz.task.right ?? ""}</Text>
