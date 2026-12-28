@@ -2,7 +2,7 @@
 
 2026-12-28。仓库 `/home/chumeng/src/lectio`，NSH 0.11.0。这份只管 Playground 设计对齐，工程部分仍看 [M4 交接](M4-HANDOFF.md)。
 
-**停在哪里**　地图页和讲义内容已定稿。“内容与行为”按“程序＋清单”重做完，等用户试用四页样张。分发试验版（新 `.lectio`、单文件网页、PDF）做完，等用户看实物。
+**停在哪里**　地图页和讲义内容已定稿。“内容与行为”按“程序＋清单”重做完，等用户试用四页样张。分发试验版（新 `.lectio`、单文件网页、PDF）做完，PDF 版式已定稿，网页等用户看实物。
 
 ## 状态
 
@@ -14,7 +14,7 @@
 | 知识点页、练习、我的、查找 | 样张能走通，还没有逐页定稿。知识点的分量和逐步展开的节奏等用户试用 |
 | 内容组件 | 2026-12-28 定稿，规则见[讲义内容](../design/PLAYGROUND.md#讲义内容)。代码在 `src/playground/content/`，测试是 `Content.test.tsx` |
 | 内容和行为的拆分 | 2026-12-28 同意按“程序＋清单”做，四页样张已换过去，未定稿，规则见[内容与行为](../design/PLAYGROUND.md#内容与行为)。代码在 `src/playground/compose/` |
-| 分发 | 2026-12-28 逐项同意并做出试验版，版式未定稿，见[分发试验版](../architecture/ARCHITECTURE.md#分发试验版)。代码在 `crates/press`、`src/playground/page/` 和 `apps/reader/page/` |
+| 分发 | 2026-12-28 逐项同意并做出试验版。PDF 版式已定稿，网页外观等用户看过，见[分发试验版](../architecture/ARCHITECTURE.md#分发试验版)。代码在 `crates/press`、`src/playground/page/` 和 `apps/reader/page/` |
 | 图文排版的节奏 | 未开始，排在内容组件之后 |
 
 - 学习流程、讲义程序和分发试验版已分三个提交。**没有推送**，推送要等用户开口。提交的规矩见 [AGENTS.md](../../AGENTS.md#提交)。

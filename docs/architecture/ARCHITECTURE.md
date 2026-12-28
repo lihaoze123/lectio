@@ -73,7 +73,7 @@ Skill / 编辑器 / 未来 MCP
 
 和应用沙盒的差别：**浏览器不能限制内存**，讲义可能把自己的标签页撑垮。时间上限也宽一些。只在 Chrome 上测过。
 
-**PDF**　[Typst 模板](../../crates/press/src/paper.typ)只有一份，讲义内容作为数据传入，不会被当成 Typst 代码。字体从 `LECTIO_PRINT_FONTS` 指的文件夹读，`nix develop` 已经设好。图里点亮的部分同时加粗，黑白打印也分得清。
+**PDF**　版式 2026-12-28 定稿。放不下的教具和题目整块挪到下一页，宁可留白也不拆开，只有比大半页还高的才会跨页。[Typst 模板](../../crates/press/src/paper.typ)只有一份，讲义内容作为数据传入，不会被当成 Typst 代码。字体从 `LECTIO_PRINT_FONTS` 指的文件夹读，`nix develop` 已经设好。图里点亮的部分同时加粗，黑白打印也分得清。
 
 ## Linux 工程版
 
