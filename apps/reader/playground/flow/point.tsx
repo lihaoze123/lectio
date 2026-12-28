@@ -21,7 +21,7 @@ export function Neighbours(props: { flow: Flow; point: Point; close?: () => void
           title={step.title}
           selected={step.id === point.id}
           right={
-            !written(step) ? "样张没写" : flow.owed(step).length ? flow.owed(step).length + " 题没掌握" : flow.isDone(step) ? "学完了" : undefined
+            !written(step) ? "样张没写" : flow.owed(step).length ? flow.owed(step).length + " 题不会" : flow.isDone(step) ? "学完了" : undefined
           }
           onPress={() => {
             props.close?.();

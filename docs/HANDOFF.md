@@ -11,7 +11,7 @@
 | 学习流程的规则 | 已逐项同意，见[学习流程](design/PLAYGROUND.md#学习流程) |
 | 地图页、讲义内容组件 | 已定稿 |
 | 知识点页 | 已定稿，直接取整节讲义里的那一段 |
-| 练习 | 首页入口和题目写法已同意并做出样张，**等用户试用** |
+| 练习 | 按“复习、做题、题集”重做，会不会由读者说了算，**等用户试用** |
 | 我的、查找 | 样张能走通，没有逐页定稿 |
 | 内容与行为四页，连同讲义的写法 | 2026-12-28 定稿，见[内容与行为](design/PLAYGROUND.md#内容与行为) |
 | 分发试验版 | 新 `.lectio`、单文件网页和 PDF 都能导出，网页和 PDF 的样子已定稿，见[分发试验版](architecture/ARCHITECTURE.md#分发试验版)。应用还不能导入 |
@@ -38,7 +38,7 @@
 
 | 文件 | 内容 |
 | --- | --- |
-| `outline.ts`、`quizzes.ts` | 目录和查找，从讲义清单取练习题。讲义和 `*.practice.mdx` 在 `examples/lessons/` |
+| `outline.ts`、`quizzes.ts` | 目录和查找，从讲义清单取练习题。`memory.ts` 用 FSRS 安排复习。讲义和 `*.practice.mdx` 在 `examples/lessons/` |
 | `course.ts` | 路由、学习记录、“继续”去哪、出题 |
 | `map.tsx` | 地图、小节条、目录、节点气泡 |
 | `point.tsx`、`paper.tsx` | 知识点页，和它背后一直开着的讲义 |

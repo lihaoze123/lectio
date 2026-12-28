@@ -8,13 +8,13 @@ import { SymbolIcon, type SymbolName } from "../../src/ui/design/symbols";
 import { Ground, ink, ring, t } from "../../src/ui/design/theme";
 import { Room } from "../stage";
 import { createFlow, type Flow, type Tab } from "./course";
-import { DrillPage, ExamIntro } from "./drill";
+import { DrillPage, SetIntro } from "./drill";
 import { LearnMap } from "./map";
 import { Arrive, Row, wide } from "./parts";
 import { Papers } from "./paper";
 import { PointPage } from "./point";
 import { isPoint } from "./outline";
-import { MineTab, PracticeTab, SearchPage } from "./tabs";
+import { ChapterPage, MineTab, PracticeTab, SearchPage } from "./tabs";
 
 const tabs: { id: Tab; title: string; icon: SymbolName }[] = [
   { id: "learn", title: "学习", icon: "path" },
@@ -159,8 +159,14 @@ export function LearningFlow(props: { exit?: () => void }) {
                   );
                 case "search":
                   return <SearchPage flow={flow} />;
-                case "exam":
-                  return <ExamIntro flow={flow} />;
+                case "chapter":
+                  return (
+                    <Arrive>
+                      <ChapterPage flow={flow} index={here.index} />
+                    </Arrive>
+                  );
+                case "set":
+                  return <SetIntro flow={flow} set={flow.book().sets.find((s) => s.id === here.id)!} />;
                 case "drill":
                   return <DrillPage flow={flow} />;
                 case "point": {

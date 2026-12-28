@@ -21,17 +21,19 @@ export type Drill = { kind: "drill"; id: string; title: string; questions: strin
 export type Step = Point | Drill;
 export type Section = { id: string; number: string; title: string; chapter: number; steps: Step[] };
 export type Chapter = { title: string; sections: Section[] };
-export type Book = { id: string; title: string; chapters: Chapter[]; exam?: { chapter: number; questions: string[] } };
+export type Book = { id: string; title: string; chapters: Chapter[]; sets: Exam[] };
+// Made by the author as a whole, and done as one.
+export type Exam = { id: string; title: string; note?: string; questions: string[] };
 
 type Written = { id: string; title: string; goal?: string; aliases?: string; part?: string };
 // A section has one lesson. Its points are the parts of it.
 type Source = { title: string; lesson?: string; practice?: string; points: (string | Written)[]; questions?: string[] };
 
-function build(id: string, title: string, chapters: { title: string; sections: Source[] }[], exam?: Book["exam"]): Book {
+function build(id: string, title: string, chapters: { title: string; sections: Source[] }[], sets: Exam[] = []): Book {
   return {
     id,
     title,
-    exam,
+    sets,
     chapters: chapters.map((chapter, c) => ({
       title: chapter.title,
       sections: chapter.sections.map((source, s) => {
@@ -160,7 +162,15 @@ const system = build(
       ],
     },
   ],
-  { chapter: 2, questions: ["lookup", "absent", "empty", "fifo-victim", "oldest", "window"] },
+  [
+    { id: "chapter-3", title: "第 3 章测验", questions: ["lookup", "absent", "empty", "fifo-victim", "oldest", "window"] },
+    {
+      id: "sample",
+      title: "综合真题（示例）",
+      note: "这一套是样张拼的，不是真的考题。",
+      questions: ["translate", "fifo-hit", "lru-hit", "belady-any", "clock-zero"],
+    },
+  ],
 );
 
 const binary = build("binary", "二进制入门", [

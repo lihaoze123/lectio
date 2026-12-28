@@ -4,10 +4,10 @@ import { Action } from "../../src/ui/design/button";
 import { SearchBox } from "../../src/ui/design/search";
 import { slidingThumb } from "../../src/ui/design/thumb";
 import { compact, hit, ink, quietMotion, ring, t, tint, tool, type } from "../../src/ui/design/theme";
-import { Bar, Caption, Column, Flush, Row, Rows, Title, top } from "./parts";
+import { Bar, Caption, Column, Flush, Keys, Row, Rows, Title, top } from "./parts";
 import { BookRows } from "./map";
 import type { Flow } from "./course";
-import { find, type Hit, type Section } from "./outline";
+import { find, type Exam, type Hit } from "./outline";
 
 function Heading(props: { children: string }) {
   return (
@@ -21,83 +21,127 @@ const wideButton = () => ({ alignItems: compact() ? ("stretch" as const) : ("fle
 
 export function PracticeTab(props: { flow: Flow }) {
   const { flow } = props;
-  const pending = () => flow.pending("mix");
-  const ready = () => flow.mix().length > 0 || !!pending();
-  const state = (section: Section) => {
-    const outcomes = flow.ofSection(section).map((id) => flow.own().outcomes[id]);
-    const owed = outcomes.filter((o) => o === "wrong" || o === "unsure").length;
-    if (flow.pending("section-" + section.id)) return "没做完";
-    if (owed) return owed + " 题没掌握";
-    return outcomes.some((o) => o === undefined) ? outcomes.length + " 题" : "全对";
+  const pending = () => flow.pending("review");
+  const names = () => {
+    const now = pending();
+    const all = now ? now.questions.slice(now.index).map((q) => flow.owner(q.id)!.title) : flow.due().map((p) => p.title);
+    return all.slice(0, 3).join("、") + (all.length > 3 ? " 等 " + all.length + " 个" : "");
   };
-  const score = () => {
-    const last = flow.own().exam;
-    return flow.pending("exam") ? "没做完" : last ? "上次 " + last.right + " / " + last.total : flow.book().exam!.questions.length + " 题";
+  const score = (set: Exam) => {
+    const last = flow.own().results[set.id];
+    return flow.pending("set-" + set.id) ? "没做完" : last ? "上次 " + last.right + " / " + last.total : undefined;
   };
   return (
     <Scroll class="flex-1" testID="practice">
       <Column top={top()} bottom={t.pilot.page.end}>
         <View style={{ gap: t.space[32] }}>
-          <View style={{ gap: t.gap.block }}>
-            <Title>练习</Title>
-            <If
-              when={ready()}
-              else={
-                <View style={{ gap: t.gap.paragraph, ...wideButton() }}>
-                  <Caption>练习题来自学过的内容。先学完一个知识点，这里就能开始。</Caption>
-                  <Action id="practice-read" variant="primary" label="先去学第一个" onPress={flow.resume} />
-                </View>
-              }
-            >
-              <View style={{ gap: t.gap.inline, ...wideButton() }}>
-                <Action
-                  id="practice-start"
-                  variant="primary"
-                  label={pending() ? "继续练习" : "开始练习"}
-                  onPress={flow.practice}
-                />
-                <Caption>
-                  {pending()
-                    ? "做到第 " + (pending()!.index + 1) + " 题，共 " + pending()!.questions.length + " 题。"
-                    : flow.makeup()}
-                </Caption>
+          <Title>练习</Title>
+          {/* Nothing to go over is nothing to talk about. */}
+          <If when={!!names()}>
+            <View testID="review" style={{ gap: t.gap.paragraph }}>
+              <View style={{ gap: t.gap.inline }}>
+                <Heading>复习</Heading>
+                <Text testID="review-names" style={{ ...type().body, color: ink("body") }}>
+                  {names()}
+                </Text>
               </View>
-            </If>
+              <View style={wideButton()}>
+                <Action
+                  id="review-start"
+                  variant="primary"
+                  label={pending() ? "继续复习" : "开始复习"}
+                  onPress={flow.reviewDue}
+                />
+              </View>
+            </View>
+          </If>
+          <View style={{ gap: t.gap.inline }}>
+            <Heading>做题</Heading>
+            <Rows>
+              {flow.book().chapters.map((chapter, i) => (
+                <Row
+                  id={"chapter-" + i}
+                  title={"第 " + (i + 1) + " 章 " + chapter.title}
+                  right={flow.pending("pass-" + i) ? "没做完" : undefined}
+                  trailing
+                  onPress={() => flow.route.set({ page: "chapter", index: i })}
+                />
+              ))}
+            </Rows>
           </View>
-          <If when={ready()}>
-            <Each of={flow.practicable()} key={(chapter) => String(chapter.index)}>
-              {(chapter) => (
-                <View testID={"chapter-" + chapter().index} style={{ gap: t.gap.inline }}>
-                  <Heading>{chapter().title}</Heading>
-                  <Rows>
-                    <Each of={chapter().sections} key={(section) => section.id}>
-                      {(section) => (
-                        <Row
-                          id={"practise-" + section().id}
-                          title={section().number + " " + section().title}
-                          right={state(section())}
-                          trailing
-                          onPress={() => flow.practiceSection(section())}
-                        />
-                      )}
-                    </Each>
-                    <If when={chapter().exam}>
-                      <Row
-                        id="exam"
-                        title="本章测验"
-                        right={score()}
-                        trailing
-                        onPress={() => (flow.pending("exam") ? flow.exam() : flow.route.set({ page: "exam" }))}
-                      />
-                    </If>
-                  </Rows>
-                </View>
-              )}
-            </Each>
+          <If when={flow.book().sets.length > 0}>
+            <View style={{ gap: t.gap.inline }}>
+              <Heading>题集</Heading>
+              <Rows>
+                {flow.book().sets.map((set) => (
+                  <Row
+                    id={"set-" + set.id}
+                    title={set.title}
+                    right={score(set)}
+                    trailing
+                    onPress={() => (flow.pending("set-" + set.id) ? flow.openSet(set) : flow.route.set({ page: "set", id: set.id }))}
+                  />
+                ))}
+              </Rows>
+            </View>
           </If>
         </View>
       </Column>
     </Scroll>
+  );
+}
+
+// For someone who comes with some knowledge: the questions of a chapter, without its lessons.
+export function ChapterPage(props: { flow: Flow; index: number }) {
+  const { flow, index } = props;
+  const chapter = flow.book().chapters[index];
+  const sections = chapter.sections.filter((s) => flow.asks(s.steps).length);
+  const back = () => flow.go("practice");
+  return (
+    <View class="flex-1" testID="chapter">
+      <Keys map={{ escape: back }} />
+      <Column>
+        <Flush>
+          <Bar left={<Action id="chapter-back" shell icon="back" iconOnly label="返回练习" onPress={back} />} />
+        </Flush>
+      </Column>
+      <Scroll class="flex-1">
+        <Column top={top()} bottom={t.pilot.page.end}>
+          <View style={{ gap: t.space[32] }}>
+            <View style={{ gap: t.gap.block }}>
+              <Title>{"第 " + (index + 1) + " 章 " + chapter.title}</Title>
+              <If when={sections.length > 0} else={<Caption>样张里还没写这一章的题。</Caption>}>
+                <View style={{ gap: t.gap.inline, ...wideButton() }}>
+                  <Action
+                    id="chapter-start"
+                    variant="primary"
+                    label={flow.pending("pass-" + index) ? "接着做" : "整章做一遍"}
+                    onPress={() => flow.passChapter(index)}
+                  />
+                  <Caption>每个知识点一道题。会的直接过，不会的再去学。</Caption>
+                </View>
+              </If>
+            </View>
+            <If when={sections.length > 0}>
+              <View style={{ gap: t.gap.inline }}>
+                <Heading>只做一节</Heading>
+                <Rows>
+                  {sections.map((section) => (
+                    <Row
+                      id={"pass-" + section.id}
+                      title={section.number + " " + section.title}
+                      right={flow.pending("pass-" + section.id) ? "没做完" : undefined}
+                      trailing
+                      onPress={() => flow.passSection(section)}
+                    />
+                  ))}
+                </Rows>
+              </View>
+            </If>
+          </View>
+        </Column>
+      </Scroll>
+    </View>
   );
 }
 
@@ -148,7 +192,7 @@ export function MineTab(props: { flow: Flow; exit?: () => void }) {
   const { flow } = props;
   const schemes = ["light", "dark", "system"] as const;
   const sure = signal(false);
-  const answered = () => Object.values(flow.own().outcomes);
+  const answered = () => Object.keys(flow.own().knew);
   const stats = () => {
     const { done, all } = flow.count(flow.book());
     return [
@@ -175,17 +219,6 @@ export function MineTab(props: { flow: Flow; exit?: () => void }) {
                 <Text style={{ ...type().body, color: ink("title"), fontVariant: "tabular-nums" }}>{row.value}</Text>
               </View>
             ))}
-            <If when={flow.mistakes().length > 0}>
-              <Rows>
-                <Row
-                  id="mine-mistakes"
-                  title="还要再练"
-                  right={flow.mistakes().length + " 题"}
-                  trailing
-                  onPress={() => flow.redo()}
-                />
-              </Rows>
-            </If>
           </View>
           <View style={{ gap: t.gap.paragraph }}>
             <Heading>设置</Heading>
@@ -222,6 +255,7 @@ export function MineTab(props: { flow: Flow; exit?: () => void }) {
                 />
                 <Row id="clear-keep" title="保留" onPress={() => sure.set(false)} />
               </If>
+              <Row id="wait" title="样张用：把日子往后拨 3 天，看看哪些该复习" onPress={() => { flow.wait(3); flow.go("practice"); }} />
               <If when={!!props.exit}>
                 <Row id="flow-exit" title="退出，回到 Playground" onPress={() => props.exit?.()} />
               </If>
