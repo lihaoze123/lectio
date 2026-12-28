@@ -24,11 +24,13 @@ function Bubble(props: { flow: Flow; step: Step }) {
   const owed = () => flow.owed(step).length;
   const says = () => {
     if (!written(step)) return "样张里还没写这一个，先看看它在书里的位置。";
+    if (flow.again(step) === "reread") return "看过了，做一道题，看看会没会。";
     if (isPoint(step)) return step.goal;
     if (owed()) return "还有 " + owed() + " 题不会。";
     return step.questions.length + " 道题";
   };
   const label = () => {
+    if (flow.again(step) === "reread") return "做一道题";
     if (isPoint(step)) return flow.isDone(step) ? "再看一遍" : flow.begun(step) ? "继续学" : "开始学";
     if (owed()) return "重做不会的 " + owed() + " 题";
     return flow.begun(step) ? "继续练习" : flow.isDone(step) ? "再练一次" : "开始练习";
@@ -44,7 +46,11 @@ function Bubble(props: { flow: Flow; step: Step }) {
           id="bubble-start"
           variant="primary"
           label={label()}
-          onPress={() => (!isPoint(step) && owed() && !flow.begun(step) ? flow.drill(step, "owed") : flow.open(step))}
+          onPress={() => {
+            if (isPoint(step)) return flow.again(step) === "reread" ? flow.retest([step]) : flow.open(step);
+            if (owed() && !flow.begun(step)) flow.drill(step, "owed");
+            else flow.open(step);
+          }}
         />
       </If>
     </View>
@@ -61,9 +67,13 @@ function Node(props: {
 }) {
   const { flow, step, index } = props;
   const done = () => flow.isDone(step);
-  // Finished, but not everything was right. It says so instead of showing a check.
-  const owed = () => (done() ? flow.owed(step).length : 0);
-  const note = () => (owed() ? owed() + " 题不会" : "");
+  // Finished, but not all of it is known. It says so instead of showing a check.
+  const note = () => {
+    const again = flow.again(step);
+    if (again) return again === "reread" ? "再做一题" : "要再看";
+    const owed = done() ? flow.owed(step).length : 0;
+    return owed ? owed + " 题不会" : "";
+  };
   // The words stand on the side the path bends away from, where there is room.
   const left = () => swing(index) > 0;
   const margin = () => across() / 2 - Math.abs(swing(index)) - size / 2 - t.space[8];
@@ -74,7 +84,7 @@ function Node(props: {
   // would turn the path into a list.
   const fill = () => {
     if (props.current) return ink(down() ? "actionPressed" : hovered() ? "actionTop" : "action");
-    const rest = done() && !owed() ? "selected" : "experiment";
+    const rest = done() && !note() ? "selected" : "experiment";
     return down() ? over(rest, "pressed") : hovered() ? over(rest, "hover") : ink(rest);
   };
   const travel = () => (down() && !reduced() ? t.component.primary.travel : 0);
@@ -137,7 +147,7 @@ function Node(props: {
             accessibilityLabel={
               step.title +
               (note() ? "，" + note() : "") +
-              (props.current ? "，现在学这里" : done() ? "，已完成" : "")
+              (props.current ? "，现在学这里" : done() && !note() ? "，已完成" : "")
             }
             class="items-center"
             style={{
@@ -168,7 +178,7 @@ function Node(props: {
               }}
             >
               <SymbolIcon
-                name={owed() ? "reset" : done() ? "check" : isPoint(step) ? "book" : "quiz"}
+                name={note() ? "reset" : done() ? "check" : isPoint(step) ? "book" : "quiz"}
                 active={done()}
                 on={props.current}
               />

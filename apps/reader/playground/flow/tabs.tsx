@@ -6,7 +6,8 @@ import { slidingThumb } from "../../src/ui/design/thumb";
 import { compact, hit, ink, quietMotion, ring, t, tint, tool, type } from "../../src/ui/design/theme";
 import { Bar, Caption, Column, Flush, Keys, Row, Rows, Title, top } from "./parts";
 import { BookRows } from "./map";
-import type { Flow } from "./course";
+import type { Flow, Route } from "./course";
+import { Unsure, onward } from "./drill";
 import { find, type Exam, type Hit } from "./outline";
 
 function Heading(props: { children: string }) {
@@ -24,7 +25,7 @@ export function PracticeTab(props: { flow: Flow }) {
   const pending = () => flow.pending("review");
   const names = () => {
     const now = pending();
-    const all = now ? now.questions.slice(now.index).map((q) => flow.owner(q.id)!.title) : flow.due().map((p) => p.title);
+    const all = now ? now.questions.filter((_, i) => now.answers[i].knew === undefined).map((q) => flow.owner(q.id)!.title) : flow.due().map((p) => p.title);
     return all.slice(0, 3).join("、") + (all.length > 3 ? " 等 " + all.length + " 个" : "");
   };
   const score = (set: Exam) => {
@@ -79,7 +80,12 @@ export function PracticeTab(props: { flow: Flow }) {
                     title={set.title}
                     right={score(set)}
                     trailing
-                    onPress={() => (flow.pending("set-" + set.id) ? flow.openSet(set) : flow.route.set({ page: "set", id: set.id }))}
+                    onPress={() => {
+                      if (flow.pending("set-" + set.id)) flow.openSet(set);
+                      // Done before: what came of it, with the way to do it again.
+                      else if (flow.own().rounds["set-" + set.id]) flow.route.set({ page: "drill", round: "set-" + set.id });
+                      else flow.route.set({ page: "set", id: set.id });
+                    }}
                   />
                 ))}
               </Rows>
@@ -97,6 +103,9 @@ export function ChapterPage(props: { flow: Flow; index: number }) {
   const chapter = flow.book().chapters[index];
   const sections = chapter.sections.filter((s) => flow.asks(s.steps).length);
   const back = () => flow.go("practice");
+  const list: Route = { page: "chapter", index };
+  const points = flow.unsure(index);
+  const next = onward(flow, points, list, list);
   return (
     <View class="flex-1" testID="chapter">
       <Keys map={{ escape: back }} />
@@ -122,6 +131,17 @@ export function ChapterPage(props: { flow: Flow; index: number }) {
                 </View>
               </If>
             </View>
+            <If when={points.length > 0}>
+              <View testID="unsure" style={{ gap: t.gap.inline }}>
+                <Heading>还不会</Heading>
+                <Unsure flow={flow} points={points} list={list} />
+                <If when={!!next}>
+                  <View style={wideButton()}>
+                    <Action id="unsure-next" variant="secondary" label={next?.label ?? ""} onPress={() => next?.go()} />
+                  </View>
+                </If>
+              </View>
+            </If>
             <If when={sections.length > 0}>
               <View style={{ gap: t.gap.inline }}>
                 <Heading>只做一节</Heading>

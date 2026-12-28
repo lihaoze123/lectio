@@ -3,13 +3,13 @@ import { Scroll, View, batch, effect, signal, type ScrollRef } from "nsh";
 import { Action } from "../../src/ui/design/button";
 import { ink, t } from "../../src/ui/design/theme";
 import { Heading } from "../../src/ui/design/type";
-import type { Flow } from "./course";
+import type { Flow, Trail } from "./course";
 import { sectionsOf, written, type Point } from "./outline";
 import { Paper } from "./paper";
 import { Arrive, Bar, Caption, Column, Keys, Main, Panel, Row, Side, inset, top, wide } from "./parts";
 
 // What lies around this page: the points of the same section, never the whole book.
-export function Neighbours(props: { flow: Flow; point: Point; close?: () => void }) {
+export function Neighbours(props: { flow: Flow; point: Point; trail?: Trail; close?: () => void }) {
   const { flow, point } = props;
   const section = sectionsOf(flow.book()).find((s) => s.id === point.section)!;
   return (
@@ -21,12 +21,12 @@ export function Neighbours(props: { flow: Flow; point: Point; close?: () => void
           title={step.title}
           selected={step.id === point.id}
           right={
-            !written(step) ? "样张没写" : flow.owed(step).length ? flow.owed(step).length + " 题不会" : flow.isDone(step) ? "学完了" : undefined
+            !written(step) ? "样张没写" : flow.again(step) ? (flow.again(step) === "reread" ? "再做一题" : "要再看") : flow.owed(step).length ? flow.owed(step).length + " 题不会" : flow.isDone(step) ? "学完了" : undefined
           }
           onPress={() => {
             props.close?.();
             if (step.id === point.id) return;
-            if (written(step)) flow.open(step);
+            if (written(step)) flow.open(step, props.trail);
             else flow.show(step);
           }}
         />
@@ -35,8 +35,8 @@ export function Neighbours(props: { flow: Flow; point: Point; close?: () => void
   );
 }
 
-export function PointPage(props: { flow: Flow; point: Point }) {
-  const { flow, point } = props;
+export function PointPage(props: { flow: Flow; point: Point; trail?: Trail }) {
+  const { flow, point, trail } = props;
   const section = sectionsOf(flow.book()).find((s) => s.id === point.section)!;
   // Learnt before: it opens at its beginning.
   const from = flow.isDone(point) ? 0 : flow.visit(point.id).y;
@@ -52,14 +52,15 @@ export function PointPage(props: { flow: Flow; point: Point }) {
     requestAnimationFrame(() => scroll?.scrollTo({ y: from, animated: false }));
   });
 
-  const after = flow.following(point);
-  const onward = !after ? "学完了，回地图" : after.kind === "drill" ? "做小节练习" : "下一个：" + after.title;
+  const after = flow.following(point, trail);
+  const home = trail ? "返回清单" : "返回地图";
+  const onward = !after ? (trail ? "看完了，回清单" : "学完了，回地图") : after.kind === "drill" ? "做小节练习" : "下一个：" + after.title;
   // The set at the end of a section can wait. Nobody asks why.
   const later = () => batch(() => { flow.finish(point.id); flow.skip(after!); flow.home(); });
   const keepPlace = () => {
     if (restored) flow.keep(point.id, { y: y() });
   };
-  const back = () => batch(() => { keepPlace(); flow.leaveTo(point); });
+  const back = () => batch(() => { keepPlace(); if (trail) flow.route.set(trail.back); else flow.leaveTo(point); });
 
   const near = signal(false);
   const rail = signal(true);
@@ -75,14 +76,14 @@ export function PointPage(props: { flow: Flow; point: Point }) {
           style={{ width: t.reader.side, backgroundColor: ink("sidebar"), paddingHorizontal: t.space[12], gap: t.gap.block }}
         >
           <View class="flex-row items-center justify-between" style={{ minHeight: t.component.toolbar.height }}>
-            <Action id="point-back" shell icon="back" label="返回地图" onPress={back} />
+            <Action id="point-back" shell icon="back" label={home} onPress={back} />
             <Action id="rail-hide" shell icon="panel" iconOnly label="收起目录" onPress={() => rail.set(false)} />
           </View>
           <View style={{ gap: t.gap.inline }}>
             <View style={{ paddingHorizontal: t.space[12] }}>
               <Caption>{section.number + " " + section.title}</Caption>
             </View>
-            <Neighbours flow={flow} point={point} />
+            <Neighbours flow={flow} point={point} trail={trail} />
           </View>
         </View>
       </If>
@@ -92,7 +93,7 @@ export function PointPage(props: { flow: Flow; point: Point }) {
           lead={docked() ? inset() : undefined}
           left={
             <If when={!docked()}>
-              <Action id="point-back" shell icon="back" iconOnly={!wide()} label="返回地图" onPress={back} />
+              <Action id="point-back" shell icon="back" iconOnly={!wide()} label={home} onPress={back} />
             </If>
           }
           right={
@@ -131,7 +132,7 @@ export function PointPage(props: { flow: Flow; point: Point }) {
                     </Side>
                   </If>
                   <Main>
-                    <Action id="proceed" variant="primary" truncate label={onward} onPress={() => flow.leavePoint(point)} />
+                    <Action id="proceed" variant="primary" truncate label={onward} onPress={() => flow.leavePoint(point, trail)} />
                   </Main>
                 </View>
               </Column>
@@ -141,7 +142,7 @@ export function PointPage(props: { flow: Flow; point: Point }) {
       </View>
       <Panel open={near()} side="left" title={section.number + " " + section.title} close={() => near.set(false)}>
         <View style={{ paddingHorizontal: t.space[12], paddingBottom: t.space[24] }}>
-          <Neighbours flow={flow} point={point} close={() => near.set(false)} />
+          <Neighbours flow={flow} point={point} trail={trail} close={() => near.set(false)} />
         </View>
       </Panel>
     </View>

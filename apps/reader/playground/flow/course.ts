@@ -21,6 +21,11 @@ import {
 export type Kind = "step" | "owed" | "review" | "pass" | "set";
 // What stood before a question was judged, so that the reader may take it back.
 type Before = { point: string; done: boolean; memory?: Memory };
+// What the reader said last about a point, whichever page asked. Reading its
+// lesson again settles nothing: only another question does.
+export type Said = "known" | "unknown" | "reread";
+// Points opened from a list lead on to the next one in it, and back to it.
+export type Trail = { points: string[]; back: Route };
 export type Answer = {
   given: Given;
   checked: boolean;
@@ -51,6 +56,8 @@ type Progress = {
   visits: Record<string, Visit>;
   // By point: how well it is remembered, and when to ask again.
   memory: Record<string, Memory>;
+  // By point. The map, the lists and the rounds all go by this.
+  said: Record<string, Said>;
   // By question: what the reader said last.
   knew: Record<string, boolean>;
   // Question ids, oldest first.
@@ -63,14 +70,14 @@ export type Tab = "learn" | "practice" | "mine";
 export type Route =
   | { page: Tab }
   | { page: "search" }
-  | { page: "point"; id: string }
+  | { page: "point"; id: string; trail?: Trail }
   | { page: "drill"; round: string }
   | { page: "chapter"; index: number }
   | { page: "set"; id: string };
 
 // A long absence must not end in an endless round. What is left is offered again.
 export const reviewSize = 10;
-const fresh = (): Progress => ({ done: [], skipped: [], visits: {}, memory: {}, knew: {}, order: [], rounds: {}, results: {} });
+const fresh = (): Progress => ({ done: [], skipped: [], visits: {}, memory: {}, said: {}, knew: {}, order: [], rounds: {}, results: {} });
 
 // The specimen opens in the middle of the book, where a real reader would be:
 // everything before page replacement is finished, some days ago, and one question
@@ -84,6 +91,7 @@ function midway(today: number): Progress {
     done,
     last: done.at(-1),
     memory: Object.fromEntries(done.map((id) => [id, review(undefined, true, today - 3)])),
+    said: { translation: "unknown" },
     knew: { translate: true, offset: true, lookup: false },
     order: ["translate", "offset", "lookup"],
   };
@@ -114,18 +122,19 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
   const isDone = (s: Step) =>
     own().done.includes(s.id) ||
     (s.kind === "drill" && written(s) && s.questions.every((q) => own().knew[q] !== undefined));
-  // What a set still owes: questions the reader did not know. Reading owes nothing.
-  const owed = (s: Step) => (isPoint(s) ? [] : s.questions.filter((q) => own().knew[q] === false));
+  const known = (point: string) => own().said[point] === "known";
+  // Learnt once, and not known when it was last asked.
+  const again = (s: Step) => (isPoint(s) && isDone(s) && !known(s.id) ? own().said[s.id] : undefined);
+  // What a set still owes: questions the reader did not know, unless the point has
+  // been known since. Reading owes nothing.
+  const owed = (s: Step) =>
+    isPoint(s) ? [] : s.questions.filter((q) => own().knew[q] === false && !known(owner(q)!.id));
   const begun = (s: Step) => (isPoint(s) ? !!own().visits[s.id] : !!pending(s.id)) && !isDone(s);
 
   const askedOf = (point: string) => Object.keys(quizzes).filter((q) => owner(q)?.id === point);
   // A set about nothing but points the reader has already answered for, elsewhere.
   function proven(s: Step) {
-    if (isPoint(s) || pending(s.id)) return false;
-    return s.questions.every((q) => {
-      const last = own().order.findLast((x) => owner(x)?.id === owner(q)?.id);
-      return last !== undefined && own().knew[last];
-    });
+    return !isPoint(s) && !pending(s.id) && s.questions.every((q) => known(owner(q)!.id));
   }
 
   // Where "continue" leads: back to what was left unfinished, wherever that is.
@@ -139,7 +148,11 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
   }
   // The page after this one, inside the same section. Learning goes past what is
   // known already, reading again does not.
-  function following(s: Step): Step | undefined {
+  function following(s: Step, trail?: Trail): Step | undefined {
+    if (trail) {
+      const id = trail.points.slice(trail.points.indexOf(s.id) + 1).find((x) => own().said[x] === "unknown" && x !== s.id);
+      return id ? step(id) : undefined;
+    }
     const rest = steps().filter((x) => x.section === s.section);
     const after = rest.slice(rest.findIndex((x) => x.id === s.id) + 1);
     const to = isDone(s) ? after[0] : after.find((x) => !written(x) || (!isDone(x) && !proven(x)));
@@ -147,6 +160,7 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
   }
   // Read to the end. From here on it is kept in mind.
   function finish(id: string) {
+    if (own().said[id] === "unknown") change({ said: { ...own().said, [id]: "reread" } });
     if (own().done.includes(id)) return;
     change({ done: [...own().done, id], memory: { ...own().memory, [id]: own().memory[id] ?? review(undefined, true, today()) } });
   }
@@ -162,7 +176,8 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
   function begin(id: string, kind: Kind, title: string, ids: string[], back?: Route) {
     const old = own().rounds[id];
     let round: Round | undefined;
-    if (old && !old.finished) {
+    // What is owed changes with every answer, so that round is always made anew.
+    if (old && !old.finished && kind !== "owed") {
       // Questions answered elsewhere in the meantime are not asked again.
       const left = old.questions
         .map((q, i) => ({ q, a: old.answers[i] }))
@@ -201,14 +216,14 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
       begin(s.id, "step", s.title, isDone(s) || !left.length ? s.questions : left);
     });
   }
-  function open(s: Step) {
+  function open(s: Step, trail?: Trail) {
     if (!written(s)) return;
     if (s.kind === "drill") return drill(s);
     batch(() => {
       offered.set(undefined);
       // The visit begins now, so leaving at once still counts as being here.
       change({ last: s.id, visits: { ...own().visits, [s.id]: visit(s.id) } });
-      route.set({ page: "point", id: s.id });
+      route.set({ page: "point", id: s.id, trail });
     });
   }
   function show(s: Step | undefined, section?: string) {
@@ -234,10 +249,11 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
     else route.set({ page: "practice" });
   }
   // The last button of a page: on to the next one, or back to the map with it lit.
-  function leavePoint(s: Point) {
-    const after = following(s);
+  function leavePoint(s: Point, trail?: Trail) {
+    const after = following(s, trail);
     finish(s.id);
-    if (after) open(after);
+    if (after) open(after, trail);
+    else if (trail) route.set(trail.back);
     else home();
   }
 
@@ -268,6 +284,11 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
   const passChapter = (c: number) => pass(stepsIn(c), String(c), book().chapters[c].title);
   const passSection = (s: Section) => pass(s.steps, s.id, s.title);
   const openSet = (set: Exam) => begin("set-" + set.id, "set", set.title, set.questions, practicePage);
+  // Seen again, now asked again: only these, one question each.
+  const retest = (points: Point[], back?: Route) =>
+    begin("again", "owed", points.length > 1 ? "再做一遍" : points[0].title, points.map((p) => oneOf(p.id)), back);
+  // The points of a chapter the reader did not know when last asked.
+  const unsure = (c: number) => stepsIn(c).filter(isPoint).filter((p) => own().said[p.id] && !known(p.id));
   function pending(id: string) {
     const round = own().rounds[id];
     return round && !round.finished ? round : undefined;
@@ -293,7 +314,17 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
     const done = own().done.filter((x) => x !== point);
     const { [point]: _, ...memory } = own().memory;
     if (before.memory || knew) memory[point] = review(before.memory, knew, today());
+    // Rounds left unfinished elsewhere need not ask about it any more.
+    const here = round()?.id;
+    const rounds = Object.values(own().rounds).flatMap((r) => {
+      if (r.id === here || r.finished || (r.kind !== "review" && r.kind !== "pass")) return [r];
+      const kept = r.questions.map((_, i) => i).filter((i) => r.answers[i].knew !== undefined || owner(r.questions[i].id)?.id !== point);
+      if (kept.every((i) => r.answers[i].knew !== undefined)) return [];
+      return [{ ...r, questions: kept.map((i) => r.questions[i]), answers: kept.map((i) => r.answers[i]) }];
+    });
     change({
+      rounds: Object.fromEntries(rounds.map((r) => [r.id, r])),
+      said: { ...own().said, [point]: knew ? "known" : "unknown" },
       done: before.done || knew ? [...done, point] : done,
       memory,
       knew: { ...own().knew, [id]: knew },
@@ -306,6 +337,8 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
     const { before, knew: said } = now.answers[now.index];
     if (said !== knew) answer({ knew, before: record(now.questions[now.index].id, knew, before) });
   }
+  // To review is to compare: the answer is shown before the reader says anything.
+  const look = () => answer({ given: [], checked: true });
   function check() {
     const now = round()!;
     const q = now.questions[now.index];
@@ -331,7 +364,8 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
     batch(() => {
       if (now.kind === "set") {
         const right = now.questions.map((q, i) => passed(q.task, now.answers[i].given));
-        now.questions.forEach((q, i) => record(q.id, right[i]));
+        // Of two questions about one point, the one that went wrong has the last word.
+        for (const good of [true, false]) now.questions.forEach((q, i) => right[i] === good && record(q.id, good));
         const id = now.id.slice("set-".length);
         change({ results: { ...own().results, [id]: { right: right.filter(Boolean).length, total: right.length } } });
       }
@@ -339,10 +373,10 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
     });
   }
   const goBack = () => patch({ index: Math.max(0, round()!.index - 1) });
-  // The points of a round the reader did not know, each once.
+  // The points of a round the reader does not know by now, each once.
   const unknown = (now: Round) => {
-    const ids = now.questions.flatMap((q, i) => (now.answers[i].knew === false ? [owner(q.id)!] : []));
-    return ids.filter((p, i) => ids.findIndex((x) => x.id === p.id) === i);
+    const ids = now.questions.map((q) => owner(q.id)!);
+    return ids.filter((p, i) => own().said[p.id] && !known(p.id) && ids.findIndex((x) => x.id === p.id) === i);
   };
   // Leaving in the middle keeps the round. Leaving its result goes on.
   function leave() {
@@ -368,6 +402,7 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
     following,
     begun,
     isDone,
+    again,
     owed,
     finish,
     skip,
@@ -390,9 +425,12 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
     openSet,
     pending,
     unknown,
+    unsure,
+    retest,
     wait: (days: number) => ahead.update((n) => n + days),
     round,
     answer,
+    look,
     check,
     know,
     giveUp,

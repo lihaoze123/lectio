@@ -115,7 +115,7 @@ export function LearningFlow(props: { exit?: () => void }) {
   tabs.forEach((tab, i) => keymap.bind("mod+" + (i + 1), () => flow.go(tab.id)));
   const key = () => {
     const at = flow.route();
-    return at.page === "point" ? "point-" + at.id : at.page;
+    return at.page === "point" ? "point-" + at.id : at.page === "drill" ? "drill-" + at.round : at.page;
   };
   return (
     <View
@@ -171,7 +171,7 @@ export function LearningFlow(props: { exit?: () => void }) {
                   return <DrillPage flow={flow} />;
                 case "point": {
                   const point = flow.step(here.id)!;
-                  return isPoint(point) ? <PointPage flow={flow} point={point} /> : <></>;
+                  return isPoint(point) ? <PointPage flow={flow} point={point} trail={here.trail} /> : <></>;
                 }
               }
             }}

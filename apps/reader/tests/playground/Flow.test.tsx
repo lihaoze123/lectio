@@ -1,5 +1,6 @@
 import { expect, open, test, type App } from "nsh/test";
 import { createFlow } from "../../playground/flow/course";
+import { onward } from "../../playground/flow/drill";
 import { review } from "../../playground/flow/memory";
 import { isTold, quizzes } from "../../playground/flow/quizzes";
 import { lessons } from "../../playground/compose/lessons.generated";
@@ -174,6 +175,7 @@ test("一道题只记一份：在练习页做完，地图上的小节练习也�
   for (const id of drill.questions) f.record(id, true);
   expect(f.isDone(drill)).toBe(true);
   f.record("oldest", false);
+  expect(f.own().said[f.owner("oldest")!.id]).toBe("unknown");
   expect(f.owed(drill)).toEqual(["oldest"]);
   f.drill(drill, "owed");
   expect(f.round()!.questions.map((q) => q.id)).toEqual(["oldest"]);
@@ -181,6 +183,62 @@ test("一道题只记一份：在练习页做完，地图上的小节练习也�
   f.check();
   f.advance();
   expect(f.owed(drill)).toEqual([]);
+});
+
+test("一个知识点只有一种说法：最近一次说的，地图、清单、没做完的复习都照它", () => {
+  const f = createFlow("midway", () => noon(0));
+  f.wait(3);
+  const lru = f.step("lru")!;
+  f.record("lru-hit", true);
+  expect(f.again(lru)).toBe(undefined);
+  f.record("oldest", false);
+  // Learnt, and not known: no check on the map, and on the chapter's list.
+  expect(f.isDone(lru)).toBe(true);
+  expect(f.again(lru)).toBe("unknown");
+  expect(f.unsure(2).map((p) => p.id)).toEqual(["translation", "lru"]);
+  // Reading it again is not yet knowing it.
+  f.leavePoint(lru as Point);
+  expect(f.again(lru)).toBe("reread");
+  const drill = f.steps().find((s) => s.id === "os-3-4-drill")!;
+  expect(f.owed(drill)).toEqual(["oldest"]);
+  f.record("lru-hit", true);
+  expect(f.owed(drill)).toEqual([]);
+  expect(f.unsure(2).map((p) => p.id)).toEqual(["translation"]);
+  // A review left open does not ask again what was answered elsewhere.
+  f.reviewDue();
+  const asked = f.round()!.questions.map((q) => q.id);
+  expect(asked.length).toBe(2);
+  f.leave();
+  f.record(asked[0], true);
+  f.reviewDue();
+  expect(f.round()!.questions.map((q) => q.id)).toEqual([asked[1]]);
+  f.leave();
+  f.record(asked[1], true);
+  expect(f.pending("review")).toBe(undefined);
+});
+
+test("从清单学：下一个是清单里的下一个，看完回清单，再做一次说会才划掉", () => {
+  const f = createFlow("empty");
+  f.passChapter(2);
+  const points = f.round()!.questions.map((q) => f.owner(q.id)!.id);
+  for (const id of points) if (["translation", "lru", "clock"].includes(id)) (f.giveUp(), f.advance()); else f.know();
+  const back = { page: "chapter", index: 2 } as const;
+  const trail = { points: f.unsure(2).map((p) => p.id), back };
+  f.open(f.step("translation")!, trail);
+  for (const id of ["translation", "lru", "clock"]) {
+    expect(f.route()).toEqual({ page: "point", id, trail });
+    f.leavePoint(f.step(id) as Point, trail);
+  }
+  expect(f.route()).toEqual(back);
+  expect(f.unsure(2).length).toBe(3);
+  f.retest(f.unsure(2), back);
+  while (!f.round()!.finished) f.know();
+  expect(f.unsure(2)).toEqual([]);
+  // A point whose lesson is not written can still be asked again, or it would never leave.
+  f.record("absent", false);
+  onward(f, f.unsure(2), back, back)!.go();
+  f.know();
+  expect(f.unsure(2)).toEqual([]);
 });
 
 test("讲义里的题不进学习记录", () => {
@@ -387,7 +445,7 @@ test("小节练习：可以作答，可以直接说会，做完列出还不会�
   await app.waitFor("参考说法");
   expect(app.shows("give-up")).toBe(true);
   await app.press("proceed");
-  await app.waitFor("这 2 个还不会");
+  await app.waitFor("result");
   expect(app.shows("learn-fifo") && app.shows("learn-opt")).toBe(true);
   await app.press("result-leave");
   await app.waitFor("learn");
@@ -412,14 +470,49 @@ test("练习首页三块：该复习的、按章做题、题集。没有要复�
     expect(app.shows("answers")).toBe(true);
     await app.press("proceed");
     await app.press("proceed");
+    await app.press("proceed");
     await app.waitFor("这 1 个还不会");
     await app.press("result-next");
     await app.waitFor("程序给出的地址，");
-    await app.press("point-back");
-    await app.press("tab-practice");
+    // From a list, and back to it.
+    expect(app.texts("proceed")).toEqual(["看完了，回清单"]);
+    await app.press("proceed");
+    await app.waitFor("看过了");
+    await app.press("result-leave");
     await app.waitFor("chapter-2");
     expect(app.shows("review")).toBe(false);
+    // The list stays with its chapter until the point is known.
+    await app.press("chapter-2");
+    await app.waitFor("learn-translation");
+    await app.press("unsure-next");
+    await app.press("proceed");
+    await app.waitFor("都会了");
+    await app.press("result-next");
+    await app.waitFor("chapter-start");
+    expect(app.shows("unsure")).toBe(false);
   }
+});
+
+test("复习先看答案再说会不会，点错了两边都能改", async () => {
+  const app = await open("../../playground/Flow.tsx", phone);
+  await app.press("tab-practice");
+  await app.press("review-start");
+  await app.waitFor("ask-blank-0");
+  expect(app.texts("proceed")).toEqual(["看答案"]);
+  expect(app.shows("give-up")).toBe(false);
+  await app.press("proceed");
+  await app.waitUntil(() => app.texts("proceed")[0] === "会，下一题");
+  expect(app.shows("knew")).toBe(false);
+  await app.press("give-up");
+  await app.press("previous");
+  expect(app.texts("knew")).toEqual(["其实我会"]);
+  await app.press("knew");
+  await app.press("previous");
+  expect(app.texts("knew")).toEqual(["其实不会"]);
+  await app.press("knew");
+  await app.press("proceed");
+  await app.press("proceed");
+  await app.waitFor("这 1 个还不会");
 });
 
 test("整章闪过：全说会，一路点完，回来全打勾", async () => {
@@ -470,6 +563,17 @@ test("题集里各种作答都能先填着，320 宽时填空和图不越出底�
   inside("ask-blank-0");
   await app.press("proceed");
   await app.waitFor("答对 2 题，共 6 题");
+  await app.press("again-0");
+  await app.press("again-0-explain");
+  await app.waitFor("explained");
+  await app.keyboard.press("escape");
+  await app.waitUntil(() => !app.shows("explained"));
+  await app.press("result-leave");
+  // It opens with what came of it, and can be done again from there.
+  await app.press("set-chapter-3");
+  await app.waitFor("答对 2 题，共 6 题");
+  await app.press("set-again");
+  await app.waitFor("set-start");
 });
 async function drilling(app: App) {
   await app.press("where");
