@@ -1,0 +1,191 @@
+import { Board, Box, Feedback, Mark, Pick, Right, Sequence, Step, Steps, Wrong, signal } from "lectio";
+import { Clock } from "./clock.tsx";
+import { Full, Pages, Queue, replay } from "./frames.tsx";
+
+export const visits = [1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5];
+export const three = replay(visits, 3);
+export const four = replay(visits, 4);
+export const at = signal("3");
+export const both = signal("6");
+export const hand = signal("0");
+
+# 内存满了，该换出谁？
+
+程序要读的页不在内存里，就会发生**缺页**，系统得从磁盘把它读进来。只要还有空着的页框，放进去就行。麻烦在页框都占满的时候。
+
+<Full />
+
+要放进第 4 页，得先换出一页。这一步叫**页面置换**，决定换出谁的规则叫**置换算法**。
+
+选错了要付代价。刚换出的页如果马上又要用，就得再缺页一次，再读一次磁盘，而磁盘比内存慢得多。所以各种算法都在回答同一个问题：换出谁，以后的缺页最少？
+
+这一节只用一串访问来比较它们。程序依次读这 12 次，格子里是页号，页框一开始都是空的。
+
+<Sequence items={visits} />
+
+## 谁先来，谁先走
+
+最容易想到的规则是排队。**先进先出**（FIFO）换出最早装入的那一页，不管它刚才有没有用过。
+
+给程序 3 个页框，前三次正好填满。从第 4 次开始，每装入一页都要先换出一页。
+
+<Board name="fifo">
+  往下走，看每次换出的是谁。最左边的那一页最早装入。
+
+  <Sequence id="visits" items={visits} />
+
+  <Queue size={3} queue={three[Number(at.value) - 1].queue} faults={three[Number(at.value) - 1].faults} />
+
+  <Steps value={at} handout={["8"]}>
+    {three.map(({ page, hit, out }, i) => (
+      <Step id={String(i + 1)} highlight={{ visits: [String(i + 1)] }}>
+        读 {page}，{hit ? "已经在内存里，先后不变" : out ? `缺页，换出最早装入的 ${out}` : "缺页，放进空页框"}
+      </Step>
+    ))}
+  </Steps>
+</Board>
+
+12 次访问缺页 9 次。前 3 次只是填满空页框，真正换出的是后面 6 次。**缺页和置换是两件事**，有空位时，缺页也不用换出谁。
+
+第 8、9 次读的页已经在内存里，这叫**命中**。命中不算重新装入，所以排队的先后不变。
+
+<Pick name="victim" answer="1">
+  四个页框里依次装入了 1、2、3、4，刚才又读了 1 和 2。现在要读 5，FIFO 换出哪一页？
+
+  <Pages pages={[3, 1, 4, 2]} />
+
+  <Right>1 最早装入，刚刚用过也照样先走。</Right>
+  <Wrong>只看装入的先后，后来读的两次都是命中。</Wrong>
+  <Feedback for="3">3 的确有一阵没用了，但它比 1 晚装入。</Feedback>
+</Pick>
+
+## 多给一个页框，反而更糟
+
+页框多了，能留下的页也多，缺页应该只会变少。还是这串访问，还是 FIFO，数一数：
+
+| 页框 | 1 个 | 2 个 | 3 个 | 4 个 | 5 个 |
+| --- | --: | --: | --: | --: | --: |
+| 缺页次数 | 12 | 12 | 9 | 10 | 5 |
+
+从 3 个加到 4 个，缺页反而多了一次。这叫 **Belady 异常**。
+
+问题出在第 7 次。在这之前，4 个页框还领先：第 5、6 次读 1 和 2 都命中，省下了两次缺页。可是命中不改变先后，1 和 2 仍然排在最前面。
+
+<Board name="belady">
+  从第 6 次往下走，看领先是怎么丢掉的。
+
+  <Sequence id="visits" items={visits} />
+
+  <Box direction="row" wrap gap={32}>
+    <Queue size={3} queue={three[Number(both.value) - 1].queue} faults={three[Number(both.value) - 1].faults} />
+    <Queue size={4} queue={four[Number(both.value) - 1].queue} faults={four[Number(both.value) - 1].faults} />
+  </Box>
+
+  <Steps value={both} handout={["9"]}>
+    <Step id="6" highlight={{ visits: ["6"] }}>读完第 6 次，4 个页框少缺页两次</Step>
+    <Step id="7" highlight={{ visits: ["7"] }}>读 5，3 个页框换出 4，4 个页框换出 1</Step>
+    <Step id="8" highlight={{ visits: ["8"] }}>读 1，3 个页框命中，4 个页框缺页，又换出 2</Step>
+    <Step id="9" highlight={{ visits: ["9"] }}>读 2，3 个页框命中，4 个页框又缺页，两边打平</Step>
+    <Step id="12" highlight={{ visits: ["12"] }}>读完全部，3 个页框缺页 9 次，4 个页框 10 次</Step>
+  </Steps>
+</Board>
+
+4 个页框接连换出的，偏偏都是下一次要用的页。FIFO 只记得谁先来，看不出谁还有用。
+
+## 要是能预知后面
+
+换出谁最好，其实取决于以后。**最佳置换**（OPT）往后看：谁最晚才再用到，就换出谁。再也用不到的，最先换出。
+
+回到 3 个页框、第 4 次访问的时候。内存里是 1、2、3，要装入 4。
+
+<Mark
+  name="next"
+  among={[{ position: 5 }, { position: 6 }, { position: 7 }, { position: 8 }, { position: 9 }, { position: 10 }, { position: 11 }, { position: 12 }]}
+  answer={[{ position: 5 }, { position: 6 }, { position: 10 }]}
+>
+  从第 5 次往后看，标出 1、2、3 各自下一次用到的位置。
+
+  <Sequence items={[1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5]} />
+
+  <Right>3 要到第 10 次才用到，所以换出 3。</Right>
+  <Wrong>每一页只标一处，就是从第 5 次往后，它第一次出现的地方。</Wrong>
+  <Feedback for={{ position: 7 }}>这里读的是 5，它现在还不在内存里。</Feedback>
+</Mark>
+
+每次都这样选，这串访问只缺页 7 次，没有别的算法能比它更少。
+
+可是程序运行时，没人知道后面会读什么，所以 OPT 没法真的用。它是一把尺子：别的算法和它比一比，就知道还差多少。
+
+## 用过去猜将来
+
+看不到将来，还可以看过去。刚用过的页，往往很快又会用到。很久没用的页，多半暂时也用不上。**最近最久未使用**（LRU）就按这个来：谁最久没用过，就换出谁。
+
+再看 4 个页框读第 7 次的时候，FIFO 就是在这里选错的。内存里的四页，各有两个时间可以看：
+
+<Pick
+  name="column"
+  among={[
+    { row: "第 1 页", column: "什么时候装入" },
+    { row: "第 2 页", column: "什么时候装入" },
+    { row: "第 3 页", column: "什么时候装入" },
+    { row: "第 4 页", column: "什么时候装入" },
+    { row: "第 1 页", column: "上一次用到" },
+    { row: "第 2 页", column: "上一次用到" },
+    { row: "第 3 页", column: "上一次用到" },
+    { row: "第 4 页", column: "上一次用到" },
+  ]}
+  answer={{ row: "第 3 页", column: "上一次用到" }}
+>
+  LRU 是凭哪一格，选出要换出的页？
+
+  | 内存里的页 | 什么时候装入 | 上一次用到 |
+  | --- | --- | --- |
+  | 第 1 页 | 第 1 次 | 第 5 次 |
+  | 第 2 页 | 第 2 次 | 第 6 次 |
+  | 第 3 页 | 第 3 次 | 第 3 次 |
+  | 第 4 页 | 第 4 次 | 第 4 次 |
+
+  <Right>3 最久没用过，换出它，接下来读 1 和 2 就都能命中。</Right>
+  <Wrong>LRU 看右边一列，找最早的那一次。</Wrong>
+  <Feedback for={{ row: "第 1 页", column: "什么时候装入" }}>这是 FIFO 看的那一格。1 最早装入，可是第 5 次刚用过。</Feedback>
+</Pick>
+
+这样一来，4 个页框只缺页 8 次，比 FIFO 少两次。而且 LRU 不会出现 Belady 异常：页框多一个，原来能留下的页还是都留着。OPT 也是这样。
+
+代价在记录。要知道谁最久没用，每次读写内存都得记一笔，这太贵了。
+
+## 记不起时间，就记一位
+
+真实的系统多用近似的办法。**时钟算法**给每个页框只配一个**访问位**：这一页被用到，硬件就给它做个记号。
+
+页框排成一圈。要换出一页时，指针挨个看过去：用过的，抹掉记号，先放过。没用过的，就换出它。
+
+<Board name="clock">
+  换一组更多的页框，跟着指针走一遍。
+
+  <Clock pages={[3, 1, 7, 5, 2, 8]} used={[3, 1, 5, 8]} hand={Number(hand.value)} />
+
+  <Steps value={hand} handout={["0", "2"]}>
+    <Step id="0">第 3 页用过，抹掉记号，先放过它</Step>
+    <Step id="1">第 1 页也用过，同样放过</Step>
+    <Step id="2" highlight={["7"]}>第 7 页没用过，就换出它</Step>
+  </Steps>
+</Board>
+
+新的页放进 7 空出来的位置，指针再往前走一格，下次从那里接着看。被放过的页如果一直没再用到，指针转回来时就轮到它了。所以留下的，大致是最近用过的页。
+
+还有一笔账要算。改过的页，换出之前得先写回磁盘，没改过的可以直接丢掉。所以有的系统会在没用过的页里，先挑没改过的。
+
+## 放在一起看
+
+同一串访问，三种算法各缺页几次？时钟算法是 LRU 的近似，就不单独列了。
+
+| 算法 | 换出谁 | 3 个页框 | 4 个页框 |
+| --- | --- | --: | --: |
+| FIFO | 最早装入的 | 9 次 | 10 次 |
+| LRU | 最久没用过的 | 10 次 | 8 次 |
+| OPT | 最晚才再用到的 | 7 次 | 6 次 |
+
+3 个页框时，LRU 比 FIFO 还多缺页一次。过去只是一种猜测，总有猜错的时候。一串访问比不出算法的好坏，要拿真实程序的访问来比，LRU 才通常更接近 OPT。
+
+再好的算法，也只能在现有的页框里挑。如果程序眼下反复要用的页，本来就比页框多，换出谁都会马上再缺页。那时该问的就不是换出谁，而是该给它几个页框。

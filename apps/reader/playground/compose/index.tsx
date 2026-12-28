@@ -81,6 +81,8 @@ function Page(props: { id: string; lessons: readonly string[] }) {
     </View>
   );
 }
+// A whole section, the way a reader meets it.
+export const Whole = () => <LessonView id="whole" lesson={lessons.replacement} />;
 export const Linked = () => <Page id="linked" lessons={["lookup"]} />;
 export const Drawn = () => <Page id="drawn" lessons={["route"]} />;
 export const Own = () => <Page id="own" lessons={["clock", "split"]} />;

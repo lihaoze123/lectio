@@ -1,5 +1,6 @@
 import { expect, open, test } from "nsh/test";
 import { lessons } from "../../playground/compose/lessons.generated";
+import { t } from "../../src/ui/design/theme";
 
 const start = async (page: string, width = 1120) => {
   const app = await open("../../Playground.tsx", { width, height: 1500, platform: "linux" });
@@ -214,4 +215,45 @@ test("讲义停不下来时应用照常，保留最后的画面，可以重新�
   await app.waitFor("数到 0");
   await app.press("加一");
   await app.waitFor("数到 1");
+});
+
+for (const width of [1120, 320])
+  test(`${width} 宽时整节读得完，步进、数目和三道题都对得上，也不越界`, async () => {
+    const app = await start("whole", width);
+    const name = (id: string) => app.accessibility(id)?.name ?? "";
+    // Shown among the paragraphs it is only read. On the board it leads somewhere.
+    expect(name("whole-sequence-4")).not.toContain("点");
+    for (let i = 0; i < 9; i++) await app.press("fifo-steps-next");
+    await app.waitFor("读 5，已经在内存里，先后不变");
+    await app.waitFor("3 个页框，缺页 9 次");
+    await app.press("fifo-visits-4");
+    await app.waitFor("读 4，缺页，换出最早装入的 1");
+    for (let i = 0; i < 3; i++) await app.press("belady-steps-next");
+    await app.waitFor("4 个页框，缺页 7 次");
+    await app.press("belady-steps-next");
+    await app.waitFor("4 个页框，缺页 10 次");
+    for (const task of lessons.replacement.manifest.questions) {
+      const kind = task.name === "victim" ? "" : task.name === "next" ? "sequence-" : "table-";
+      for (const id of task.answer!) {
+        const part = task.name + "-" + kind + id;
+        expect(right(app.layout(part)!)).toBeLessThanOrEqual(width);
+        await app.press(part);
+      }
+      await app.press(task.name + "-check");
+      expect(app.texts(task.name + "-status")).toEqual([task.right]);
+    }
+  });
+
+test("正文里的图、教具和小节各留各的空", async () => {
+  const app = await start("whole");
+  const box = (id: string) => app.layout(id)!;
+  const under = (a: string, b: string) => box(b).y - box(a).y - box(a).height;
+  // The space around a tool is the same wherever two of them are looked at.
+  const [figure, tool, section] = [t.gap.block, t.pilot.gap.tool, t.pilot.gap.section];
+  expect(figure < tool && tool < section).toBe(true);
+  const heading = app.layout("多给一个页框，反而更糟")!;
+  expect(heading.y - box("victim").y - box("victim").height).toBeGreaterThanOrEqual(section);
+  const before = app.layout("给程序 3 个页框，前三次正好填满。从第 4 次开始，每装入一页都要先换出一页。")!;
+  expect(box("fifo").y - before.y - before.height).toBe(tool);
+  expect(under("fifo", "victim")).toBeGreaterThan(tool * 2);
 });
