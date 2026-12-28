@@ -20,6 +20,10 @@
   footer: context align(center, text(8pt, ink.soft, counter(page).display("1 / 1", both: true))),
 )
 #set text(font: sans, size: 10pt, fill: ink.body, lang: "zh", region: "cn")
+// Numbers that stand under each other are of one width. In running text they keep their own.
+#let digits(it) = text(number-width: "tabular", it)
+#set enum(numbering: n => digits(str(n) + "."))
+#show table: digits
 #set par(leading: .8em, spacing: 1.25em, justify: false)
 #set block(spacing: 1.35em)
 #set strong(delta: 200)
@@ -83,7 +87,7 @@
 #let notes(p) = {
   block(above: 2.4em, below: .9em, sticky: true, text(9pt, weight: 600, fill: ink.title)[出处])
   set text(8.5pt)
-  enum(spacing: .8em, numbering: n => text(ink.soft, str(n)), ..p.items.map(i => prose(i, even: false)))
+  enum(spacing: .8em, numbering: n => digits(text(ink.soft, str(n))), ..p.items.map(i => prose(i, even: false)))
 }
 #let small(body) = text(8pt, ink.soft, body)
 
@@ -260,7 +264,7 @@
 
 #let steps(all) = if all.len() > 0 {
   set text(9pt)
-  enum(spacing: .75em, numbering: n => text(ink.soft, weight: 500, str(n) + "."), ..all)
+  enum(spacing: .75em, numbering: n => digits(text(ink.soft, weight: 500, str(n) + ".")), ..all)
 }
 #let board(p) = {
   // As many beside each other as stay readable.
@@ -324,10 +328,10 @@
   parbreak()
   text(ink.soft, (data.book.authors.join("、"), "版本 " + data.book.version, data.book.at("license", default: none)).filter(x => x != none).join("　"))
   v(8mm)
-  let entry(at, body) = link(at, block(above: 9pt, below: 9pt, width: 100%, { body; h(6pt); box(width: 1fr, repeat(text(ink.line)[.], gap: 3pt)); h(6pt); context str(counter(page).at(at).first()) }))
+  let entry(at, body) = link(at, block(above: 9pt, below: 9pt, width: 100%, { body; h(6pt); box(width: 1fr, repeat(text(ink.line)[.], gap: 3pt)); h(6pt); context digits(str(counter(page).at(at).first())) }))
   for (i, c) in data.chapters.enumerate() {
     block(above: 18pt, below: 9pt, text(11pt, weight: 600, fill: ink.title)[第 #(i + 1) 章　#c.title])
-    for l in c.lessons { entry(label("lesson-" + l.id), [#box(width: 24pt, text(ink.soft, l.number))#l.title]) }
+    for l in c.lessons { entry(label("lesson-" + l.id), [#box(width: 24pt, digits(text(ink.soft, l.number)))#l.title]) }
   }
   if lessons.any(l => asked(l.nodes).len() > 0) { v(6pt); entry(<answers>, [答案]) }
 }

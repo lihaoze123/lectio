@@ -117,7 +117,7 @@ export function Paragraph(props: {
       styles={{
         paragraph: { ...type().body, ...(even() ? { textAlign: "justify" as const } : {}), ...(props.medium ? { fontWeight: t.weight.medium } : {}), color: ink(props.color ?? "body") },
         strong: { color: ink("title"), fontWeight: pilot() ? t.pilot.weight.heading : t.weight.strong },
-        ...(pilot() ? { listMarker: { ...type().body, color: ink("secondary") } } : {}),
+        ...(pilot() ? { listMarker: { ...type().body, fontVariant: "tabular-nums" as const, color: ink("secondary") } } : {}),
         link: {
           color: ink("onSelected"),
           fontWeight: pilot() ? t.weight.regular : t.weight.medium,

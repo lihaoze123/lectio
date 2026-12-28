@@ -216,6 +216,7 @@ function Sheet(props: Shown<DrawingThing>) {
                   accessible={false}
                   style={{
                     ...(label.small ? t.type.caption : tool.content),
+                    fontVariant: "tabular-nums",
                     fontWeight: solid || label.strong ? t.weight.medium : t.weight.regular,
                     color: ink(now() === "lit" ? (solid ? "onSelected" : "action") : label.small ? "secondary" : "title"),
                   }}

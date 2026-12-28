@@ -101,7 +101,7 @@
 **字体**　简体中文采用[思源黑体 SC](https://github.com/adobe-fonts/source-han-sans)，回退到 Noto Sans CJK SC。西文与数字采用 [Geist Sans](https://vercel.com/font)（家族名 `Geist`）。其他地区按内容语言选本地字形。
 
 - `font.sans` 先匹配 Geist，中文及全角标点由思源黑体显示。正文 400，标题、强调和控件 500。思源黑体只有 400、500 和 700 三档，600 会显示成 700，因此 600 只给 Geist 显示的数字和品牌字。禁用合成粗体。
-- 步号、计数和会更新的数字使用 Geist 等宽数字（`tnum`），正文数字保持自然字宽。代码与需要逐列对齐的序列才用 `font.code` 的 Geist Mono。保留公式排版引擎自己的数学字形。
+- 步号、计数、列表编号、表格、插图里的标注和会更新的数字使用 Geist 等宽数字（`tnum`），PDF 也一样，正文数字保持自然字宽。代码与需要逐列对齐的序列才用 `font.code` 的 Geist Mono。保留公式排版引擎自己的数学字形。
 - [常规样张](preview/type-regular.png)与[窄屏样张](preview/type-compact.png)取自同一节讲义，分别核对 17 px 和 16 px 正文。另见 [NSH 0.11 Linux 独立样张](preview/type-nsh.png)，用于检查标题、正文和等宽序列的原生渲染。
 - [离线预览](preview/inline.html)和[控件样张](preview/controls.html)共用[样张字体](preview/type.css)。内含 Geist、Geist Mono 及仅覆盖样文的思源黑体子集，保留[许可与署名](preview/fonts/OFL.txt)。禁止把样张子集用作阅读器字库。正式接入须用完整字库或可用的系统字族验证缺字回退。
 
