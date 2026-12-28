@@ -14,7 +14,8 @@ import { Arrive, Row, wide } from "./parts";
 import { Papers } from "./paper";
 import { PointPage } from "./point";
 import { isPoint } from "./outline";
-import { ChapterPage, MineTab, PracticeTab, SearchPage } from "./tabs";
+import { MineTab, NoBooks } from "./shelf";
+import { ChapterPage, PracticeTab, SearchPage } from "./tabs";
 
 const tabs: { id: Tab; title: string; icon: SymbolName }[] = [
   { id: "learn", title: "学习", icon: "path" },
@@ -142,13 +143,17 @@ export function LearningFlow(props: { exit?: () => void }) {
                 case "learn":
                   return (
                     <Arrive>
-                      <LearnMap flow={flow} />
+                      <If when={flow.shelf().length > 0} else={<NoBooks flow={flow} />}>
+                        <LearnMap flow={flow} />
+                      </If>
                     </Arrive>
                   );
                 case "practice":
                   return (
                     <Arrive>
-                      <PracticeTab flow={flow} />
+                      <If when={flow.shelf().length > 0} else={<NoBooks flow={flow} />}>
+                        <PracticeTab flow={flow} />
+                      </If>
                     </Arrive>
                   );
                 case "mine":

@@ -18,7 +18,7 @@ export function Papers(props: { flow: Flow; children: JSX.Element }) {
   // Lessons opened so far, each with the number of its run.
   const open = signal<Record<string, number>>({});
   const made = signal<Record<string, Reading>>({});
-  const key = (lesson: string) => props.flow.era() + "/" + (open()[lesson] ?? 0) + "/" + lesson;
+  const key = (lesson: string) => props.flow.era(lesson) + "/" + (open()[lesson] ?? 0) + "/" + lesson;
   const shelf: Shelf = {
     take(lesson) {
       if (!(lesson in untracked(open))) open.set({ ...untracked(open), [lesson]: 0 });

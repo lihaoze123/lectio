@@ -325,8 +325,9 @@ test("讲义里做到哪，离开再回来还在，清空记录才没有", async
   await app.press("point-back");
   await app.waitFor("learn");
   await app.press("tab-mine");
+  await app.press("more-os");
   await app.press("clear");
-  await app.press("clear-sure");
+  await app.press("ask-yes");
   await app.press("tab-learn");
   await app.press("open-search");
   await app.type("search-field", "lru");
@@ -641,6 +642,71 @@ test("Playground 能进入完整流程，再退回样张", async () => {
   await app.press("nav-flow");
   await app.waitFor("learn");
   await app.press("tab-mine");
+  await app.press("settings");
   await app.press("flow-exit");
   await app.waitFor("playground");
 });
+
+test("书架记得每本书学到哪，最近打开的在前，清除和移除只管这一本", () => {
+  const f = createFlow();
+  const [os, binary] = books;
+  const ids = () => f.shelf().map((b) => b.id);
+  expect([f.place(os), f.place(binary)]).toEqual(["3.4 页面置换", undefined]);
+  f.switchTo(binary);
+  expect(ids()).toEqual([binary.id, os.id]);
+  expect([f.place(os), f.place(binary)]).toEqual(["3.4 页面置换", undefined]);
+  f.open(f.step("weights")!);
+  expect(f.place(binary)).toBe("1.1 位权");
+  // Another book's record goes, this one's stays.
+  f.clear(os);
+  expect([f.place(os), f.place(binary)]).toEqual([undefined, "1.1 位权"]);
+  // Taken off the shelf, not forgotten.
+  f.remove(binary);
+  expect(f.book()).toBe(os);
+  expect(ids()).toEqual([os.id]);
+  expect(f.bring()).toBe(binary);
+  expect(f.place(binary)).toBe("1.1 位权");
+});
+
+for (const [name, size] of [
+  ["手机", phone],
+  ["桌面", desktop],
+] as const)
+  test(name + "书架：点封面接着学，先问清楚再移除，空了能再导入", async () => {
+    const app = await open("../../playground/Flow.tsx", size);
+    await app.press("tab-mine");
+    await app.waitFor("mine");
+    expect(app.accessibility("open-os")?.name).toBe("操作系统，3.4 页面置换");
+    expect(app.accessibility("open-binary")?.name).toBe("二进制入门，还没开始");
+    // Another book comes in, in front.
+    await app.press("import");
+    await app.waitFor("open-structures");
+    expect(app.layout("open-structures")!.x).toBeLessThan(app.layout("open-os")!.x);
+    // Saying no changes nothing.
+    await app.press("more-structures");
+    await app.press("remove");
+    await app.waitFor("移除《数据结构与算法分析》？");
+    await app.press("ask-no");
+    await app.waitUntil(() => !app.shows("ask-no"));
+    expect(app.shows("open-structures")).toBe(true);
+    // The menu speaks of the book it was opened on.
+    await app.press("more-binary");
+    await app.press("export-pdf");
+    await app.waitFor("导出《二进制入门》");
+    await app.press("ask-no");
+    await app.waitUntil(() => !app.shows("ask-no"));
+    await app.press("open-binary");
+    await app.waitFor("step-weights");
+    await app.press("tab-mine");
+    for (const id of ["os", "binary", "structures"]) {
+      await app.press("more-" + id);
+      await app.press("remove");
+      await app.press("ask-yes");
+      await app.waitUntil(() => !app.shows("open-" + id) && !app.shows("ask-yes"));
+    }
+    await app.press("tab-practice");
+    await app.waitFor("no-books");
+    await app.press("tab-learn");
+    await app.press("import-first");
+    await app.waitFor("step-why");
+  });

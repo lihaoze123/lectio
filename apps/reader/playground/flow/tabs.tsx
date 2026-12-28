@@ -1,11 +1,9 @@
-import { Scroll, Text, View, setColorScheme, signal, type InputRef, type JSX } from "nsh";
-import { Button, Radio, RadioGroup } from "nsh/base";
+import { Scroll, Text, View, signal, type InputRef, type JSX } from "nsh";
+import { Button } from "nsh/base";
 import { Action } from "../../src/ui/design/button";
 import { SearchBox } from "../../src/ui/design/search";
-import { slidingThumb } from "../../src/ui/design/thumb";
-import { compact, hit, ink, quietMotion, ring, t, tint, tool, type } from "../../src/ui/design/theme";
+import { compact, ink, ring, t, tint, tool, type } from "../../src/ui/design/theme";
 import { Bar, Bleed, Caption, Column, Flush, Keys, Row, Rows, Title, inner, top } from "./parts";
-import { BookRows } from "./map";
 import { respond } from "../../src/ui/design/motion";
 import type { Flow, Route, Scored } from "./course";
 import { Named, Strip, Tile, Tiles } from "./blocks";
@@ -242,128 +240,6 @@ export function ChapterPage(props: { flow: Flow; index: number }) {
         </Column>
       </Scroll>
     </View>
-  );
-}
-
-function Choices(props: { id: string; label: string; items: string[]; index: number; select: (i: number) => void }) {
-  const { Thumb, measure } = slidingThumb(() => props.index);
-  return (
-    <View class="flex-row items-center justify-between flex-wrap" style={{ gap: t.gap.inline }}>
-      <Text style={{ ...tool.content, color: ink("title") }}>{props.label}</Text>
-      <RadioGroup
-        axis="horizontal"
-        accessibilityLabel={props.label}
-        class="flex-row"
-        style={{ backgroundColor: tint("well"), borderRadius: t.radius.control, borderCurve: "continuous" }}
-      >
-        <Thumb inset={t.optical.limit} />
-        {props.items.map((label, i) => (
-          <Radio
-            testID={props.id + "-" + i}
-            onLayout={measure(i)}
-            checked={i === props.index}
-            accessibilityLabel={label}
-            onChange={(e) => {
-              if (e.checked) props.select(i);
-            }}
-            class="items-center justify-center"
-            style={{
-              minHeight: hit(t.component.button.height),
-              paddingHorizontal: t.space[12],
-              borderRadius: t.radius.control,
-              borderCurve: "continuous",
-            }}
-            hoverStyle={{ backgroundColor: i === props.index ? "transparent" : ink("hover") }}
-            activeStyle={{ backgroundColor: ink("pressed") }}
-            focusVisibleStyle={{ boxShadow: ring(undefined, true) }}
-          >
-            <Text style={{ ...t.type.control, color: ink(i === props.index ? "title" : "secondary") }}>{label}</Text>
-          </Radio>
-        ))}
-      </RadioGroup>
-    </View>
-  );
-}
-
-// The choice outlives a visit to this page.
-const picked = signal<"light" | "dark" | "system">("system");
-
-export function MineTab(props: { flow: Flow; exit?: () => void }) {
-  const { flow } = props;
-  const schemes = ["light", "dark", "system"] as const;
-  const sure = signal(false);
-  const answered = () => Object.keys(flow.own().knew);
-  const stats = () => {
-    const { done, all } = flow.count(flow.book());
-    return [
-      { label: "学完的知识点", value: done + " / " + all },
-      { label: "做过的题", value: String(answered().length) },
-    ];
-  };
-  return (
-    <Scroll class="flex-1" testID="mine">
-      <Column top={top()} bottom={t.pilot.page.end}>
-        <View style={{ gap: t.space[32] }}>
-          <Title>我的</Title>
-          <View style={{ gap: t.gap.inline }}>
-            <Heading>教材</Heading>
-            <Rows>
-              <BookRows flow={flow} />
-            </Rows>
-          </View>
-          <View style={{ gap: t.gap.intro }}>
-            <Heading>学习记录</Heading>
-            {stats().map((row) => (
-              <View class="flex-row justify-between" accessible accessibilityLabel={row.label + "，" + row.value}>
-                <Text style={{ ...type().body, color: ink("body") }}>{row.label}</Text>
-                <Text style={{ ...type().body, color: ink("title"), fontVariant: "tabular-nums" }}>{row.value}</Text>
-              </View>
-            ))}
-          </View>
-          <View style={{ gap: t.gap.paragraph }}>
-            <Heading>设置</Heading>
-            <Choices
-              id="scheme"
-              label="外观"
-              items={["浅色", "深色", "跟随系统"]}
-              index={schemes.indexOf(picked())}
-              select={(i) => {
-                picked.set(schemes[i]);
-                setColorScheme(schemes[i]);
-              }}
-            />
-            <Choices
-              id="motion"
-              label="动态效果"
-              items={["正常", "减少"]}
-              index={quietMotion() ? 1 : 0}
-              select={(i) => quietMotion.set(i === 1)}
-            />
-            <Rows>
-              <If
-                when={sure()}
-                else={<Row id="clear" title="清除学习记录" onPress={() => sure.set(true)} />}
-              >
-                <Row
-                  id="clear-sure"
-                  tone="error"
-                  title="确定清除？两本教材的进度和做题记录都会清空"
-                  onPress={() => {
-                    flow.clear();
-                    sure.set(false);
-                  }}
-                />
-                <Row id="clear-keep" title="保留" onPress={() => sure.set(false)} />
-              </If>
-              <Row id="wait" title="样张用：把日子往后拨 3 天，看看哪些该复习" onPress={() => { flow.wait(3); flow.go("practice"); }} />
-              <If when={!!props.exit}>
-                <Row id="flow-exit" title="退出，回到 Playground" onPress={() => props.exit?.()} />
-              </If>
-            </Rows>
-          </View>
-        </View>
-      </Column>
-    </Scroll>
   );
 }
 

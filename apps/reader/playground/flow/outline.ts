@@ -1,6 +1,7 @@
 // Book, chapter, section, point. The outline of the operating systems book has
 // the size of a real one, so finding the way is tested at full length. Points
 // without a lesson are titles only, and say so.
+import systemCover from "./system.svg";
 import { quizzes, type Quiz } from "./quizzes";
 
 export type Point = {
@@ -21,7 +22,8 @@ export type Drill = { kind: "drill"; id: string; title: string; questions: strin
 export type Step = Point | Drill;
 export type Section = { id: string; number: string; title: string; chapter: number; steps: Step[] };
 export type Chapter = { title: string; sections: Section[] };
-export type Book = { id: string; title: string; chapters: Chapter[]; sets: Exam[] };
+// Without a picture from its author, a book gets a cover drawn by the app.
+export type Book = { id: string; title: string; cover?: typeof systemCover; chapters: Chapter[]; sets: Exam[] };
 // Made by the author as a whole, and done as one.
 export type Exam = { id: string; title: string; note?: string; questions: string[] };
 
@@ -190,7 +192,13 @@ const binary = build("binary", "二进制入门", [
   },
 ]);
 
-export const books = [system, binary];
+// Only there to be imported, and to show how a long name sits on a cover.
+const structures = build("structures", "数据结构与算法分析", [
+  { title: "线性表", sections: [{ title: "顺序表与链表", points: ["顺序表", "单链表", "双链表"] }] },
+  { title: "树", sections: [{ title: "二叉树", points: ["遍历", "二叉搜索树", "平衡二叉树"] }] },
+]);
+
+export const books: Book[] = [{ ...system, cover: systemCover }, binary, structures];
 export const sectionsOf = (book: Book) => book.chapters.flatMap((c) => c.sections);
 export const stepsOf = (book: Book) => sectionsOf(book).flatMap((s) => s.steps);
 // A title alone cannot be opened.

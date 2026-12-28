@@ -19,6 +19,7 @@ import library from "./icons/library.svg";
 import settings from "./icons/settings.svg";
 import search from "./icons/search.svg";
 import add from "./icons/add.svg";
+import more from "./icons/more.svg";
 import sort from "./icons/sort.svg";
 import match from "./icons/match.svg";
 import assemble from "./icons/assemble.svg";
@@ -49,6 +50,7 @@ const paths = {
   rate,
   rubric,
   add,
+  more,
   search,
   path,
   library,

@@ -67,6 +67,8 @@ type Progress = {
   knew: Record<string, boolean>;
   // Question ids, oldest first.
   order: string[];
+  // Where the book was left, for the shelf.
+  place?: string;
   rounds: Record<string, Round>;
   // By set: the last result.
   results: Record<string, { right: number; total: number }>;
@@ -107,8 +109,10 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
   const ahead = signal(0);
   const today = () => dayOf(clock()) + ahead();
   const active = signal(0);
-  // Goes up when the records are cleared, and with them what was done in the lessons.
-  const era = signal(0);
+  // Books by their place in the list, the one last opened first.
+  const shelf = signal<number[]>([0, 1]);
+  // Goes up when the records of a book are cleared, and with them what was done in its lessons.
+  const eras = signal<Record<string, number>>({});
   const progress = signal<Record<string, Progress>>(start === "midway" ? { [books[0].id]: midway(dayOf(clock())) } : {});
   const route = signal<Route>({ page: "learn" });
   // The step whose bubble the map should already show.
@@ -410,11 +414,31 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
     leaveTo(step(own().last ?? ""));
   }
 
+  // The section a book is at, or nothing if it was never begun.
+  function place(b: Book): string | undefined {
+    const at = progress()[b.id];
+    if (!at || (!at.last && !at.order.length)) return undefined;
+    if (b !== book()) return at.place;
+    const to = next();
+    const section = to && b.chapters[to.chapter].sections.find((x) => x.id === to.section);
+    return section ? section.number + " " + section.title : "学完了";
+  }
+  // Sets a book aside with its place, and takes up another.
+  function take(index: number) {
+    const at = place(book());
+    if (at) change({ place: at });
+    active.set(index);
+    offered.set(undefined);
+    target.set(undefined);
+    chapter.set(next()?.chapter ?? 0);
+  }
+
   chapter.set(next()?.chapter ?? 0);
   return {
-    books,
+    shelf: () => shelf().map((i) => books[i]),
     book,
-    era,
+    era: (lesson: string) => eras()[books.find((b) => stepsOf(b).some((s) => isPoint(s) && s.lesson === lesson))?.id ?? ""] ?? 0,
+    place,
     steps,
     step,
     own,
@@ -478,21 +502,39 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
         route.set({ page: tab });
       });
     },
-    switchTo: (index: number) => {
+    switchTo: (b: Book) => {
       batch(() => {
-        active.set(index);
-        offered.set(undefined);
-        target.set(undefined);
-        chapter.set(next()?.chapter ?? 0);
+        const index = books.indexOf(b);
+        take(index);
+        shelf.set([index, ...shelf().filter((i) => i !== index)]);
         route.set({ page: "learn" });
       });
     },
-    clear: () => {
+    // The specimen reads no file: it brings the first book that is not there.
+    bring: (): Book | undefined => {
+      const index = books.findIndex((_, i) => !shelf().includes(i));
+      if (index < 0) return undefined;
       batch(() => {
-        progress.set({});
-        era.set(era() + 1);
+        const first = !shelf().length;
+        shelf.set([index, ...shelf()]);
+        if (first) take(index);
+      });
+      return books[index];
+    },
+    // The record stays, so a book that comes back goes on where it was.
+    remove: (b: Book) => {
+      batch(() => {
+        shelf.set(shelf().filter((i) => books[i] !== b));
+        if (b === book() && shelf().length) take(shelf()[0]);
+      });
+    },
+    clear: (b: Book) => {
+      batch(() => {
+        const { [b.id]: _, ...rest } = progress();
+        progress.set(rest);
+        eras.set({ ...eras(), [b.id]: (eras()[b.id] ?? 0) + 1 });
         offered.set(undefined);
-        chapter.set(next()?.chapter ?? 0);
+        if (b === book()) chapter.set(next()?.chapter ?? 0);
       });
     },
   };

@@ -341,7 +341,7 @@ export function LearnMap(props: { flow: Flow }) {
   const current = () => flow.next();
   const label = () => {
     const step = current();
-    if (!step) return "这本书学完了，去练习";
+    if (!step) return flow.steps().some(written) ? "这本书学完了，去练习" : "样张没写这本的讲义";
     return (flow.own().last ? "继续：" : "开始：") + step.title;
   };
   // The button keeps its place while a bubble offers the same thing, but steps back.
@@ -433,6 +433,7 @@ export function LearnMap(props: { flow: Flow }) {
           id="continue"
           variant={quiet() ? "secondary" : "primary"}
           truncate
+          disabled={!flow.steps().some(written)}
           label={label()}
           onPress={flow.resume}
         />
@@ -656,18 +657,18 @@ export function BookRows(props: { flow: Flow; close?: () => void }) {
   const { flow } = props;
   return (
     <View>
-      {flow.books.map((book, i) => {
+      {flow.shelf().map((book) => {
         const count = () => flow.count(book);
         return (
           <Row
-            id={"book-" + i}
+            id={"book-" + book.id}
             icon="book"
             title={book.title}
             hint={"学了 " + count().done + " / " + count().all + " 个知识点"}
             right={flow.book() === book ? "正在学" : undefined}
             onPress={() => {
               props.close?.();
-              flow.switchTo(i);
+              flow.switchTo(book);
             }}
           />
         );
