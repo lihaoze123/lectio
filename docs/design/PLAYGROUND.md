@@ -270,6 +270,15 @@ nsh run Flow.tsx --window-size 1280x920 --port 8791  # 两个窗口同时开时�
 - `<Board handout={[() => { way.value = "hit"; }, () => { way.value = "miss"; }]}>`　每个函数摆好一幅图，并排印。每幅都从头开始摆，互不影响。
 - `<Handout>`　里面的话只印在纸上。`<Screen>`　里面的话只在屏幕上出现。
 
+**组成一本**　文件夹里写 [`book.json`](../../examples/lessons/book.json)，列出章节和讲义。
+
+~~~sh
+scripts/build-page.sh   # 只在改过界面以后跑
+cargo run -p lectio-press -- build examples/lessons -o 书.lectio
+cargo run -p lectio-press -- export 书.lectio --to pdf
+cargo run -p lectio-press -- export 书.lectio --to html --only 2.1
+~~~
+
 **应用守住的**
 
 - 答案、反馈和判分都在应用里，沙盒只知道哪道题答对了。
@@ -289,6 +298,8 @@ nsh run Flow.tsx --window-size 1280x920 --port 8791  # 两个窗口同时开时�
 | `Show` 出现或收起 | 沿用披露动效 | 同披露 |
 | 图上的线、流程图、滑块 | 直接跟手，不加动画 | 无 |
 | 讲义停下 | 画面留在原处，下面出现原因和“重新开始” | 无动画 |
+| 网页的目录换一节 | 选中的底色用 respond，正文直接换成新的一节并回到顶部 | 直接切换 |
+| 网页窄屏打开目录 | 沿用系统的侧边面板 | 跟随系统 |
 
 **还没做的**　沙盒的独立进程，公式、插图和提示块，讲义里的普通链接，自动播放和定时，流程图分组，排序、配对、归类、放置、拼装的拆分，正式协议、正式发行格式和阅读器接入。打印版还没有公式和插图。
 

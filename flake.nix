@@ -154,6 +154,8 @@
 
             RUST_SRC_PATH = "${toolchain}/lib/rustlib/src/rust/library";
             LIBCLANG_PATH = "${pkgs.libclang.lib}/lib";
+            # What a printed lesson is set in (crates/press).
+            LECTIO_PRINT_FONTS = "${pkgs.geist-font}/share/fonts:${pkgs.source-han-sans}/share/fonts";
             shellHook = ''
               # Cache compiled Rust artifacts across workspaces (root + apps/reader/.nsh/rust).
               export RUSTC_WRAPPER="''${RUSTC_WRAPPER:-${pkgs.sccache}/bin/sccache}"

@@ -20,6 +20,7 @@ Skill / 编辑器 / 未来 MCP
 | crates/cli | 命令、诊断、退出码，调用共享校验，不在 CLI 重写学习规则 |
 | packages/compiler | 解析受限 MDX 为带源码位置的 IR。Node 只存在于开发侧 |
 | crates/lesson-vm | 运行编译后讲义的沙盒。一份讲义一个线程和一个解释器，只吃进程序和事件，吐出核对过的界面树。只有 Playground 在用 |
+| crates/press | 试验命令 `lectio-press`，打包新的 `.lectio`，再从它导出网页和 PDF。正式的 `lectio` 命令没有改 |
 | packages/sdk、packages/primitives | 目前仅为说明页。目标是作者可见的数据与生命周期契约、教学行为及组合，独立于阅读器私有状态 |
 | apps/reader | TSX 负责界面与瞬时状态。ext/reader-native 为独立 Cargo 工作区，通过 nshm 暴露类型化接口 |
 | 后续 engine、vault、runtime | 分别管理证据解释、用户文件和包执行。需要时拆 crate，不预建空模块 |
@@ -44,6 +45,35 @@ Skill / 编辑器 / 未来 MCP
 - **两边都查**　编译时用同一个沙盒走遍所有选择和步骤。应用每次收到界面树仍重新核对，不信任编译结果。
 
 解释器和应用在同一个进程里，解释器自身的漏洞仍可能波及应用。**开放陌生人的教材之前，要把它搬进独立进程。**阅读器程序会链接这个模块，但正式入口不调用。
+
+## 分发试验版
+
+2026-12-28 同意，**只有试验命令，未进正式协议**。`lectio build`、`lectio inspect` 和阅读器仍用[旧的 JSON 格式](../protocol/PACKAGE.md)，应用还不能导入新包。早期不承诺兼容：包里记下构建时的版本，对不上就请作者重新构建，不迁移，也不带多套 SDK。
+
+~~~text
+讲义文件夹 ─ build ─→ 书.lectio ─ export ─→ 书.html（浏览器隔离运行）
+                                       └──→ 书.pdf（固定的 Typst 版式）
+~~~
+
+`.lectio` 是 zip，同样的内容打出同样的字节。读包时逐项核对，多一个不认识的文件就拒绝。单个文件上限 8 MB，解开后合计 64 MB。
+
+| 包里 | 内容 |
+| --- | --- |
+| `manifest.json` | 书名、作者、版本、许可、主页、需要的 SDK 版本 |
+| `outline.json` | 章节、题目与答案、可查找的全文。不运行程序就能读 |
+| `lessons/*.js` | 编译好的讲义程序 |
+| `handout/*.json` | 打印版内容，构建时在沙盒里算好。导出 PDF 时不再运行讲义 |
+| `source/` | 讲义原文，默认没有，`book.json` 写 `"source": true` 才放 |
+
+正文和答案解压就能看到，不放原文也不等于保密。
+
+**网页**　[空壳](../../scripts/build-page.sh)事先构建好，导出时只填讲义。整本带目录和“下载 .lectio”，节选两样都没有，也不含其他讲义的内容。没有地图、“我的”和学习记录。
+
+**网页里的隔离**　每份讲义在自己的 Worker 里跑，Worker 又在一个没有来源的 `sandbox` 框架里。[框架的安全策略](../../apps/reader/page/host.js)不许联网和加载任何东西，框架碰不到外面的页面和存储。返回的界面树由[同一份词表](../../apps/reader/src/playground/compose/check.ts)再核对，与 `tree.rs` 跑同一组用例。启动 5 秒、每次操作 1 秒没有回答就停下。[真浏览器测试](../../scripts/check-page.mjs)里，捣乱的讲义逃出包装、保留全部名字，试 12 种途径都连不出去。
+
+和应用沙盒的差别：**浏览器不能限制内存**，讲义可能把自己的标签页撑垮。时间上限也宽一些。只在 Chrome 上测过。
+
+**PDF**　[Typst 模板](../../crates/press/src/paper.typ)只有一份，讲义内容作为数据传入，不会被当成 Typst 代码。字体从 `LECTIO_PRINT_FONTS` 指的文件夹读，`nix develop` 已经设好。图里点亮的部分同时加粗，黑白打印也分得清。
 
 ## Linux 工程版
 

@@ -1,0 +1,311 @@
+// The one layout of the printed version. Everything it says comes from book.json.
+// A screen pixel becomes .72pt, which sets body text at about 10pt.
+#let data = json("book.json")
+#let px = .72pt
+#let ink = (title: rgb("#1C1C1E"), body: rgb("#2C2C2E"), soft: rgb("#5A5A5E"), line: rgb("#C9C9CC"), edge: rgb("#87878A"), action: rgb("#2544C0"), lit: rgb("#E9EEFF"), muted: rgb("#EBEBEB"))
+#let sans = ("Geist", "Source Han Sans SC")
+#let mono = ("Geist Mono", "Source Han Sans SC")
+#let lessons = data.chapters.map(c => c.lessons).flatten()
+
+#set document(title: if data.cut { lessons.first().title } else { data.book.title }, author: data.book.authors)
+#set page(
+  paper: "a4",
+  margin: (x: 20mm, top: 22mm, bottom: 20mm),
+  header: context {
+    set text(8pt, ink.soft)
+    let here = here().page()
+    let seen = query(<lesson>).filter(l => l.location().page() <= here)
+    if data.cut or here > 1 [#data.book.title #h(1fr) #if seen.len() > 0 { seen.last().value }]
+  },
+  footer: context align(center, text(8pt, ink.soft, counter(page).display("1 / 1", both: true))),
+)
+#set text(font: sans, size: 10pt, fill: ink.body, lang: "zh", region: "cn")
+#set par(leading: .8em, spacing: 1.25em, justify: false)
+#set block(spacing: 1.35em)
+#set strong(delta: 200)
+
+// A place to write in, where a private letter stands in the text.
+#let gap(width: 34pt, height: 1.5em) = box(width: width, height: height, baseline: .4em, stroke: .8pt + ink.title, radius: 3pt)
+#let holes = regex("[\u{E000}-\u{F8FF}]")
+#let words(s) = {
+  let parts = s.split(holes)
+  parts.join(gap())
+}
+#let runs(all) = {
+  all.map(r => {
+    if r.text == "\n" { return linebreak() }
+    let it = if "code" in r { text(font: mono, .92em, r.text) } else { r.text }
+    if "bold" in r { it = text(fill: ink.title, strong(it)) }
+    if "italic" in r { it = emph(it) }
+    if "gone" in r { it = strike(it) }
+    it
+  }).join()
+}
+#let prose(blocks) = {
+  blocks.map(b => if "runs" in b { par(runs(b.runs)) } else {
+    let items = b.items.map(prose)
+    if "from" in b { enum(start: b.from, ..items) } else { list(..items) }
+  }).join()
+}
+#let small(body) = text(8pt, ink.soft, body)
+
+// Stays on one page if it can.
+#let keep(body) = layout(size => {
+  let tall = measure(block(width: size.width, body)).height > 520pt
+  block(width: 100%, breakable: tall, body)
+})
+
+#let code(p, marks) = layout(size => {
+  let most = calc.max(..p.lines.map(l => l.text.clusters().map(c => if c.match(regex("[\u{2E80}-\u{FFEF}]")) != none { 1.7 } else { 1 }).sum(default: 0)), 1)
+  let fit = calc.max(6pt, calc.min(8.5pt, (size.width - 42pt) / (most * .605)))
+  block(width: 100%, fill: white, stroke: .6pt + ink.line, radius: 6pt, inset: (x: 6pt, y: 6pt), {
+    set text(font: mono, size: fit)
+    set par(leading: .5em)
+    grid(
+      columns: (18pt, 1fr),
+      ..p.lines.enumerate().map(((i, l)) => {
+        let lit = l.id in p.at("lit", default: ())
+        let box-of = (
+          fill: if lit { ink.lit },
+          stroke: if lit { (left: 2pt + ink.action) } else if l.id in marks.among { .6pt + ink.edge },
+          inset: (x: 4pt, y: 2.6pt),
+        )
+        (
+          grid.cell(inset: (y: 2.6pt, right: 4pt), align(right + horizon, text(ink.soft, str(i + 1)))),
+          grid.cell(..box-of, if l.id in marks.covered { gap(width: 60%, height: 1em) } else {
+            // Blanks at the start of a line are part of the code.
+            let lead = l.text.len() - l.text.trim(at: start).len()
+            h(lead * .6em)
+            words(l.text.trim(at: start))
+            sym.zws
+          }),
+        )
+      }).flatten(),
+    )
+  })
+})
+
+#let grid-of(p, marks) = {
+  let lit = p.at("lit", default: ())
+  let side(c) = if c.at("number", default: false) { right } else { left }
+  table(
+    columns: p.columns.map(_ => 1fr),
+    stroke: (x, y) => (bottom: if y == 0 { .9pt + ink.edge } else { .5pt + ink.line }),
+    inset: (x: 7pt, y: 6pt),
+    table.header(..p.columns.map(c => align(side(c), text(9pt, weight: 500, fill: ink.soft, c.name)))),
+    ..p.rows.map(r => r.cells.enumerate().map(((i, s)) => {
+      let at = r.id + "-" + p.columns.at(i).id
+      table.cell(
+        fill: if at in lit { ink.lit },
+        align(side(p.columns.at(i)), if at in marks.covered { gap() } else if at in marks.among {
+          // Dotted: one of the places to choose from.
+          box(outset: (x: 5pt, y: 3pt), radius: 3pt, stroke: (paint: ink.edge, thickness: .6pt, dash: "dashed"), s)
+        } else { words(s) }),
+      )
+    })).flatten(),
+  )
+}
+
+#let sequence(p, marks) = grid(
+  columns: calc.min(10, p.items.len()),
+  column-gutter: 5pt,
+  row-gutter: 7pt,
+  ..p.items.enumerate().map(((i, it)) => align(center, stack(
+    spacing: 4pt,
+    block(
+      width: 34pt, height: 34pt, radius: 6pt, fill: if it.id in p.at("lit", default: ()) { ink.lit } else { white },
+      stroke: if it.id in p.at("lit", default: ()) { 1.6pt + ink.action } else { .8pt + ink.edge },
+      align(center + horizon, if it.id in marks.covered or it.text.contains(holes) { none } else { text(12pt, weight: 500, it.text) }),
+    ),
+    small(str(i + 1)),
+  ))),
+)
+
+// The wide way unless its words would come out too small.
+#let picture(p) = layout(size => {
+  let way = p.ways.find(w => size.width >= w.width * px * .62)
+  if way == none { way = p.ways.last() }
+  // Standing up it takes much of a page, so it is drawn a little smaller.
+  let k = if way.height > way.width { .85 } else { 1 }
+  align(center, image(way.name, alt: p.label, width: calc.min(size.width, way.width * px * k)))
+})
+
+#let sides = (start: start, center: center, end: end, stretch: start)
+#let grounds = (tile: white, muted: ink.muted, action: ink.action, selected: ink.lit, line: ink.edge)
+#let shape(p) = {
+  let tone = p.at("tone", default: "plain")
+  let round = p.at("round", default: none)
+  (
+    fill: grounds.at(tone, default: none),
+    stroke: if tone == "tile" { .5pt + ink.line } else if tone == "selected" { 1pt + ink.action },
+    radius: if round == "full" { 50% } else if round == "control" { 7pt } else if round == "small" { 3pt } else { 0pt },
+    inset: p.at("padding", default: 0) * px,
+  )
+}
+#let length(p, name) = if p.at(name, default: none) == none { auto } else { p.at(name) * px }
+#let placed(n) = n.type == "Box" and (n.props.at("left", default: none) != none or n.props.at("top", default: none) != none)
+
+#let draw(node, marks) = {
+  let p = node.props
+  let kind = node.type
+  if kind == "Prose" { prose(p.blocks) }
+  else if kind == "Code" { code(p, marks) }
+  else if kind == "Table" { grid-of(p, marks) }
+  else if kind == "Sequence" { sequence(p, marks) }
+  else if kind == "Diagram" or kind == "Drawing" { picture(p) }
+  else if kind == "Text" {
+    let size = p.at("size", default: "body")
+    let tone = p.at("tone", default: none)
+    text(
+      size: (title: 14pt, body: 10pt, small: 7.5pt).at(size),
+      weight: if size == "title" { 600 } else { 400 },
+      fill: if tone == "action" or tone == "selected" { ink.action } else if tone == "muted" or (size == "small" and tone == none) { ink.soft } else { ink.title },
+      p.text,
+    )
+  } else if kind == "Part" {
+    let id = p.part
+    let lit = p.at("lit", default: false)
+    block(
+      width: length(p, "width"), height: length(p, "height"), radius: 7pt, inset: if p.at("width", default: none) == none { 6pt } else { 0pt },
+      fill: if lit { ink.lit } else { white },
+      stroke: if lit { 1.8pt + ink.action } else if id in marks.among { (paint: ink.edge, thickness: .8pt, dash: "dashed") } else { .8pt + ink.edge },
+      align(center + horizon, if id in marks.covered { none } else { stack(spacing: 4pt, ..node.children.map(c => draw(c, marks))) }),
+    )
+  } else if kind == "Box" {
+    let loose = node.children.filter(placed)
+    let flow = node.children.filter(n => not placed(n))
+    let space = p.at("gap", default: 0) * px
+    let across = p.at("align", default: "stretch")
+    let along = p.at("justify", default: "start")
+    let row = p.at("direction", default: "column") == "row"
+    let inside = if flow.len() == 0 { none } else if row and p.at("wrap", default: false) {
+      set par(leading: space)
+      flow.map(n => box(draw(n, marks))).join(h(space))
+    } else if row {
+      let grows(n) = n.type == "Box" and n.props.at("grow", default: false)
+      grid(
+        columns: flow.map(n => if grows(n) { 1fr } else { auto }),
+        column-gutter: if along == "between" { 1fr } else { space },
+        align: if across == "center" { horizon } else if across == "end" { bottom } else { top },
+        ..flow.map(n => draw(n, marks)),
+      )
+    } else {
+      stack(spacing: space, ..flow.map(n => align(sides.at(across), draw(n, marks))))
+    }
+    if row and along in ("center", "end") { inside = align(sides.at(along), inside) }
+    if not row and p.at("height", default: none) != none and along in ("center", "end") { inside = align(if along == "center" { horizon } else { bottom }, inside) }
+    let wide = if p.at("grow", default: false) { 100% } else { length(p, "width") }
+    let it = block(width: wide, height: length(p, "height"), ..shape(p), {
+      for n in loose { place(top + left, dx: n.props.at("left", default: 0) * px, dy: n.props.at("top", default: 0) * px, draw(n, marks)) }
+      inside
+    })
+    if p.at("rotate", default: 0) != 0 { it = rotate(p.rotate * 1deg, it) }
+    if p.at("center", default: false) { align(center, it) } else { it }
+  }
+}
+#let none-marked = (among: (), covered: ())
+
+#let steps(all) = if all.len() > 0 {
+  set text(9pt)
+  enum(spacing: .75em, numbering: n => text(ink.soft, weight: 500, str(n) + "."), ..all)
+}
+#let board(p) = {
+  // As many beside each other as stay readable.
+  let some = p.figures.map(f => f.children).flatten()
+  let least = if some.any(n => n.type == "Table") { 230pt } else if some.any(n => n.type == "Code") { 220pt } else { 135pt }
+  let figure(f) = {
+    let head = (if "step" in f { "第 " + str(f.step) + " 步" }, if f.caption != "" { f.caption }).filter(x => x != none).join("　")
+    if head != none { block(below: 7pt, text(9pt, weight: 600, fill: ink.title, head)) }
+    stack(spacing: 9pt, ..f.children.map(n => draw(n, none-marked)))
+    if f.steps.len() > 0 { block(above: 9pt, steps(f.steps)) }
+  }
+  keep(block(width: 100%, stroke: .8pt + ink.line, radius: 9pt, inset: 12pt, {
+    if p.at("label", default: none) != none { block(below: 10pt, text(weight: 600, fill: ink.title, p.label)) }
+    layout(size => {
+      let n = calc.max(1, calc.min(p.figures.len(), int(calc.floor((size.width + 14pt) / (least + 14pt)))))
+      if n == 1 and p.figures.len() == 1 { figure(p.figures.first()) }
+      else { grid(columns: (1fr,) * n, gutter: 14pt, ..p.figures.map(f => block(breakable: false, width: 100%, figure(f)))) }
+    })
+    if p.steps.len() > 0 { block(above: 11pt, steps(p.steps)) }
+  }))
+}
+
+#let asks = (mark: "把符合的都圈出来", pick: "圈出一处", fill: "填在方框里", reveal: "先想好，再翻到最后看答案")
+#let question(lesson, node) = {
+  let p = node.props
+  let marks = if p.use == "reveal" { (among: (), covered: p.among) } else { (among: p.among, covered: ()) }
+  keep(block(width: 100%, stroke: .8pt + ink.edge, radius: 9pt, inset: 12pt, {
+    block(below: 10pt, grid(
+      columns: (auto, 1fr),
+      column-gutter: 8pt,
+      text(weight: 600, fill: ink.action)[第 #p.n 题],
+      text(weight: 600, fill: ink.title, p.label),
+    ))
+    stack(spacing: 9pt, ..node.children.map(n => draw(n, marks)))
+    block(above: 10pt, small({
+      asks.at(p.use)
+      // Lines in a picture have no box around them.
+      if marks.among.len() > 0 and not node.children.any(n => n.type in ("Drawing", "Diagram")) { "，只在有框的几处里选" }
+      h(1fr)
+      let at = label("answer-" + lesson.id + "-" + str(p.n))
+      link(at, [答案见第 #context counter(page).at(at).first() 页])
+    }))
+  }))
+}
+
+#let nodes(lesson, all) = for node in all {
+  if node.type == "Title" { }
+  else if node.type == "Heading" { block(above: 2.1em, below: 1.15em, sticky: true, text(if node.props.level == 2 { 12.5pt } else { 11pt }, weight: 600, fill: ink.title, node.props.text)) }
+  else if node.type == "Board" { board(node.props) }
+  else if node.type == "Question" { question(lesson, node) }
+  else { draw(node, none-marked) }
+}
+#let asked(all) = all.filter(n => n.type == "Question").map(q => (q,) + asked(q.props.after)).flatten()
+
+#if not data.cut {
+  v(10mm)
+  text(24pt, weight: 700, fill: ink.title, data.book.title)
+  parbreak()
+  text(ink.soft, (data.book.authors.join("、"), "版本 " + data.book.version, data.book.at("license", default: none)).filter(x => x != none).join("　"))
+  v(8mm)
+  let entry(at, body) = link(at, block(above: 9pt, below: 9pt, width: 100%, { body; h(6pt); box(width: 1fr, repeat(text(ink.line)[.], gap: 3pt)); h(6pt); context str(counter(page).at(at).first()) }))
+  for (i, c) in data.chapters.enumerate() {
+    block(above: 18pt, below: 9pt, text(11pt, weight: 600, fill: ink.title)[第 #(i + 1) 章　#c.title])
+    for l in c.lessons { entry(label("lesson-" + l.id), [#box(width: 24pt, text(ink.soft, l.number))#l.title]) }
+  }
+  if lessons.any(l => asked(l.nodes).len() > 0) { v(6pt); entry(<answers>, [答案]) }
+}
+
+#for (i, l) in lessons.enumerate() {
+  // A chapter starts a page. Its lessons follow each other while there is room.
+  let first = data.chapters.any(c => c.lessons.first().id == l.id)
+  if first and not data.cut { pagebreak() } else if not first { v(34pt, weak: true) }
+  [#block(above: 0pt, below: 1.6em, sticky: true, {
+    [#metadata(l.number + "　" + l.title)<lesson>]
+    show heading: set text(19pt, weight: 700, fill: ink.title)
+    show heading: set block(above: 0pt, below: 0pt)
+    grid(columns: 1, row-gutter: 8pt, text(10pt, weight: 600, fill: ink.action, l.number), heading(level: 1, l.title))
+  })#label("lesson-" + l.id)]
+  nodes(l, l.nodes)
+}
+
+#let answered = lessons.filter(l => asked(l.nodes).len() > 0)
+#if answered.len() > 0 {
+  pagebreak()
+  [#metadata("答案")<lesson>]
+  [#block(below: 1.2em, { show heading: set text(19pt, weight: 700, fill: ink.title); heading(level: 1)[答案] })<answers>]
+  for l in answered {
+    if not data.cut { block(above: 2em, below: 1em, sticky: true, text(12pt, weight: 600, fill: ink.title)[#l.number　#l.title]) }
+    for q in asked(l.nodes) {
+      let p = q.props
+      [#block(above: 1.5em, below: .9em, sticky: true, grid(
+        columns: (auto, 1fr), column-gutter: 8pt,
+        text(weight: 600, fill: ink.action)[第 #p.n 题],
+        text(weight: 600, fill: ink.title, p.answers.join("；")),
+      ))#label("answer-" + l.id + "-" + str(p.n))]
+      if p.right != "" { par(p.right) }
+      for n in p.notes { par[#text(ink.soft)[选了#n.part：]#n.text] }
+      nodes(l, p.after)
+    }
+  }
+}

@@ -2,7 +2,7 @@
 
 Node 24 直接运行 TypeScript。先在仓库根进入 nix develop，在本目录执行 npm ci --ignore-scripts、npm run check 和 npm test。npm run sample 编译仓库内的第三节，npm run sample -- --check 只验证快照一致性。
 
-**讲义程序**　`src/lesson.ts` 把标准 MDX 编译成程序和清单，供 Playground 试用，写法见[内容与行为](../../docs/design/PLAYGROUND.md#内容与行为)。样张在 `examples/lessons`。先在仓库根执行 `cargo build -p lectio-lesson-vm`，再执行 `npm run playground`，加 `-- --check` 只核对。`sdk/` 是讲义从 `lectio` 引入的东西，在沙盒里运行。`src/handout.ts` 在构建时算好打印版。
+**讲义程序**　`src/lesson.ts` 把标准 MDX 编译成程序和清单，供 Playground 试用，写法见[内容与行为](../../docs/design/PLAYGROUND.md#内容与行为)。样张在 `examples/lessons`。先在仓库根执行 `cargo build -p lectio-lesson-vm`，再执行 `npm run playground`，加 `-- --check` 只核对。`sdk/` 是讲义从 `lectio` 引入的东西，在沙盒里运行。`src/handout.ts` 在构建时算好打印版，`src/pack.ts` 把带 `book.json` 的文件夹变成 `.lectio` 里的文件，由 `crates/press` 打包。
 
 以下是较早的固定样稿编译器，正式教材的流程仍不接受脚本。
 

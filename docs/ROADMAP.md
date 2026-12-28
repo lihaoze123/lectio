@@ -9,6 +9,7 @@
 | 工程与 CLI | Nix 固定工具链。[作者工具](author/README.md)可建工程、检查、测试、打包和检查[发行物](protocol/PACKAGE.md)。默认 App 从本地导入、管理、阅读、恢复，见[工程交接](execution/M4-HANDOFF.md)和[功能矩阵](execution/M4-VERIFICATION.md)。设计与 MVP 终验另议 |
 | [M1 风险原型](experiments/M1.md) | 受限 MDX 编译、固定样例隔离实验、FIFO 状态投影、生成器与只读测评。正式宿主未开放任意第三方程序 |
 | [讲义程序](architecture/ARCHITECTURE.md#讲义程序和沙盒) | 标准 MDX 编译成程序，在沙盒里运行。只有 Playground 的“内容与行为”四页使用，未进正式协议和阅读器 |
+| [分发试验版](architecture/ARCHITECTURE.md#分发试验版) | `lectio-press` 把讲义打成 zip 式的 `.lectio`，再导出单文件网页或 PDF，整本和单节都行。应用还不能导入，正式格式没有改 |
 | [最小阅读器](../apps/reader/README.md) | Prototype.tsx 单节讲义、FIFO 推演、本地单选和重启复盘。该实验入口没有书架、学习地图或完整 Vault |
 | [Design Playground](design/PLAYGROUND.md) | 独立评审设计令牌、原生控件、侧栏、顶栏、排版、FIFO 和随文反馈。样例不写学习记录 |
 | [学习体验原型](experiments/LEARNING.md) | 独立入口 Learning.tsx，内置两册，支持四节连读、地图探索、随文互动、日常与自由练习、错题和[本地恢复](experiments/LEARNING-STORE.md) |

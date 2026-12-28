@@ -9,7 +9,7 @@ python3 scripts/check-motion.py
 cargo test -q -p lectio-lesson-vm
 cargo build -q -p lectio-lesson-vm
 npm run -s playground --prefix packages/compiler -- --check
-(cd packages/compiler && node --test test/lesson.test.ts)
+(cd packages/compiler && node --test test/lesson.test.ts test/page.test.ts)
 cd apps/reader
 nsh check
 nsh test Compose.test.tsx Content.test.tsx Flow.test.tsx Playground.test.tsx Playground.focus.test.tsx Playground.touch.test.tsx Primitives.test.tsx Motion.test.tsx

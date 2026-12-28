@@ -1,0 +1,100 @@
+import { Blank, Feedback, Fill, Handout, Mark, Pick, Reveal, Right, Screen, Sequence, Wrong } from "lectio";
+
+# 练一练：地址和用时
+
+<Screen>做完一题就能看对不对。</Screen>
+<Handout>先自己做，再翻到最后对答案。</Handout>
+
+## 地址在第几页
+
+<Fill name="page">
+  依次访问地址 0、4096、8192、100、12288、5000，每页 4096 字节。补上最后两次的页号。
+
+  <Sequence items={["0", "1", "2", "0", <Blank answer="3" />, <Blank answer="1" />]} />
+
+  <Right>地址除以 4096，取整数部分。</Right>
+  <Wrong>用地址除以 4096，取整数部分。</Wrong>
+</Fill>
+
+<Fill name="names">
+  补上两处变量名。
+
+  ```c
+  int load(int addr) {
+    int page = addr / PAGE_SIZE;
+    int offset = addr % PAGE_SIZE;
+    int frame = tlb_find(page);  // [!mark find]
+    if (frame < 0) {
+      frame = page_table[page];
+      tlb_add(page, frame);
+    }
+    return memory[frame * PAGE_SIZE + offset];  // [!mark read]
+  }
+  ```
+
+  <Blank for="find" answer="page" />
+  <Blank for="read" answer="offset" />
+
+  <Right>查表用页号，偏移照抄。</Right>
+  <Wrong>查表要用页号，最后还得加上页内的位置。</Wrong>
+</Fill>
+
+## 时间花在哪里
+
+<Mark
+  name="memory"
+  among={[
+    { row: "查快表", column: "命中" },
+    { row: "查快表", column: "没有命中" },
+    { row: "读页表", column: "命中" },
+    { row: "读页表", column: "没有命中" },
+    { row: "读数据", column: "命中" },
+    { row: "读数据", column: "没有命中" },
+  ]}
+  answer={[
+    { row: "读页表", column: "没有命中" },
+    { row: "读数据", column: "命中" },
+    { row: "读数据", column: "没有命中" },
+  ]}
+>
+  标出所有花在访问内存上的时间。
+
+  | 步骤（纳秒） | 命中 | 没有命中 |
+  | --- | --: | --: |
+  | 查快表 | 1 | 1 |
+  | 读页表 | 0 | 100 |
+  | 读数据 | 100 | 100 |
+
+  <Right>命中时一次，没有命中时两次。</Right>
+  <Wrong>访问一次内存要 100 纳秒。</Wrong>
+</Mark>
+
+<Reveal name="total" parts={[{ row: "合计", column: "命中" }, { row: "合计", column: "没有命中" }]}>
+  先在心里加一加，合计各是多少？
+
+  | 步骤（纳秒） | 命中 | 没有命中 |
+  | --- | --: | --: |
+  | 查快表 | 1 | 1 |
+  | 读页表 | 0 | 100 |
+  | 读数据 | 100 | 100 |
+  | 合计 | 101 | 201 |
+
+  <Right>差的正好是一次访问内存。</Right>
+</Reveal>
+
+<Pick name="slow" answer="walk">
+  没有命中时，多花的 100 纳秒用在哪一行？
+
+  ```c
+  int frame = tlb_find(page);          // [!mark find]
+  if (frame < 0) {
+    frame = page_table[page];          // [!mark walk]
+    tlb_add(page, frame);              // [!mark add]
+  }
+  return memory[frame * PAGE_SIZE + offset];  // [!mark read]
+  ```
+
+  <Right>页表在内存里，读它要访问一次内存。</Right>
+  <Wrong>找命中时不会执行、又要访问内存的那一行。</Wrong>
+  <Feedback for="read">这一行命中时也要执行，不算多花的。</Feedback>
+</Pick>

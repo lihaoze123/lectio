@@ -1,0 +1,188 @@
+//! The printed version. The content is data to one fixed template, so nothing an
+//! author wrote is ever read as Typst.
+use crate::{
+    book::Book,
+    picture::{self, Marks},
+};
+use serde_json::{Value, json};
+use std::{collections::HashMap, path::Path};
+use typst::{
+    Library, LibraryExt, World,
+    diag::{FileError, FileResult, SourceDiagnostic},
+    foundations::{Bytes, Datetime, Duration, Smart},
+    syntax::{FileId, RootedPath, Source, VirtualPath, VirtualRoot},
+    text::{Font, FontBook},
+    utils::LazyHash,
+};
+use typst_kit::fonts::{FontStore, scan};
+use typst_layout::PagedDocument;
+use typst_pdf::{PdfOptions, pdf};
+
+const NEEDED: [&str; 3] = ["Geist", "Geist Mono", "Source Han Sans SC"];
+
+struct Desk {
+    library: LazyHash<Library>,
+    fonts: FontStore,
+    main: Source,
+    files: HashMap<FileId, Bytes>,
+}
+fn id(name: &str) -> Result<FileId, String> {
+    let path = VirtualPath::new(name).map_err(|e| format!("{e:?}"))?;
+    Ok(RootedPath::new(VirtualRoot::Project, path).intern())
+}
+impl World for Desk {
+    fn library(&self) -> &LazyHash<Library> {
+        &self.library
+    }
+    fn book(&self) -> &LazyHash<FontBook> {
+        self.fonts.book()
+    }
+    fn main(&self) -> FileId {
+        self.main.id()
+    }
+    fn source(&self, id: FileId) -> FileResult<Source> {
+        if id == self.main.id() {
+            Ok(self.main.clone())
+        } else {
+            Err(FileError::AccessDenied)
+        }
+    }
+    // Nothing on the disk can be reached from the template.
+    fn file(&self, id: FileId) -> FileResult<Bytes> {
+        self.files.get(&id).cloned().ok_or(FileError::AccessDenied)
+    }
+    fn font(&self, index: usize) -> Option<Font> {
+        self.fonts.font(index)
+    }
+    fn today(&self, _: Option<Duration>) -> Option<Datetime> {
+        None
+    }
+}
+
+fn names(value: &Value) -> Vec<String> {
+    let all = value.as_array().into_iter().flatten();
+    all.filter_map(|x| x.as_str().map(Into::into)).collect()
+}
+
+/// Turns pictures into files the template can place.
+struct Pictures(Vec<(String, String)>);
+impl Pictures {
+    fn add(&mut self, svg: String) -> String {
+        let name = format!("picture-{}.svg", self.0.len());
+        self.0.push((name.clone(), svg));
+        name
+    }
+    fn walk(&mut self, node: &mut Value, marks: &Marks) -> Result<(), String> {
+        if let Value::Array(all) = node {
+            return all.iter_mut().try_for_each(|n| self.walk(n, marks));
+        }
+        let kind = node["type"].as_str().unwrap_or_default().to_owned();
+        let bad = |e: serde_json::Error| format!("打印版的 <{kind}> 不对：{e}");
+        let mut marks = marks.clone();
+        if kind == "Question" {
+            let among = names(&node["props"]["among"]);
+            if node["props"]["use"] == "reveal" {
+                marks.covered = among;
+            } else {
+                marks.among = among;
+            }
+            self.walk(&mut node["props"]["after"], &Marks::default())?;
+        }
+        if kind == "Board" {
+            let figures = node["props"]["figures"].as_array_mut();
+            for figure in figures.into_iter().flatten() {
+                self.walk(&mut figure["children"], &marks)?;
+            }
+        }
+        if kind == "Diagram" || kind == "Drawing" {
+            let p = &node["props"];
+            marks.lit = names(&p["lit"]);
+            let sheet = |name: String, w: f64, h: f64| json!({ "name": name, "width": w + 6.0, "height": h + 6.0 });
+            let mut ways = Vec::new();
+            if kind == "Diagram" {
+                for way in ["wide", "tall"] {
+                    let plan: picture::Plan =
+                        serde_json::from_value(p[way].clone()).map_err(bad)?;
+                    let name = self.add(picture::diagram(&plan, &marks));
+                    ways.push(sheet(name, plan.width, plan.height));
+                }
+            } else {
+                let it: picture::Drawing = serde_json::from_value(p.clone()).map_err(bad)?;
+                let name = self.add(picture::drawing(&it, &marks));
+                ways.push(sheet(name, it.width, it.height));
+            }
+            node["props"] = json!({ "label": p["label"], "ways": ways });
+        }
+        match node.get_mut("children") {
+            Some(children) => self.walk(children, &marks),
+            None => Ok(()),
+        }
+    }
+}
+
+/// Lays the book out for A4. `fonts` are the folders to take fonts from.
+pub fn paper<'a>(
+    book: &Book,
+    fonts: impl IntoIterator<Item = &'a Path>,
+) -> Result<Vec<u8>, String> {
+    let mut store = FontStore::new();
+    for folder in fonts {
+        store.extend(scan(folder));
+    }
+    for family in NEEDED {
+        if !store.book().contains_family(&family.to_lowercase()) {
+            return Err(format!(
+                "找不到字体 {family}。请在 nix develop 里运行，或用 LECTIO_PRINT_FONTS 指明字体文件夹"
+            ));
+        }
+    }
+    let mut pictures = Pictures(Vec::new());
+    let mut chapters = Vec::new();
+    for chapter in &book.outline.chapters {
+        let mut lessons = Vec::new();
+        for l in &chapter.lessons {
+            let mut nodes = book.handout(&l.id)?;
+            pictures.walk(&mut nodes, &Marks::default())?;
+            lessons
+                .push(json!({ "id": l.id, "number": l.number, "title": l.title, "nodes": nodes }));
+        }
+        chapters.push(json!({ "title": chapter.title, "lessons": lessons }));
+    }
+    let data = json!({ "book": book.manifest, "cut": book.cut, "chapters": chapters });
+    let mut files = HashMap::from([(id("book.json")?, Bytes::from_string(data.to_string()))]);
+    for (name, svg) in pictures.0 {
+        files.insert(id(&name)?, Bytes::from_string(svg));
+    }
+    let desk = Desk {
+        library: LazyHash::new(Library::default()),
+        fonts: store,
+        main: Source::new(id("paper.typ")?, include_str!("paper.typ").into()),
+        files,
+    };
+    let explain = |errors: &[SourceDiagnostic]| {
+        let all: Vec<_> = errors
+            .iter()
+            .map(|e| {
+                let line = typst::WorldExt::range(&desk, e.span)
+                    .and_then(|r| desk.main.lines().byte_to_line(r.start));
+                match line {
+                    Some(n) => format!("paper.typ:{} {}", n + 1, e.message),
+                    None => e.message.to_string(),
+                }
+            })
+            .collect();
+        format!("排版出错：{}", all.join("\n"))
+    };
+    let made = typst::compile::<PagedDocument>(&desk);
+    let document = made.output.map_err(|e| explain(&e))?;
+    // A missing letter would print as an empty box.
+    if !made.warnings.is_empty() {
+        return Err(explain(&made.warnings));
+    }
+    let options = PdfOptions {
+        ident: Smart::Custom(format!("{} {}", book.manifest.id, book.manifest.version)),
+        creator: Smart::Custom(Some("Lectio".into())),
+        ..Default::default()
+    };
+    pdf(&document, &options).map_err(|e| explain(&e))
+}

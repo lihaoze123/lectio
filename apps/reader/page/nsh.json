@@ -1,0 +1,8 @@
+{
+  "name": "Lectio Page",
+  "id": "dev.lectio.page",
+  "version": "0.1.0",
+  "build": 1,
+  "capabilities": { "host": ["lesson.*"], "openUrl": { "schemes": ["https", "http"] } },
+  "web": { "host": "./host.js" }
+}

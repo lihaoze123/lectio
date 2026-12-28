@@ -1,0 +1,19 @@
+{
+  "id": "dev.lectio.samples",
+  "title": "虚拟内存讲义样张",
+  "version": "0.1.0",
+  "authors": ["Lectio"],
+  "source": false,
+  "chapters": [
+    {
+      "title": "从地址到数据",
+      "lessons": [
+        { "file": "split.mdx", "title": "地址拆成两半" },
+        { "file": "lookup.mdx" },
+        { "file": "book/practice.mdx" }
+      ]
+    },
+    { "title": "内存不够时", "lessons": [{ "file": "clock.mdx" }] },
+    { "title": "附：作者画的图", "lessons": [{ "file": "route.mdx" }] }
+  ]
+}
