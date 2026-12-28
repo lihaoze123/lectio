@@ -1,12 +1,14 @@
 // The rules of the learning flow, without any view. Everything lives in memory:
 // the specimen never touches a reader's records.
 import { batch, signal } from "nsh";
-import { quizzes, type Pick, type Quiz } from "./quizzes";
+import { empty, passed, type Given } from "../compose/judge";
+import { isTold, quizzes, type Quiz } from "./quizzes";
 import {
   books,
   isPoint,
   sectionsOf,
   stepsOf,
+  teaches,
   written,
   type Book,
   type Drill,
@@ -20,7 +22,7 @@ export type Outcome = "right" | "hinted" | "wrong" | "unsure";
 export type Kind = "step" | "mix" | "mistakes" | "section" | "exam";
 // Where a set was opened, and so where it returns.
 export type Origin = "map" | "practice" | "mine";
-export type Answer = { value: number | null; text: string; checked: boolean; hint: boolean };
+export type Answer = { given: Given; checked: boolean; hint: boolean };
 export type Round = {
   id: string;
   kind: Kind;
@@ -54,13 +56,13 @@ export type Route =
   | { page: "drill"; round: string }
   | { page: "exam" };
 
-// An answer as it is graded.
-type Given = { value: number | null; hint?: boolean };
-
 export const roundSize = 5;
 const fresh = (): Progress => ({ done: [], skipped: [], visits: {}, outcomes: {}, order: [], rounds: {} });
 const missed = (outcome?: Outcome) => outcome === "wrong" || outcome === "unsure";
-export const isPick = (q: Quiz): q is Pick => q.kind === "pick";
+// Nothing given means the reader asked to see it. A question told in the
+// reader's own words has no outcome.
+export const outcome = (q: Quiz, a: Answer): Outcome | undefined =>
+  isTold(q) ? undefined : empty(a.given) ? "unsure" : !passed(q.task, a.given) ? "wrong" : a.hint ? "hinted" : "right";
 
 // The specimen opens in the middle of the book, where a real reader would be:
 // everything before page replacement is finished, and one question is not yet known.
@@ -93,13 +95,13 @@ export function createFlow(start: "midway" | "empty" = "midway") {
   const step = (id: string) => steps().find((s) => s.id === id);
   const own = () => progress()[book().id] ?? fresh();
   const change = (values: Partial<Progress>) => progress.set({ ...progress(), [book().id]: { ...own(), ...values } });
-  const picks = (ids: string[]) => ids.filter((id) => isPick(quizzes[id]));
+  const graded = (ids: string[]) => ids.filter((id) => !isTold(quizzes[id]));
 
   // Questions answered anywhere count here too: a set is done when each of its
   // questions has an answer, whichever page asked for it.
   const isDone = (s: Step) =>
     own().done.includes(s.id) ||
-    (s.kind === "drill" && written(s) && picks(s.questions).every((q) => own().outcomes[q] !== undefined));
+    (s.kind === "drill" && written(s) && graded(s.questions).every((q) => own().outcomes[q] !== undefined));
   // What a set still owes: questions answered, but not yet right. Reading owes nothing.
   const owed = (s: Step) => (isPoint(s) ? [] : s.questions.filter((q) => missed(own().outcomes[q])));
   const begun = (s: Step) => (isPoint(s) ? !!own().visits[s.id] : !!pending(s.id)) && !isDone(s);
@@ -138,7 +140,7 @@ export function createFlow(start: "midway" | "empty" = "midway") {
       // Questions answered elsewhere in the meantime are not asked again.
       const left = old.questions
         .map((q, i) => ({ q, a: old.answers[i] }))
-        .filter(({ q, a }) => kind !== "step" || a.checked || !isPick(q) || own().outcomes[q.id] === undefined);
+        .filter(({ q, a }) => kind !== "step" || a.checked || isTold(q) || own().outcomes[q.id] === undefined);
       const open = left.findIndex(({ a }) => !a.checked);
       if (left.length && (kind === "exam" || open >= 0))
         round = {
@@ -157,7 +159,7 @@ export function createFlow(start: "midway" | "empty" = "midway") {
       index: 0,
       finished: false,
       questions: ids.map((q) => quizzes[q]),
-      answers: ids.map(() => ({ value: null, text: "", checked: false, hint: false })),
+      answers: ids.map(() => ({ given: [], checked: false, hint: false })),
     };
     batch(() => {
       offered.set(undefined);
@@ -214,38 +216,50 @@ export function createFlow(start: "midway" | "empty" = "midway") {
   }
 
   const mistakes = () => own().order.filter((id) => missed(own().outcomes[id]));
-  const owner = (id: string) => step(quizzes[id].point);
+  const owner = (id: string) => steps().find((s) => teaches(s, quizzes[id]));
   // Only what has been taught is asked.
   const reached = () => {
     const known = new Set<string>(Object.keys(own().outcomes));
     for (const q of Object.keys(quizzes)) {
       const from = owner(q);
-      if (isPick(quizzes[q]) && from && written(from) && isDone(from)) known.add(q);
+      if (!isTold(quizzes[q]) && from && written(from) && isDone(from)) known.add(q);
     }
     return [...known];
   };
   // What went wrong comes first, then what needed a hint, then what is new. What
   // was right waits until nothing else is left, the longest ago first.
+  const rank = (id: string) => {
+    const o = own().outcomes[id];
+    return missed(o) ? 0 : o === "hinted" ? 1 : !o ? 2 : 3;
+  };
   function mix() {
-    const rank = (id: string) => {
-      const o = own().outcomes[id];
-      return missed(o) ? 0 : o === "hinted" ? 1 : !o ? 2 : 3;
-    };
     const all = reached().sort(
       (a, b) => rank(a) - rank(b) || own().order.indexOf(a) - own().order.indexOf(b),
     );
     const due = all.filter((id) => rank(id) < 3);
     return (due.length ? due : all).slice(0, roundSize);
   }
+  // What the next round is made of, for the line under its button.
+  function makeup() {
+    const ids = mix();
+    const n = (r: number) => ids.filter((id) => rank(id) === r).length;
+    if (!ids.length) return "";
+    if (n(3)) return "学过的题都做对过了，挑最久没做的 " + ids.length + " 题。";
+    const from = [
+      [n(0), "上次没做对的"],
+      [n(1), "看过提示的"],
+      [n(2), "没做过的"],
+    ].filter(([many]) => many);
+    return ids.length + " 题" + (from.length === 1 ? (ids.length > 1 ? "，都是" : "，是") + from[0][1] : "：" + from.map(([many, what]) => many + " 道" + what).join("，")) + "。";
+  }
   function pending(id: string) {
     const round = own().rounds[id];
     return round && !round.finished ? round : undefined;
   }
   const practice = () => begin("mix", "mix", "练习", mix(), "practice");
-  const redo = (origin: Origin = "practice") =>
-    begin("mistakes", "mistakes", "错题", mistakes().slice(0, roundSize), origin);
+  const redo = () => begin("mistakes", "mistakes", "错题", mistakes().slice(0, roundSize), "mine");
   const ofSection = (section: Section) =>
-    picks(Object.keys(quizzes)).filter((q) => owner(q)?.section === section.id);
+    graded(Object.keys(quizzes)).filter((q) => owner(q)?.section === section.id);
   const practiceSection = (section: Section) => {
     const ids = ofSection(section);
     const weight = (id: string) => (missed(own().outcomes[id]) ? 0 : own().outcomes[id] ? 2 : 1);
@@ -257,7 +271,8 @@ export function createFlow(start: "midway" | "empty" = "midway") {
       "practice",
     );
   };
-  const exam = () => begin("exam", "exam", book().exam!.title, book().exam!.questions, "practice");
+  const examTitle = () => "第 " + (book().exam!.chapter + 1) + " 章测验";
+  const exam = () => begin("exam", "exam", examTitle(), book().exam!.questions, "practice");
 
   const round = () => {
     const at = route();
@@ -277,10 +292,7 @@ export function createFlow(start: "midway" | "empty" = "midway") {
       order: [...own().order.filter((other) => other !== id), id],
     });
   }
-  // A question told in the reader's own words has no outcome.
-  const outcome = (q: Quiz, a: Given): Outcome | undefined =>
-    !isPick(q) ? undefined : a.value === null ? "unsure" : a.value !== q.correct ? "wrong" : a.hint ? "hinted" : "right";
-  function grade(q: Quiz, a: Given) {
+  function grade(q: Quiz, a: Answer) {
     const o = outcome(q, a);
     if (o) record(q.id, o);
   }
@@ -293,7 +305,7 @@ export function createFlow(start: "midway" | "empty" = "midway") {
   }
   function giveUp() {
     batch(() => {
-      answer({ value: null });
+      answer({ given: [] });
       check();
     });
   }
@@ -351,6 +363,9 @@ export function createFlow(start: "midway" | "empty" = "midway") {
     mistakes,
     reached,
     mix,
+    makeup,
+    owner,
+    examTitle,
     pending,
     practice,
     redo,
@@ -359,7 +374,6 @@ export function createFlow(start: "midway" | "empty" = "midway") {
     exam,
     round,
     answer,
-    outcome,
     check,
     giveUp,
     advance,
@@ -371,8 +385,21 @@ export function createFlow(start: "midway" | "empty" = "midway") {
       const all = stepsOf(b).filter((s) => isPoint(s) && (c === undefined || s.chapter === c));
       return { done: all.filter((s) => done.includes(s.id)).length, all: all.length };
     },
-    // The sections a reader can practise now.
-    practicable: () => sectionsOf(book()).filter((s) => ofSection(s).some((q) => reached().includes(q))),
+    // What a reader can practise now, by chapter, the one being learnt first.
+    // An exam belongs to its chapter, and opens before anything there is learnt.
+    practicable: () => {
+      const known = reached();
+      const here = (next() ?? step(own().last ?? ""))?.chapter ?? 0;
+      return book()
+        .chapters.map((chapter, index) => ({
+          index,
+          title: "第 " + (index + 1) + " 章 " + chapter.title,
+          sections: chapter.sections.filter((s) => ofSection(s).some((q) => known.includes(q))),
+          exam: book().exam?.chapter === index,
+        }))
+        .filter((c) => c.sections.length || c.exam)
+        .sort((a, b) => Number(b.index === here) - Number(a.index === here) || a.index - b.index);
+    },
     go: (tab: Tab) => {
       batch(() => {
         offered.set(undefined);

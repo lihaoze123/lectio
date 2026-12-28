@@ -1,8 +1,8 @@
 import { expect, open, test, type App } from "nsh/test";
-import { createFlow, isPick } from "../../playground/flow/course";
-import { quizzes, type Pick } from "../../playground/flow/quizzes";
+import { createFlow } from "../../playground/flow/course";
+import { isTold, quizzes } from "../../playground/flow/quizzes";
 import { lessons } from "../../playground/compose/lessons.generated";
-import { books, find, isPoint, sectionsOf, stepsOf, type Drill } from "../../playground/flow/outline";
+import { books, find, isPoint, sectionsOf, stepsOf, teaches, type Drill } from "../../playground/flow/outline";
 
 const phone = { width: 390, height: 844, platform: "linux", reducedMotion: true } as const;
 const desktop = { ...phone, width: 1280, height: 860 } as const;
@@ -26,31 +26,43 @@ function replay(rule: "fifo" | "lru", frames: number, pages: number[]) {
 }
 const farthest = (held: number[], next: number[]) =>
   [...held].sort((a, b) => (next.indexOf(b) + 1 || 99) - (next.indexOf(a) + 1 || 99))[0];
-const chosen = (id: string) => {
-  const quiz = quizzes[id] as Pick;
-  return quiz.options[quiz.correct];
+// A right answer, as the page would hand it over.
+const answerTo = (id: string): readonly string[] => {
+  const { answer, blanks } = quizzes[id].task;
+  return answer ?? blanks!.map((b) => b.answer);
 };
 
 test("题目的答案与重新推演的结果一致", () => {
-  const page = (n: number) => "第 " + n + " 页";
-  expect(chosen("fifo-hit")).toBe(page(replay("fifo", 3, [2, 5, 3, 2, 6]).left[0]));
-  expect(chosen("lru-hit")).toBe(page(replay("lru", 3, [2, 5, 3, 2, 6]).left[0]));
-  expect(chosen("fifo-victim")).toBe(page(replay("fifo", 3, [4, 1, 2, 5]).left[0]));
-  expect(chosen("oldest")).toBe(page(replay("lru", 3, [1, 2, 3, 1, 2, 4]).left[0]));
-  expect(chosen("empty")).toBe(replay("fifo", 3, [1, 2, 1, 3]).left.length + " 次");
-  expect(chosen("opt-last")).toBe(page(farthest([1, 2, 3], [1, 3, 1, 2])));
-  expect(chosen("future")).toBe(page(farthest([1, 2, 3], [3, 1, 3, 1])));
-  expect(chosen("translate")).toBe(String(5 * 1024 + (2100 % 1024)));
-  expect(chosen("lookup")).toBe(String(6 * 4096 + 20));
-  expect(chosen("decimal")).toBe(String(parseInt("1101", 2)));
+  const is = (id: string, ...values: (string | number)[]) => expect(answerTo(id)).toEqual(values.map(String));
+  is("fifo-hit", replay("fifo", 3, [2, 5, 3, 2, 6]).left[0]);
+  is("lru-hit", replay("lru", 3, [2, 5, 3, 2, 6]).left[0]);
+  is("fifo-victim", replay("fifo", 3, [4, 1, 2, 5]).left[0]);
+  is("oldest", replay("lru", 3, [1, 2, 3, 1, 2, 4]).left[0]);
+  const empty = replay("fifo", 3, [1, 2, 1, 3]);
+  is("empty", empty.faults, empty.left.length);
+  is("opt-last", farthest([1, 2, 3], [1, 3, 1, 2]));
+  is("future", farthest([1, 2, 3], [3, 1, 3, 1]));
+  is("clock-zero", [4, 5, 2, 7].find((page) => ![4, 5].includes(page))!);
+  is("translate", 5 * 1024 + (2100 % 1024));
+  is("offset", Math.log2(8 * 1024));
+  is("lookup", 6 * 4096 + 20);
+  is("window", new Set([2, 1, 3, 2, 4]).size);
+  is("decimal", parseInt("1101", 2));
+  is("count", 2 ** 5);
 });
 
-test("每道题都有出处和逐项反馈，标识不重复", () => {
-  const ids = books.flatMap(stepsOf).map((s) => s.id);
-  expect(new Set(ids).size).toBe(ids.length);
+test("每道题都有出处，判对错的题都有提示和讲解，标识不重复", () => {
+  const steps = books.flatMap(stepsOf);
+  expect(new Set(steps.map((s) => s.id)).size).toBe(steps.length);
+  const files = Object.entries(lessons).filter(([name]) => name.endsWith(".practice"));
+  const all = files.flatMap(([, { manifest }]) => manifest.questions.map((q) => q.name));
+  expect(new Set(all).size).toBe(all.length);
   for (const quiz of Object.values(quizzes)) {
-    expect(ids).toContain(quiz.point);
-    if (isPick(quiz)) expect(quiz.feedback.length).toBe(quiz.options.length);
+    expect(steps.filter((s) => teaches(s, quiz)).length).toBe(1);
+    expect(!!quiz.task.right).toBe(true);
+    if (!isTold(quiz)) expect(!!quiz.task.hint && !!(quiz.task.wrong || quiz.task.notes)).toBe(true);
+    // Every wrong choice said in words has its own answer.
+    for (const { id } of quiz.task.options ?? []) expect(quiz.task.answer!.includes(id) || !!quiz.task.notes?.[id]).toBe(true);
   }
 });
 
@@ -86,19 +98,19 @@ test("一道题只记一份：在练习页做完，地图上的小节练习也�
   const drill = f.steps().find((s) => s.id === "os-3-4-drill") as Drill;
   for (const id of ["why", "fifo", "opt", "lru"]) f.finish(id);
   f.drill(drill);
-  const first = f.round()!.questions[0] as Pick;
-  f.answer({ value: first.correct });
+  const first = f.round()!.questions[0];
+  f.answer({ given: answerTo(first.id) });
   f.check();
   f.leave();
   // Nothing answered right comes back while something new is left.
   expect(f.mix()).not.toContain(first.id);
-  for (const id of drill.questions.filter((q) => isPick(quizzes[q]) && q !== first.id)) f.record(id, "right");
+  for (const id of drill.questions.filter((q) => !isTold(quizzes[q]) && q !== first.id)) f.record(id, "right");
   expect(f.isDone(drill)).toBe(true);
   f.record("oldest", "wrong");
   expect(f.owed(drill)).toEqual(["oldest"]);
   f.drill(drill, "owed");
   expect(f.round()!.questions.map((q) => q.id)).toEqual(["oldest"]);
-  f.answer({ value: (quizzes.oldest as Pick).correct });
+  f.answer({ given: answerTo("oldest") });
   f.check();
   f.advance();
   expect(f.owed(drill)).toEqual([]);
@@ -111,15 +123,15 @@ test("讲义里的题不进学习记录，练习只出学完的知识点的题",
   expect(f.reached()).toContain("fifo-hit");
   expect(f.reached()).not.toContain("lru-hit");
   expect(f.owed(f.step("fifo")!)).toEqual([]);
-  // Every question can be asked under its own name only.
-  for (const { manifest } of Object.values(lessons)) for (const q of manifest.questions) expect(q.name in quizzes).toBe(false);
+  // A question in a lesson never passes for one that is recorded.
+  for (const [name, { manifest }] of Object.entries(lessons)) if (!name.endsWith(".practice")) for (const q of manifest.questions) expect(q.name in quizzes).toBe(false);
 });
 
 test("做到一半的小节练习，回来停在第一道没做的题", () => {
   const f = createFlow();
   const drill = f.steps().find((s) => s.id === "os-3-4-drill") as Drill;
   f.drill(drill);
-  f.answer({ value: 1 });
+  f.answer({ given: ["1"] });
   f.check();
   f.leave();
   f.record("oldest", "right");
@@ -131,7 +143,7 @@ test("测验交卷前不判题，成绩留得住", () => {
   const f = createFlow();
   const before = { ...f.own().outcomes };
   f.exam();
-  f.answer({ value: 0 });
+  f.answer({ given: ["24576"] });
   f.advance();
   f.leave();
   expect(f.own().outcomes).toEqual(before);
@@ -282,26 +294,110 @@ test("样张没写的节点说明白，不给开始按钮", async () => {
 test("小节练习做完看结果，回忆不计分，回地图写明还差几题", async () => {
   const app = await open("../../playground/Flow.tsx", phone);
   await drilling(app);
-  for (const value of [1, 0, 0]) {
-    await app.press("option-" + value);
-    await app.press("proceed");
-    await app.press("proceed");
-  }
+  // The part pressed is the answer, and there is no second try.
+  await app.press("ask-1");
+  await app.press("proceed");
+  await app.waitFor("1 比 4 晚装入。");
+  expect(app.accessibility("ask-1")?.name).toContain("不对");
+  expect(app.accessibility("ask-4")?.name).toContain("正确");
+  await app.press("proceed");
+  await app.press("ask-3");
+  await app.press("proceed");
+  await app.press("proceed");
+  await app.type("ask-blank-0", "3");
+  await app.type("ask-blank-1", "0");
+  await app.press("proceed");
+  expect(app.shows("answers")).toBe(false);
+  await app.press("proceed");
   await app.press("give-up");
+  expect(app.accessibility("ask-2")?.name).toContain("正确");
   await app.press("explain");
   await app.waitFor("explained");
   await app.keyboard.press("escape");
   await app.waitUntil(() => !app.shows("explained"));
   await app.press("proceed");
-  await app.type("tell", "看的时间不一样");
-  expect(app.shows("reference")).toBe(false);
+  await app.type("ask-text", "看的时间不一样");
   await app.press("proceed");
-  await app.waitFor("reference");
+  await app.waitFor("参考说法");
   await app.press("proceed");
   await app.waitFor("答对 2 题，共 4 题");
+  await app.press("again-0");
+  await app.waitFor("again-0-shown-4");
+  expect(app.accessibility("again-0-shown-1")?.name).toContain("不对");
   await app.press("result-next");
   await app.waitFor("learn");
   expect(app.accessibility("step-os-3-4-drill")?.name).toContain("2 题没掌握");
+});
+
+test("练习首页：一个按钮，下面按章列学过的小节，测验在本章末尾", async () => {
+  for (const size of [phone, desktop]) {
+    const app = await open("../../playground/Flow.tsx", size);
+    await app.press("tab-practice");
+    await app.waitFor("1 题，是上次没做对的。");
+    expect(app.shows("mistakes")).toBe(false);
+    expect(app.shows("第 3 章 内存管理")).toBe(true);
+    expect(app.accessibility("practise-os-3-2")?.name).toContain("1 题没掌握");
+    expect(app.shows("practise-os-3-4")).toBe(false);
+    expect(app.layout("exam")!.y).toBeGreaterThan(app.layout("practise-os-3-2")!.y);
+    // One wrong number says what went wrong, and the right one is shown.
+    await app.press("practice-start");
+    await app.type("ask-blank-0", "24576");
+    await app.keyboard.press("enter");
+    await app.waitFor("这是页框 6 的起点，还差偏移。");
+    expect(app.texts("answers")).toEqual(["正确答案：24596"]);
+    // The same key goes on from there.
+    await app.keyboard.press("enter");
+    await app.waitFor("result");
+    await app.press("result-next");
+    await app.press("practice-start");
+    await app.press("give-up");
+    expect(app.accessibility("ask-blank-0")?.name).toContain("正确");
+    expect(app.shows("answers")).toBe(false);
+    await app.press("drill-close");
+    await app.waitFor("practice");
+  }
+});
+
+test("首页说清这一轮的题从哪来，正在学的章排在最前", () => {
+  const f = createFlow();
+  f.leavePoint(f.step("fifo") as Parameters<typeof f.leavePoint>[0]);
+  expect(f.makeup()).toBe("3 题：1 道上次没做对的，2 道没做过的。");
+  f.record("fifo-hit", "hinted");
+  f.record("fifo-victim", "right");
+  expect(f.makeup()).toBe("2 题：1 道上次没做对的，1 道看过提示的。");
+  for (const id of f.reached()) f.record(id, "right");
+  expect(f.makeup()).toBe("学过的题都做对过了，挑最久没做的 " + f.mix().length + " 题。");
+  expect(f.practicable().map((c) => c.index)).toEqual([2]);
+  const none = createFlow("empty");
+  expect(none.mix()).toEqual([]);
+});
+
+test("测验里各种作答都能先填着，320 宽时填空和图不越出底板", async () => {
+  const app = await open("../../playground/Flow.tsx", { ...phone, width: 320, height: 640 });
+  await app.press("tab-practice");
+  await app.press("exam");
+  await app.press("exam-start");
+  const inside = (id: string) => {
+    const [box, tray] = [app.layout(id)!, app.layout("ask-content")!];
+    expect(tray.x >= 0 && tray.x + tray.width <= 320).toBe(true);
+    expect(box.x >= tray.x && box.x + box.width <= tray.x + tray.width - 16).toBe(true);
+  };
+  await app.waitFor("ask-blank-0");
+  inside("ask-blank-0");
+  await app.type("ask-blank-0", "24596");
+  await app.press("proceed");
+  await app.press("ask-option-1");
+  await app.press("proceed");
+  await app.waitFor("ask-blank-1");
+  inside("ask-blank-1");
+  await app.press("previous");
+  await app.press("previous");
+  // Kept as it was, and not a word about whether it is right.
+  expect(app.accessibility("ask-blank-0")?.name).not.toContain("正确");
+  for (let i = 0; i < 5; i++) await app.press("proceed");
+  inside("ask-blank-0");
+  await app.press("proceed");
+  await app.waitFor("答对 2 题，共 6 题");
 });
 async function drilling(app: App) {
   await app.press("where");

@@ -1,10 +1,12 @@
-import { Scroll, Text, View, signal } from "nsh";
+import { Scroll, Text, View, batch, signal, untracked } from "nsh";
 import { Action } from "../../src/ui/design/button";
-import { ChoiceList, FinishMark } from "../../src/ui/design/choice";
+import { FinishMark } from "../../src/ui/design/choice";
 import { Disclosure } from "../../src/ui/design/disclosure";
 import { ink, t, tool, type } from "../../src/ui/design/theme";
 import { Paragraph } from "../../src/ui/design/type";
-import { Draft } from "../primitives/reflect";
+import { empty, filled, passed, slip } from "../compose/judge";
+import { QuestionPart, read } from "../compose/lesson";
+import { lessons } from "../compose/lessons.generated";
 import { Paper } from "./paper";
 import {
   Arrive,
@@ -23,8 +25,8 @@ import {
   Title,
   top,
 } from "./parts";
-import { isPick, type Flow } from "./course";
-import type { Pick } from "./quizzes";
+import { outcome, type Answer, type Flow } from "./course";
+import { isTold, type Quiz } from "./quizzes";
 import { isPoint } from "./outline";
 
 export function DrillPage(props: { flow: Flow }) {
@@ -39,6 +41,21 @@ export function DrillPage(props: { flow: Flow }) {
   );
 }
 
+type Held = Parameters<typeof QuestionPart>[0]["held"];
+// The question itself. Its little program runs as long as it is on the page.
+function Body(props: { id: string; quiz: Quiz; held: Held }) {
+  const { quiz } = props;
+  return <QuestionPart id={props.id} reading={read(props.id, lessons[quiz.file])} task={quiz.task} held={props.held} />;
+}
+// A wrong blank keeps what was filled in. What belongs there is said below.
+function Fits(props: { task: Quiz["task"] }) {
+  return (
+    <Text testID="answers" style={{ ...tool.content, color: ink("title") }}>
+      {"正确答案：" + (props.task.blanks ?? []).map((b) => b.answer).join("，")}
+    </Text>
+  );
+}
+
 function Asking(props: { flow: Flow }) {
   const { flow } = props;
   const round = () => flow.round()!;
@@ -48,23 +65,20 @@ function Asking(props: { flow: Flow }) {
   const last = () => round().index + 1 === round().questions.length;
   const explain = signal(false);
   const lesson = () => {
-    const step = flow.step(q().point);
+    const step = flow.owner(q().id);
     return step && isPoint(step) && step.lesson ? step : undefined;
   };
-  // The type of a question never changes while it is on the page.
-  const p = () => q() as Pick;
-  const blank = () => round().answers.filter((x) => x.value === null).length;
-  const given = () => (isPick(q()) ? a().value !== null : a().text.trim() !== "");
+  const blank = () => round().answers.filter((x) => empty(x.given)).length;
+  const given = () => filled(q().task, a().given);
   function proceed() {
     if (exam || a().checked) flow.advance();
     else if (given()) flow.check();
   }
   const pick = (i: number) => () => {
-    if (isPick(q()) && !a().checked && i < p().options.length) flow.answer({ value: i });
+    const option = q().task.options?.[i];
+    if (option && !a().checked) flow.answer({ given: [option.id] });
   };
   const keys = { escape: flow.leave, enter: proceed, "1": pick(0), "2": pick(1), "3": pick(2), "4": pick(3) };
-  const reason = () =>
-    a().value === null ? p().explanation : p().feedback[a().value!];
   return (
     <View class="flex-1" testID="drill">
       <If when={!explain()}>
@@ -85,55 +99,72 @@ function Asking(props: { flow: Flow }) {
         </Flush>
       </Column>
       <Each of={[round().index]} key={(i) => i}>
-        {() => (
-          <Arrive>
-            <Scroll testID="question-scroll" class="flex-1">
-              <Column top={top()} bottom={t.space[24]}>
-                <View style={{ gap: t.gap.block }}>
-                  <Text testID="question" role="header" style={{ ...type().heading, color: ink("title") }}>
-                    {q().prompt}
-                  </Text>
-                  <If when={isPick(q())} else={<Telling flow={flow} />}>
-                  <ChoiceList
-                    id="option"
-                    prompt={p().prompt}
-                    options={p().options}
-                    value={a().value}
-                    correctIndex={a().checked ? p().correct : undefined}
-                    onSelect={(value) => flow.answer({ value })}
-                  />
-                  <If when={!exam && !a().checked}>
-                    <View style={{ gap: t.gap.label }}>
-                      <Disclosure open={a().hint}>
-                        <Text testID="hint" style={{ ...tool.content, color: ink("body") }}>
-                          {p().hint}
-                        </Text>
-                      </Disclosure>
-                      <If when={!a().hint}>
-                        <View class="self-start" style={{ marginLeft: -t.component.control.padX }}>
-                          <Action id="ask-hint" label="提示" onPress={() => flow.answer({ hint: true })} />
-                        </View>
-                      </If>
-                    </View>
-                  </If>
-                  <Disclosure open={a().checked}>
-                    <View style={{ gap: t.gap.label }} accessibilityLiveRegion="polite">
-                      <Text testID="reason" style={{ ...tool.content, color: ink("body") }}>
-                        {reason()}
+        {(at) => {
+          // It stays this question while the next one is already on its way.
+          const i = untracked(at);
+          const quiz = untracked(round).questions[i];
+          const { task } = quiz;
+          const mine = () => round().answers[i];
+          const good = () => passed(task, mine().given);
+          const held: Held = {
+            given: () => mine().given,
+            set: (value) => flow.answer({ given: value }),
+            checked: () => mine().checked,
+            check: proceed,
+            final: true,
+          };
+          return (
+            <Arrive>
+              <Scroll testID="question-scroll" class="flex-1" keyboardShouldPersistTaps="handled">
+                <Column top={top()} bottom={t.space[24]}>
+                  <View style={{ gap: t.gap.block }}>
+                    <View style={{ gap: t.gap.inline }}>
+                      <Text testID="question" role="header" style={{ ...type().heading, color: ink("title") }}>
+                        {task.label}
                       </Text>
-                      <If when={a().value !== p().correct && !!lesson()}>
-                        <View class="self-start" style={{ marginLeft: -t.component.control.padX }}>
-                          <Action id="explain" label="看讲解" popup onPress={() => explain.set(true)} />
-                        </View>
+                      <If when={isTold(quiz)}>
+                        <Caption>写给自己看，不算对错。</Caption>
                       </If>
                     </View>
-                  </Disclosure>
-                  </If>
-                </View>
-              </Column>
-            </Scroll>
-          </Arrive>
-        )}
+                    <Body id="ask" quiz={quiz} held={held} />
+                    <If when={!exam && !mine().checked && !!task.hint}>
+                      <View style={{ gap: t.gap.label }}>
+                        <Disclosure open={mine().hint}>
+                          <Text testID="hint" style={{ ...tool.content, color: ink("body") }}>
+                            {task.hint ?? ""}
+                          </Text>
+                        </Disclosure>
+                        <If when={!mine().hint}>
+                          <View class="self-start" style={{ marginLeft: -t.component.control.padX }}>
+                            <Action id="ask-hint" label="提示" onPress={() => flow.answer({ hint: true })} />
+                          </View>
+                        </If>
+                      </View>
+                    </If>
+                    <Disclosure open={mine().checked}>
+                      <View style={{ gap: t.gap.label }} accessibilityLiveRegion="polite">
+                        <If when={isTold(quiz)}>
+                          <Caption>参考说法</Caption>
+                        </If>
+                        <If when={!!task.blanks && !good() && !empty(mine().given)}>
+                          <Fits task={task} />
+                        </If>
+                        <Text testID="reason" style={{ ...tool.content, color: ink("body") }}>
+                          {(good() || empty(mine().given) || isTold(quiz) ? task.right : (slip(task, mine().given) ?? task.wrong ?? task.right)) ?? ""}
+                        </Text>
+                        <If when={!good() && !isTold(quiz) && !!lesson()}>
+                          <View class="self-start" style={{ marginLeft: -t.component.control.padX }}>
+                            <Action id="explain" label="看讲解" popup onPress={() => explain.set(true)} />
+                          </View>
+                        </If>
+                      </View>
+                    </Disclosure>
+                  </View>
+                </Column>
+              </Scroll>
+            </Arrive>
+          );
+        }}
       </Each>
       <If when={exam && last() && blank() > 0}>
         <Column>
@@ -146,7 +177,7 @@ function Asking(props: { flow: Flow }) {
           else={
             <If when={!a().checked}>
               <Side>
-              <Action id="give-up" size="large" label={isPick(q()) ? "不会做" : "直接看参考"} onPress={flow.giveUp} />
+              <Action id="give-up" size="large" label={isTold(q()) ? "直接看参考" : "不会做"} onPress={flow.giveUp} />
               </Side>
             </If>
           }
@@ -164,11 +195,11 @@ function Asking(props: { flow: Flow }) {
         <Main>
           <Action
             id="proceed"
-            variant={exam && !last() && a().value === null ? "secondary" : "primary"}
+            variant={exam && !last() && !given() ? "secondary" : "primary"}
             swapLabel
             disabled={!exam && !a().checked && !given()}
             label={
-              exam ? (last() ? "交卷" : a().value === null ? "先跳过" : "下一题") : a().checked ? "继续" : isPick(q()) ? "检查" : "对照一下"
+              exam ? (last() ? "交卷" : given() ? "下一题" : "先跳过") : a().checked ? "继续" : isTold(q()) ? "对照一下" : "检查"
             }
             onPress={proceed}
           />
@@ -187,32 +218,32 @@ function Asking(props: { flow: Flow }) {
   );
 }
 
-// Written first, compared after. Nobody grades it but the reader.
-function Telling(props: { flow: Flow }) {
-  const { flow } = props;
-  const round = () => flow.round()!;
-  const q = () => {
-    const now = round().questions[round().index];
-    return now.kind === "tell" ? now : undefined;
-  };
-  const a = () => round().answers[round().index];
+// A question that is owed, with what was answered and what is right.
+function Owed(props: { id: string; quiz: Quiz; answer: Answer }) {
+  const { quiz, answer } = props;
+  const open = signal(false);
+  // Drawn when it is first wanted, and kept while it closes.
+  const drawn = signal(false);
+  const held: Held = { given: () => answer.given, set: () => {}, checked: () => true, check: () => {}, final: true };
   return (
-    <View style={{ gap: t.gap.paragraph }}>
-      <Caption>写给自己看，不算对错。</Caption>
-      <Draft
-        id="tell"
-        label="你的说法"
-        value={a().text}
-        placeholder="想到什么先写什么"
-        height={t.space[48] * 2 + t.space[24]}
-        locked={a().checked}
-        onChange={(text) => flow.answer({ text })}
+    <View>
+      <Row
+        id={props.id}
+        title={quiz.task.label}
+        expanded={open()}
+        onPress={() => batch(() => { drawn.set(true); open.set(!open()); })}
       />
-      <Disclosure open={a().checked}>
-        <View testID="reference" style={{ gap: t.gap.label }}>
-          <Caption>参考说法</Caption>
-          <Text style={{ ...tool.content, color: ink("title") }}>{q()?.reference ?? ""}</Text>
-          <Text style={{ ...tool.content, color: ink("body") }}>{q()?.look ?? ""}</Text>
+      <Disclosure open={open()}>
+        <View style={{ paddingHorizontal: t.space[12], paddingTop: t.space[8], paddingBottom: t.space[24], gap: t.gap.paragraph }}>
+          <If when={drawn()}>
+            <Body id={props.id + "-shown"} quiz={quiz} held={held} />
+          </If>
+          <View style={{ gap: t.gap.label }}>
+            <If when={!!quiz.task.blanks && !empty(answer.given)}>
+              <Fits task={quiz.task} />
+            </If>
+            <Text style={{ ...tool.content, color: ink("body") }}>{quiz.task.right ?? ""}</Text>
+          </View>
         </View>
       </Disclosure>
     </View>
@@ -222,11 +253,11 @@ function Telling(props: { flow: Flow }) {
 function Result(props: { flow: Flow }) {
   const { flow } = props;
   const round = flow.round()!;
-  const outcomes = round.questions.map((q, i) => flow.outcome(q, round.answers[i]));
+  const outcomes = round.questions.map((q, i) => outcome(q, round.answers[i]));
   const graded = outcomes.filter((o) => o !== undefined).length;
   const right = outcomes.filter((o) => o === "right" || o === "hinted").length;
   const again = round.questions.flatMap((q, i) =>
-    isPick(q) && (outcomes[i] === "wrong" || outcomes[i] === "unsure") ? [{ q, a: round.answers[i] }] : [],
+    outcomes[i] === "wrong" || outcomes[i] === "unsure" ? [{ q, a: round.answers[i] }] : [],
   );
   const goesOn = round.origin === "map" ? "回地图" : "完成";
   return (
@@ -244,30 +275,9 @@ function Result(props: { flow: Flow }) {
                 <Caption>{again.length ? "下面这些会在下次练习里再出现。" : round.title}</Caption>
               </View>
               <Rows>
-                {again.map(({ q, a }, i) => {
-                  const open = signal(false);
-                  return (
-                    <View>
-                      <Row
-                        id={"again-" + i}
-                        title={q.prompt}
-                        right={open() ? "收起" : "看答案"}
-                        onPress={() => open.set(!open())}
-                      />
-                      <Disclosure open={open()}>
-                        <View style={{ paddingHorizontal: t.space[12], paddingBottom: t.space[16], gap: t.gap.label }}>
-                          <Text style={{ ...tool.content, color: ink("title") }}>
-                            {"正确答案：" + q.options[q.correct]}
-                          </Text>
-                          <If when={a.value !== null}>
-                            <Caption>{"你选了：" + q.options[a.value ?? 0]}</Caption>
-                          </If>
-                          <Text style={{ ...tool.content, color: ink("body") }}>{q.explanation}</Text>
-                        </View>
-                      </Disclosure>
-                    </View>
-                  );
-                })}
+                {again.map(({ q, a }, i) => (
+                  <Owed id={"again-" + i} quiz={q} answer={a} />
+                ))}
               </Rows>
             </View>
           </Column>
@@ -296,7 +306,7 @@ export function ExamIntro(props: { flow: Flow }) {
       <Scroll class="flex-1">
         <Column top={top()}>
           <View style={{ gap: t.gap.paragraph }}>
-            <Title>{flow.book().exam!.title}</Title>
+            <Title>{flow.examTitle()}</Title>
             <Paragraph
               markdown={
                 "一共 " + flow.book().exam!.questions.length + " 题，做完一起看结果。中途没有提示和答案，可以回头改。\n\n结果会记进学习记录，答错的题以后会在练习里再出现。"

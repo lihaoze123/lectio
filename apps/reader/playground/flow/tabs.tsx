@@ -1,14 +1,13 @@
 import { Scroll, Text, View, setColorScheme, signal, type InputRef } from "nsh";
 import { Radio, RadioGroup } from "nsh/base";
 import { Action } from "../../src/ui/design/button";
-import { Disclosure } from "../../src/ui/design/disclosure";
 import { SearchBox } from "../../src/ui/design/search";
 import { slidingThumb } from "../../src/ui/design/thumb";
 import { compact, hit, ink, quietMotion, ring, t, tint, tool, type } from "../../src/ui/design/theme";
 import { Bar, Caption, Column, Flush, Row, Rows, Title, top } from "./parts";
 import { BookRows } from "./map";
 import type { Flow } from "./course";
-import { find, type Hit } from "./outline";
+import { find, type Hit, type Section } from "./outline";
 
 function Heading(props: { children: string }) {
   return (
@@ -22,90 +21,80 @@ const wideButton = () => ({ alignItems: compact() ? ("stretch" as const) : ("fle
 
 export function PracticeTab(props: { flow: Flow }) {
   const { flow } = props;
-  const sections = signal(false);
   const pending = () => flow.pending("mix");
-  const missed = () => flow.mistakes().length;
-  const ready = () => flow.mix().length;
+  const ready = () => flow.mix().length > 0 || !!pending();
+  const state = (section: Section) => {
+    const outcomes = flow.ofSection(section).map((id) => flow.own().outcomes[id]);
+    const owed = outcomes.filter((o) => o === "wrong" || o === "unsure").length;
+    if (flow.pending("section-" + section.id)) return "没做完";
+    if (owed) return owed + " 题没掌握";
+    return outcomes.some((o) => o === undefined) ? outcomes.length + " 题" : "全对";
+  };
+  const score = () => {
+    const last = flow.own().exam;
+    return flow.pending("exam") ? "没做完" : last ? "上次 " + last.right + " / " + last.total : flow.book().exam!.questions.length + " 题";
+  };
   return (
     <Scroll class="flex-1" testID="practice">
       <Column top={top()} bottom={t.pilot.page.end}>
-        <View style={{ gap: t.gap.block }}>
-          <Title>练习</Title>
-          <If
-            when={ready() > 0 || !!pending()}
-            else={
-              <View style={{ gap: t.gap.paragraph, ...wideButton() }}>
-                <Caption>练习题来自学过的内容。先学完一个知识点，这里就能开始。</Caption>
-                <Action id="practice-read" variant="primary" label="先去学第一个" onPress={flow.resume} />
+        <View style={{ gap: t.space[32] }}>
+          <View style={{ gap: t.gap.block }}>
+            <Title>练习</Title>
+            <If
+              when={ready()}
+              else={
+                <View style={{ gap: t.gap.paragraph, ...wideButton() }}>
+                  <Caption>练习题来自学过的内容。先学完一个知识点，这里就能开始。</Caption>
+                  <Action id="practice-read" variant="primary" label="先去学第一个" onPress={flow.resume} />
+                </View>
+              }
+            >
+              <View style={{ gap: t.gap.inline, ...wideButton() }}>
+                <Action
+                  id="practice-start"
+                  variant="primary"
+                  label={pending() ? "继续练习" : "开始练习"}
+                  onPress={flow.practice}
+                />
+                <Caption>
+                  {pending()
+                    ? "做到第 " + (pending()!.index + 1) + " 题，共 " + pending()!.questions.length + " 题。"
+                    : flow.makeup()}
+                </Caption>
               </View>
-            }
-          >
-            <View style={{ gap: t.gap.inline, ...wideButton() }}>
-              <Action
-                id="practice-start"
-                variant="primary"
-                label={pending() ? "继续练习" : "开始练习"}
-                onPress={flow.practice}
-              />
-              <Caption>
-                {pending()
-                  ? "做到第 " + (pending()!.index + 1) + " 题，共 " + pending()!.questions.length + " 题"
-                  : ready() + " 题" + (missed() ? "，先练上次没做对的" : "") + "。答题结果会用来安排复习。"}
-              </Caption>
-            </View>
-          </If>
-          <Rows>
-            <If when={missed() > 0}>
-              <Row id="mistakes" title="错题" right={missed() + " 题"} trailing onPress={() => flow.redo()} />
             </If>
-            <If when={flow.practicable().length > 0}>
-              <Row
-                id="by-section"
-                title="按小节练"
-                right={sections() ? "收起" : undefined}
-                trailing={!sections()}
-                onPress={() => sections.set(!sections())}
-              />
-              <Disclosure open={sections()}>
-                <View style={{ paddingLeft: t.space[16] }}>
-                  <Each of={flow.practicable()} key={(section) => section.id}>
-                    {(section) => {
-                      const state = () => {
-                        const outcomes = flow.ofSection(section()).map((id) => flow.own().outcomes[id]);
-                        const owed = outcomes.filter((o) => o === "wrong" || o === "unsure").length;
-                        if (flow.pending("section-" + section().id)) return "没做完";
-                        if (owed) return owed + " 题没掌握";
-                        return outcomes.some((o) => o === undefined) ? outcomes.length + " 题" : "全对";
-                      };
-                      return (
+          </View>
+          <If when={ready()}>
+            <Each of={flow.practicable()} key={(chapter) => String(chapter.index)}>
+              {(chapter) => (
+                <View testID={"chapter-" + chapter().index} style={{ gap: t.gap.inline }}>
+                  <Heading>{chapter().title}</Heading>
+                  <Rows>
+                    <Each of={chapter().sections} key={(section) => section.id}>
+                      {(section) => (
                         <Row
                           id={"practise-" + section().id}
                           title={section().number + " " + section().title}
-                          right={state()}
+                          right={state(section())}
+                          trailing
                           onPress={() => flow.practiceSection(section())}
                         />
-                      );
-                    }}
-                  </Each>
+                      )}
+                    </Each>
+                    <If when={chapter().exam}>
+                      <Row
+                        id="exam"
+                        title="本章测验"
+                        right={score()}
+                        trailing
+                        onPress={() => (flow.pending("exam") ? flow.exam() : flow.route.set({ page: "exam" }))}
+                      />
+                    </If>
+                  </Rows>
                 </View>
-              </Disclosure>
-            </If>
-            <If when={!!flow.book().exam}>
-              <Row
-                id="exam"
-                title={flow.book().exam?.title ?? ""}
-                right={
-                  flow.pending("exam")
-                    ? "没做完"
-                    : flow.own().exam
-                      ? "上次 " + flow.own().exam!.right + " / " + flow.own().exam!.total
-                      : undefined
-                }
-                trailing
-                onPress={() => (flow.pending("exam") ? flow.exam() : flow.route.set({ page: "exam" }))}
-              />
-            </If>
-          </Rows>
+              )}
+            </Each>
+          </If>
         </View>
       </Column>
     </Scroll>
@@ -193,7 +182,7 @@ export function MineTab(props: { flow: Flow; exit?: () => void }) {
                   title="还要再练"
                   right={flow.mistakes().length + " 题"}
                   trailing
-                  onPress={() => flow.redo("mine")}
+                  onPress={() => flow.redo()}
                 />
               </Rows>
             </If>

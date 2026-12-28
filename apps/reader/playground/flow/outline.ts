@@ -1,7 +1,7 @@
 // Book, chapter, section, point. The outline of the operating systems book has
 // the size of a real one, so finding the way is tested at full length. Points
 // without a lesson are titles only, and say so.
-import { quizzes } from "./quizzes";
+import { quizzes, type Quiz } from "./quizzes";
 
 export type Point = {
   kind: "point";
@@ -12,6 +12,8 @@ export type Point = {
   // The lesson of its section, and the heading there under which it is taught.
   lesson?: string;
   part: string;
+  // The file with the questions of its section.
+  practice?: string;
   chapter: number;
   section: string;
 };
@@ -19,11 +21,11 @@ export type Drill = { kind: "drill"; id: string; title: string; questions: strin
 export type Step = Point | Drill;
 export type Section = { id: string; number: string; title: string; chapter: number; steps: Step[] };
 export type Chapter = { title: string; sections: Section[] };
-export type Book = { id: string; title: string; chapters: Chapter[]; exam?: { title: string; questions: string[] } };
+export type Book = { id: string; title: string; chapters: Chapter[]; exam?: { chapter: number; questions: string[] } };
 
 type Written = { id: string; title: string; goal?: string; aliases?: string; part?: string };
 // A section has one lesson. Its points are the parts of it.
-type Source = { title: string; lesson?: string; points: (string | Written)[]; questions?: string[] };
+type Source = { title: string; lesson?: string; practice?: string; points: (string | Written)[]; questions?: string[] };
 
 function build(id: string, title: string, chapters: { title: string; sections: Source[] }[], exam?: Book["exam"]): Book {
   return {
@@ -50,6 +52,7 @@ function build(id: string, title: string, chapters: { title: string; sections: S
                 part: "",
                 ...written,
                 lesson: written.part ? source.lesson : undefined,
+                practice: source.practice,
                 chapter: c,
                 section,
               };
@@ -105,6 +108,7 @@ const system = build(
         {
           title: "分页与分段",
           lesson: "translation",
+          practice: "translation.practice",
           points: [
             "页与页框",
             { id: "translation", title: "地址转换", part: "程序给出的地址，在内存的哪里？", goal: "把程序给出的地址，换算成内存里的位置", aliases: "页号 页内偏移 物理地址 虚拟地址" },
@@ -115,10 +119,11 @@ const system = build(
           ],
           questions: ["offset", "lookup"],
         },
-        { title: "请求分页", points: ["局部性原理", { id: "fault", title: "缺页处理", aliases: "缺页中断" }, "有效访问时间", "写时复制"] },
+        { title: "请求分页", practice: "demand.practice", points: ["局部性原理", { id: "fault", title: "缺页处理", aliases: "缺页中断" }, "有效访问时间", "写时复制"] },
         {
           title: "页面置换",
           lesson: "replacement",
+          practice: "replacement.practice",
           points: [
             { id: "why", title: "为什么要换页", part: "内存满了，该换出谁？", goal: "知道什么时候要换出一页", aliases: "页面置换 置换算法" },
             { id: "fifo", title: "先进先出 FIFO", part: "谁先来，谁先走", goal: "学会按装入的先后换出", aliases: "先进先出算法 队列" },
@@ -132,6 +137,7 @@ const system = build(
         },
         {
           title: "页框分配与抖动",
+          practice: "allotment.practice",
           points: ["分给每个进程几个页框", { id: "working-set", title: "工作集" }, "抖动", "内存映射文件"],
         },
       ],
@@ -154,7 +160,7 @@ const system = build(
       ],
     },
   ],
-  { title: "第 3 章测验", questions: ["lookup", "absent", "empty", "fifo-victim", "oldest", "window"] },
+  { chapter: 2, questions: ["lookup", "absent", "empty", "fifo-victim", "oldest", "window"] },
 );
 
 const binary = build("binary", "二进制入门", [
@@ -164,6 +170,7 @@ const binary = build("binary", "二进制入门", [
       {
         title: "位权",
         lesson: "binary",
+        practice: "binary.practice",
         points: [
           { id: "weights", title: "位权", part: "为什么 1011 能表示十一？", goal: "把二进制换算成十进制" },
           { id: "range", title: "能表示多大", part: "四位能表示多大的数？", goal: "算出几位能表示多少个数", aliases: "编码范围" },
@@ -179,6 +186,9 @@ export const stepsOf = (book: Book) => sectionsOf(book).flatMap((s) => s.steps);
 // A title alone cannot be opened.
 export const written = (step: Step) => (step.kind === "point" ? !!step.lesson : step.questions.length > 0);
 export const isPoint = (step: Step): step is Point => step.kind === "point";
+// A question names its point by the heading it was written under.
+export const teaches = (step: Step, quiz: Quiz): step is Point =>
+  isPoint(step) && step.practice === quiz.file && (step.part || step.title) === quiz.task.under;
 
 export type Hit = { id: string; title: string; hint: string; step?: Step; section: Section; rank: number };
 // Points first, sections after them. A name leads straight to its place.
