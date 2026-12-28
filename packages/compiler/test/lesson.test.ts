@@ -168,10 +168,25 @@ test("填空可以针对某个错误的数说一句，写一写要有参考", as
   const fill = (inside: string) => more + `<Fill>\n  填空\n\n  | 和 |\n  | --- |\n  | <Blank answer="3" /> |\n\n${inside}\n</Fill>`;
   assert.deepEqual((await build(fill('  <Feedback for="4">多了一</Feedback>'))).manifest.questions[0].notes, { "4": "多了一" });
   await says(fill('  <Feedback for="3">对</Feedback>'), top + 8, /是正确答案/);
+  // Right in one blank, it can still be the usual mistake in the other.
+  const two = more + '<Fill>\n  填空\n\n  | 商 | 余 |\n  | --- | --- |\n  | <Blank answer="3" /> | <Blank answer="12" /> |\n\n  <Feedback for="12">填反了</Feedback>\n</Fill>';
+  assert.deepEqual((await build(two)).manifest.questions[0].notes, { "12": "填反了" });
   const write = (inside: string) => more + `<Write name="own">\n  说说看\n\n${inside}\n</Write>`;
   const { manifest, program } = await build(write("  <Right>参考七三九一</Right>"));
   assert.deepEqual([manifest.questions[0].use, manifest.questions[0].right], ["write", "参考七三九一"]);
   assert.ok(!program.includes("七三九一"));
   await says(write(""), top + 1, /参考说法/);
   await says(write("  <Right>好</Right>\n  <Wrong>差</Wrong>"), top + 5, /不判对错/);
+});
+test("练习的标题要照抄讲义，提示在练习里不算问题", async () => {
+  writeFileSync(join(dir, "own.mdx"), "# 一节\n\n话。\n\n## 第一段\n\n话。\n");
+  const path = join(dir, "own.practice.mdx");
+  const practice = async (heading: string) => {
+    writeFileSync(path, more + heading + '<Pick answer="b">\n  哪个对？\n\n  <Option id="a">甲</Option>\n  <Option id="b">乙</Option>\n\n  <Hint>想想</Hint>\n</Pick>');
+    return buildLesson(path).then((l) => l.notices, (e) => e.message as string);
+  };
+  assert.deepEqual(await practice("## 第一段\n\n"), []);
+  assert.deepEqual(await practice("## 一节\n\n"), []);
+  assert.match(String(await practice("## 第二段\n\n")), /“第二段” 不在讲义 own\.mdx 里.*一节、第一段/);
+  assert.match(String(await practice("")), /没有标题.*own\.mdx/);
 });

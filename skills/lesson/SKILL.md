@@ -43,7 +43,7 @@ description: 用标准 MDX 写一节带教具、插图、公式和练习的 Lect
 
 公式写在行内用 `$…$`，单独一行用 `$$…$$`。行内公式里只能写数学符号，中文写在外面。标题和题目的文字里不写公式，简单的直接写成 2 × 4096 + 13。
 
-脚注按出现的先后编号，读者点一下数字就看到内容。要注明的话写完就跟脚注，再写句号。一条脚注写一段，里面的链接要用 http 或 https。
+脚注按出现的先后编号，读者点一下数字就看到内容。要注明的话写完就跟脚注，再写句号。一条脚注写一段，里面的链接要用 http 或 https。同一份资料引用了几处，就各写一条，注明是哪一节。
 
 ````mdx
 # 8205 在哪一页？
@@ -70,9 +70,9 @@ $$
 `<Drawing>`　放标准 SVG。`alt` 说给看不见图的人听，`caption` 是图下面的一句话，只说图里是什么，结论写在正文里。
 
 - 可以用数组和函数生成，坐标算出来比手写可靠。
-- 不写颜色，应用会配浅色和深色。只在 `fill="none"` 和 `fill="currentColor"` 里选。
-- 宽度以 340 左右为宜，手机上才不用缩小。小字写 `fontSize="13"`。
-- 能用 `rect`、`circle`、`ellipse`、`line`、`polyline`、`polygon`、`path`、`text`、`g`，箭头用 `marker`。
+- 不写颜色，应用会配浅色和深色。封闭的图形平常不写 `fill`，`fill="none"` 是透明的，`fill="currentColor"` 是实心的。要突出一格，把边线加粗，写 `strokeWidth="3"`。
+- 宽度以 340 左右为宜，手机上才不用缩小。文字默认 16，小字写 `fontSize="13"`。一个汉字和字号一样宽，照这个算放不放得下。
+- 能用 `rect`、`circle`、`ellipse`、`line`、`polyline`、`polygon`、`path`、`text`、`g`，箭头照下面的例子写 `marker`，样子由应用统一画，箭头尖落在线的终点。
 - 图形要能点亮或作答，就给它 `id`，里面加 `<title>` 写名字。
 
 ````mdx
@@ -80,8 +80,12 @@ import { Drawing } from "lectio";
 
 export const frames = ["第 3 页", "", "第 0 页"];
 
-<Drawing alt="三个页框，第 3 页在页框 0，第 0 页在页框 2，页框 1 空着" caption="三个页框里放着什么">
-  <svg viewBox="0 0 160 96">
+<Drawing alt="三个页框，第 3 页在页框 0，第 0 页在页框 2，页框 1 空着。一个箭头指着页框 0。" caption="下一个换出页框 0 里的页">
+  <svg viewBox="0 0 176 96">
+    <defs>
+      <marker id="tip" orient="auto"><path d="M0 0L8 4L0 8" /></marker>
+    </defs>
+    <line x1="172" y1="16" x2="132" y2="16" markerEnd="url(#tip)" />
     {frames.map((page, n) => (
       <g>
         <rect x="0" y={n * 32} width="100" height="32" />
@@ -260,7 +264,7 @@ export function Split() {
 - `<Reveal>`　先自己想，再逐个揭开。不判对错。
 - `<Write>`　用自己的话写，再和 `<Right>` 里的参考说法对照。不判对错。
 
-题目里还可以写：`<Right>` 答对后的解析，`<Wrong>` 答错后的提示（不要直接说出答案），`<Feedback>` 针对某一个错。`<Hint>` 只在练习文件里显示。
+题目里还可以写：`<Right>` 答对后的解析，`<Wrong>` 答错后的提示（不要直接说出答案），`<Feedback>` 针对某一个错。填空有几个空时，`for` 里的内容填进哪个空，只要在那里是错的，就显示这一句，所以两个答案填反了也能写。`<Hint>` 是答题前能看的提示，只写在练习文件里。
 
 `among` 限定只在哪几处里选。指一处内容，代码写行的记号，图写 `id`，表格写 `{ row: "第一列的字", column: "表头" }`，序列写 `{ position: 3 }`。
 
@@ -317,7 +321,26 @@ import { Blank, Feedback, Fill, Mark, Option, Pick, Reveal, Right, Sequence, Sho
 </Write>
 ````
 
-练习题写在同名的 `*.practice.mdx` 里，`##` 标题照抄讲义，应用靠它知道一道题属于哪一段。
+练习题写在同名的 `*.practice.mdx` 里，例如 `paging.mdx` 的练习是 `paging.practice.mdx`。每道题上面写它属于哪一段，`##` 标题照抄讲义。第一段的题放在讲义的 `#` 标题下面，这个标题在练习里也可以写成 `##`。对不上时编译会报错。除了标题和题目，不写别的。判对错的题都写 `<Hint>` 和 `<Right>`，再写 `<Wrong>` 或 `<Feedback>`，单选的每个错项都写一条 `<Feedback>`。
+
+````mdx
+import { Blank, Feedback, Fill, Hint, Right, Wrong } from "lectio";
+
+## 页号查表，偏移照抄
+
+<Fill name="translate">
+  每页 4096 字节，地址 12300 怎么拆？
+
+  | 页号 | 页内偏移 |
+  | --- | --- |
+  | <Blank answer="3" /> | <Blank answer="12" /> |
+
+  <Hint>里面有几个整页？</Hint>
+  <Right>12300 = 3 × 4096 + 12。</Right>
+  <Wrong>先除以 4096，商是页号，余数是偏移。</Wrong>
+  <Feedback for="12">12 是余数，要填在偏移那里。</Feedback>
+</Fill>
+````
 
 ## 打印
 
@@ -377,7 +400,7 @@ cargo build -p lectio-lesson-vm -p lectio-notation
 npm run playground --prefix packages/compiler
 ```
 
-编译会一次报完所有错，带行号和可用的名字，照着改到没有报错为止。它还会从头走完每一步，算好打印版。
+报错带行号和可用的名字。它分几批报：先是语法，再是写法和名字，然后是试运行时的错，最后核对答案。改完一批可能还有下一批，要改到没有报错为止。它还会从头走完每一步，算好打印版。
 
 编译过了不等于讲对了。再逐项看：
 

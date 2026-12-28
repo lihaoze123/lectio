@@ -157,7 +157,7 @@ function board(node: Node, from: string | undefined, lights: Light[]) {
     const asks: [string, string[], string[]][] = Array.isArray(highlight) ? [["这里", highlight, all]] : Object.entries(highlight).map(([id, parts]) => [id, parts, mine[id]]);
     for (const [where, parts, have] of asks)
       if (!have) say(at, "highlight 里没有 id 为 “" + where + "” 的内容，可用的有：" + list(Object.keys(mine)));
-      else for (const part of parts) if (!have.includes(part)) say(at, where + "没有 “" + part + "”，可用的有：" + list(have.filter((x) => !/^\d+$/.test(x) || made.includes(x))));
+      else for (const part of parts) if (!have.includes(part)) say(at, (where === "这里" ? where : "“" + where + "” 里") + "没有 “" + part + "”，可用的有：" + list(have.filter((x) => !/^\d+$/.test(x) || made.includes(x))));
   }
 }
 

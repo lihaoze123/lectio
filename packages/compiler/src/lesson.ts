@@ -3,7 +3,7 @@
 // be known without running it, and the answers, which the program never gets.
 import { SourceMap } from "node:module";
 import { SourceMapGenerator } from "source-map";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, relative, resolve } from "node:path";
 import { compile } from "@mdx-js/mdx";
 import { build, type Message, type Plugin } from "esbuild";
@@ -590,6 +590,17 @@ export async function buildLesson(path: string): Promise<Built> {
   const say = (line: number, message: string) => reader.problems.push({ file: reader.file, line, column: 1, message });
   if (reader.problems.length) throw sorted();
 
+  // The headings of the practice say which part of the lesson a question is about.
+  const practice = file.endsWith(".practice.mdx");
+  const lesson = file.replace(/\.practice\.mdx$/, ".mdx");
+  if (practice && existsSync(lesson)) {
+    // A lesson that does not compile says so itself.
+    const told = await bundle(lesson, false).then((l) => l.reader.headings.filter((h) => h.level <= 2).map((h) => h.text), () => undefined);
+    for (const q of reader.asked)
+      if (told && !told.includes(q.under ?? ""))
+        say(q.line, (q.under ? "这道题上面的标题 “" + q.under + "” 不在" : "这道题上面没有标题，看不出属于") + "讲义 " + basename(lesson) + (q.under ? " 里" : " 的哪一段") + "。标题要照抄，可用的有：" + list(told));
+  }
+
   const names = reader.asked.map((q) => q.name);
   const report = (run: { problems: { message: string; at?: string }[]; error?: string }, when: string) => {
     for (const p of run.problems) {
@@ -661,7 +672,7 @@ export async function buildLesson(path: string): Promise<Built> {
       if (use === "fill") {
         // One wrong value, told apart by what was filled in.
         if (typeof note.ref !== "string") say(note.line, "填空的 <Feedback> 要写填错的内容，例如 for=\"5120\"");
-        else if (blanks.some((b) => b.answer === note.ref)) say(note.line, "“" + note.ref + "” 是正确答案，读者填它时不会看到 <Feedback>");
+        else if (blanks.every((b) => b.answer === note.ref)) say(note.line, "“" + note.ref + "” 是正确答案，读者填它时不会看到 <Feedback>");
         else if (said[note.ref]) say(note.line, "“" + note.ref + "” 已经写过 <Feedback>");
         else said[note.ref] = note.text;
         continue;
@@ -690,7 +701,7 @@ export async function buildLesson(path: string): Promise<Built> {
   if (reader.problems.length) throw sorted();
   return {
     handout: paper.nodes,
-    notices: [...paper.notices, ...made.filter((q) => q.hint).map((q) => "“" + q.name + "” 的 <Hint> 只在练习里出现，讲义和打印版都不显示")].map((n) => reader.file + " " + n),
+    notices: [...paper.notices, ...(practice ? [] : made.filter((q) => q.hint)).map((q) => "“" + q.name + "” 的 <Hint> 只在练习里出现，讲义和打印版都不显示")].map((n) => reader.file + " " + n),
     files: trial.files.filter((f) => !f.includes(":")).sort((a, b) => Number(b.endsWith(".mdx")) - Number(a.endsWith(".mdx"))).map((name) => ({ name, source: readFileSync(resolve(dirname(file), name), "utf8").trimEnd() })),
     program: release.program,
     manifest: {
