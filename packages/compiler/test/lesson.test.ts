@@ -1,11 +1,12 @@
 // Needs target/debug/lectio-lesson-vm: cargo build -p lectio-lesson-vm.
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { flow } from "../src/flow.ts";
 import { buildLesson, buildSdk, LessonError } from "../src/lesson.ts";
+import { photo } from "../src/photo.ts";
 import { Trial, tryOut } from "../src/trial.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "lectio-lesson-"));
@@ -329,4 +330,46 @@ test("走一遍：规则逐步核对，答案只进清单，几处都对时哪�
   await bad('(moves) => ["a", "b"][moves.length]', /每一步都和 answer 一样/, undefined, "\n  <Feedback for={early}>不对</Feedback>");
   await bad('(moves) => ["a", "b"][moves.length]', /画面一直没变/, undefined, undefined, "<Dots moves={[]} />");
   await bad('(moves) => ["a", "b"][moves.length]', /“x” 找不到这道题/, undefined, undefined, '<Dots moves={moves("x")} />');
+});
+
+const photos = join(dir, "photos");
+const picture = async (body: string) => {
+  mkdirSync(photos, { recursive: true });
+  copyFileSync(join(import.meta.dirname, "../../../examples/lessons/monitor.png"), join(photos, "m.png"));
+  copyFileSync(join(photos, "m.png"), join(photos, "spare.png"));
+  writeFileSync(join(photos, "wrong.jpg"), readFileSync(join(photos, "m.png")));
+  writeFileSync(join(photos, "l.mdx"), body);
+  return buildLesson(join(photos, "l.mdx"));
+};
+const refuses = (body: string, words: RegExp) => assert.rejects(picture(body), (e: LessonError) => words.test(e.message) || assert.fail(e.message));
+const framed = (inside: string) => 'import { Drawing } from "lectio";\n\n<Drawing alt="图"><svg viewBox="0 0 620 155">' + inside + "</svg></Drawing>";
+test("图片单独占一段，用到的才收进去，程序里只有名字", async () => {
+  const made = await picture('看：\n\n![进程列表](m.png "两个数")\n\n后文。');
+  const { file } = photo(photos, "m.png") as { file: string };
+  assert.deepEqual(made.manifest.pictures, { "m.png": file });
+  assert.deepEqual(made.photos, { [file]: join(photos, "m.png") });
+  assert.ok(made.manifest.text.some((p) => p.text === "两个数"));
+  const drawn = made.handout.find((n) => n.type === "Photo")!.props;
+  assert.deepEqual([drawn.src, drawn.label, drawn.caption, drawn.width, drawn.height], ["m.png", "进程列表", "两个数", 1240, 310]);
+});
+test("图片找不到、没写说明、不是这几种或夹在字里时指出是哪一行", async () => {
+  await refuses("文字\n\n![图](no.png)", /l\.mdx:3:1 .*找不到/);
+  await refuses("![](m.png)", /说明/);
+  await refuses("![图](https://a.b/m.png)", /不能用网址/);
+  await refuses("![图](m.svg)", /只收/);
+  await refuses("![图](wrong.jpg)", /扩展名/);
+  await refuses("文字 ![图](m.png) 文字", /单独占一段/);
+});
+test("图上画的框没有底色，尺寸要和图片合得上", async () => {
+  const made = await picture(framed('<image href="m.png" width="620" height="155" /><rect id="a" x="9" y="9" width="9" height="9"><title>甲</title></rect>'));
+  const { photos: all, shapes } = made.handout.find((n) => n.type === "Drawing")!.props as any;
+  assert.deepEqual(all, [{ src: "m.png", x: 0, y: 0, width: 620, height: 155 }]);
+  assert.equal(shapes[0].fill, "none");
+  await refuses(framed('<image href="m.png" width="620" height="300" />'), /l\.mdx:3:1 .*高要写 155/);
+  await refuses(framed('<image href="no.png" width="620" height="155" />'), /l\.mdx:3:1 .*找不到/);
+  await refuses(framed('<image id="a" href="m.png" width="620" height="155" />'), /不能有 id/);
+});
+test("只在后面的步骤里出现的图片也收进去", async () => {
+  const made = await picture('import { Drawing, Show, signal } from "lectio";\n\nexport const on = signal(false);\n\n文字。\n\n<Show when={on.value}>\n  <Drawing alt="图"><svg viewBox="0 0 620 155"><image href="spare.png" width="620" height="155" /></svg></Drawing>\n</Show>');
+  assert.deepEqual(Object.keys(made.manifest.pictures!), ["spare.png"]);
 });

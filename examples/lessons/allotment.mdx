@@ -1,4 +1,4 @@
-import { Blank, Board, Box, Feedback, Fill, Option, Pick, Pitfall, Point, Right, Sequence, Step, Steps, Wrong, signal } from "lectio";
+import { Blank, Board, Box, Drawing, Feedback, Fill, Option, Pick, Pitfall, Point, Right, Sequence, Step, Steps, Wrong, signal } from "lectio";
 import { Queue, replay } from "./frames.tsx";
 import { Working, recent } from "./working.tsx";
 
@@ -97,6 +97,23 @@ export const now = signal("5");
 <Pitfall>
   工作集不是内存里现有的页。读完第 10 次，工作集只剩 4 和 5，可是只要没有别的页要装，1、2、3 就还留在内存里。内存里现有的页叫**驻留集**。
 </Pitfall>
+
+想知道一个程序的驻留集有多大，打开系统监视器就能看到。它给每个程序列了两个数，差得很远。
+
+<Pick name="monitor" among={["virtual", "resident"]} answer="resident">
+  看图程序真正占着多少内存？在图上点出来。
+
+  <Drawing id="list" alt="系统监视器的进程列表，看图程序这一行框出了两个数">
+    <svg viewBox="0 0 620 155">
+      <image href="monitor.png" width="620" height="155" />
+      <rect id="virtual" x="406" y="82" width="56" height="24" rx="4"><title>虚拟内存 4.3 GB</title></rect>
+      <rect id="resident" x="540" y="82" width="74" height="24" rx="4"><title>常驻内存 328.8 MB</title></rect>
+    </svg>
+  </Drawing>
+
+  <Right>常驻内存就是驻留集的大小。328.8 MB 都在页框里。</Right>
+  <Feedback for="virtual">4.3 GB 是它要来的地址。整本图册都算在里面，大部分还没翻到，没有装进内存。</Feedback>
+</Pick>
 
 ## 都不够用，就谁也画不完
 

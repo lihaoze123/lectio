@@ -1,5 +1,6 @@
 //! The archive: what goes in, and what is checked before anything is used.
 use crate::formula::Plan;
+use base64::{Engine, prelude::BASE64_STANDARD};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{
@@ -13,7 +14,8 @@ const SDK: &str = "0.1";
 const MAX_PACKAGE: usize = 32 * 1024 * 1024;
 const MAX_FILE: u64 = 8 * 1024 * 1024;
 const MAX_ALL: u64 = 64 * 1024 * 1024;
-const MAX_COVER: usize = 4 * 1024 * 1024;
+/// Of one picture, the cover too.
+const MAX_PICTURE: usize = 4 * 1024 * 1024;
 const MAX_FILES: usize = 4000;
 pub const COVERS: [&str; 3] = ["cover.png", "cover.jpg", "cover.webp"];
 
@@ -70,6 +72,9 @@ pub struct Entry {
     pub text: Vec<Passage>,
     /// By what the author wrote, with its dollar signs.
     pub formulas: BTreeMap<String, Plan>,
+    /// Photos, by the name the program has for them: the file under pictures/.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub pictures: BTreeMap<String, String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub practice: Option<Practice>,
     /// The questions at the end of the section, by name.
@@ -94,6 +99,8 @@ pub struct Point {
 pub struct Practice {
     pub questions: Value,
     pub formulas: BTreeMap<String, Plan>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub pictures: BTreeMap<String, String>,
 }
 impl Practice {
     /// The name of each question, and the heading it is about.
@@ -127,20 +134,26 @@ pub struct Book {
     /// Only a part of the lessons is kept.
     pub cut: bool,
     files: BTreeMap<String, String>,
+    /// Photos of the lessons, by file name.
+    pictures: BTreeMap<String, Vec<u8>>,
     cover: Option<Cover>,
 }
 /// Its name, which is one of COVERS, and the picture.
 pub type Cover = (String, Vec<u8>);
 
-/// Zips the files. The same files always give the same bytes.
-pub fn pack(files: &BTreeMap<String, String>, cover: Option<&Cover>) -> Result<Vec<u8>, String> {
+/// Zips the files. The same files always give the same bytes. `pictures` are the
+/// cover and what lies under pictures/.
+pub fn pack(
+    files: &BTreeMap<String, String>,
+    pictures: &BTreeMap<String, Vec<u8>>,
+) -> Result<Vec<u8>, String> {
     let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
     let plain = SimpleFileOptions::default()
         .compression_method(CompressionMethod::Deflated)
         .last_modified_time(DateTime::default())
         .unix_permissions(0o644);
     let texts = files.iter().map(|(name, text)| (name, text.as_bytes()));
-    for (name, bytes) in texts.chain(cover.map(|(name, bytes)| (name, &bytes[..]))) {
+    for (name, bytes) in texts.chain(pictures.iter().map(|(name, bytes)| (name, &bytes[..]))) {
         zip.start_file(name, plain).map_err(|e| e.to_string())?;
         zip.write_all(bytes).map_err(|e| e.to_string())?;
     }
@@ -171,6 +184,7 @@ impl Book {
         }
         let mut files = BTreeMap::new();
         let mut cover = None;
+        let mut pictures = BTreeMap::new();
         let mut left = MAX_ALL;
         for i in 0..zip.len() {
             let entry = zip.by_index(i).map_err(|e| format!("教材读不出来：{e}"))?;
@@ -187,9 +201,16 @@ impl Book {
             }
             left -= bytes.len() as u64;
             if COVERS.contains(&&*name) {
-                check_cover(&name, &bytes)?;
+                check_picture(&name, &bytes)?;
                 if cover.replace((name, bytes)).is_some() {
                     return Err("教材里有两张封面".into());
+                }
+                continue;
+            }
+            if let Some(file) = name.strip_prefix("pictures/") {
+                check_picture(file, &bytes)?;
+                if pictures.insert(file.to_owned(), bytes).is_some() {
+                    return Err(format!("教材里有两个 {name}"));
                 }
                 continue;
             }
@@ -231,6 +252,13 @@ impl Book {
             return Err("教材里没有讲义".into());
         }
         outline.check()?;
+        let used = outline.pictures();
+        if let Some(lost) = used.iter().find(|p| !pictures.contains_key(**p)) {
+            return Err(format!("教材缺少 pictures/{lost}"));
+        }
+        if let Some(more) = pictures.keys().find(|p| !used.contains(p.as_str())) {
+            return Err(format!("教材里有不认识的文件 pictures/{more}"));
+        }
         for name in files.keys() {
             if !known.contains(name) && !(manifest.source && name.starts_with("source/")) {
                 return Err(format!("教材里有不认识的文件 {name}"));
@@ -242,6 +270,7 @@ impl Book {
             bytes,
             cut: false,
             files,
+            pictures,
             cover,
         })
     }
@@ -279,6 +308,8 @@ impl Book {
             .flat_map(|l| [program(&l.id), handout(&l.id)])
             .collect();
         self.files.retain(|name, _| kept.contains(name));
+        let used = self.outline.pictures();
+        self.pictures.retain(|name, _| used.contains(name.as_str()));
         Ok(self)
     }
 
@@ -290,6 +321,13 @@ impl Book {
     }
     pub fn practice(&self, id: &str) -> Option<&str> {
         self.files.get(&practice(id)).map(|p| &**p)
+    }
+    /// The photos of the lessons, each as an address that holds it.
+    pub fn pictures(&self) -> BTreeMap<&str, String> {
+        self.pictures
+            .iter()
+            .map(|(name, bytes)| (name.as_str(), address(name, bytes)))
+            .collect()
     }
     pub fn cover(&self) -> Option<&Cover> {
         self.cover.as_ref()
@@ -313,7 +351,24 @@ impl Book {
     }
 }
 
+fn address(name: &str, bytes: &[u8]) -> String {
+    let kind = name.rsplit('.').next().unwrap_or_default();
+    let kind = if kind == "jpg" { "jpeg" } else { kind };
+    format!("data:image/{kind};base64,{}", BASE64_STANDARD.encode(bytes))
+}
+
 impl Outline {
+    /// The files of all the photos in the lessons and their practices.
+    fn pictures(&self) -> BTreeSet<&str> {
+        let lessons = self.chapters.iter().flat_map(|c| &c.lessons);
+        lessons
+            .flat_map(|l| {
+                let practice = l.practice.iter().flat_map(|p| p.pictures.values());
+                l.pictures.values().chain(practice)
+            })
+            .map(String::as_str)
+            .collect()
+    }
     /// Every question to practise, as "lesson/name".
     fn asked(&self) -> BTreeSet<String> {
         let lessons = self.chapters.iter().flat_map(|c| &c.lessons);
@@ -366,13 +421,13 @@ impl Outline {
 }
 
 /// Whether it is the picture its name says.
-fn check_cover(name: &str, bytes: &[u8]) -> Result<(), String> {
-    if bytes.len() > MAX_COVER {
-        return Err("封面太大，最多 4 MB".into());
+fn check_picture(name: &str, bytes: &[u8]) -> Result<(), String> {
+    if bytes.len() > MAX_PICTURE {
+        return Err(format!("图片 {name} 太大，最多 4 MB"));
     }
-    let right = match name {
-        "cover.png" => bytes.starts_with(b"\x89PNG\r\n\x1a\n"),
-        "cover.jpg" => bytes.starts_with(b"\xff\xd8\xff"),
+    let right = match name.rsplit('.').next() {
+        Some("png") => bytes.starts_with(b"\x89PNG\r\n\x1a\n"),
+        Some("jpg") => bytes.starts_with(b"\xff\xd8\xff"),
         _ => bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP"),
     };
     if right {

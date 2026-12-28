@@ -178,7 +178,8 @@
   // Standing up it takes much of a page, so it is drawn a little smaller.
   let k = if way.height > way.width { .85 } else { 1 }
   block(width: 100%, breakable: false, align(center, {
-    image(way.name, alt: p.label, width: calc.min(size.width, way.width * px * k))
+    // A tall photo leaves room for its text on the page.
+    image(way.name, alt: p.label, width: calc.min(size.width, way.width * px * k, 170mm * way.width / way.height))
     if p.caption != none { block(above: .7em, small(p.caption)) }
   }))
 })
@@ -209,7 +210,7 @@
   else if kind == "Code" { code(p, marks) }
   else if kind == "Table" { grid-of(p, marks) }
   else if kind == "Sequence" { sequence(p, marks) }
-  else if kind in ("Diagram", "Drawing", "Chart") { picture(p) }
+  else if kind in ("Diagram", "Drawing", "Chart", "Photo") { picture(p) }
   else if kind == "Text" {
     let size = p.at("size", default: "body")
     let tone = p.at("tone", default: none)

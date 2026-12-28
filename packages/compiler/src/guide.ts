@@ -7,7 +7,7 @@ import { shapes } from "./lesson.ts";
 
 export const guide = resolve(import.meta.dirname, "../../../skills/lesson/SKILL.md");
 // Put in by the compiler, never written by an author.
-const inner = ["Question", "Tex", "Formula", "Cite", "Notes", "Note"];
+const inner = ["Question", "Tex", "Formula", "Cite", "Photo", "Notes", "Note"];
 const hidden: Record<string, string[]> = { Code: ["data"], Diagram: ["data"] };
 
 export function parameters() {

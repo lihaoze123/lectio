@@ -14,6 +14,7 @@ import { arrowsOf, contents, madeParts, partsOf, walk, type Node as Drawn } from
 import { flow } from "./flow.ts";
 import { typeset, type Plan } from "./formula.ts";
 import { print, type Paper } from "./handout.ts";
+import { named, photo } from "./photo.ts";
 import { goAlong, tryOut } from "./trial.ts";
 
 export const SDK_VERSION = "0.1";
@@ -86,8 +87,10 @@ export type Manifest = {
   text: Passage[];
   // Every formula, set already: $…$ in running text, $$…$$ on a line of its own.
   formulas: Record<string, Plan>;
+  // Photos, by the name the program has for them: the file in the package.
+  pictures?: Record<string, string>;
 };
-export type Built = { files: { name: string; source: string }[]; program: string; manifest: Manifest; handout: Paper[]; notices: string[]; lines: Record<string, number>; trial: { program: string; map: string } };
+export type Built = { files: { name: string; source: string }[]; /** Where the photos of the manifest lie now. */ photos: Record<string, string>; program: string; manifest: Manifest; handout: Paper[]; notices: string[]; lines: Record<string, number>; trial: { program: string; map: string } };
 
 type Position = { start: { line: number; column: number; offset?: number }; end: { line: number; column: number; offset?: number } };
 type Tree = { type: string; [field: string]: unknown };
@@ -99,6 +102,8 @@ type Node = {
   lang?: string | null;
   depth?: number;
   url?: string;
+  alt?: string | null;
+  title?: string | null;
   identifier?: string;
   label?: string | null;
   attributes?: Attribute[];
@@ -213,10 +218,12 @@ class Reader {
   private board?: string;
   private holes = 0;
   file: string;
+  private home: string;
   // The rules of a walk go into the trial only.
   private trial: boolean;
-  constructor(file: string, trial: boolean) {
-    this.file = file;
+  constructor(path: string, trial: boolean) {
+    this.file = basename(path);
+    this.home = dirname(path);
     this.trial = trial;
   }
   say(node: unknown, message: string, down = 0) {
@@ -297,10 +304,24 @@ class Reader {
       const [only, ...rest] = n.type === "paragraph" ? n.children! : [];
       // $$…$$ on one line is meant as a formula of its own just as well.
       const alone = only?.type === "inlineMath" && !rest.length && this.source.startsWith("$$", only.position!.start.offset);
+      if (n.type === "paragraph" && this.lone(n)) return this.photo(this.lone(n)!);
       const made = this.piece(alone ? { ...only, type: "math" } : n, parent, inShow);
       this.close();
       return made;
     });
+  }
+  private lone(n: Node) {
+    const inside = n.children!.filter((c) => c.type !== "text" || c.value!.trim());
+    return inside.length === 1 && inside[0].type === "image" ? inside[0] : undefined;
+  }
+  // ![what it shows](file "what stands under it")
+  private photo(n: Node) {
+    if (!n.alt?.trim()) this.say(n, '图片要写说明，读屏靠它：![说明](文件名 "图注")');
+    const it = photo(this.home, decodeURI(n.url!));
+    if ("error" in it) return this.say(n, it.error), [];
+    if (n.title) this.passage(n.title);
+    const number = (name: string, value: number) => this.worked(name, { type: "Literal", value });
+    return this.tag("Photo", n, [this.attribute("src", decodeURI(n.url!)), this.attribute("alt", n.alt ?? ""), ...(n.title ? [this.attribute("caption", n.title)] : []), number("width", it.width), number("height", it.height)]);
   }
   private point(n: Node, over: Node | undefined) {
     const p = this.take<Omit<Point, "under">>(n, this.attrs(n));
@@ -323,6 +344,10 @@ class Reader {
     if (n.type === "math") {
       this.formula(n, false);
       return this.tag("Formula", n, [this.attribute("tex", n.value!)]);
+    }
+    if (n.type === "image") {
+      this.say(n, "图片要单独占一段，前后空行");
+      return n;
     }
     if (n.type === "inlineMath") {
       this.formula(n, true);
@@ -483,6 +508,7 @@ class Reader {
   private plain(n: Node): string {
     if (n.type === "text" || n.type === "inlineCode") return n.value!.replace(/\s*\n\s*/g, "");
     if (n.type.endsWith("Expression") || isTag(n)) this.say(n, "这里只能写文字");
+    if (n.type === "image") this.say(n, "图片要单独占一段，前后空行");
     if (n.type === "inlineMath" || n.type === "footnoteReference") this.say(n, "标题和题目的文字里不能写" + (n.type === "inlineMath" ? "公式，简单的直接写成 2 × 4096 + 13" : "脚注"));
     return (n.children ?? []).map((c) => this.plain(c)).join("");
   }
@@ -616,7 +642,9 @@ class Reader {
     const gaps: (Asked["blanks"][number] & { for?: string; node: Node })[] = [];
     for (const c of n.children ?? []) {
       if (c.type === "text" && !c.value!.trim()) continue;
-      if (c.type === "paragraph" && !inside.length) label.push(this.words(c));
+      const lone = c.type === "paragraph" && this.lone(c);
+      if (lone) inside.push(...[this.photo(lone)].flat());
+      else if (c.type === "paragraph" && !inside.length) label.push(this.words(c));
       else if (c.type === "text" && !inside.length) label.push(this.plain(c).trim());
       else if (c.name === "Right" || c.name === "Wrong") {
         const key = c.name === "Right" ? "right" : "wrong";
@@ -700,7 +728,7 @@ class Reader {
 
 async function bundle(file: string, development: boolean) {
   const home = dirname(file);
-  const reader = new Reader(basename(file), development);
+  const reader = new Reader(file, development);
   const own: Plugin = {
     name: "lesson",
     setup(b) {
@@ -939,11 +967,33 @@ export async function buildLesson(path: string): Promise<Built> {
   if (reader.problems.length) throw sorted();
   const paper = await print(kit, trial.program, made, plans);
   report(paper, "排打印版");
+  const files = trial.files.filter((f) => !f.includes(":")).sort((a, b) => Number(b.endsWith(".mdx")) - Number(a.endsWith(".mdx"))).map((name) => ({ name, source: readFileSync(resolve(dirname(file), name), "utf8").trimEnd() }));
+  const shown = new Map<string, { width: number; height: number }[]>([...named(dirname(file), files.map((f) => f.source))].map((name) => [name, []]));
+  visit([run.trees, paper.nodes], (n) => {
+    const { src, photos } = (n.props ?? {}) as { src?: string; photos?: { src: string; width: number; height: number }[] };
+    for (const p of n.type === "Drawing" ? (photos ?? []) : n.type === "Photo" ? [{ src: src!, width: 0, height: 0 }] : []) shown.set(p.src, [...(shown.get(p.src) ?? []), p]);
+  });
+  const pictures: Record<string, string> = {};
+  const photos: Record<string, string> = {};
+  for (const [name, sizes] of [...shown].sort(([a], [b]) => (a < b ? -1 : 1))) {
+    const line = files.map((f) => ({ file: f.name, line: f.source.split("\n").findIndex((l) => l.includes(name)) + 1 })).find((x) => x.line) ?? { file: reader.file, line: 1 };
+    const wrong = (message: string) => reader.problems.push({ ...line, file: basename(line.file), column: 1, message });
+    const it = photo(dirname(file), name);
+    if ("error" in it) {
+      wrong(it.error);
+      continue;
+    }
+    const odd = sizes.find((s) => s.width && Math.abs((s.width * it.height) / it.width - s.height) > 1);
+    if (odd) wrong("图片 “" + name + "” 是 " + it.width + " × " + it.height + " 像素，宽写 " + odd.width + " 的话，高要写 " + Math.round((odd.width * it.height) / it.width) + "，不然会留白，画的框也对不上");
+    pictures[name] = it.file;
+    photos[it.file] = it.path;
+  }
   if (reader.problems.length) throw sorted();
   return {
     handout: paper.nodes,
     notices: [...paper.notices, ...(practice ? [] : made.filter((q) => q.hint)).map((q) => "“" + q.name + "” 的 <Hint> 只在练习里出现，讲义和打印版都不显示")].map((n) => reader.file + " " + n),
-    files: trial.files.filter((f) => !f.includes(":")).sort((a, b) => Number(b.endsWith(".mdx")) - Number(a.endsWith(".mdx"))).map((name) => ({ name, source: readFileSync(resolve(dirname(file), name), "utf8").trimEnd() })),
+    files,
+    photos,
     program: release.program,
     // Where its points were written.
     lines: Object.fromEntries(reader.points.map((p) => [p.id, p.line])),
@@ -960,6 +1010,7 @@ export async function buildLesson(path: string): Promise<Built> {
         ...Object.entries(plans.own).map(([tex, plan]) => ["$$" + tex + "$$", plan]),
         ...Object.entries(plans.inline).map(([tex, plan]) => ["$" + tex + "$", plan]),
       ]),
+      ...(shown.size && { pictures }),
     },
   };
 }

@@ -9,7 +9,7 @@ const MAX_NODES = 4000;
 const MAX_DEPTH = 48;
 const holds = ["Show", "Board", "Question", "Part", "Box"];
 // Content that only illustrates the text needs no board.
-const loose = ["Title", "Heading", "Prose", "Show", "Board", "Question", "Code", "Table", "Sequence", "Diagram", "Drawing", "Chart", "Formula", "Pitfall", "Example", "Notes"];
+const loose = ["Title", "Heading", "Prose", "Show", "Board", "Question", "Code", "Table", "Sequence", "Diagram", "Drawing", "Chart", "Formula", "Pitfall", "Example", "Notes", "Photo"];
 
 const plain = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const camel = (s: string) => s.replace(/^r#/, "").replace(/_(\w)/g, (_, c: string) => c.toUpperCase());

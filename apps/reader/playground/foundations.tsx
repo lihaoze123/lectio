@@ -461,6 +461,8 @@ const named: Record<SymbolName, string> = {
   book: "讲义",
   library: "教材库",
   add: "添加",
+  plus: "放大",
+  minus: "缩小",
   more: "更多",
   back: "上一步",
   next: "下一步",

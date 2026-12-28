@@ -211,6 +211,7 @@ export function blocks(els: El[]): Node[] {
     } else if (el.localName === "ul" || el.localName === "ol") prose(el.id, (links) => items(el, links, ""));
     else if (el.localName === "h1") out.push({ id: el.id, type: "Title", props: { text: words(el).trim() } as never, children: [] });
     else if (el.localName === "h2" || el.localName === "h3") out.push({ id: el.id, type: "Heading", props: { text: words(el).trim(), level: Number(el.localName[1]) } as never, children: [] });
+    else if (el.localName === "img") say(at(el), '图片单独占一段，写成 ![说明](文件名 "图注")。要在图上画框，把 <image href="文件名"> 放进 <Drawing>');
     else say(at(el), "不支持 <" + el.localName + ">。排版用 <Box>，文字用 <Text>，画图用 <Drawing>");
   }
   return out;

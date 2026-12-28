@@ -12,7 +12,7 @@ pub fn page(book: &Book, shell: &str) -> Result<String, String> {
     let lessons: serde_json::Map<_, _> = book
         .lessons()
         .map(|l| {
-            let questions = json!({ "program": book.program(&l.id), "questions": l.questions, "formulas": l.formulas });
+            let questions = json!({ "program": book.program(&l.id), "questions": l.questions, "formulas": l.formulas, "pictures": l.pictures });
             (l.id.clone(), questions)
         })
         .collect();
@@ -45,6 +45,7 @@ pub fn page(book: &Book, shell: &str) -> Result<String, String> {
         "file": if book.cut { None } else { Some(file) },
         "chapters": chapters,
         "lessons": lessons,
+        "pictures": book.pictures(),
     });
     // Inside a script element only these could end it early.
     let params = params.to_string().replace('<', "\\u003c");

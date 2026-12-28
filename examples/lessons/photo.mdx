@@ -1,0 +1,27 @@
+import { Board, Drawing, Step, Steps, signal } from "lectio";
+
+export const look = signal("whole");
+
+画不出来的东西才放图片，比如软件的界面。单独占一段就行，点一下能放大看：
+
+![系统监视器的进程列表。看图程序的虚拟内存是 4.3 GB，常驻内存是 328.8 MB](monitor.png "同一个程序，两个内存差了十几倍")
+
+要指着图讲，就在图上画框：
+
+<Board name="monitor">
+  看图程序这一行有两个数。
+
+  <Drawing id="list" alt="系统监视器的进程列表，框出了看图程序的两个数">
+    <svg viewBox="0 0 620 155">
+      <image href="monitor.png" width="620" height="155" />
+      <rect id="virtual" x="406" y="82" width="56" height="24" rx="4"><title>虚拟内存 4.3 GB</title></rect>
+      <rect id="resident" x="540" y="82" width="74" height="24" rx="4"><title>常驻内存 328.8 MB</title></rect>
+    </svg>
+  </Drawing>
+
+  <Steps value={look}>
+    <Step id="whole">先找到看图程序那一行</Step>
+    <Step id="virtual" highlight={["virtual"]}>它要了 4.3 GB 的地址</Step>
+    <Step id="resident" highlight={["resident"]}>真正占着内存的只有 328.8 MB</Step>
+  </Steps>
+</Board>

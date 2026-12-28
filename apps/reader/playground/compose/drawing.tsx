@@ -1,14 +1,15 @@
 // A picture an author drew as SVG. The compiler turned it into plain paths, and
 // every shape with an id became a part. Colors are ours, so states keep meaning.
-import { Canvas, Scroll, Text, View, signal, untracked, type AnimatedNode, type CanvasRenderingContext2D } from "nsh";
+import { Canvas, Scroll, Text, View, colorScheme, signal, untracked, type AnimatedNode, type CanvasRenderingContext2D } from "nsh";
 import { Button } from "nsh/base";
-import { hit, ink, ring, t, tint, tool } from "../../src/ui/design/theme";
+import { hit, ink, ring, t, tint, tool, type Ink, type Tint } from "../../src/ui/design/theme";
 import { Action } from "../../src/ui/design/button";
 import { Note } from "../../src/ui/design/type";
 import { Captioned } from "../content/prose";
 import { Panel } from "../flow/parts";
 import { scaled } from "../primitives/kit";
 import { Sign, slot, words, type Look } from "./link";
+import { Picture } from "./photo";
 import { flight } from "./flight";
 import { akin, between, form, held, hold, match, middle, outline, places, strung, type Ends, type Form, type Held } from "./tween";
 import { register, type Shown, type Thing } from "./views";
@@ -34,6 +35,7 @@ export type DrawingThing = Thing & {
   caption?: string;
   width: number;
   height: number;
+  photos?: readonly { src: string; x: number; y: number; width: number; height: number }[];
   shapes: readonly Shape[];
   labels: readonly Label[];
   parts: readonly { id: string; name: string }[];
@@ -65,7 +67,8 @@ register<DrawingThing>("drawing", {
     const open = signal(false);
     const width = signal(0);
     const large = () => scaled(props.thing.width);
-    if (!props.loose) return <Captioned text={props.thing.caption}><Sheet {...props} /></Captioned>;
+    // What a photo shows is small on a phone, wherever it stands.
+    if (!props.loose && !untracked(() => props.thing.photos)) return <Captioned text={props.thing.caption}><Sheet {...props} /></Captioned>;
     // Enlarging is offered only where the picture has shrunk too far to read.
     return (
       <View onLayout={(e) => width.set(e.bounds.size.width)}>
@@ -206,6 +209,10 @@ function Sheet(props: Shown<DrawingThing>) {
   };
   const stroke = (c: CanvasRenderingContext2D, shape: Shape, { line, tips }: ReturnType<typeof outline>, alpha: number | AnimatedNode, before?: string) => {
     const { go } = scene();
+    const photo = !!scene().thing.photos;
+    const scheme = photo ? "light" : colorScheme();
+    const inked = (name: Ink) => ink(name, scheme);
+    const tinted = (name: Tint) => tint(name, scheme);
     const now = look(shape.part);
     const hovered = !!shape.part && over() === shape.part && live() && now === "plain";
     const thick = (shape.width ?? 1.5) / Math.min(1, k());
@@ -215,26 +222,34 @@ function Sheet(props: Shown<DrawingThing>) {
     // Its color says what it is, so a state goes around it and not over it.
     const own = shape.shut && solid(shape.fill);
     // A marked line is drawn over with the marker, like a word is.
-    const halo = shape.shut && !own ? undefined : now === "marked" ? tint("marker") : now === "right" ? ink("correctSurface") : hovered && !own ? tint("hover") : own && now === "lit" ? ink("selected") : undefined;
+    const halo = shape.shut && !own ? undefined : now === "marked" ? tinted("marker") : now === "right" ? inked("correctSurface") : hovered && !own ? tinted("hover") : own && now === "lit" ? inked("selected") : undefined;
     c.setLineDash([]);
     if (halo) {
       c.strokeStyle = halo;
       c.lineWidth = 14 / k();
       c.stroke(line);
     }
-    if (shape.shut && shape.fill !== "none") {
-      const [from, to] = [ground(before ?? shape.fill), ground(shape.fill)];
+    if (photo && !(shape.stroke === "none" && now === "plain")) {
+      // Whatever the photo looks like there, the line stands out from it.
+      c.strokeStyle = tinted("tile");
+      c.lineWidth = (now === "plain" || now === "marked" || now === "covered" ? thick : strong) + 2 / k();
+      c.stroke(line);
+      if (shape.tip) c.stroke(tips);
+    }
+    // A frame on a photo has no ground, until it hides what is asked for.
+    if (shape.shut && (shape.fill !== "none" || (photo && now === "covered"))) {
+      const [from, to] = shape.fill === "none" ? [tinted("tile"), tinted("tile")] : [ground(before ?? shape.fill), ground(shape.fill)];
       c.fillStyle = go && from !== to ? go.interpolate({ inputRange: [0, 1], outputRange: [from, to] }) : to;
       c.fill(line);
       const wash =
-        now === "covered" ? tint("pressed") : hovered ? tint("hover") : own ? undefined : now === "marked" ? tint("marker") : now === "lit" ? ink("selected") : now === "right" ? ink("correctSurface") : undefined;
+        now === "covered" ? tinted("pressed") : hovered ? tinted("hover") : own ? undefined : now === "marked" ? tinted("marker") : now === "lit" ? inked("selected") : now === "right" ? inked("correctSurface") : undefined;
       if (wash) {
         c.fillStyle = wash;
         c.fill(line);
       }
     }
     if (shape.stroke === "none" && now === "plain") return;
-    c.strokeStyle = ink(
+    c.strokeStyle = inked(
       now === "lit" || now === "picked" ? "action" : now === "right" ? "success" : now === "wrong" ? "error" : now === "marked" ? "title" : "outline",
     );
     c.lineWidth = now === "plain" || now === "marked" || now === "covered" ? thick : strong;
@@ -266,11 +281,12 @@ function Sheet(props: Shown<DrawingThing>) {
       if (own.gone) return go ? go.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) : 0;
       return go && !from?.has(label().key) ? go : 1;
     };
+    const onPhoto = () => !label().on && thing().photos?.some((p) => label().x >= p.x && label().x <= p.x + p.width && label().y >= p.y && label().y <= p.y + p.height);
     const color = () => {
       const { on, small } = label();
       if (solid(on)) return tint("onShape");
       if (on === "ink" && now() !== "lit") return tint("tile");
-      return ink(now() === "lit" ? (shut() ? "onSelected" : "action") : small ? "secondary" : "title");
+      return ink(now() === "lit" ? (shut() ? "onSelected" : "action") : small ? "secondary" : "title", onPhoto() ? "light" : colorScheme());
     };
     return (
       <View
@@ -287,6 +303,8 @@ function Sheet(props: Shown<DrawingThing>) {
               fontVariant: "tabular-nums",
               fontWeight: shut() || label().strong ? t.weight.medium : t.weight.regular,
               color: color(),
+              // Words on a photo stand on a ground of their own.
+              ...(onPhoto() ? { backgroundColor: tint("tile", "light"), borderRadius: t.radius.small, paddingHorizontal: t.space[4], marginHorizontal: -t.space[4] } : {}),
             }}
           >
             {label().text}
@@ -305,7 +323,9 @@ function Sheet(props: Shown<DrawingThing>) {
       return { left: x * k() - w / 2, top: y * k() - h / 2, width: w, height: h };
     };
     const chip = t.space[24];
-    const sign = () => spot().sign ?? [spot().x + spot().w * 0.4, spot().y - spot().h * 0.4];
+    // On a photo it stands before the frame: what is framed has to stay readable.
+    const before = () => spot().x - spot().w / 2 - (chip / 2 + t.space[4]) / k();
+    const sign = () => spot().sign ?? (thing().photos && before() * k() > chip / 2 ? [before(), spot().y] : [spot().x + spot().w * 0.4, spot().y - spot().h * 0.4]);
     return (
       <>
         <If when={takes(id)}>
@@ -363,6 +383,13 @@ function Sheet(props: Shown<DrawingThing>) {
           onMouseLeave={() => over.set(undefined)}
           style={{ position: "absolute", left: 0, top: 0, width: thing().width * k(), height: thing().height * k() }}
         >
+          <Each of={thing().photos ?? []} key={(photo) => photo.src}>
+            {(photo) => (
+              <View class="absolute" style={{ left: photo().x * k(), top: photo().y * k(), width: photo().width * k(), height: photo().height * k(), pointerEvents: "none" }}>
+                <Picture src={photo().src} />
+              </View>
+            )}
+          </Each>
           <Canvas accessible={false} style={{ position: "absolute", left: -bleed, top: -bleed, right: -bleed, bottom: -bleed, pointerEvents: "none" }} draw={paint} />
         </View>
         <Each of={thing().labels} key={(label) => String(label.key)}>

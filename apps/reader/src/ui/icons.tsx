@@ -20,8 +20,12 @@ import moon from "./icons/moon.svg";
 import monitor from "./icons/monitor.svg";
 import play from "./icons/play.svg";
 import pause from "./icons/pause.svg";
+import plus from "./icons/plus.svg";
+import minus from "./icons/minus.svg";
 
 const glyphs = {
+  plus,
+  minus,
   panel,
   panelOpen,
   type,

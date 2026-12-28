@@ -27,7 +27,9 @@ export type Book = {
   cut: false;
   chapters: { title: string; lessons: Entry[] }[];
   // Missing here: it has never compiled.
-  lessons: Record<string, { program: string; questions: Question[]; formulas: Record<string, Plan> }>;
+  lessons: Record<string, { program: string; questions: Question[]; formulas: Record<string, Plan>; pictures?: Record<string, string> }>;
+  // The photos themselves, as addresses that hold them.
+  pictures: Record<string, string>;
   preview: { version: number; open?: string; faults: Fault[]; notices: string[] };
 };
 /** On the window around the preview, which is the one that talks with Vite. */

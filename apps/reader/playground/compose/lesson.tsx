@@ -15,6 +15,7 @@ import { behaviours, type Held, type Run } from "./behaviours";
 import "./chart";
 import "./drawing";
 import { Part, type Link } from "./link";
+import { Photo, Photos, type Source } from "./photo";
 import { EditSequence } from "./edit";
 import { Player } from "./player";
 import { Example, Pitfall } from "../content/prose";
@@ -47,9 +48,10 @@ type Room = {
   wait?: () => number;
   note: (n: number) => string | undefined;
   formulas: Readonly<Record<string, Plan>>;
+  picture: (name: string) => Source | undefined;
 };
 
-export type Runs = { program: string; manifest: { questions: readonly Question[]; formulas: Readonly<Record<string, Plan>> } };
+export type Runs = { program: string; manifest: { questions: readonly Question[]; formulas: Readonly<Record<string, Plan>>; pictures?: Readonly<Record<string, string>> }; photos?: Readonly<Record<string, Source>> };
 
 /** One running lesson. Pages come and go, what the reader did in it stays. */
 export type Reading = {
@@ -109,6 +111,9 @@ export function read(id: string, lesson: Runs): Reading {
 
   const parts: Record<string, () => readonly string[]> = {};
   const formulas = { ...lesson.manifest.formulas };
+  // Read where a photo is drawn: the author may put another one under the same name.
+  const now = signal(lesson);
+  const picture = (name: string) => now().photos?.[now().manifest.pictures?.[name] ?? ""];
   const make = (task: Question) => behaviours[task.use](task, () => parts[task.name]?.() ?? [], task.name);
   const runs = signal<Record<string, Run>>(Object.fromEntries(lesson.manifest.questions.map((task) => [task.name, make(task)])));
   const solved = computed(() => JSON.stringify(Object.fromEntries(Object.entries(runs()).map(([name, run]) => [name, run.passed()]))));
@@ -152,6 +157,7 @@ export function read(id: string, lesson: Runs): Reading {
         past += 1_000_000;
         batch(() => {
           Object.assign(formulas, next.manifest.formulas);
+          now.set(next);
           const old = untracked(runs);
           // It may think a question solved that has changed, or not know of one that is.
           told = "";
@@ -190,6 +196,7 @@ export function read(id: string, lesson: Runs): Reading {
     },
     note: (n) => (roots().findLast((node) => node.type === "Notes")?.props().items as string[] | undefined)?.[n - 1],
     formulas,
+    picture,
   };
   return { room, roots, broken, swap };
 }
@@ -252,6 +259,7 @@ export function LessonPage(props: { id: string; reading: Reading; part?: string;
   let sought: number | undefined;
   const found = () => (sought ??= props.seek && nodes().find((n) => holds(n, props.seek!))?.id);
   return (
+    <Photos.Provider value={room.picture}>
     <Formulas.Provider value={inText(room)}>
     <View testID={props.id} style={{ gap: t.gap.paragraph }}>
       <Nodes of={nodes()} found={found()} room={{ ...room, first: () => (props.part === undefined ? roots()[0]?.id : undefined) }} />
@@ -263,6 +271,7 @@ export function LessonPage(props: { id: string; reading: Reading; part?: string;
       </If>
     </View>
     </Formulas.Provider>
+    </Photos.Provider>
   );
 }
 
@@ -376,6 +385,12 @@ function Draw(props: { node: Live; room: Room }) {
             steps={p<string[]>("steps").map((step) => <Prose markdown={step} note={room.note} follow={() => {}} />)}
             result={p("result")}
           />
+        </View>
+      );
+    case "Photo":
+      return (
+        <View style={{ paddingVertical: room.first ? free.figure : 0 }}>
+          <Photo id={room.name + "-photo-" + untracked(() => p<string>("src"))} src={p("src")} label={p("label")} caption={p("caption")} width={p("width")} height={p("height")} />
         </View>
       );
     // Each opens at its number in the text. Paper has them at the end.
@@ -621,6 +636,7 @@ export function QuestionPart(props: { id: string; reading: Reading; task: Questi
   const node = () => roots().filter((n) => n.type === "Question" && nameOf(n) === task.name);
   const run = behaviours[task.use](task, () => partsIn(node()), props.id, props.held);
   return (
+    <Photos.Provider value={room.picture}>
     <Formulas.Provider value={inText(room)}>
     <View style={{ gap: t.gap.block }}>
       <Each of={node().filter((n) => n.kids().length)} key={(n) => String(n.id)}>
@@ -646,6 +662,7 @@ export function QuestionPart(props: { id: string; reading: Reading; task: Questi
       </If>
     </View>
     </Formulas.Provider>
+    </Photos.Provider>
   );
 }
 

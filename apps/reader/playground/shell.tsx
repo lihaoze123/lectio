@@ -23,7 +23,7 @@ import { Primitive, primitives } from "./primitives";
 import { Skeleton } from "./skeleton";
 import { Room } from "./stage";
 import { Content } from "./content";
-import { Allotment, Charted, Demand, Drawn, Linked, Moves, Moving, Own, Paging, Ready, Whole } from "./compose";
+import { Allotment, Charted, Demand, Drawn, Linked, Moves, Moving, Own, Paging, Pictured, Ready, Whole } from "./compose";
 import { LearningFlow } from "./flow";
 
 const lecture = { id: "lesson", title: "交互讲义", book: "虚拟内存", icon: "book" } as const;
@@ -54,6 +54,7 @@ const groups = [
       { id: "drawn", title: "作者画的图", icon: "path" },
       { id: "moving", title: "会动的图", icon: "motion" },
       { id: "charted", title: "数据图", icon: "sort" },
+      { id: "pictured", title: "图片", icon: "shape" },
       { id: "moves", title: "动手的题", icon: "cursor" },
       { id: "own", title: "自己写教具", icon: "assemble" },
     ],
@@ -291,6 +292,9 @@ function Samples(props: { openFlow: () => void }) {
             </If>
             <If when={active() === "charted"}>
               <Charted />
+            </If>
+            <If when={active() === "pictured"}>
+              <Pictured />
             </If>
             <If when={active() === "moves"}>
               <Moves />

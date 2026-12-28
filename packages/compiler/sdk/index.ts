@@ -309,6 +309,8 @@ export const Example = kit<Children>("Example", "", (p) => host("Example", { at:
 // The compiler puts these where $…$, $$…$$ and [^note] were written.
 export const Tex = kit<{ tex: string }>("Tex", "tex", (p) => host("Tex", { tex: p.tex, at: p.__at }));
 export const Formula = kit<{ tex: string }>("Formula", "tex", (p) => host("Formula", { tex: p.tex, at: p.__at }));
+/** ![alt](src "caption"). The compiler has measured it. */
+export const Photo = kit<{ src: string; alt: string; caption?: string; width: number; height: number }>("Photo", "src alt caption width height", (p) => host("Photo", { src: p.src, label: p.alt, caption: p.caption, width: p.width, height: p.height, at: p.__at }));
 export const Cite = kit<{ n: string }>("Cite", "n", (p) => host("Cite", { n: p.n, at: p.__at }));
 export const Notes = kit<Children>("Notes", "", (p) => host("Notes", { at: p.__at }, p.children));
 export const Note = kit<Children>("Note", "", (p) => host("Note", { at: p.__at }, p.children));

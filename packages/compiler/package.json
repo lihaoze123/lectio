@@ -22,6 +22,7 @@
     "@mermaid-js/shared": "13.0.0",
     "@preact/signals": "^2.12.0",
     "esbuild": "^0.28.2",
+    "image-size": "^2.4.0",
     "preact": "^11.3.0",
     "remark-gfm": "^4.0.1",
     "remark-math": "^6.0.0",

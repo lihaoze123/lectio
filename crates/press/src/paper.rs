@@ -6,7 +6,10 @@ use crate::{
     picture::{self, Marks},
 };
 use serde_json::{Value, json};
-use std::{collections::HashMap, path::Path};
+use std::{
+    collections::{BTreeMap, HashMap},
+    path::Path,
+};
 use typst::{
     Library, LibraryExt, World,
     diag::{FileError, FileResult, SourceDiagnostic},
@@ -66,11 +69,23 @@ fn names(value: &Value) -> Vec<String> {
 }
 
 /// Turns pictures into files the template can place.
-struct Pictures(Vec<(String, String)>);
-impl Pictures {
+struct Pictures<'a> {
+    made: Vec<(String, String)>,
+    /// The photos of the book by file name, and what the lesson being set calls them.
+    photos: BTreeMap<&'a str, String>,
+    names: &'a BTreeMap<String, String>,
+}
+impl Pictures<'_> {
+    /// An address that holds the photo.
+    fn photo(&self, name: &str) -> Result<String, String> {
+        let file = self.names.get(name).map(String::as_str);
+        file.and_then(|f| self.photos.get(f))
+            .cloned()
+            .ok_or(format!("教材里没有图片 {name}"))
+    }
     fn add(&mut self, svg: String) -> String {
-        let name = format!("picture-{}.svg", self.0.len());
-        self.0.push((name.clone(), svg));
+        let name = format!("picture-{}.svg", self.made.len());
+        self.made.push((name.clone(), svg));
         name
     }
     // Every formula in the text, wherever it stands.
@@ -140,11 +155,22 @@ impl Pictures {
                     ways.push(sheet(name, plot.width, plot.height));
                 }
             } else {
-                let it: picture::Drawing = serde_json::from_value(p.clone()).map_err(bad)?;
+                let mut it: picture::Drawing = serde_json::from_value(p.clone()).map_err(bad)?;
+                for photo in &mut it.photos {
+                    photo.src = self.photo(&photo.src)?;
+                }
                 let name = self.add(picture::drawing(&it, &marks));
                 ways.push(sheet(name, it.width, it.height));
             }
             node["props"] = json!({ "label": p["label"], "caption": p["caption"], "ways": ways });
+        }
+        if kind == "Photo" {
+            let p = &node["props"];
+            let of = |name: &str| p[name].as_f64().unwrap_or_default();
+            let (width, height) = (of("width"), of("height"));
+            let src = self.photo(p["src"].as_str().unwrap_or_default())?;
+            let name = self.add(picture::photo(&src, width, height));
+            node["props"] = json!({ "label": p["label"], "caption": p["caption"], "ways": [{ "name": name, "width": width, "height": height }] });
         }
         match node.get_mut("children") {
             Some(children) => self.walk(children, &marks),
@@ -169,12 +195,18 @@ pub fn paper<'a>(
             ));
         }
     }
-    let mut pictures = Pictures(Vec::new());
+    let nothing = BTreeMap::new();
+    let mut pictures = Pictures {
+        made: Vec::new(),
+        photos: book.pictures(),
+        names: &nothing,
+    };
     let mut chapters = Vec::new();
     for chapter in &book.outline.chapters {
         let mut lessons = Vec::new();
         for l in &chapter.lessons {
             let mut nodes = book.handout(&l.id)?;
+            pictures.names = &l.pictures;
             pictures.walk(&mut nodes, &Marks::default())?;
             lessons
                 .push(json!({ "id": l.id, "number": l.number, "title": l.title, "nodes": nodes }));
@@ -183,7 +215,7 @@ pub fn paper<'a>(
     }
     let data = json!({ "book": book.manifest, "cut": book.cut, "chapters": chapters });
     let mut files = HashMap::from([(id("book.json")?, Bytes::from_string(data.to_string()))]);
-    for (name, svg) in pictures.0 {
+    for (name, svg) in pictures.made {
         files.insert(id(&name)?, Bytes::from_string(svg));
     }
     let desk = Desk {

@@ -22,7 +22,8 @@ type Book = {
   cut: boolean;
   file?: string | null;
   chapters: { title: string; lessons: Entry[] }[];
-  lessons: Record<string, { program: string; questions: Question[]; formulas: Record<string, Plan> }>;
+  lessons: Record<string, { program: string; questions: Question[]; formulas: Record<string, Plan>; pictures?: Record<string, string> }>;
+  pictures: Record<string, string>;
   /** Only while it is being written. */
   preview?: Draft;
 };
@@ -143,7 +144,7 @@ export function Page() {
     const made = book().lessons[id];
     if (!made) return undefined;
     const text = JSON.stringify(made);
-    if (held.get(id)?.text !== text) held.set(id, { text, runs: { program: made.program, manifest: made } });
+    if (held.get(id)?.text !== text) held.set(id, { text, runs: { program: made.program, manifest: made, photos: book().pictures } });
     return held.get(id)!.runs;
   };
   const follow = async () => {

@@ -56,6 +56,8 @@ shapes! {
     Pitfall { markdown: String }
     Example { question: String, steps: Vec<String>, result: String }
     Notes { items: Vec<String> }
+    /// `src` is a name the lesson has for a picture. The app looks it up and opens nothing else.
+    Photo { src: String, label: String, caption: Option<String>, width: f64, height: f64 }
     /// What only a printed version needs comes last: `prints` and `texts`.
     Board { name: String, label: Option<String>, prints: Option<Vec<Call>> }
     /// `route` comes only while a `<Walk>` is compiled: what is right at every
@@ -79,7 +81,8 @@ shapes! {
     Shape { key: usize, part: Option<String>, shut: bool, path: String, points: Vec<Vec<[f64; 2]>>, fill: Option<String>, stroke: Option<String>, width: Option<f64>, dash: Option<Vec<f64>>, tip: Option<String>, ends: Option<Vec<String>> }
     Word { key: usize, on: Option<String>, part: Option<String>, text: String, x: f64, y: f64, anchor: String, small: bool, strong: bool }
     Spot { id: String, name: String }
-    Drawing { id: String, label: String, caption: Option<String>, width: f64, height: f64, shapes: Vec<Shape>, labels: Vec<Word>, parts: Vec<Spot>, spots: Option<Spots> }
+    Image { src: String, x: f64, y: f64, width: f64, height: f64 }
+    Drawing { id: String, label: String, caption: Option<String>, width: f64, height: f64, photos: Option<Vec<Image>>, shapes: Vec<Shape>, labels: Vec<Word>, parts: Vec<Spot>, spots: Option<Spots> }
     Tick { at: f64, text: String }
     Dot { x: f64, y: f64, text: String, #[serde(default)] below: bool }
     Name { text: String, x: f64, y: f64, anchor: String, #[serde(default)] key: bool }
@@ -145,6 +148,7 @@ impl Seen {
             "Pitfall" => is::<Pitfall>(p).map(|_| false),
             "Example" => is::<Example>(p).map(|_| false),
             "Notes" => is::<Notes>(p).map(|_| false),
+            "Photo" => is::<Photo>(p).map(|_| false),
             "Board" => is::<Board>(p).map(|_| true),
             "Question" => is::<Question>(p).map(|_| true),
             "Choose" => is::<Choose>(p).and_then(|c| {
@@ -234,6 +238,7 @@ impl Seen {
                     | "Pitfall"
                     | "Example"
                     | "Notes"
+                    | "Photo"
                     // Content that only illustrates the text needs no board.
                     | "Code"
                     | "Table"

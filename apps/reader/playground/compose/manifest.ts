@@ -1,3 +1,4 @@
+import type { ImageAsset } from "nsh";
 // What the compiler makes of a lesson. Written by packages/compiler/src/lesson.ts.
 export type Question = {
   name: string;
@@ -68,5 +69,9 @@ export type Built = {
     // The words of the page and of its walks. No question is in it.
     text: readonly Passage[];
     formulas: Readonly<Record<string, Plan>>;
+    // Photos, by the name the program has for them: the file in the package.
+    pictures?: Readonly<Record<string, string>>;
   };
+  /** The photos themselves, by that file. */
+  photos?: Readonly<Record<string, string | ImageAsset>>;
 };

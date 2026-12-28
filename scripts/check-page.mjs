@@ -101,6 +101,9 @@ const jobs = [
     await p.until("重播");
     await p.press("重播");
     check("播完能重播", (await p.until("7 和 2 都是红的")) && (await p.until("看叔叔 14")), await p.js("document.body.innerText"));
+    await p.press("2.3 少给一个页框，会差多少？");
+    await p.until("看图程序真正占着多少内存");
+    check("图片在网页里", await p.js(`(async () => { for (let i = 0; i < 40; i++) { if ([...document.images].some((e) => e.naturalWidth === 1240)) return true; await new Promise((r) => setTimeout(r, 50)); } return false; })()`));
     check("一次网络请求都没有", !p.asked.length, p.asked.join());
     check("没有报错", !p.errors.length, p.errors.join("\n"));
     await p.close();

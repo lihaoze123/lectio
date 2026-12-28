@@ -80,7 +80,7 @@ export class Workshop {
     try {
       lesson.made = await buildLesson(lesson.path);
       const home = dirname(lesson.path);
-      lesson.files = new Set([lesson.path, ...lesson.made.files.map((f) => resolve(home, f.name))]);
+      lesson.files = new Set([lesson.path, ...lesson.made.files.map((f) => resolve(home, f.name)), ...Object.values(lesson.made.photos)]);
       // The headings of a practice are held against its lesson.
       if (lesson.path.endsWith(practice)) lesson.files.add(lesson.path.slice(0, -practice.length) + ".mdx");
       lesson.faults = [];
@@ -179,12 +179,15 @@ export class Workshop {
   }
   book(open?: string): Book {
     const lessons: Book["lessons"] = {};
+    const pictures: Book["pictures"] = {};
     const entry = (path: string, number: string, title?: string): Entry[] => {
       const lesson = this.lessons.get(path);
       if (!lesson) return [];
       const id = this.id(path);
       const { made } = lesson;
-      if (made) lessons[id] = { program: made.program, questions: made.manifest.questions, formulas: made.manifest.formulas };
+      if (made) lessons[id] = { program: made.program, questions: made.manifest.questions, formulas: made.manifest.formulas, ...(made.manifest.pictures && { pictures: made.manifest.pictures }) };
+      // One taken away since is told by the compiler.
+      for (const [file, path] of Object.entries(made?.photos ?? {})) if (existsSync(path)) pictures[file] ??= "data:image/" + file.split(".")[1].replace("jpg", "jpeg") + ";base64," + readFileSync(path, "base64");
       const own = made?.manifest.title;
       return [{ number, id, title: own ?? title ?? relative(this.home, path), headed: own !== undefined }];
     };
@@ -205,6 +208,7 @@ export class Workshop {
       cut: false,
       chapters: chapters.filter((c) => c.lessons.length),
       lessons,
+      pictures,
       preview: { version: this.version, ...(open && { open }), faults: this.faults(), notices: this.notices() },
     };
   }

@@ -9,11 +9,13 @@ export type Ink = keyof typeof t.color.light;
 // the direction is confirmed.
 let trial = false;
 export const pilot = () => trial;
-export const ink = (name: Ink): string => {
-  const tuned: Partial<Record<Ink, string>> = trial ? t.pilot.color[colorScheme()] : {};
-  return tuned[name] ?? t.color[colorScheme()][name];
+// `scheme` is for what stays light in the dark, like a photo and the marks on it.
+type Scheme = ReturnType<typeof colorScheme>;
+export const ink = (name: Ink, scheme: Scheme = colorScheme()): string => {
+  const tuned: Partial<Record<Ink, string>> = trial ? t.pilot.color[scheme] : {};
+  return tuned[name] ?? t.color[scheme][name];
 };
-export const tint = (name: keyof typeof t.pilot.color.light) => t.pilot.color[colorScheme()][name];
+export const tint = (name: keyof typeof t.pilot.color.light, scheme: Scheme = colorScheme()) => t.pilot.color[scheme][name];
 // Hover, press and wells are translucent, so they shift any surface the same way.
 // A control that owns an opaque surface replaces it on hover: hand it the mix.
 export type Tint = keyof typeof t.pilot.color.light;

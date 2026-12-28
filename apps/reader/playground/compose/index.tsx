@@ -90,5 +90,6 @@ export const Linked = () => <Page id="linked" lessons={["lookup"]} />;
 export const Drawn = () => <Page id="drawn" lessons={["route"]} />;
 export const Moving = () => <Page id="moving" lessons={["tree"]} />;
 export const Charted = () => <Page id="charted" lessons={["chart"]} />;
+export const Pictured = () => <Page id="pictured" lessons={["photo"]} />;
 export const Moves = () => <Page id="moves" lessons={["moves"]} />;
 export const Own = () => <Page id="own" lessons={["clock", "split"]} />;

@@ -67,6 +67,7 @@ fn build(a: Args) -> Result<(), String> {
         files: BTreeMap<String, String>,
         notices: Vec<String>,
         cover: Option<String>,
+        pictures: BTreeMap<String, PathBuf>,
     }
     let out = a.out.ok_or("用 -o 写明要存成哪个文件")?;
     let run = Command::new("node")
@@ -82,11 +83,12 @@ fn build(a: Args) -> Result<(), String> {
     for notice in &made.notices {
         eprintln!("提示：{notice}");
     }
-    let cover = match made.cover {
-        Some(name) => Some((name.clone(), read(&a.input.join(name))?)),
-        None => None,
-    };
-    let bytes = pack(&made.files, cover.as_ref())?;
+    let cover = made.cover.map(|name| (name.clone(), a.input.join(name)));
+    let pictures = made.pictures.into_iter().chain(cover);
+    let pictures = pictures
+        .map(|(name, path)| Ok((name, read(&path)?)))
+        .collect::<Result<_, String>>()?;
+    let bytes = pack(&made.files, &pictures)?;
     // The file about to be replaced is the version readers may have.
     if let Ok(before) = fs::read(&out)
         .map_err(drop)

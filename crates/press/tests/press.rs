@@ -6,6 +6,7 @@ use std::{
 use zip::{ZipWriter, write::SimpleFileOptions};
 
 type Files = BTreeMap<String, String>;
+const NONE: BTreeMap<String, Vec<u8>> = BTreeMap::new();
 fn files() -> Files {
     let lesson = |n: u8, id: &str| {
         format!(
@@ -34,14 +35,14 @@ fn with(name: &str, text: &str) -> Files {
     all
 }
 fn refused(files: &Files, words: &str) {
-    let error = pack(files, None).expect_err(words);
+    let error = pack(files, &NONE).expect_err(words);
     assert!(error.contains(words), "{error} / {words}");
 }
 
 #[test]
 fn the_same_files_give_the_same_bytes() {
-    let bytes = pack(&files(), None).unwrap();
-    assert_eq!(bytes, pack(&files(), None).unwrap());
+    let bytes = pack(&files(), &NONE).unwrap();
+    assert_eq!(bytes, pack(&files(), &NONE).unwrap());
     let book = Book::read(bytes).unwrap();
     assert_eq!(book.program("b"), "乙的程序");
 }
@@ -112,7 +113,7 @@ fn practised() -> Files {
 
 #[test]
 fn practice_goes_along_and_every_name_leads_somewhere() {
-    let book = Book::read(pack(&practised(), None).unwrap()).unwrap();
+    let book = Book::read(pack(&practised(), &NONE).unwrap()).unwrap();
     assert_eq!(book.practice("a"), Some("练习的程序"));
     assert_eq!(book.practice("b"), None);
     let names: Vec<_> = book.names().into_iter().collect();
@@ -144,7 +145,7 @@ fn practice_goes_along_and_every_name_leads_somewhere() {
 #[test]
 fn a_cover_is_the_picture_its_name_says() {
     let png = b"\x89PNG\r\n\x1a\n....".to_vec();
-    let cover = |name: &str, bytes: &[u8]| pack(&files(), Some(&(name.into(), bytes.to_vec())));
+    let cover = |name: &str, bytes: &[u8]| pack(&files(), &[(name.into(), bytes.to_vec())].into());
     let book = Book::read(cover("cover.png", &png).unwrap()).unwrap();
     assert_eq!(book.cover(), Some(&("cover.png".into(), png.clone())));
     assert!(book.only("1.1").unwrap().cover().is_none());
@@ -157,6 +158,36 @@ fn a_cover_is_the_picture_its_name_says() {
     );
     let big = [&png[..], &vec![0; 5 << 20]].concat();
     assert!(cover("cover.png", &big).unwrap_err().contains("4 MB"));
+}
+
+#[test]
+fn a_photo_goes_along_with_the_lesson_that_shows_it() {
+    let png = b"\x89PNG\r\n\x1a\n....".to_vec();
+    let mut shown = files();
+    let outline = shown.get_mut("outline.json").unwrap();
+    *outline = outline.replacen(
+        "\"drill\":[]",
+        r#""pictures":{"a.png":"01.png"},"drill":[]"#,
+        1,
+    );
+    let zip = |files: &Files, name: &str| pack(files, &[(name.into(), png.clone())].into());
+    let book = || Book::read(zip(&shown, "pictures/01.png").unwrap()).unwrap();
+    let html = page(&book(), SHELL).unwrap();
+    assert!(html.contains(r#""pictures":{"01.png":"data:image/png;base64,iVBOR"#));
+    assert_eq!(book().only("1.1").unwrap().pictures().len(), 1);
+    assert!(book().only("1.2").unwrap().pictures().is_empty());
+    assert!(
+        pack(&shown, &NONE)
+            .unwrap_err()
+            .contains("缺少 pictures/01.png")
+    );
+    let spare = zip(&files(), "pictures/01.png").unwrap_err();
+    assert!(spare.contains("不认识的文件"));
+    assert!(
+        zip(&shown, "pictures/01.jpg")
+            .unwrap_err()
+            .contains("扩展名")
+    );
 }
 
 #[test]
@@ -182,7 +213,7 @@ fn a_book_is_set_with_its_answers_at_the_end() {
     let question = r##"[{"type":"Prose","props":{"blocks":[{"runs":[{"text":"#panic() $x$ *a*"}]}]},"children":[]},
       {"type":"Question","props":{"name":"q","n":1,"use":"pick","label":"选","among":[],"answers":["第 1 行"],"right":"对","notes":[],"after":[]},
        "children":[{"type":"Code","props":{"id":"c","language":"c","lines":[{"id":"1","text":"  a();"}]},"children":[]}]}]"##;
-    let book = |files: &Files| Book::read(pack(files, None).unwrap()).unwrap();
+    let book = |files: &Files| Book::read(pack(files, &NONE).unwrap()).unwrap();
     let set = |b: &Book| paper(b, folders.iter().map(|p| p.as_path()));
     let whole = book(&with("handout/a.json", question));
     let pdf = set(&whole).unwrap();
@@ -197,7 +228,7 @@ const SHELL: &str = "<title><!--lectio:title--></title><p id=a><!--lectio:params
 
 #[test]
 fn a_page_holds_the_whole_book_and_nothing_in_it_ends_a_script() {
-    let html = page(&Book::read(pack(&files(), None).unwrap()).unwrap(), SHELL).unwrap();
+    let html = page(&Book::read(pack(&files(), &NONE).unwrap()).unwrap(), SHELL).unwrap();
     assert!(!html.contains("</script"));
     assert!(html.contains("书 &lt;!--</title>"));
     assert!(html.contains("乙的程序") && !html.contains("<p id=b></p>"));
@@ -205,14 +236,14 @@ fn a_page_holds_the_whole_book_and_nothing_in_it_ends_a_script() {
 
 #[test]
 fn a_part_holds_nothing_of_the_rest() {
-    let book = Book::read(pack(&files(), None).unwrap())
+    let book = Book::read(pack(&files(), &NONE).unwrap())
         .unwrap()
         .only("1.1")
         .unwrap();
     let html = page(&book, SHELL).unwrap();
     assert!(html.contains("甲的程序") && !html.contains("乙的程序") && !html.contains("题b"));
     assert!(html.contains("<p id=b></p>") && html.contains("\"file\":null"));
-    let error = Book::read(pack(&files(), None).unwrap())
+    let error = Book::read(pack(&files(), &NONE).unwrap())
         .unwrap()
         .only("9")
         .unwrap_err();

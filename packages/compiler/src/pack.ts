@@ -140,6 +140,8 @@ export async function pack(folder: string) {
   if (failed.length) throw Error(failed.join("\n"));
 
   const files: Record<string, string> = {};
+  // Lie on the disk still. The one who zips them reads them.
+  const pictures: Record<string, string> = {};
   const outline = shelves.map((chapter) => ({
     title: chapter.title,
     lessons: chapter.lessons.map(({ path, id, number, title: named }) => {
@@ -153,6 +155,7 @@ export async function pack(folder: string) {
         notices.push(...m.notices);
       }
       const asks = practice?.manifest.questions.length ? practice : undefined;
+      for (const m of asks ? [lesson, asks] : [lesson]) for (const [name, path] of Object.entries(m.photos)) pictures["pictures/" + name] = path;
       if (asks) files["practice/" + id + ".js"] = asks.program;
       return {
         number,
@@ -162,7 +165,7 @@ export async function pack(folder: string) {
         name: (named ?? own)!,
         headed: own !== undefined,
         ...rest,
-        ...(asks && { practice: { questions: asks.manifest.questions, formulas: asks.manifest.formulas } }),
+        ...(asks && { practice: { questions: asks.manifest.questions, formulas: asks.manifest.formulas, ...(asks.manifest.pictures && { pictures: asks.manifest.pictures }) } }),
         drill: drills.get(id) ?? [],
       };
     }),
@@ -170,7 +173,7 @@ export async function pack(folder: string) {
   if (source) files["source/book.json"] = readFileSync(resolve(home, "book.json"), "utf8");
   files["manifest.json"] = pretty({ format: "lectio-1", sdk: SDK_VERSION, ...about, source });
   files["outline.json"] = pretty({ chapters: outline, sets });
-  return { files, notices, ...(cover && { cover }) };
+  return { files, pictures, notices, ...(cover && { cover }) };
 }
 
 // Without a top-level await, which a config that is not a module could not load.

@@ -23,7 +23,9 @@ type Fill = "ink" | "red" | "black";
 // `on` is the solid color a label stands on.
 export type Label = { key: number; on?: Fill; part?: string; text: string; x: number; y: number; anchor: "start" | "middle" | "end"; small: boolean; strong: boolean };
 export type Named = { id: string; name: string };
-export type Picture = { width: number; height: number; shapes: Shape[]; labels: Label[]; parts: Named[] };
+/** A photo beside the lesson. It lies under all that is drawn. */
+export type Photo = { src: string; x: number; y: number; width: number; height: number };
+export type Picture = { width: number; height: number; photos?: Photo[]; shapes: Shape[]; labels: Label[]; parts: Named[] };
 
 type Matrix = [number, number, number, number, number, number];
 type Point = [number, number];
@@ -234,6 +236,7 @@ const own: Record<string, string[]> = {
   polygon: ["points"],
   path: ["d"],
   text: ["x", "y", "dx", "dy"],
+  image: ["href", "x", "y", "width", "height"],
 };
 const inks: Record<string, Fill> = { currentcolor: "ink", black: "black", "#000": "black", "#000000": "black", red: "red" };
 
@@ -286,6 +289,15 @@ export function picture(svg: Tag, say: Say): Picture {
       if (!Number.isFinite(n)) say(tag.node, name + " 要写数字");
       return Number.isFinite(n) ? n : or;
     };
+    if (tag.name === "image") {
+      if (attrs.id !== undefined || part) say(tag.node, "<image> 自己不能有 id。要点亮或作答的地方，在图上画 <rect id>");
+      if (attrs.width === undefined || attrs.height === undefined) say(tag.node, "<image> 要写 width 和 height");
+      if (typeof attrs.href !== "string") return say(tag.node, "<image> 要写 href，填讲义旁边的图片文件名");
+      if (m[1] || m[2]) say(tag.node, "图片不能转");
+      const [x, y] = at(m, [num("x"), num("y")]);
+      (out.photos ??= []).push({ src: attrs.href, x, y, width: num("width") * m[0], height: num("height") * m[3] });
+      return;
+    }
     const color = (name: string) => {
       const v = style[name];
       if (v === undefined || v === "none") return v as "none" | undefined;
@@ -389,6 +401,9 @@ export function picture(svg: Tag, say: Say): Picture {
     shape.path = written(segs);
     shape.points = sampled(segs);
   }
+  // What is drawn on a photo frames it and does not hide it.
+  const onPhoto = ([x, y]: Point) => out.photos?.some((p) => x >= p.x && x <= p.x + p.width && y >= p.y && y <= p.y + p.height);
+  for (const shape of out.shapes) if (shape.shut && !shape.fill && onPhoto(middle(shape))) shape.fill = "none";
   // Lines between shapes lie under them.
   out.shapes.unshift(...links.map((l) => l.shape).filter((s) => s.path !== "M0 0L1 1"));
   for (const label of out.labels) {

@@ -6,6 +6,8 @@ use std::fmt::Write;
 pub const INK: &str = "#1C1C1E";
 const SOFT: &str = "#5A5A5E";
 const LINE: &str = "#87878A";
+/// Around a photo, whose edge may be as white as the paper.
+const HAIR: &str = "#C9C9CC";
 const ACTION: &str = "#3455DE";
 const LIT: &str = "#E9EEFF";
 /// Red in a red-black tree. On paper without color it stays lighter than black.
@@ -61,8 +63,24 @@ struct Edge {
 pub struct Drawing {
     pub width: f64,
     pub height: f64,
+    #[serde(default)]
+    pub photos: Vec<Photo>,
     shapes: Vec<Shape>,
     labels: Vec<Word>,
+}
+#[derive(Deserialize)]
+pub struct Photo {
+    /// The name the lesson has for it, and later an address that holds the picture.
+    pub src: String,
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+}
+impl Photo {
+    fn holds(&self, x: f64, y: f64) -> bool {
+        (self.x..=self.x + self.width).contains(&x) && (self.y..=self.y + self.height).contains(&y)
+    }
 }
 #[derive(Deserialize)]
 struct Shape {
@@ -311,17 +329,44 @@ pub fn diagram(plan: &Plan, marks: &Marks) -> String {
     sheet(plan.width, plan.height, &out)
 }
 
+/// A photo by itself, with a hair line around it.
+pub fn photo(src: &str, width: f64, height: f64) -> String {
+    // The line has to be there after a large photo has been made small.
+    let hair = width / 900.0;
+    format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}"><image width="{width}" height="{height}" href="{}"/><rect x="{}" y="{}" width="{}" height="{}" fill="none" stroke="{HAIR}" stroke-width="{hair}"/></svg>"#,
+        safe(src),
+        hair / 2.0,
+        hair / 2.0,
+        width - hair,
+        height - hair
+    )
+}
+
 pub fn drawing(it: &Drawing, marks: &Marks) -> String {
     let mut out = String::new();
     let has = |part: &Option<String>, test: fn(&Marks, &str) -> bool| {
         part.as_deref().is_some_and(|id| test(marks, id))
     };
+    for p in &it.photos {
+        let place = format!(
+            r#"x="{}" y="{}" width="{}" height="{}""#,
+            p.x, p.y, p.width, p.height
+        );
+        let _ = write!(
+            out,
+            r#"<image {place} href="{}"/><rect {place} fill="none" stroke="{HAIR}" stroke-width=".7"/>"#,
+            safe(&p.src)
+        );
+    }
     for s in &it.shapes {
         let (lit, covered) = (has(&s.part, Marks::lit), has(&s.part, Marks::covered));
         if covered && !s.shut {
             continue;
         }
-        let filled = s.shut && s.fill.as_deref() != Some("none");
+        // On a photo a frame has no ground, but it still has to hide what is asked for.
+        let hides = covered && !it.photos.is_empty();
+        let filled = s.shut && (hides || s.fill.as_deref() != Some("none"));
         let fill = match (filled, lit, s.fill.as_deref()) {
             (false, ..) => "none",
             (_, _, Some("red")) if !covered => RED,
@@ -347,6 +392,15 @@ pub fn drawing(it: &Drawing, marks: &Marks) -> String {
         let plain = |b: u8| b"MLCZ -.".contains(&b) || b.is_ascii_digit();
         if !s.path.bytes().all(plain) {
             continue;
+        }
+        if !it.photos.is_empty() && line != "none" {
+            // Whatever the photo looks like there, the line stands out from it.
+            let _ = write!(
+                out,
+                r##"<path d="{}" fill="none" stroke="#fff" stroke-width="{}"/>"##,
+                s.path,
+                width + 3.0
+            );
         }
         let _ = write!(
             out,
@@ -374,12 +428,28 @@ pub fn drawing(it: &Drawing, marks: &Marks) -> String {
         if has(&w.part, Marks::covered) {
             continue;
         }
+        let size = if w.small { 13.0 } else { 16.0 };
+        if w.on.is_none() && it.photos.iter().any(|p| p.holds(w.x, w.y)) {
+            let letter = |c: char| if c.is_ascii() { 0.58 } else { 1.0 };
+            let wide = w.text.chars().map(letter).sum::<f64>() * size + 8.0;
+            let left = match w.anchor.as_str() {
+                "middle" => w.x - wide / 2.0,
+                "end" => w.x + 4.0 - wide,
+                _ => w.x - 4.0,
+            };
+            let _ = write!(
+                out,
+                r##"<rect x="{left}" y="{}" width="{wide}" height="{}" rx="4" fill="#fff"/>"##,
+                w.y - size * 0.75,
+                size * 1.5
+            );
+        }
         say(
             &mut out,
             &Say {
                 text: &w.text,
                 at: [w.x, w.y],
-                size: if w.small { 13.0 } else { 16.0 },
+                size,
                 anchor: &w.anchor,
                 strong: w.strong || has(&w.part, Marks::lit),
                 ink: match w.on.as_deref() {
