@@ -1,14 +1,13 @@
 // Opens exported pages in a real Chrome without a network, reads them, and sees
 // whether a hostile lesson can get out. Usage: node check-page.mjs <book.html> <one.html> [folder for pictures]
-import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { browser, wait } from "./chrome.mjs";
 
 const [bookFile, oneFile, pictures] = process.argv.slice(2).map((f) => resolve(f));
 const home = mkdtempSync(join(tmpdir(), "lectio-page-"));
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let failed = 0;
 const check = (name, ok, more = "") => {
   if (!ok) failed++;
@@ -26,51 +25,8 @@ trap.on("upgrade", (req, socket) => (reached.push("upgrade " + req.url), socket.
 await new Promise((r) => trap.listen(0, "127.0.0.1", r));
 const target = "127.0.0.1:" + trap.address().port;
 
-const port = 9400 + Math.floor(Math.random() * 400);
-const chrome = spawn(process.env.CHROME ?? "google-chrome-stable", ["--headless=new", "--user-data-dir=" + home, "--remote-debugging-port=" + port, "--no-first-run", "about:blank"], { stdio: "ignore" });
-let list;
-for (let i = 0; i < 60 && !list?.length; i++) {
-  await wait(200);
-  list = await fetch(`http://127.0.0.1:${port}/json`).then((r) => r.json()).catch(() => undefined);
-}
-if (!list) throw Error("Chrome 没有启动");
-
-async function open(file, { width = 1280, height = 860, dark = false } = {}) {
-  const made = await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: "PUT" }).then((r) => r.json());
-  const ws = new WebSocket(made.webSocketDebuggerUrl);
-  await new Promise((r) => (ws.onopen = r));
-  let n = 0;
-  const calls = new Map();
-  const asked = [];
-  const errors = [];
-  ws.onmessage = (m) => {
-    const d = JSON.parse(m.data);
-    if (d.id) calls.get(d.id)(d.result ?? d.error);
-    else if (d.method === "Runtime.exceptionThrown") errors.push(d.params.exceptionDetails.exception?.description ?? d.params.exceptionDetails.text);
-    else if (d.method === "Log.entryAdded" && d.params.entry.level === "error") errors.push(d.params.entry.text);
-    else if (d.method === "Network.requestWillBeSent" && !/^(file|blob|data|about):/.test(d.params.request.url)) asked.push(d.params.request.url);
-  };
-  const send = (method, params = {}) => new Promise((r) => (calls.set(++n, r), ws.send(JSON.stringify({ id: n, method, params }))));
-  const js = async (expression) => (await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true })).result?.value;
-  for (const d of ["Page", "Runtime", "Network", "Log"]) await send(d + ".enable");
-  await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width < 600 });
-  await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: dark ? "dark" : "light" }] });
-  await send("Page.navigate", { url: "file://" + file });
-  const until = async (words, ms = 10_000) => {
-    for (const end = Date.now() + ms; Date.now() < end; await wait(50)) if (await js(`document.body?.innerText.replace(/\\s/g, "").includes(${JSON.stringify(words.replace(/\s/g, ""))})`)) return true;
-    return false;
-  };
-  const press = async (label) => {
-    const at = await js(`(() => { const all = [...document.querySelectorAll("#app *")].filter((e) => (e.getAttribute("aria-label") ?? "") === ${JSON.stringify(label)} || (!e.childElementCount && e.textContent.trim() === ${JSON.stringify(label)})).filter((e) => e.getClientRects().length); const e = all.at(-1); if (!e) return; e.scrollIntoView({ block: "center" }); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
-    if (!at) return false;
-    await wait(80);
-    for (const type of ["mouseMoved", "mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, x: at[0], y: at[1], button: type === "mouseMoved" ? "none" : "left", clickCount: 1 });
-    await wait(350);
-    return true;
-  };
-  const shot = async (name) => pictures && writeFileSync(join(pictures, name + ".png"), Buffer.from((await send("Page.captureScreenshot")).data, "base64"));
-  return { send, js, until, press, shot, asked, errors, close: () => fetch(`http://127.0.0.1:${port}/json/close/${made.id}`) };
-}
+const chrome = await browser(pictures);
+const open = (file, size) => chrome.open("file://" + file, size);
 
 const text = readFileSync(bookFile, "utf8");
 const [before, rest] = text.split('id="nsh-params">');
@@ -250,9 +206,8 @@ try {
   await wait(300);
   check("没有任何请求到达外面", !reached.length, reached.join());
 } finally {
-  chrome.kill();
   trap.close();
-  await wait(500);
+  await chrome.close();
   rmSync(home, { recursive: true, force: true });
 }
 if (failed) process.exitCode = 1;
