@@ -13,7 +13,7 @@ import { Button } from "nsh/base";
 import { travel, settle, wave } from "../../src/ui/design/motion";
 import { depth, ink, over, reduced, ring, t, tint, tool } from "../../src/ui/design/theme";
 import { Mark } from "../../src/ui/design/choice";
-import { Bench, inside, pigmentInk, pigments, scaled, useTask, type Box } from "./kit";
+import { Bench, inside, markPlace, pigmentInk, pigments, scaled, useTask, type Box } from "./kit";
 
 type Spec = {
   id: string;
@@ -320,7 +320,7 @@ export function LinkBoard(props: {
             {label}
           </Text>
           <If when={props.checked() && side === "left"}>
-            <View style={{ width: t.component.icon.size, height: t.component.icon.size }}>
+            <View style={markPlace(box().w)}>
               <Mark id={spec.id + "-mark-" + i} chosen correct={props.ok(i)} delay={props.passed() ? wave(i, spec.left.length) : 0} />
             </View>
           </If>

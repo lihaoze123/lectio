@@ -1,4 +1,4 @@
-// Up to three columns always fit, more only where no cell has to break badly. A wider table is either looked up, one row at
+// Up to three columns of words always fit, more only where no cell has to break badly. A wider table is either looked up, one row at
 // a time, or compared across, and only the author knows which.
 import { Scroll, Text, View, fontScale, signal, type ScrollRef, type TextStyle, type ViewStyle } from "nsh";
 import { compact, ink, ring, t, tint, tool } from "../../src/ui/design/theme";
@@ -86,7 +86,9 @@ const room = (props: Props, width: number, whole = false) =>
 
 export function Table(props: Props) {
   const width = signal(0);
-  const fits = () => props.columns.length <= 3 || room(props, width());
+  // Words can fold, a blank cannot. None may be out of sight either.
+  const blanks = () => props.rows.some((r) => r.cells.some((c) => slot.test(c)));
+  const fits = () => (props.columns.length <= 3 && !blanks()) || room(props, width());
   return (
     <View
       testID={props.id}
@@ -95,7 +97,7 @@ export function Table(props: Props) {
       onLayout={(e) => width.set(e.bounds.size.width)}
     >
       <If when={width() > 0}>
-        <If when={fits()} else={props.use === "lookup" ? <Groups {...props} /> : <Pinned {...props} width={width()} />}>
+        <If when={fits()} else={props.use === "lookup" || blanks() ? <Groups {...props} /> : <Pinned {...props} width={width()} />}>
           <Grid {...props} width={width()} />
         </If>
       </If>
@@ -136,25 +138,28 @@ function Grid(props: Props & { width: number }) {
   );
 }
 
-// Looked up on a phone: each row tells its own story under its own name.
+// Looked up on a phone: each row tells its own story under its own name. A single
+// row has no name, its first cell is a value like the others.
 function Groups(props: Props) {
   return (
     <View selectable={!props.link}>
       {props.rows.map((r, at) => (
         <View
           testID={props.id + "-" + r.id}
-          style={{ gap: t.space[4], paddingVertical: pad, ...(at < props.rows.length - 1 ? rule() : {}) }}
+          style={{ gap: props.link ? t.gap.label : t.space[4], paddingVertical: pad, ...(at < props.rows.length - 1 ? rule() : {}) }}
         >
-          <Cell of={props} row={r} at={0} id={props.id + "-" + r.id + "-" + props.columns[0].id} style={cell(true)} box={{}} />
-          {props.columns.slice(1).map((column, i) => (
-            <View class="flex-row" style={{ gap: t.space[16] }}>
+          <If when={props.rows.length > 1}>
+            <Cell of={props} row={r} at={0} id={props.id + "-" + r.id + "-" + props.columns[0].id} style={cell(true)} box={{}} />
+          </If>
+          {props.columns.slice(props.rows.length > 1 ? 1 : 0).map((column) => (
+            <View class={props.link ? "flex-row items-center" : "flex-row"} style={{ gap: t.space[16] }}>
               <Text style={{ ...head(), lineHeight: tool.content.lineHeight, width: scaled(t.space[48] + t.space[16]) }}>
                 {column.name}
               </Text>
               <Cell
                 of={props}
                 row={r}
-                at={i + 1}
+                at={props.columns.indexOf(column)}
                 id={props.id + "-" + r.id + "-" + column.id}
                 style={cell(false)}
                 box={{ flex: 1 }}

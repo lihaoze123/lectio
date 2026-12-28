@@ -48,9 +48,10 @@ export type Held = {
   // Handed in as it was: what was left empty stays empty, and is not called wrong.
   asLeft?: boolean;
 };
-const hold = (): Held => {
-  const given = signal<Given>([]);
-  const checked = signal(false);
+/** `first`: handed in already, to look at how it is judged. */
+export const hold = (first?: Given): Held => {
+  const given = signal<Given>(first ?? []);
+  const checked = signal(!!first);
   return { given, set: given.set, checked, check: checked.set };
 };
 export type Behaviour = (task: Question, parts: () => readonly string[], id: string, held?: Held) => Run;
@@ -196,7 +197,7 @@ const fill: Behaviour = (task, _, id, held = hold()) => {
       checked()
         ? all()
           ? (task.right ?? "全对。")
-          : "对了 " + right() + " 处，共 " + blanks.length + " 处。" + (slip(task, given()) ?? task.wrong ?? "")
+          : (blanks.length > 1 ? "对了 " + right() + " 处，共 " + blanks.length + " 处。" : "") + (slip(task, given()) ?? task.wrong ?? (blanks.length > 1 ? "" : "不对，再想想。"))
         : "填好后按回车",
     ready: () => filled(task, given()),
     dirty: () => given().some((x) => x !== ""),

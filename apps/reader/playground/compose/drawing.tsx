@@ -325,7 +325,14 @@ function Sheet(props: Shown<DrawingThing>) {
     const chip = t.space[24];
     // On a photo it stands before the frame: what is framed has to stay readable.
     const before = () => spot().x - spot().w / 2 - (chip / 2 + t.space[4]) / k();
-    const sign = () => spot().sign ?? (thing().photos && before() * k() > chip / 2 ? [before(), spot().y] : [spot().x + spot().w * 0.4, spot().y - spot().h * 0.4]);
+    const sign = () => {
+      const { x, y, w, h } = spot();
+      if (spot().sign) return spot().sign!;
+      if (thing().photos && before() * k() > chip / 2) return [before(), y];
+      // At the corner of a large shape. On a small one it would hide the words, so it stands outside.
+      const small = Math.min(w, h) * k() < 2 * chip;
+      return small ? [x + w / 2 + t.optical.limit / k(), y - h / 2 - t.optical.limit / k()] : [x + w * 0.4, y - h * 0.4];
+    };
     return (
       <>
         <If when={takes(id)}>

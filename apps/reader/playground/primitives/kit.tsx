@@ -10,6 +10,7 @@ import {
   signal,
   type JSX,
   type ViewRef,
+  type ViewStyle,
 } from "nsh";
 import { Button } from "nsh/base";
 import { Icon } from "../../src/ui/icons";
@@ -229,7 +230,7 @@ export function Piece(props: PieceProps) {
           {props.label}
         </Text>
         <If when={!!verdict() && !props.centered}>
-          <View style={{ width: t.component.icon.size, height: t.component.icon.size }}>
+          <View style={markPlace(props.box().w)}>
             <Mark id={props.id + "-mark"} chosen correct={verdict() === "right"} delay={props.turn?.()} />
           </View>
         </If>
@@ -248,6 +249,14 @@ export function Piece(props: PieceProps) {
     </View>
   );
 }
+
+/** Where the verdict stands on a slip. On a narrow one it goes to the corner where
+ *  the last line ends, so that the words stay as they were. */
+export const markPlace = (width: number): ViewStyle => ({
+  width: t.component.icon.size,
+  height: t.component.icon.size,
+  ...(width < t.space[48] * 2 + t.space[16] ? { position: "absolute", bottom: t.space[4], right: t.space[4] } : {}),
+});
 
 // Six dots say the row can be picked up.
 function Grip() {
