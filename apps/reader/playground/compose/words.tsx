@@ -71,7 +71,7 @@ function Cite(props: { n: number; note?: string }) {
       }
     >
       <View testID="cite-note">
-        <Paragraph prose outside markdown={props.note ?? "没有找到这条出处。"} />
+        <Paragraph prose outside narrow markdown={props.note ?? "没有找到这条出处。"} />
       </View>
     </Popover>
     </View>
@@ -83,31 +83,31 @@ export function InText(props: { tex: string; plan?: Plan; color: Ink }) {
   const { plan } = props;
   if (!plan) return <Text>{props.tex}</Text>;
   const paths = plan.paths.map((path) => new Path2D(path));
-  const { width, height, depth } = lines(plan, Infinity).all[0];
   const em = () => type().body.fontSize * fontScale();
   // Slanted letters reach past their own width.
   const pad = t.optical.limit;
+  // A line may end between two terms, as on paper. The first speaks for all.
   return (
-    <View
-      copyText={"$" + props.tex + "$"}
-      role="text"
-      accessible
-      accessibilityLabel={quantity(layoutSource(props.tex))?.speech ?? props.tex}
-      style={{ width: width * em() + 2 * pad, height: (height + depth) * em() + 2 * pad, marginHorizontal: -pad, verticalAlign: -depth * em() - pad }}
-    >
-      <Canvas
-        accessible={false}
-        style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, pointerEvents: "none" }}
-        draw={(c) => {
-          c.fillStyle = c.strokeStyle = ink(props.color);
-          let x = pad;
-          for (const term of plan.terms) {
-            drawTerm(c, paths, term, x, pad + (height - term.height) * em(), em());
-            x += term.width * em();
-          }
-        }}
-      />
-    </View>
+    <Text>
+      {plan.terms.map((term, i) => (
+        <View
+          copyText={i ? undefined : "$" + props.tex + "$"}
+          role={i ? undefined : "text"}
+          accessible={!i}
+          accessibilityLabel={i ? undefined : (quantity(layoutSource(props.tex))?.speech ?? props.tex)}
+          style={{ width: term.width * em(), height: (term.height + term.depth) * em(), verticalAlign: -term.depth * em() }}
+        >
+          <Canvas
+            accessible={false}
+            style={{ position: "absolute", left: -pad, top: -pad, right: -pad, bottom: -pad, pointerEvents: "none" }}
+            draw={(c) => {
+              c.fillStyle = c.strokeStyle = ink(props.color);
+              drawTerm(c, paths, term, pad, pad, em());
+            }}
+          />
+        </View>
+      ))}
+    </Text>
   );
 }
 

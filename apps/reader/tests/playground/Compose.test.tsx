@@ -13,6 +13,8 @@ const start = async (page: string, width = 1120) => {
   await app.waitFor(page);
   return app;
 };
+// Where both edges are even, the spaces beside Chinese are drawn, not read.
+const even = (text: string, width = 1120) => (width < 500 ? text : text.replaceAll(" ", ""));
 const right = (box: { x: number; width: number }) => box.x + box.width;
 
 const contents = ["load", "cost", "visits"];
@@ -98,10 +100,10 @@ test("正文、步进、代码和图共用同一步，命中时跳过页表", as
   expect([lit("load-walk"), lit("path-table"), lit("load-find")]).toEqual([true, true, false]);
   await app.press("lookup-path-data");
   expect([lit("load-read"), lit("path-data")]).toEqual([true, true]);
-  await app.waitFor("走到了终点，一共 201 纳秒，比命中多了一次读页表。");
+  await app.waitFor(even("走到了终点，一共 201 纳秒，比命中多了一次读页表。"));
   // The step a hit does not have is skipped both ways.
   await app.press("lookup-choose-0");
-  await app.waitFor("走到了终点，一共 101 纳秒。");
+  await app.waitFor(even("走到了终点，一共 101 纳秒。"));
   await app.press("lookup-steps-prev");
   expect(lit("load-find")).toBe(true);
   // On a hit the page table leads nowhere, so it is as still as printed text.
@@ -188,7 +190,7 @@ for (const width of [1120, 320])
     await app.press("cut-graph-bc");
     await app.press("cut-graph-bd");
     await app.press("cut-check");
-    await app.waitFor("drawn-scene >> 断了一条路，最短路从 4 变成 5。图变了就要重新算，原来定下的距离不能照用。");
+    await app.waitFor("drawn-scene >> " + even("断了一条路，最短路从 4 变成 5。图变了就要重新算，原来定下的距离不能照用。", width));
   });
 
 test("滑块改一个数，教具跟着变，读屏读到同样的话", async () => {
@@ -276,7 +278,7 @@ test("正文里的图、教具和小节各留各的空", async () => {
   expect(figure < tool && tool < section).toBe(true);
   const heading = app.layout("多给一个页框，反而更糟")!;
   expect(heading.y - box("victim").y - box("victim").height).toBeGreaterThanOrEqual(section);
-  const before = app.layout("给程序 3 个页框，前三次正好填满。从第 4 次开始，每装入一页都要先换出一页。")!;
+  const before = app.layout(even("给程序 3 个页框，前三次正好填满。从第 4 次开始，每装入一页都要先换出一页。"))!;
   expect(box("fifo").y - before.y - before.height).toBe(tool);
   expect(under("fifo", "victim")).toBeGreaterThan(tool * 2);
 });

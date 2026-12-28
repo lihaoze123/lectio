@@ -1,6 +1,6 @@
-import { Text, View, computed, context, openUrl, type JSX } from "nsh";
+import { Text, View, computed, context, fontScale, windowSize, openUrl, type JSX } from "nsh";
 import { TextView, type TextViewCustomNode, type TextViewDocument } from "nsh/base";
-import { lines, parts, tie } from "./lines";
+import { lines, parts, space, tie } from "./lines";
 import { type Ink, ink, pilot, t, type } from "./theme";
 
 // A short heading can offer phrase boundaries. Keep a single accessible
@@ -70,6 +70,11 @@ export function Note(props: { children: JSX.Element }) {
   return <Text style={{ ...t.type.nav, color: ink("secondary") }}>{props.children}</Text>;
 }
 const Tie = () => <Text>{"\u2060"}<View style={{ width: 0, height: 0 }} />{"\u2060"}</Text>;
+const Space = (props: { tied: boolean }) => (
+  <Text>{"\u2060"}<View copyText=" " style={{ width: (type().body.fontSize * fontScale()) / 4, height: 0 }} />{props.tied ? "\u2060" : ""}</Text>
+);
+// In a short line a word that did not fit leaves too much to share out.
+const roomy = () => Math.min(t.reader.measure, windowSize().width) / (type().body.fontSize * fontScale()) >= 30;
 /** A sentence that stands alone, such as a question, broken into lines like a paragraph. For use in a `Text`. */
 export const sentence = (text: string) => parts(text).map((part, i) => (i ? <Text><Tie />{part}</Text> : <Text>{part}</Text>));
 /** Draws a formula in running text at the size of the words around it. */
@@ -82,16 +87,19 @@ export function Paragraph(props: {
   follow?: (link: string) => void;
   /** Links to the web open in the browser. Left out, they do nothing. */
   outside?: boolean;
+  /** Stands in a narrow place, where only the left edge is even. */
+  narrow?: boolean;
   /** Words that stand out as a whole. */
   color?: Ink;
   medium?: boolean;
   id?: string;
 }) {
   const formula = Formulas();
+  const even = () => !!props.prose && !props.narrow && pilot() && roomy();
   const document = computed(() => {
     if (!props.prose || !pilot()) return props.document;
     const { blocks } = props.document ?? TextView.parse(props.markdown ?? "", { html: false, math: true });
-    return { blocks: lines(blocks) };
+    return { blocks: lines(blocks, even()) };
   });
   return (
     <TextView
@@ -100,7 +108,7 @@ export function Paragraph(props: {
       classes={{ paragraph: props.prose && !pilot() ? "text-pretty" : undefined }}
       markdown={document() ? undefined : props.markdown}
       document={document()}
-      renderCustom={(node) => (node.name === tie ? <Tie /> : props.custom?.(node))}
+      renderCustom={(node) => (node.name === tie ? <Tie /> : node.name === space ? <Space tied={"tied" in (node.attributes ?? {})} /> : props.custom?.(node))}
       renderMath={formula && ((math) => formula(math.tex, props.color ?? "body"))}
       options={{ html: false, math: true }}
       onLinkPress={(e) => {
@@ -108,7 +116,7 @@ export function Paragraph(props: {
         else if (props.outside && /^https?:\/\//.test(e.url)) void openUrl(e.url);
       }}
       styles={{
-        paragraph: { ...type().body, ...(props.medium ? { fontWeight: t.weight.medium } : {}), color: ink(props.color ?? "body") },
+        paragraph: { ...type().body, ...(even() ? { textAlign: "justify" as const } : {}), ...(props.medium ? { fontWeight: t.weight.medium } : {}), color: ink(props.color ?? "body") },
         strong: { color: ink("title"), fontWeight: pilot() ? t.pilot.weight.heading : t.weight.strong },
         ...(pilot() ? { listMarker: { ...type().body, color: ink("secondary") } } : {}),
         link: {

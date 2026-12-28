@@ -19,6 +19,16 @@ test("加粗、列表和脚注前面的字也一样", () => {
   expect(shape("代码 `4 页` 不动。")).toContain('"code":"4 页"');
 });
 
+test("两端对齐时，中文旁边的空格换成固定宽度，西文之间的不动", () => {
+  const even = (markdown: string) =>
+    JSON.stringify(lines(TextView.parse(markdown, { math: true }).blocks, true), (key, value) =>
+      value?.name === "space" ? ("tied" in value.attributes ? "=" : "_") : value?.name === "tie" ? "|" : value?.type === "text" ? value.text : value,
+    );
+  expect(even("在 Linux 里读第 3 页，一项 4 KiB。")).toContain('"在","_","Linux","_","里读第","=","3","=","页，一项","_","4","=","KiB。"');
+  expect(even("见 Operating Systems 一书")).toContain('"Operating Systems"');
+  expect(even("一共 $2^{20}$ 页在这里")).toContain('"一共","_",{"tex":"2^{20}","type":"math"},"=","页在这');
+});
+
 test("屏幕上读到的文字里没有多余的字符", async () => {
   const app = await open("../../Playground.tsx", { width: 1120, height: 1500, platform: "linux" });
   await app.waitFor("playground");

@@ -3,35 +3,61 @@
 // line breaking leaves out is said with ties: `Paragraph` draws one as an empty
 // view between word joiners, which the engine leaves out of copies and of what
 // screen readers read. Joiners written into the text would stay in both.
+//
+// With both edges even, Pango widens only the spaces of a line that has any, and
+// every gap alike in a line without. So the spaces beside Chinese are drawn as
+// views of a quarter of a character. A copy gives them back as spaces.
 import type { TextViewBlock, TextViewInline } from "nsh/base";
 
 export const tie = "tie";
+export const space = "space";
 export const knot: TextViewInline = { type: "custom", name: tie };
 const han = /\p{Script=Han}/u;
 const point = /[\p{P}\s]/u;
-// A number stays with its unit: 4 页, 第 3 页, 12 位.
-const unit = /(?<=第 )(?=\d)|(?<=\d )(?=\p{Script=Han})/u;
+const western = /[\p{Script=Latin}\d.,:;!?()'"/%+=<>-]/u;
 
 /** The parts of a sentence that stands alone. A line may not end between two of them. */
 export function parts(text: string): string[] {
-  return ending(tied(text)).flatMap((node) => (node.type === "text" ? [node.text] : []));
+  return ending(tied(text, false)).flatMap((node) => (node.type === "text" ? [node.text] : []));
 }
 
-/** A paragraph does not end in a line of one character. */
-export function lines(blocks: readonly TextViewBlock[]): TextViewBlock[] {
+/** A paragraph does not end in a line of one character. `even` says that both edges are. */
+export function lines(blocks: readonly TextViewBlock[], even = false): TextViewBlock[] {
   return blocks.map((block): TextViewBlock => {
-    if (block.type === "paragraph") return { ...block, content: ending(block.content.flatMap(joined)) };
-    if (block.type === "list") return { ...block, items: block.items.map((item) => ({ ...item, children: lines(item.children) })) };
+    if (block.type === "paragraph") return { ...block, content: ending(joined(block.content, even)) };
+    if (block.type === "list") return { ...block, items: block.items.map((item) => ({ ...item, children: lines(item.children, even) })) };
     return block;
   });
 }
 
-function tied(text: string): TextViewInline[] {
-  return text.split(unit).flatMap((part, i): TextViewInline[] => (i ? [knot, { type: "text", text: part }] : [{ type: "text", text: part }]));
+// A number stays with its unit: 4 页, 第 3 页, 12 位.
+function tied(text: string, even: boolean, counted = false): TextViewInline[] {
+  const out: TextViewInline[] = [];
+  let from = 0;
+  const upTo = (to: number) => to > from && out.push({ type: "text", text: text.slice(from, to) });
+  for (const { index } of text.matchAll(/ /g)) {
+    const [before, after] = [text[index - 1] ?? "", text[index + 1] ?? ""];
+    const count = (/\d/.test(before) || (counted && !index)) && /\p{L}/u.test(after);
+    const unit = count || (before === "第" && /\d/.test(after));
+    // Between two western words it stays a space.
+    if (even && (count || !western.test(before) || !western.test(after))) {
+      upTo(index);
+      out.push({ type: "custom", name: space, attributes: unit ? { tied: "" } : {} });
+      from = index + 1;
+    } else if (unit) {
+      upTo(index + 1);
+      out.push(knot);
+      from = index + 1;
+    }
+  }
+  upTo(text.length);
+  return out.length ? out : [{ type: "text", text }];
 }
-function joined(node: TextViewInline): TextViewInline[] {
-  if (node.type === "text") return tied(node.text);
-  return ["content" in node && node.content ? ({ ...node, content: node.content.flatMap(joined) } as TextViewInline) : node];
+function joined(content: TextViewInline[], even: boolean): TextViewInline[] {
+  return content.flatMap((node, i): TextViewInline[] => {
+    if (node.type === "text") return tied(node.text, even, content[i - 1]?.type === "math");
+    return ["content" in node && node.content ? ({ ...node, content: joined(node.content, even) } as TextViewInline) : node];
+  });
 }
 // From the end, past the marks and the number of a note, to the last character.
 function ending(content: TextViewInline[]): TextViewInline[] {
