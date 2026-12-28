@@ -88,6 +88,64 @@ struct Word {
     strong: bool,
 }
 
+#[derive(Deserialize)]
+struct Tick {
+    at: f64,
+    text: String,
+}
+#[derive(Deserialize)]
+struct Dot {
+    x: f64,
+    y: f64,
+    text: String,
+    #[serde(default)]
+    below: bool,
+}
+#[derive(Deserialize)]
+struct Name {
+    text: String,
+    x: f64,
+    y: f64,
+    anchor: String,
+    #[serde(default)]
+    key: bool,
+}
+#[derive(Deserialize)]
+pub struct Plot {
+    pub width: f64,
+    pub height: f64,
+    left: f64,
+    right: f64,
+    base: f64,
+    bottom: f64,
+    ticks: Vec<Tick>,
+    columns: Vec<Tick>,
+    dots: Vec<Vec<Dot>>,
+    names: Vec<Name>,
+    bar: Option<f64>,
+}
+#[derive(Deserialize)]
+struct Row {
+    id: String,
+    cells: Vec<String>,
+}
+#[derive(Deserialize)]
+pub struct Chart {
+    x: String,
+    y: Option<String>,
+    series: Vec<String>,
+    rows: Vec<Row>,
+    pub wide: Plot,
+    pub narrow: Plot,
+}
+/// The colors of a chart, and what tells its lines apart without color.
+const SERIES: [(&str, &str); 4] = [
+    ("#3455DE", ""),
+    ("#C2571A", "7 5"),
+    ("#0F8A6D", "1 5"),
+    ("#8A4FBF", "10 4 1 4"),
+];
+
 pub fn safe(text: &str) -> String {
     text.replace('&', "&amp;")
         .replace('<', "&lt;")
@@ -334,4 +392,116 @@ pub fn drawing(it: &Drawing, marks: &Marks) -> String {
         );
     }
     sheet(it.width, it.height, &out)
+}
+
+pub fn chart(it: &Chart, plot: &Plot, marks: &Marks) -> String {
+    let mut out = String::new();
+    let word = |out: &mut String, text: &str, x: f64, y: f64, anchor: &str, ink: &str| {
+        let strong = ink == INK;
+        say(
+            out,
+            &Say {
+                text,
+                at: [x, y],
+                size: 13.0,
+                anchor,
+                strong,
+                ink,
+            },
+        );
+    };
+    let rule = |out: &mut String, y: f64, ink: &str| {
+        let _ = write!(
+            out,
+            r#"<path d="M{} {y}H{}" stroke="{ink}" stroke-width="1"/>"#,
+            plot.left, plot.right
+        );
+    };
+    for t in &plot.ticks {
+        rule(&mut out, t.at, "#E3E3E5");
+        word(&mut out, &t.text, plot.left - 8.0, t.at, "end", SOFT);
+    }
+    rule(&mut out, plot.base, LINE);
+    for c in &plot.columns {
+        word(&mut out, &c.text, c.at, plot.bottom + 14.0, "middle", SOFT);
+    }
+    let middle = (plot.left + plot.right) / 2.0;
+    word(&mut out, &it.x, middle, plot.bottom + 34.0, "middle", SOFT);
+    if let Some(y) = &it.y {
+        word(&mut out, y, 0.0, 9.0, "start", SOFT);
+    }
+    for (s, line) in plot.dots.iter().enumerate() {
+        let (ink, dash) = SERIES[s % SERIES.len()];
+        if plot.bar.is_none() {
+            let path: Vec<_> = line.iter().map(|d| format!("{} {}", d.x, d.y)).collect();
+            let _ = write!(
+                out,
+                r#"<path d="M{}" fill="none" stroke="{ink}" stroke-width="2" stroke-dasharray="{}"/>"#,
+                path.join("L"),
+                if dash.is_empty() { "none" } else { dash }
+            );
+        }
+        for (dot, row) in line.iter().zip(&it.rows) {
+            let part = if it.series.len() > 1 {
+                format!("{}-{}", it.series[s], row.id)
+            } else {
+                row.id.clone()
+            };
+            let lit = marks.lit(&part) || marks.lit(&row.id);
+            let covered = marks.covered(&part);
+            if let Some(wide) = plot.bar {
+                let (top, high) = (dot.y.min(plot.base), (dot.y - plot.base).abs());
+                let _ = write!(
+                    out,
+                    r##"<rect x="{}" y="{top}" width="{wide}" height="{high}" fill="{}" stroke="{}" stroke-width="{}"/>"##,
+                    dot.x - wide / 2.0,
+                    if covered { "#fff" } else { ink },
+                    if lit { INK } else { ink },
+                    if lit { 2.5 } else { 0.0 },
+                );
+            } else {
+                let _ = write!(
+                    out,
+                    r##"<circle cx="{}" cy="{}" r="{}" fill="{}" stroke="{}" stroke-width="2"/>"##,
+                    dot.x,
+                    dot.y,
+                    if lit { 6.0 } else { 4.0 },
+                    if marks.among(&part) || covered {
+                        "#fff"
+                    } else {
+                        ink
+                    },
+                    if marks.among(&part) || covered {
+                        ink
+                    } else {
+                        "#fff"
+                    },
+                );
+            }
+            let text = if lit { &row.cells[s + 1] } else { &dot.text };
+            if !covered && !text.is_empty() {
+                let off = if dot.below { 16.0 } else { -16.0 };
+                word(&mut out, text, dot.x, dot.y + off, "middle", INK);
+            }
+        }
+    }
+    for (s, n) in plot.names.iter().enumerate() {
+        let (ink, dash) = SERIES[s % SERIES.len()];
+        if n.key {
+            let _ = write!(
+                out,
+                r#"<path d="M{} {}h18" stroke="{ink}" stroke-width="{}" stroke-dasharray="{}"/>"#,
+                n.x - 26.0,
+                n.y,
+                if plot.bar.is_some() { 10 } else { 2 },
+                if dash.is_empty() || plot.bar.is_some() {
+                    "none"
+                } else {
+                    dash
+                }
+            );
+        }
+        word(&mut out, &n.text, n.x, n.y, &n.anchor, INK);
+    }
+    sheet(plot.width, plot.height, &out)
 }

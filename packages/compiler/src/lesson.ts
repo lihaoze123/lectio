@@ -303,7 +303,7 @@ class Reader {
         return made;
       }
       if (inQuestion.includes(n.name!)) this.say(n, "<" + n.name + "> 要放在题目里");
-      if (["Code", "Diagram", "Table"].includes(n.name!)) return this.wrapped(n, []);
+      if (["Code", "Diagram", "Table", "Chart"].includes(n.name!)) return this.wrapped(n, []);
       if (["Pitfall", "Example"].includes(n.name!) && parent.type !== "root" && !inShow) this.say(n, "<" + n.name + "> 直接写在正文里，不能放进 <" + (parent.name ?? parent.type) + ">");
     }
     const kept = [this.text.length, this.headings.length];
@@ -389,15 +389,16 @@ class Reader {
   }
   // <Code id="load"> around a fence: the fence moves into the tag.
   private wrapped(n: Node, gaps: never[], blanks?: Asked["blanks"]): Node {
-    const want = n.name === "Table" ? "table" : "code";
+    const want = ["Table", "Chart"].includes(n.name!) ? "table" : "code";
     const inside = (n.children ?? []).filter((c) => c.type !== "text" || c.value!.trim());
+    if (n.name === "Chart" && !inside.length && n.attributes?.some((a) => a.name === "data")) return n;
     if (inside.length !== 1 || inside[0].type !== want) {
       if (n.name === "Code" && inside.length && inside.every((c) => c.type === "mdxFlowExpression")) return n;
       this.say(n, "<" + n.name + "> 里要放一" + (want === "code" ? "个代码块" : "张表格"));
       return n;
     }
     if (n.name === "Diagram" && inside[0].lang !== "mermaid") this.say(n, "<Diagram> 里要放一个 ```mermaid 代码块");
-    if (n.name === "Table") return { ...n, children: this.table(inside[0], blanks).children };
+    if (want === "table") return { ...n, children: this.table(inside[0], n.name === "Table" ? blanks : undefined).children };
     const made = this.fence(inside[0], gaps);
     return { ...n, attributes: [...n.attributes!, ...made.attributes!], children: [] };
   }
@@ -507,7 +508,7 @@ class Reader {
       const mine = gaps as never[];
       if (c.type === "code") return this.fence(c, mine);
       if (c.type === "table") return this.table(c, fill ? q.blanks : undefined);
-      if (["Code", "Diagram", "Table"].includes(c.name ?? "")) return this.wrapped(c, mine, fill ? q.blanks : undefined);
+      if (["Code", "Diagram", "Table", "Chart"].includes(c.name ?? "")) return this.wrapped(c, mine, fill ? q.blanks : undefined);
       if (isTag(c)) for (const a of c.attributes ?? []) this.inlineBlanks(a, fill ? q.blanks : undefined);
       else this.say(c, "题目里不支持这种写法（" + c.type + "）");
       return c;
@@ -687,7 +688,7 @@ export async function buildLesson(path: string): Promise<Built> {
         hint = "序列要写 { position }，从 1 到 " + parts.length;
         if (typeof r === "object" && "position" in r) part = parts[r.position - 1]?.id;
       } else part = parts.find((x) => x.id === r)?.id;
-      if (!part && content && !options && typeof r === "string" && arrowsOf(content).includes(r)) say(at, "“" + r + "” 是连线，流程图里只有格子能作答。要点线请用 <Drawing>");
+      if (!part && content && !options && typeof r === "string" && content.type === "Diagram" && arrowsOf(content).includes(r)) say(at, "“" + r + "” 是连线，流程图里只有格子能作答。要点线请用 <Drawing>");
       else if (!part) say(at, "找不到 " + (typeof r === "string" ? "“" + r + "”" : JSON.stringify(r)) + "。" + hint);
       return part ?? "";
     };

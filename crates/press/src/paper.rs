@@ -121,7 +121,7 @@ impl Pictures {
                 self.walk(&mut figure["children"], &marks)?;
             }
         }
-        if kind == "Diagram" || kind == "Drawing" {
+        if ["Diagram", "Drawing", "Chart"].contains(&kind.as_str()) {
             let p = &node["props"];
             marks.lit = names(&p["lit"]);
             let sheet = |name: String, w: f64, h: f64| json!({ "name": name, "width": w + 6.0, "height": h + 6.0 });
@@ -132,6 +132,12 @@ impl Pictures {
                         serde_json::from_value(p[way].clone()).map_err(bad)?;
                     let name = self.add(picture::diagram(&plan, &marks));
                     ways.push(sheet(name, plan.width, plan.height));
+                }
+            } else if kind == "Chart" {
+                let it: picture::Chart = serde_json::from_value(p.clone()).map_err(bad)?;
+                for plot in [&it.wide, &it.narrow] {
+                    let name = self.add(picture::chart(&it, plot, &marks));
+                    ways.push(sheet(name, plot.width, plot.height));
                 }
             } else {
                 let it: picture::Drawing = serde_json::from_value(p.clone()).map_err(bad)?;

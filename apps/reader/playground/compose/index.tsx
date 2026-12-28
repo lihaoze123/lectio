@@ -89,4 +89,5 @@ export const Whole = () => <LessonView id="whole" lesson={lessons.replacement} /
 export const Linked = () => <Page id="linked" lessons={["lookup"]} />;
 export const Drawn = () => <Page id="drawn" lessons={["route"]} />;
 export const Moving = () => <Page id="moving" lessons={["tree"]} />;
+export const Charted = () => <Page id="charted" lessons={["chart"]} />;
 export const Own = () => <Page id="own" lessons={["clock", "split"]} />;

@@ -4,7 +4,7 @@ import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
-import { contents, madeParts, walk, type Node } from "../sdk/parts.ts";
+import { contents, madeParts, partsOf, walk, type Node } from "../sdk/parts.ts";
 import type { Problem } from "../sdk/tree.ts";
 import type { Plan } from "./formula.ts";
 import type { Question } from "./lesson.ts";
@@ -191,6 +191,7 @@ export async function print(sdk: string, program: string, questions: Question[],
       }
       if (content?.type === "Diagram") return p.wide.nodes.find((x) => x.id === id)!.text;
       if (content?.type === "Drawing") return p.parts.find((x) => x.id === id)!.name;
+      if (content?.type === "Chart") return partsOf(content).find((x) => x.id === id)!.text;
       return madeParts(node).find((x) => x.id === id)?.text ?? id;
     };
     const { name, use, label, among, answer, blanks, right, notes, options } = q;

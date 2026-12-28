@@ -77,6 +77,11 @@ shapes! {
     Word { key: usize, on: Option<String>, part: Option<String>, text: String, x: f64, y: f64, anchor: String, small: bool, strong: bool }
     Spot { id: String, name: String }
     Drawing { id: String, label: String, caption: Option<String>, width: f64, height: f64, shapes: Vec<Shape>, labels: Vec<Word>, parts: Vec<Spot>, spots: Option<Spots> }
+    Tick { at: f64, text: String }
+    Dot { x: f64, y: f64, text: String, #[serde(default)] below: bool }
+    Name { text: String, x: f64, y: f64, anchor: String, #[serde(default)] key: bool }
+    Plot { width: f64, height: f64, left: f64, right: f64, top: f64, base: f64, bottom: f64, ticks: Vec<Tick>, columns: Vec<Tick>, dots: Vec<Vec<Dot>>, names: Vec<Name>, bar: Option<f64> }
+    Chart { id: String, label: String, caption: Option<String>, x: String, y: Option<String>, series: Vec<String>, rows: Vec<Row>, wide: Plot, narrow: Plot, spots: Option<Spots> }
     Part { part: String, name: String, note: Option<String>, #[serde(default)] lit: bool, on_press: Option<Call>, width: Option<f64>, height: Option<f64> }
     Box { direction: Option<Direction>, gap: Option<f64>, align: Option<Align>, justify: Option<Align>, #[serde(default)] wrap: bool, #[serde(default)] grow: bool, #[serde(default)] center: bool, width: Option<f64>, height: Option<f64>, left: Option<f64>, top: Option<f64>, rotate: Option<f64>, padding: Option<f64>, tone: Option<Tone>, round: Option<Round>, label: Option<String> }
     Text { text: String, size: Option<Size>, tone: Option<Tone>, #[serde(default)] live: bool }
@@ -169,6 +174,23 @@ impl Seen {
                     Err("路径不对".into())
                 }
             }),
+            "Chart" => is::<Chart>(p).and_then(|c| {
+                let (rows, series) = (c.rows.len(), c.series.len());
+                let fits = |plot: &Plot| {
+                    plot.columns.len() == rows
+                        && plot.dots.len() == series
+                        && plot.dots.iter().all(|line| line.len() == rows)
+                };
+                if rows > 1
+                    && (1..=4).contains(&series)
+                    && c.rows.iter().all(|r| r.cells.len() == series + 1)
+                    && [&c.wide, &c.narrow].into_iter().all(fits)
+                {
+                    Ok(false)
+                } else {
+                    Err("图和数对不上".into())
+                }
+            }),
             "Part" => is::<Part>(p).map(|_| true),
             "Box" => is::<Box>(p).map(|_| true),
             "Text" => is::<Text>(p).map(|_| false),
@@ -215,6 +237,7 @@ impl Seen {
                     | "Sequence"
                     | "Diagram"
                     | "Drawing"
+                    | "Chart"
             )
         {
             return Err(format!("<{kind}> 要放在 <Board> 或题目里"));

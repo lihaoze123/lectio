@@ -1,6 +1,7 @@
 // Reads the tree back into what the app knows how to draw.
 import type { El } from "./dom.ts";
 import { arrowsOf, contents, madeParts, partsOf, type Node } from "./parts.ts";
+import { plot, type Data } from "./chart.ts";
 import { picture, type Tag } from "./svg.ts";
 
 export type Problem = { message: string; at?: string };
@@ -64,7 +65,7 @@ function table(el: El, p: Record<string, unknown>) {
   const find = (n: El): El | undefined => (n.localName === "table" ? n : n.childNodes.map(find).find(Boolean));
   const seek = (n: El, name: string): El[] => (n.localName === name ? [n] : n.childNodes.flatMap((c) => seek(c, name)));
   const it = find(el);
-  if (!it) return void say(p.at, "<Table> 里要放一张表格");
+  if (!it) return void say(p.at, "<" + (p.kind ?? "Table") + "> 里要放一张表格" + (p.kind ? "，或者写 data" : ""));
   const columns = seek(it, "th").map((c, i) => ({ id: String(i + 1), name: words(c).trim(), ...(c.style.textAlign === "right" && { number: true }) }));
   const rows = seek(it, "tr")
     .map((r) => seek(r, "td").map((c) => words(c).trim()))
@@ -72,6 +73,31 @@ function table(el: El, p: Record<string, unknown>) {
     .map((cells, i) => ({ id: String(i + 1), cells }));
   for (const r of rows) if (r.cells.length !== columns.length) return void say(p.at, "第 " + r.id + " 行有 " + r.cells.length + " 格，表头有 " + columns.length + " 格");
   return { label: (p.label as string) ?? columns.map((c) => c.name).join("、"), use: p.use ?? "compare", columns, rows };
+}
+function chart(el: El, p: Record<string, unknown>) {
+  const given = p.data as Record<string, unknown>[] | undefined;
+  if (given && !(Array.isArray(given) && given.length && given.every((r) => r && typeof r === "object"))) return void say(p.at, "<Chart> 的 data 要写成一组对象，每个对象是一行，例如 [{ 页框数: 1, 缺页次数: 12 }]");
+  const heads = given && Object.keys(given[0]);
+  const made = given ? { columns: heads!.map((name) => ({ name })), rows: given.map((r) => ({ cells: heads!.map((name) => String(r[name] ?? "")) })) } : table(el, { ...p, use: "compare", kind: "Chart" });
+  if (!made) return;
+  const [x, ...columns] = made.columns.map((c) => c.name);
+  const wrong = (message: string) => void say(p.at, message);
+  if (!columns.length || columns.length > 4) return wrong("图里可以画 1 到 4 列数，第一列是横轴，现在有 " + columns.length + " 列");
+  if (made.rows.length < 2) return wrong("图里至少要有两行");
+  const names = made.rows.map((r) => r.cells[0]);
+  if (names.some((n) => !n) || new Set(names).size < names.length) return wrong("第一列是横轴，每行都要写，也不能重复");
+  if (columns.some((n) => !n) || new Set(columns).size < columns.length) return wrong("每列数都要有名字，也不能重复");
+  const values = made.rows.map((r) => r.cells.slice(1).map((c) => (/^-?\d[\d,]*(\.\d+)?\s*\D*$/.test(c) ? parseFloat(c.replaceAll(",", "")) : NaN)));
+  for (const [i, row] of values.entries()) {
+    const s = row.findIndex(Number.isNaN);
+    if (s >= 0) return wrong("“" + names[i] + "” 那一行的 " + columns[s] + " 要写数字，现在是 “" + made.rows[i].cells[s + 1] + "”");
+  }
+  const bar = p.type === "bar";
+  const y = (p.y as string | undefined) ?? (columns.length === 1 ? columns[0] : undefined);
+  const data: Data = { bar, x, y, series: columns, rows: made.rows.map((r, i) => ({ id: names[i], cells: r.cells })), values };
+  const label =
+    (bar ? "柱形图" : "折线图") + "，横轴是" + x + (y ? "，纵轴是" + y : "") + "。" + data.rows.map((r) => x + " " + r.id + "：" + columns.map((c, s) => (columns.length > 1 ? c + " " : "") + r.cells[s + 1]).join("，")).join("；");
+  return { label, x, ...(y && { y }), series: columns, rows: data.rows, wide: plot(data, 480), narrow: plot(data, 300) };
 }
 const tag = (el: El): Tag => ({
   key: el.id,
@@ -111,8 +137,8 @@ function host(el: El): Node | undefined {
   for (const [name, value] of Object.entries(rest)) props[name] = typeof value === "function" ? call(el.id + "." + name, value) : name === "prints" ? (value as unknown[]).map((run, i) => call(el.id + ".prints." + i, run)) : value;
   let children: Node[] = [];
   if (spots) props.spots = { ...(spots as object), onPart: call(el.id + ".onPart", (spots as { onPart: unknown }).onPart) };
-  if (kind === "Table" || kind === "Drawing") {
-    const made = kind === "Table" ? table(el, { ...props, at: from }) : drawing(el, { ...props, at: from });
+  if (kind === "Table" || kind === "Drawing" || kind === "Chart") {
+    const made = kind === "Chart" ? chart(el, { ...props, at: from }) : kind === "Table" ? table(el, { ...props, at: from }) : drawing(el, { ...props, at: from });
     if (!made) return;
     props = { id: props.id, ...made, ...(props.caption ? { caption: props.caption } : {}), ...(props.spots ? { spots: props.spots } : {}) };
   } else if (kind === "Pitfall") props = { markdown: said(el.childNodes, from, kind) };

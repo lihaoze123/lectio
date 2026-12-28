@@ -89,6 +89,28 @@ test("一步步变的图里，亮的地方只和那一步的图对", async () =>
   assert.deepEqual(await lines(steps("b")), []);
   assert.match((await lines(steps("c"))).join(), /没有 “c”/);
 });
+test("数据图照表格画，一条线直接写数，几条线分得开就标在线尾", async () => {
+  const lesson = (rows: string, more = "") => `import { Chart } from "lectio";\n\n一句\n\n<Chart${more}>\n\n${rows}\n\n</Chart>`;
+  const drawn = async (rows: string, more?: string) => find(await first(lesson(rows, more)), "Chart");
+  const one = await drawn("| 页框 | 缺页 |\n| --- | --: |\n| 1 | 12 |\n| 2 | 9 |\n| 3 | 10 |");
+  assert.deepEqual([one.y, one.wide.ticks.length, one.wide.dots[0].map((d: any) => d.text)], ["缺页", 0, ["12", "9", "10"]]);
+  assert.equal(one.wide.dots[0][1].below, true);
+  const two = (a: number, b: number) => `| 页框 | FIFO | LRU |\n| --- | --: | --: |\n| 1 | 12 | 12 |\n| 2 | 10 | 6 |\n| 3 | ${a} | ${b} |`;
+  const apart = await drawn(two(9, 3));
+  assert.ok(apart.wide.names.every((n: any) => n.x > apart.wide.right && !n.key));
+  // They end in one point, so they are named where they are furthest apart.
+  const meet = await drawn(two(5, 5));
+  assert.deepEqual(meet.wide.names.map((n: any) => n.x), [meet.wide.columns[1].at, meet.wide.columns[1].at]);
+  const bars = await drawn(two(5, 5), ' type="bar"');
+  assert.ok(bars.wide.bar <= 24 && bars.wide.names.every((n: any) => n.key));
+  for (const { wide, narrow } of [one, apart, meet, bars])
+    for (const plot of [wide, narrow]) for (const d of plot.dots.flat()) assert.ok(d.x > plot.left && d.x < plot.right && d.y >= plot.top && d.y <= plot.bottom);
+  const written = await drawn2('data={[{ 页框: 1, 缺页: 12 }, { 页框: 2, 缺页: 9 }]}');
+  assert.deepEqual(written.rows, [{ id: "1", cells: ["1", "12"] }, { id: "2", cells: ["2", "9"] }]);
+  assert.match((await lines(lesson("| 页框 | 缺页 |\n| --- | --: |\n| 1 | 十二 |\n| 2 | 9 |"))).join(), /“1” 那一行的 缺页 要写数字/);
+  assert.match((await lines(lesson("| 页框 | 缺页 |\n| --- | --: |\n| 1 | 12 |\n| 1 | 9 |"))).join(), /不能重复/);
+});
+const drawn2 = async (props: string) => find(await first(`import { Chart } from "lectio";\n\n一句\n\n<Chart ${props} />`), "Chart");
 test("步骤自己带着图，不写就沿用上一步的", async () => {
   const lesson = (last: string) => all + 'export const Dot = ({ x }) => <Drawing alt="图"><svg viewBox="0 0 90 90"><circle id={"p" + x} cx={x} cy="9" r="5"><title>点</title></circle></svg></Drawing>;\n\n<Board>\n  说明\n\n  <Steps>\n    <Step show={<Dot x={10} />}>甲</Step>\n    <Step highlight={["' + last + '"]}>乙</Step>\n    <Step show={<Dot x={20} />} highlight={["p20"]}>丙</Step>\n  </Steps>\n</Board>';
   const [board] = (await first(lesson("p10"))).filter((n: any) => n.type === "Board");

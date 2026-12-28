@@ -236,6 +236,23 @@ for (const width of [1120, 390])
     expect(button()).toBe("播放");
   });
 
+for (const width of [1120, 320])
+  test(`${width} 宽时数据图不越界，指着能看数，点上能作答，数变了图跟着变`, async () => {
+    const app = await start("charted", width);
+    const sheet = app.layout("charted-scene-three-sheet")!;
+    expect(right(sheet)).toBeLessThanOrEqual(width);
+    expect(app.accessibility("charted-scene-three")?.name).toContain("页框数 4：FIFO 10，LRU 8，OPT 6");
+    await app.press("charted-scene-three-sheet", { position: { x: sheet.width - 12, y: 80 } });
+    expect(app.texts("charted-scene-three-reading").join("")).toBe("页框数 55FIFO5LRU5OPT");
+    await app.keyboard.press("ArrowLeft");
+    expect(app.texts("charted-scene-three-reading").join("")).toBe("页框数 410FIFO8LRU6OPT");
+    await app.press("up-chart-4");
+    await app.press("up-check");
+    expect(app.texts("up-status")).toEqual([lessons.chart.manifest.questions[0].right]);
+    await app.press("more-steps-next");
+    await app.waitUntil(() => app.texts("more-chart").join("").endsWith("1086"));
+  });
+
 test("图变的时候，认得出哪根线是哪根，线头一直搭在它连的东西上", () => {
   // A rotation: what hung on 7 goes to 2, and 11 takes 7 in place of 2.
   expect(match([["11", "2"], ["2", "7"], ["7", "5"]], [["11", "7"], ["7", "2"], ["2", "5"]])).toEqual([0, 1, 2]);

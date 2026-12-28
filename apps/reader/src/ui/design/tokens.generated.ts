@@ -374,7 +374,11 @@ export const tokens = {
         "onDanger": "#FFFFFF",
         "shapeRed": "#C0392B",
         "shapeBlack": "#1C1C1E",
-        "onShape": "#FFFFFF"
+        "onShape": "#FFFFFF",
+        "series1": "#3455DE",
+        "series2": "#C2571A",
+        "series3": "#0F8A6D",
+        "series4": "#8A4FBF"
       },
       "dark": {
         "canvas": "#161617",
@@ -402,7 +406,11 @@ export const tokens = {
         "onDanger": "#3B0D06",
         "shapeRed": "#C8473A",
         "shapeBlack": "#0C0C0D",
-        "onShape": "#FFFFFF"
+        "onShape": "#FFFFFF",
+        "series1": "#7C93F5",
+        "series2": "#D9773A",
+        "series3": "#2FA486",
+        "series4": "#B47BE0"
       }
     },
     "shadow": {

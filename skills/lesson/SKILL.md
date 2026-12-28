@@ -28,6 +28,7 @@ description: 用标准 MDX 写一节带教具、插图、公式和练习的 Lect
 | 列几项数据来比较 | Markdown 表格 | 拿表格排版 |
 | 写算式 | `$…$`、`$$…$$` | 把公式截成图 |
 | 说明话从哪来 | 脚注 `[^名字]` | 正文里放外部链接 |
+| 看趋势、比大小 | `<Chart>` | 只有两三个数，直接写进句子。要查准确的数，用表格 |
 | 画结构、位置、形状 | `<Drawing>` | 画只有几个格子连几条线的流程，那用 `<Diagram>` |
 | 画先后和分支 | `<Diagram>` | 画坐标、比例有意义的图 |
 | 放一段代码 | 代码块，要点亮某一行时套 `<Code>` | |
@@ -133,6 +134,31 @@ flowchart LR
 `<Code>`　只在要给代码起 `id` 时套上，否则直接写代码块。行尾写 `// [!mark walk]` 给这一行起名，编译时会去掉。
 
 `<Table>`　只在要给表格起 `id`，或说明用法时套上。`use="lookup"` 是查一格，`use="compare"` 是比几行。
+
+`<Chart>`　把表格画成图。第一列是横轴，后面每列是一条线，最多四列，也可以写 `type="bar"` 画柱形。
+
+- 横轴有先后或大小次序时用折线，是几个名字时用柱形。
+- 只有一列数时，列名就是纵轴的名字。有几列时用 `y` 写明数的是什么。
+- 颜色、刻度、线名和数值的位置都由应用定。点亮写横轴上的名字，如 `highlight={["3", "4"]}`，连着的两点会带上中间那段线。只点亮一条线上的一点，写 `FIFO-4`。
+- 在组件里画，或数是算出来的，用 `data`，每个对象是一行。几步的图用同一个组件，数变了线会滑过去。
+
+````mdx
+import { Chart } from "lectio";
+
+export const runs = [1, 2, 3, 4].map((n) => ({ 遍数: n, 比较次数: n * 3 }));
+
+<Chart y="缺页次数" caption="同一串访问">
+
+| 页框数 | FIFO | LRU |
+| --- | --: | --: |
+| 3 | 9 | 10 |
+| 4 | 10 | 8 |
+| 5 | 5 | 5 |
+
+</Chart>
+
+<Chart id="runs" type="bar" data={runs} />
+````
 
 `<Sequence>`　按顺序排的一串数或词，例如每次访问的页号。下面会标出第几个，从 1 数。下标从 0 开始的数组不要用它，用表格，或自己画。
 
@@ -424,6 +450,7 @@ import { Blank, Feedback, Fill, Hint, Right, Wrong } from "lectio";
 <Code> id?: string; language?: string
 <Diagram> id?: string; alt?: string; caption?: string
 <Table> id?: string; label?: string; use?: "lookup" | "compare"
+<Chart> id?: string; type?: "line" | "bar"; y?: string; caption?: string; data?: readonly Record<string, string | number>[]
 <Drawing> id?: string; alt: string; caption?: string
 <Sequence> id?: string; items: readonly (string | number)[]
 <Pitfall> 没有属性

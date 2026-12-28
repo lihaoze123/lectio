@@ -9,7 +9,7 @@ const MAX_NODES = 4000;
 const MAX_DEPTH = 48;
 const holds = ["Show", "Board", "Question", "Part", "Box"];
 // Content that only illustrates the text needs no board.
-const loose = ["Title", "Heading", "Prose", "Show", "Board", "Question", "Code", "Table", "Sequence", "Diagram", "Drawing", "Formula", "Pitfall", "Example", "Notes"];
+const loose = ["Title", "Heading", "Prose", "Show", "Board", "Question", "Code", "Table", "Sequence", "Diagram", "Drawing", "Chart", "Formula", "Pitfall", "Example", "Notes"];
 
 const plain = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const camel = (s: string) => s.replace(/^r#/, "").replace(/_(\w)/g, (_, c: string) => c.toUpperCase());
@@ -68,6 +68,11 @@ export function checker(shapeText: string, wordText: string) {
   const more: Record<string, (p: any) => string | undefined> = {
     Choose: (p) => (p.value < p.labels.length ? undefined : "value 越界"),
     Table: (p) => (p.rows.every((r: { cells: unknown[] }) => r.cells.length === p.columns.length) ? undefined : "每行的格数要和表头一样"),
+    Chart: (p) => {
+      const fits = (plot: { columns: unknown[]; dots: unknown[][] }) => plot.columns.length === p.rows.length && plot.dots.length === p.series.length && plot.dots.every((line) => line.length === p.rows.length);
+      const [rows, series] = [p.rows.length, p.series.length];
+      return rows > 1 && series >= 1 && series <= 4 && p.rows.every((r: { cells: unknown[] }) => r.cells.length === series + 1) && [p.wide, p.narrow].every(fits) ? undefined : "图和数对不上";
+    },
     Drawing: (p) => (p.shapes.every((s: { path: string }) => /^[MLCZ \-.0-9]*$/.test(s.path)) ? undefined : "路径不对"),
     Slider: (p) => (p.min < p.max && p.step > 0 && p.value >= p.min && p.value <= p.max ? undefined : "value 要在 min 和 max 之间，step 要大于 0"),
   };

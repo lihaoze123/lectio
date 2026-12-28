@@ -209,7 +209,7 @@
   else if kind == "Code" { code(p, marks) }
   else if kind == "Table" { grid-of(p, marks) }
   else if kind == "Sequence" { sequence(p, marks) }
-  else if kind == "Diagram" or kind == "Drawing" { picture(p) }
+  else if kind in ("Diagram", "Drawing", "Chart") { picture(p) }
   else if kind == "Text" {
     let size = p.at("size", default: "body")
     let tone = p.at("tone", default: none)
@@ -311,7 +311,7 @@
     block(above: 10pt, small({
       if options.len() > 0 { "圈出一项" } else { asks.at(p.use) }
       // Lines in a picture have no box around them.
-      if marks.among.len() > 0 and not node.children.any(n => n.type in ("Drawing", "Diagram")) { "，只在有框的几处里选" }
+      if marks.among.len() > 0 and not node.children.any(n => n.type in ("Drawing", "Diagram", "Chart")) { "，只在有框的几处里选" }
       h(1fr)
       let at = label("answer-" + lesson.id + "-" + str(p.n))
       link(at, [答案见第 #context counter(page).at(at).first() 页])

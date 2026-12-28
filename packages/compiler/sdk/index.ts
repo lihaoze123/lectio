@@ -22,6 +22,7 @@ const choices: Record<string, string[]> = {
   justify: ["start", "center", "end", "between"],
   round: ["small", "control", "full"],
   size: ["title", "body", "small"],
+  type: ["line", "bar"],
 };
 // Wrong names and values are told apart here, where the line is still known.
 function kit<P extends object>(name: string, takes: string, draw: (props: P & At) => unknown): FunctionComponent<P> {
@@ -197,6 +198,10 @@ export const Diagram = content<{ id?: string; alt?: string; caption?: string; da
   return host("Diagram", { id, label: p.alt ?? label ?? "", caption: p.caption, ...plan, spots, at: p.__at });
 });
 export const Table = content<{ id?: string; label?: string; use?: "lookup" | "compare" } & Children>("Table", "label use", (p, id, spots) => host("Table", { id, label: p.label, use: p.use, spots, at: p.__at }, p.children));
+/** A table as a chart. The first column runs along the bottom, every other one is a line or a set of bars. `y` names what is counted. Inside a component `data` takes the place of the table, one object a row. */
+export const Chart = content<{ id?: string; type?: "line" | "bar"; y?: string; caption?: string; data?: readonly Record<string, string | number>[] } & Children>("Chart", "type y caption data", (p, id, spots) =>
+  host("Chart", { id, type: p.type, y: p.y, caption: p.caption, data: p.data, spots, at: p.__at }, p.children),
+);
 /** `caption` says what the picture shows. What follows from it belongs in the text. */
 export const Drawing = content<{ id?: string; alt: string; caption?: string } & Children>("Drawing", "alt caption", (p, id, spots) => {
   if (!p.alt) say(p.__at, "<Drawing> 缺少 alt，读屏读不出这张图画了什么");

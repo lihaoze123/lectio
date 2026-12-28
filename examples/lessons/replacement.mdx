@@ -1,4 +1,4 @@
-import { Board, Box, Feedback, Mark, Pick, Point, Right, Sequence, Step, Steps, Wrong, signal } from "lectio";
+import { Board, Box, Chart, Feedback, Mark, Pick, Point, Right, Sequence, Step, Steps, Wrong, signal } from "lectio";
 import { Clock } from "./clock.tsx";
 import { Full, Pages, Queue, replay } from "./frames.tsx";
 
@@ -69,9 +69,17 @@ export const hand = signal("0");
 
 页框多了，能留下的页也多，缺页应该只会变少。还是这串访问，还是 FIFO，数一数：
 
-| 页框 | 1 个 | 2 个 | 3 个 | 4 个 | 5 个 |
-| --- | --: | --: | --: | --: | --: |
-| 缺页次数 | 12 | 12 | 9 | 10 | 5 |
+<Chart caption="同一串访问，用 FIFO">
+
+| 页框数 | 缺页次数 |
+| --- | --: |
+| 1 | 12 |
+| 2 | 12 |
+| 3 | 9 |
+| 4 | 10 |
+| 5 | 5 |
+
+</Chart>
 
 从 3 个加到 4 个，缺页反而多了一次。这叫 **Belady 异常**。
 
@@ -157,6 +165,18 @@ export const hand = signal("0");
 </Pick>
 
 这样一来，4 个页框只缺页 8 次，比 FIFO 少两次。而且 LRU 不会出现 Belady 异常：页框多一个，原来能留下的页还是都留着。OPT 也是这样。
+
+<Chart id="lru" y="缺页次数" caption="同一串访问，FIFO 和 LRU">
+
+| 页框数 | FIFO | LRU |
+| --- | --: | --: |
+| 1 | 12 | 12 |
+| 2 | 12 | 12 |
+| 3 | 9 | 10 |
+| 4 | 10 | 8 |
+| 5 | 5 | 5 |
+
+</Chart>
 
 代价在记录。要知道谁最久没用，每次读写内存都得记一笔，这太贵了。
 

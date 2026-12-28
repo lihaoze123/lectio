@@ -1,0 +1,84 @@
+import { Board, Chart, Feedback, Mark, Point, Right, Step, Steps, Wrong } from "lectio";
+
+export const Faults = ({ fifo, lru, opt }) => (
+  <Chart
+    type="bar"
+    data={[
+      { 算法: "FIFO", 缺页次数: fifo },
+      { 算法: "LRU", 缺页次数: lru },
+      { 算法: "OPT", 缺页次数: opt },
+    ]}
+  />
+);
+
+# 用图比缺页次数
+
+<Point id="faults" title="比缺页次数" goal="从图上看出页框数和算法的影响" />
+
+还是 1、2、3、4、1、2、5、1、2、3、4、5 这串访问。三种算法各用 1 到 5 个页框，缺页次数是这样的：
+
+<Chart id="three" y="缺页次数" caption="同一串访问，三种算法">
+
+| 页框数 | FIFO | LRU | OPT |
+| --- | --: | --: | --: |
+| 1 | 12 | 12 | 12 |
+| 2 | 12 | 12 | 9 |
+| 3 | 9 | 10 | 7 |
+| 4 | 10 | 8 | 6 |
+| 5 | 5 | 5 | 5 |
+
+</Chart>
+
+## 哪一段不对劲
+
+<Point id="odd" title="反常的一段" goal="在折线上找到 Belady 异常" />
+
+只看 FIFO。页框越多，缺页本来应该越少。
+
+<Mark name="up" among={["2", "3", "4", "5"]} answer={["4"]}>
+  哪一个页框数，比少一个页框时缺页更多？
+
+  <Chart>
+
+  | 页框数 | 缺页次数 |
+  | --- | --: |
+  | 1 | 12 |
+  | 2 | 12 |
+  | 3 | 9 |
+  | 4 | 10 |
+  | 5 | 5 |
+
+  </Chart>
+
+  <Right>3 个页框缺页 9 次，4 个反而 10 次，这就是 Belady 异常。</Right>
+  <Wrong>从左往右看，找线往上走的那一段。</Wrong>
+  <Feedback for="2">1 个和 2 个都是 12 次，没有变多。</Feedback>
+</Mark>
+
+## 多给一个页框
+
+<Point id="one-more" title="多给一个页框" goal="比较三种算法从中得到多少好处" />
+
+从 3 个页框加到 4 个，三种算法得到的好处不一样。
+
+<Board name="more">
+  看多给一个页框以后，谁变了多少。
+
+  <Steps play>
+    <Step show={<Faults fifo={9} lru={10} opt={7} />}>3 个页框时，OPT 最少</Step>
+    <Step show={<Faults fifo={10} lru={8} opt={6} />}>加到 4 个，LRU 和 OPT 都降了</Step>
+    <Step highlight={["FIFO"]}>只有 FIFO 反而升了</Step>
+  </Steps>
+</Board>
+
+两种页框数放在一起，差别更清楚：
+
+<Chart id="both" type="bar" y="缺页次数" caption="3 个和 4 个页框">
+
+| 算法 | 3 个页框 | 4 个页框 |
+| --- | --: | --: |
+| FIFO | 9 | 10 |
+| LRU | 10 | 8 |
+| OPT | 7 | 6 |
+
+</Chart>

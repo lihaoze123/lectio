@@ -1,15 +1,15 @@
 // A picture an author drew as SVG. The compiler turned it into plain paths, and
 // every shape with an id became a part. Colors are ours, so states keep meaning.
-import { Canvas, Scroll, Text, View, computed, createAnimatedValue, effect, signal, untracked, type AnimatedNode, type AnimatedValue, type CanvasRenderingContext2D } from "nsh";
+import { Canvas, Scroll, Text, View, signal, untracked, type AnimatedNode, type CanvasRenderingContext2D } from "nsh";
 import { Button } from "nsh/base";
 import { hit, ink, ring, t, tint, tool } from "../../src/ui/design/theme";
 import { Action } from "../../src/ui/design/button";
-import { along, morph } from "../../src/ui/design/motion";
 import { Note } from "../../src/ui/design/type";
 import { Captioned } from "../content/prose";
 import { Panel } from "../flow/parts";
 import { scaled } from "../primitives/kit";
 import { Sign, slot, words, type Look } from "./link";
+import { flight } from "./flight";
 import { akin, between, form, held, hold, match, middle, outline, places, strung, type Ends, type Form, type Held } from "./tween";
 import { register, type Shown, type Thing } from "./views";
 
@@ -94,8 +94,6 @@ const ground = (fill?: string) => (fill === "red" ? tint("shapeRed") : fill === 
 type Moving = { shape: Shape; form: Form; way?: (k: number) => Form; straight?: boolean; fill?: string; seen?: "comes" | "goes"; held?: (k: number) => Held };
 type Scene = {
   thing: DrawingThing;
-  /** From 0 to 1 while the picture before turns into this one. */
-  go?: AnimatedValue;
   /** In the order they are drawn. What is no longer there comes first. */
   shapes: readonly Moving[];
   from?: Map<number, readonly [number, number]>;
@@ -108,22 +106,10 @@ const centers = (all: readonly Moving[]) => {
   return out;
 };
 const ties = (shape: Shape, where: ReadonlyMap<string, unknown>) => shape.path.replace(/[^MLCZ]/g, "") === "ML" && shape.ends?.length === 2 && shape.ends.every((part) => where.has(part));
-// The picture that was there, wherever it was on its way, is where the next one starts.
-function moving(next: () => DrawingThing, wait: () => number) {
-  const first = untracked(next);
-  const still = (thing: DrawingThing): Scene => ({ thing, shapes: thing.shapes.map((shape) => ({ shape, form: form(shape) })), goneLabels: [] });
-  let old = still(first);
-  const done = signal<AnimatedValue | undefined>(undefined);
-  let [began, lasts] = [0, 0];
-  let way = untracked(() => morph(false));
-  const step = (thing: DrawingThing): Scene => {
-    const now = Date.now();
-    way = untracked(() => (now - began < lasts ? morph(true) : morph(false, wait())));
-    const share = old.go ? along(Math.min(1, (now - began) / lasts)) : 1;
-    if (!way.duration || thing.width !== old.thing.width || thing.height !== old.thing.height) {
-      lasts = 0;
-      return still(thing);
-    }
+const still = (thing: DrawingThing): Scene => ({ thing, shapes: thing.shapes.map((shape) => ({ shape, form: form(shape) })), goneLabels: [] });
+const moving = (next: () => DrawingThing, wait: () => number) =>
+  flight(next, wait, still, (thing, old: Scene, share): Scene | undefined => {
+    if (thing.width !== old.thing.width || thing.height !== old.thing.height) return undefined;
     const was = old.shapes.filter((m) => m.seen !== "goes").map((m) => ({ ...m, form: m.way ? m.way(share) : m.form }));
     const before = new Map(was.map((m) => [m.shape.key, m]));
     const next = still(thing).shapes;
@@ -163,22 +149,8 @@ function moving(next: () => DrawingThing, wait: () => number) {
     }
     const labels = new Set(thing.labels.map((l) => l.key));
     const goneLabels = old.thing.labels.filter((l) => !labels.has(l.key)).map((l) => ({ ...l, x: from.get(l.key)![0], y: from.get(l.key)![1] }));
-    const go = createAnimatedValue(0);
-    [began, lasts] = [now + way.delay, way.duration];
-    return { thing, go, shapes: [...goes, ...comes], from, goneLabels };
-  };
-  const scene = computed(() => {
-    const thing = next();
-    if (thing !== old.thing) old = step(thing);
-    else if (old.go && done() === old.go) old = still(thing);
-    return old;
+    return { thing, shapes: [...goes, ...comes], from, goneLabels };
   });
-  effect(() => {
-    const { go } = scene();
-    if (go) void go.timing(1, untracked(() => way)).then(() => done.set(go));
-  });
-  return scene;
-}
 
 function Sheet(props: Shown<DrawingThing>) {
   const { link } = props;

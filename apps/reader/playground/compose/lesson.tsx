@@ -12,6 +12,7 @@ import { Tray, scaled } from "../primitives/kit";
 import { ChoiceList } from "../../src/ui/design/choice";
 import { Draft } from "../primitives/reflect";
 import { behaviours, type Held, type Run } from "./behaviours";
+import "./chart";
 import "./drawing";
 import { Part, type Link } from "./link";
 import { Player } from "./player";
