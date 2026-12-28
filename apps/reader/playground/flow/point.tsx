@@ -8,7 +8,7 @@ import type { Flow, Trail } from "./course";
 import { sectionsOf, written, type Point } from "./outline";
 import { Paper } from "./paper";
 import { RailFrame, Spot, Tools, tide } from "./dock";
-import { Arrive, Bar, Caption, Column, Keys, Main, Panel, Row, Side, dockHeight, inset, nav, panelPad, tail, top } from "./parts";
+import { Arrive, Bar, Caption, Column, Glyph, Keys, Main, Panel, Row, Side, dockHeight, inset, nav, panelPad, tail, top } from "./parts";
 import { Looks } from "./settings";
 
 // What lies around this page: the points of the same section, never the whole book.
@@ -104,9 +104,11 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
         </View>
       </If>
       <If when={nav() === "rail"}>
-        <RailFrame top={<Spot id="point-back" icon="back" title="返回" label={home} onPress={back} />}>
+        <RailFrame
+          top={<Spot id="point-back" icon="back" title="返回" label={home} onPress={back} />}
+          bottom={<Spot id="point-looks" icon="type" title="文字" label="文字和外观" popup onPress={style} />}
+        >
           <Spot id="point-contents" icon="stack" title="目录" label="这一小节的内容" popup onPress={list} />
-          <Spot id="point-looks" icon="type" title="文字" label="文字和外观" popup onPress={style} />
           <Spot id="next" icon="right" title={short} label={onward} onPress={leaf} />
         </RailFrame>
       </If>
@@ -122,8 +124,13 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
             </If>
           }
           right={
-            <If when={nav() === "side" && !docked()}>
+            <If
+              when={nav() === "side"}
+              else={<Glyph id="point-looks" name="type" label="文字和外观" popup onPress={style} />}
+            >
+              <If when={!docked()}>
               <Action id="point-contents" shell icon="panelOpen" iconOnly label="这一小节的内容" onPress={() => rail.set(true)} />
+              </If>
             </If>
           }
         />
@@ -166,7 +173,6 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
         <If when={nav() === "dock"}>
           <Tools away={away()} show={reading.show} main={{ label: onward, last: ended(), onPress: leaf }}>
             <Spot id="point-contents" icon="stack" title="目录" label="这一小节的内容" popup onPress={list} />
-            <Spot id="point-looks" icon="type" title="文字" label="文字和外观" popup onPress={style} />
           </Tools>
         </If>
       </View>
