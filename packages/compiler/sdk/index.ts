@@ -200,16 +200,37 @@ export const Diagram = content<{ id?: string; alt?: string; caption?: string; da
 export const Table = content<{ id?: string; label?: string; use?: "lookup" | "compare" } & Children>("Table", "label use", (p, id, spots) => host("Table", { id, label: p.label, use: p.use, spots, at: p.__at }, p.children));
 /** A table as a chart. The first column runs along the bottom, every other one is a line or a set of bars. `y` names what is counted. Inside a component `data` takes the place of the table, one object a row. */
 export const Chart = content<{ id?: string; type?: "line" | "bar"; y?: string; caption?: string; data?: readonly Record<string, string | number>[] } & Children>("Chart", "type y caption data", (p, id, spots) =>
-  host("Chart", { id, type: p.type, y: p.y, caption: p.caption, data: p.data, spots, at: p.__at }, p.children),
+  // What the axis has reached stays, or a change of the numbers would hide in a change of the scale.
+  host("Chart", { id, kept: useMemo(() => ({}), []), type: p.type, y: p.y, caption: p.caption, data: p.data, spots, at: p.__at }, p.children),
 );
 /** `caption` says what the picture shows. What follows from it belongs in the text. */
 export const Drawing = content<{ id?: string; alt: string; caption?: string } & Children>("Drawing", "alt caption", (p, id, spots) => {
   if (!p.alt) say(p.__at, "<Drawing> 缺少 alt，读屏读不出这张图画了什么");
   return host("Drawing", { id, label: p.alt ?? "", caption: p.caption, spots, at: p.__at }, p.children);
 });
-export const Sequence = content<{ id?: string; items: readonly (string | number)[] }>("Sequence", "items", (p, id, spots) =>
-  host("Sequence", { id, items: p.items.map((x, i) => ({ id: String(i + 1), text: String(x) })), spots, at: p.__at }),
-);
+type Word = string | number;
+/** With `edit` the reader may put any of these in any place. `items` is then a signal, or comes with `onChange`. */
+export const Sequence = content<{ id?: string; items: readonly Word[] | Signal<Word[]>; edit?: readonly Word[]; onChange?: (items: Word[]) => void }>("Sequence", "items edit onChange", (p, id, spots) => {
+  const { items: given, edit } = p;
+  const items = given instanceof Signal ? given.value : given;
+  const first = useMemo(() => items.map(String), []);
+  const inBoard = useContext(Here);
+  const more = () => {
+    if (!edit || printing.value) return {};
+    if (!Array.isArray(edit) || !edit.length) return void say(p.__at, "<Sequence> 的 edit 要写可以换成哪些，例如 edit={[1, 2, 3]}");
+    if (!inBoard) return void say(p.__at, "能改的 <Sequence> 要放进 <Board>");
+    if (!(given instanceof Signal) && !p.onChange) return void say(p.__at, "能改的 <Sequence>，items 要写一个 signal，例如 items={visits}，算东西时读 visits.value");
+    const all: Word[] = [...edit, ...items];
+    // Back to what the author wrote: a number stays a number.
+    const change = (texts: string[]) => {
+      const next = texts.map((text) => all.find((x) => String(x) === text)!);
+      if (given instanceof Signal) given.value = next;
+      else p.onChange!(next);
+    };
+    return { edit: edit.map(String), first, onEdit: change };
+  };
+  return host("Sequence", { id, items: items.map((x, i) => ({ id: String(i + 1), text: String(x) })), spots, ...more(), at: p.__at });
+});
 
 /** The mistake readers make here, and why it is one. */
 export const Pitfall = kit<Children>("Pitfall", "", (p) => host("Pitfall", { at: p.__at }, p.children));

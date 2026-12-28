@@ -15,6 +15,7 @@ import { behaviours, type Held, type Run } from "./behaviours";
 import "./chart";
 import "./drawing";
 import { Part, type Link } from "./link";
+import { EditSequence } from "./edit";
 import { Player } from "./player";
 import { Example, Pitfall } from "../content/prose";
 import { Formula, InText, Prose } from "./words";
@@ -527,6 +528,18 @@ function Draw(props: { node: Live; room: Room }) {
             onPress={() => room.send(p("onPress"))}
           />
         </View>
+      );
+    case "Sequence":
+      if (!untracked(() => p("onEdit"))) return <Shown {...props} />;
+      return (
+        <EditSequence
+          id={room.name + "-" + untracked(() => p<string>("id"))}
+          items={p<{ text: string }[]>("items").map((item) => item.text)}
+          choices={p("edit")}
+          first={p("first")}
+          lit={(part) => !!p<{ lit: string[] } | undefined>("spots")?.lit.includes(part)}
+          change={(items) => room.send(p("onEdit"), items)}
+        />
       );
     case "Slider":
       return <Range {...props} />;

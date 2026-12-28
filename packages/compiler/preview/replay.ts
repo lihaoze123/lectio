@@ -75,6 +75,7 @@ const verbs: Record<string, string> = {
   "Steps/onFirst": "点“播放”",
   "Choose/onChange": "换选项",
   "Slider/onChange": "拖滑块",
+  "Sequence/onEdit": "改那一串",
   "Button/onPress": "按按钮",
 };
 /** The last thing done, as the author would say it. */

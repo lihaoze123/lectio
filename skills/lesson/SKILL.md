@@ -291,6 +291,25 @@ export const way = signal("hit");
 </Board>
 ````
 
+要让读者自己改数据试试，在 `<Sequence>` 上写 `edit`，列出可以换成哪些。`items` 给一个 `signal`，图和文字都从它算。点选、按键、加减格子和恢复原样由应用管。改了以后能看出不同，才值得让读者改。
+
+````mdx
+import { Board, Chart, Sequence, Text, signal } from "lectio";
+
+export const marks = signal([1, 3, 2, 3]);
+export const count = (all) => [1, 2, 3].map((n) => ({ 分数: n, 人数: all.filter((x) => x === n).length }));
+
+<Board name="scores">
+  换掉一个人的分数，看人数怎么变。
+
+  <Sequence edit={[1, 2, 3]} items={marks} />
+
+  <Chart type="bar" data={count(marks.value)} />
+
+  <Text live>得 3 分的有 {count(marks.value)[2].人数} 人</Text>
+</Board>
+````
+
 现成的内容拼不出来时，自己写组件，放在旁边的 `.tsx` 里或直接写在讲义里，用 `useState` 和下面几样：
 
 - `<Box>`　排版的方框。`direction`、`gap` 排队，写了 `left`、`top` 就按坐标放，外面一层要写明 `width` 和 `height`。
@@ -452,7 +471,7 @@ import { Blank, Feedback, Fill, Hint, Right, Wrong } from "lectio";
 <Table> id?: string; label?: string; use?: "lookup" | "compare"
 <Chart> id?: string; type?: "line" | "bar"; y?: string; caption?: string; data?: readonly Record<string, string | number>[]
 <Drawing> id?: string; alt: string; caption?: string
-<Sequence> id?: string; items: readonly (string | number)[]
+<Sequence> id?: string; items: Signal<Word[]> | readonly Word[]; edit?: readonly Word[]; onChange?: (items: Word[]) => void
 <Pitfall> 没有属性
 <Example> 没有属性
 <Part> id: string | number; name: string; note?: string; width?: number; height?: number; onPress?: () => void

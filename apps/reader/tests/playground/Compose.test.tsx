@@ -253,6 +253,37 @@ for (const width of [1120, 320])
     await app.waitUntil(() => app.texts("more-chart").join("").endsWith("1086"));
   });
 
+for (const width of [1120, 320])
+  test(`${width} 宽时访问序列能点着改、按键改、加减一格和恢复，图跟着算`, async () => {
+    const app = await start("whole", width);
+    const cells = () => Array.from({ length: 16 }, (_, i) => app.accessibility("try-sequence-" + (i + 1))?.name?.split("，")[1] ?? "").join("");
+    const chart = () => app.accessibility("try-chart")?.name ?? "";
+    expect(cells()).toBe("123412512345");
+    expect(chart()).toContain("页框数 4：10");
+    expect(right(app.layout("try-sequence-reset")!)).toBeLessThanOrEqual(width);
+    const below = app.layout("try-chart")!.y;
+    await app.press("try-sequence-7");
+    await app.press("try-sequence-to-3");
+    await app.waitFor("页框加多，缺页没有变多");
+    expect(cells()).toBe("123412312345");
+    expect(chart()).not.toContain("页框数 4：10");
+    // Picking a place and changing it leaves everything under it where it was.
+    expect(app.layout("try-chart")!.y).toBe(below);
+    await app.press("try-sequence-7");
+    await app.keyboard.press("5");
+    await app.waitFor("加到 4 个页框，缺页反而多了");
+    await app.keyboard.press("ArrowRight");
+    await app.keyboard.press("ArrowUp");
+    await app.waitUntil(() => cells() === "123412522345");
+    await app.keyboard.press("Backspace");
+    await app.waitUntil(() => cells() === "12341252345");
+    await app.press("try-sequence-add");
+    await app.waitUntil(() => cells() === "123412523451");
+    await app.press("try-sequence-reset");
+    await app.waitUntil(() => cells() === "123412512345");
+    expect(app.enabled("try-sequence-reset")).toBe(false);
+  });
+
 test("图变的时候，认得出哪根线是哪根，线头一直搭在它连的东西上", () => {
   // A rotation: what hung on 7 goes to 2, and 11 takes 7 in place of 2.
   expect(match([["11", "2"], ["2", "7"], ["7", "5"]], [["11", "7"], ["7", "2"], ["2", "5"]])).toEqual([0, 1, 2]);

@@ -21,6 +21,8 @@ export type Plot = {
   bar?: number;
 };
 export type Data = { bar: boolean; x: string; y?: string; series: string[]; rows: { id: string; cells: string[] }[]; values: number[][] };
+/** The values one chart has shown so far, for as long as it stands. */
+export type Kept = { least?: number; most?: number };
 
 const small = 13;
 const long = (text: string) => [...text].reduce((sum, c) => sum + (c < "\u2e80" ? 0.6 : 1), 0) * small;
@@ -35,11 +37,12 @@ function scale(low: number, high: number) {
   return Array.from({ length: to - from + 1 }, (_, i) => Number(((from + i) * step).toPrecision(12)));
 }
 
-export function plot({ bar, y: title, series, rows, values }: Data, width: number): Plot {
+export function plot({ bar, y: title, series, rows, values }: Data, width: number, kept: Kept = {}): Plot {
   const all = values.flat();
-  const [least, most] = [Math.min(...all), Math.max(...all)];
+  const [least, most] = [Math.min(...all, kept.least ?? Infinity), Math.max(...all, kept.most ?? -Infinity)];
+  [kept.least, kept.most] = [least, most];
   // A bar is as long as its value, so it starts at zero. Lines do too, unless all the change would be lost.
-  const steps = scale(bar || least < 0 || least <= most / 2 ? Math.min(0, least) : least, Math.max(most, bar ? 0 : most));
+  const steps = scale(bar || least < 0 || least <= most / 2 || least === most ? Math.min(0, least) : least, Math.max(most, bar ? 0 : most));
   const [low, high] = [steps[0], steps[steps.length - 1]];
   const unit = rows.every((r) => r.cells.slice(1).every((c) => c.endsWith("%"))) ? "%" : "";
   const tick = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, n >= 10_000 && Number.isInteger(n) ? "," : "") + unit;

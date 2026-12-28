@@ -68,7 +68,7 @@ shapes! {
     Column { id: String, name: String, #[serde(default)] number: bool }
     Row { id: String, cells: Vec<String> }
     Table { id: String, label: String, r#use: Use, columns: Vec<Column>, rows: Vec<Row>, spots: Option<Spots> }
-    Sequence { id: String, items: Vec<Line>, spots: Option<Spots> }
+    Sequence { id: String, items: Vec<Line>, spots: Option<Spots>, edit: Option<Vec<String>>, first: Option<Vec<String>>, on_edit: Option<Call> }
     Vertex { id: String, x: f64, y: f64, text: String, note: Option<String> }
     Edge { id: String, points: Vec<[f64; 2]>, label: Option<String>, label_at: Option<[f64; 2]>, #[serde(default)] dashed: bool, #[serde(default)] plain: bool }
     Plan { width: f64, height: f64, nodes: Vec<Vertex>, edges: Vec<Edge> }

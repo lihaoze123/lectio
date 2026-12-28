@@ -15,6 +15,13 @@ export function replay(visits: number[], size: number) {
   });
 }
 
+// 同一串访问，用 1 到 5 个页框各缺页几次。
+export const faults = (visits: number[]) =>
+  [1, 2, 3, 4, 5].map((n) => ({ 页框数: n, 缺页次数: replay(visits, n).at(-1)!.faults }));
+// 加到几个页框时，缺页反而变多。
+export const worse = (visits: number[]) =>
+  faults(visits).find((now, i, all) => i && now.缺页次数 > all[i - 1].缺页次数)?.页框数;
+
 const tile = 48;
 const step = tile + 4;
 

@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { flow } from "../src/flow.ts";
 import { buildLesson, buildSdk, LessonError } from "../src/lesson.ts";
-import { tryOut } from "../src/trial.ts";
+import { Trial, tryOut } from "../src/trial.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "lectio-lesson-"));
 after(() => rmSync(dir, { recursive: true }));
@@ -111,6 +111,30 @@ test("数据图照表格画，一条线直接写数，几条线分得开就标�
   assert.match((await lines(lesson("| 页框 | 缺页 |\n| --- | --: |\n| 1 | 12 |\n| 1 | 9 |"))).join(), /不能重复/);
 });
 const drawn2 = async (props: string) => find(await first(`import { Chart } from "lectio";\n\n一句\n\n<Chart ${props} />`), "Chart");
+test("能改的一串：换过的数仍是数，刻度不缩回去，写错的地方报错", async () => {
+  const lesson = (sequence: string, inside = true) => {
+    const body = sequence + '\n\n  <Chart data={[1, 2].map((n) => ({ 甲: n, 乙: mine.value.reduce((a, b) => a + b, 0) }))} />';
+    return 'import { Board, Chart, Sequence, signal } from "lectio";\n\nexport const mine = signal([1, 2, 30]);\n\n' + (inside ? "<Board>\n  说明\n\n  " + body + "\n</Board>" : body);
+  };
+  const good = '<Sequence edit={[1, 2]} items={mine} />';
+  assert.deepEqual(await lines(lesson(good)), []);
+  const { program } = await build(lesson(good));
+  const trial = new Trial();
+  try {
+    const turn = async (event: object) => ((await trial.send(event)) as unknown as { tree: any[] }).tree.find((n) => n.type === "Board").children;
+    const [sequence, before] = await turn({ sdk: await buildSdk(), program });
+    assert.deepEqual([sequence.props.edit, sequence.props.first], [["1", "2"], ["1", "2", "30"]]);
+    const [changed, after] = await turn({ ...sequence.props.onEdit, args: [["1", "2", "2"]] });
+    assert.deepEqual(changed.props.items.map((x: any) => x.text), ["1", "2", "2"]);
+    assert.equal(after.props.rows[0].cells[1], "5");
+    // The same number still stands at the same height.
+    assert.ok(after.props.wide.dots[0][0].y > before.props.wide.dots[0][0].y + 100);
+  } finally {
+    trial.close();
+  }
+  assert.match((await lines(lesson(good, false))).join(), /要放进 <Board>/);
+  assert.match((await lines(lesson("<Sequence edit={[1, 2]} items={[1, 2]} />"))).join(), /items 要写一个 signal/);
+});
 test("步骤自己带着图，不写就沿用上一步的", async () => {
   const lesson = (last: string) => all + 'export const Dot = ({ x }) => <Drawing alt="图"><svg viewBox="0 0 90 90"><circle id={"p" + x} cx={x} cy="9" r="5"><title>点</title></circle></svg></Drawing>;\n\n<Board>\n  说明\n\n  <Steps>\n    <Step show={<Dot x={10} />}>甲</Step>\n    <Step highlight={["' + last + '"]}>乙</Step>\n    <Step show={<Dot x={20} />} highlight={["p20"]}>丙</Step>\n  </Steps>\n</Board>';
   const [board] = (await first(lesson("p10"))).filter((n: any) => n.type === "Board");

@@ -1,7 +1,7 @@
 // Reads the tree back into what the app knows how to draw.
 import type { El } from "./dom.ts";
 import { arrowsOf, contents, madeParts, partsOf, type Node } from "./parts.ts";
-import { plot, type Data } from "./chart.ts";
+import { plot, type Data, type Kept } from "./chart.ts";
 import { picture, type Tag } from "./svg.ts";
 
 export type Problem = { message: string; at?: string };
@@ -97,7 +97,7 @@ function chart(el: El, p: Record<string, unknown>) {
   const data: Data = { bar, x, y, series: columns, rows: made.rows.map((r, i) => ({ id: names[i], cells: r.cells })), values };
   const label =
     (bar ? "柱形图" : "折线图") + "，横轴是" + x + (y ? "，纵轴是" + y : "") + "。" + data.rows.map((r) => x + " " + r.id + "：" + columns.map((c, s) => (columns.length > 1 ? c + " " : "") + r.cells[s + 1]).join("，")).join("；");
-  return { label, x, ...(y && { y }), series: columns, rows: data.rows, wide: plot(data, 480), narrow: plot(data, 300) };
+  return { label, x, ...(y && { y }), series: columns, rows: data.rows, wide: plot(data, 480, p.kept as Kept), narrow: plot(data, 300, p.kept as Kept) };
 }
 const tag = (el: El): Tag => ({
   key: el.id,

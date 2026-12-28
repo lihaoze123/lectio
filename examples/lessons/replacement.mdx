@@ -1,6 +1,6 @@
-import { Board, Box, Chart, Feedback, Mark, Pick, Point, Right, Sequence, Step, Steps, Wrong, signal } from "lectio";
+import { Board, Box, Chart, Feedback, Mark, Pick, Point, Right, Sequence, Step, Steps, Text, Wrong, signal } from "lectio";
 import { Clock } from "./clock.tsx";
-import { Full, Pages, Queue, replay } from "./frames.tsx";
+import { Full, Pages, Queue, faults, replay, worse } from "./frames.tsx";
 
 export const visits = [1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5];
 export const three = replay(visits, 3);
@@ -8,6 +8,7 @@ export const four = replay(visits, 4);
 export const at = signal("3");
 export const both = signal("6");
 export const hand = signal("0");
+export const mine = signal(visits);
 
 # 内存满了，该换出谁？
 
@@ -105,6 +106,20 @@ export const hand = signal("0");
 </Board>
 
 4 个页框接连换出的，偏偏都是下一次要用的页。FIFO 只记得谁先来，看不出谁还有用。
+
+这串访问是特意挑的。自己改一格试试。
+
+<Board name="try">
+  换掉一次访问，看这条线还翘不翘。
+
+  <Sequence edit={[1, 2, 3, 4, 5]} items={mine} />
+
+  <Chart data={faults(mine.value)} />
+
+  <Text live>{worse(mine.value) ? `加到 ${worse(mine.value)} 个页框，缺页反而多了` : "页框加多，缺页没有变多"}</Text>
+</Board>
+
+原来的 12 次访问里，随便哪一格换成别的页，异常都会消失。它很少碰到，可是 FIFO 保证不了它不出现。
 
 ## 要是能预知后面
 
