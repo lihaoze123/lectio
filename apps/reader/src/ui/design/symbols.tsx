@@ -2,7 +2,7 @@ import { Image } from "nsh";
 import { Icon, type Glyph } from "../icons";
 import { ink, t } from "./theme";
 import menu from "./icons/menu.svg";
-import person from "./icons/person.svg";
+import shelf from "./icons/shelf.svg";
 import caution from "./icons/caution.svg";
 import down from "./icons/down.svg";
 import book from "./icons/book.svg";
@@ -34,7 +34,7 @@ import rate from "./icons/rate.svg";
 import rubric from "./icons/rubric.svg";
 const paths = {
   menu,
-  person,
+  shelf,
   down,
   caution,
   sort,

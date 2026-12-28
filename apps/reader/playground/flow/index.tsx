@@ -14,14 +14,14 @@ import { Arrive, Row, wide } from "./parts";
 import { Papers } from "./paper";
 import { PointPage } from "./point";
 import { isPoint } from "./outline";
-import { SettingsRow } from "./settings";
+import { SettingsPage } from "./settings";
 import { NoBooks, ShelfTab } from "./shelf";
 import { ChapterPage, PracticeTab, SearchPage } from "./tabs";
 
 const tabs: { id: Tab; title: string; icon: SymbolName }[] = [
   { id: "learn", title: "学习", icon: "path" },
   { id: "practice", title: "练习", icon: "quiz" },
-  { id: "shelf", title: "书架", icon: "library" },
+  { id: "shelf", title: "书架", icon: "shelf" },
 ];
 
 function BottomTabs(props: { flow: Flow }) {
@@ -62,7 +62,7 @@ function BottomTabs(props: { flow: Flow }) {
   );
 }
 
-function Side(props: { flow: Flow; exit?: () => void }) {
+function Side(props: { flow: Flow }) {
   const { flow } = props;
   return (
     <Ground.Provider value="sidebar">
@@ -104,7 +104,14 @@ function Side(props: { flow: Flow; exit?: () => void }) {
         </View>
         <View class="flex-1" />
         <View style={{ paddingBottom: t.space[12] }}>
-          <SettingsRow flow={flow} exit={props.exit} />
+          <Row
+            id="settings"
+            dense
+            icon="settings"
+            title="设置"
+            selected={flow.route().page === "settings"}
+            onPress={() => flow.route.set({ page: "settings" })}
+          />
         </View>
       </View>
     </Ground.Provider>
@@ -135,8 +142,8 @@ export function LearningFlow(props: { exit?: () => void }) {
         paddingRight: safeArea().right,
       }}
     >
-      <If when={wide() && top()}>
-        <Side flow={flow} exit={props.exit} />
+      <If when={wide() && (top() || page() === "settings")}>
+        <Side flow={flow} />
       </If>
       <View class="flex-1">
         <Room.Provider value={room}>
@@ -164,7 +171,13 @@ export function LearningFlow(props: { exit?: () => void }) {
                 case "shelf":
                   return (
                     <Arrive>
-                      <ShelfTab flow={flow} exit={props.exit} />
+                      <ShelfTab flow={flow} />
+                    </Arrive>
+                  );
+                case "settings":
+                  return (
+                    <Arrive>
+                      <SettingsPage flow={flow} exit={props.exit} />
                     </Arrive>
                   );
                 case "search":

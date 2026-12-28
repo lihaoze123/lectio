@@ -77,6 +77,7 @@ export type Tab = "learn" | "practice" | "shelf";
 export type Route =
   | { page: Tab }
   | { page: "search" }
+  | { page: "settings" }
   | { page: "point"; id: string; trail?: Trail }
   | { page: "drill"; round: string }
   | { page: "chapter"; index: number }

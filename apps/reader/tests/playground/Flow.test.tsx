@@ -717,5 +717,18 @@ for (const [name, size] of [
     // Beside the pages where there is room, on the shelf where there is not.
     if (size === phone) await app.press("tab-shelf");
     await app.press("settings");
-    await app.waitFor("scheme-0");
+    await app.waitFor("settings-page");
+    // Larger letters, and every choice still fits the page.
+    const line = app.layout("size-0")!.height;
+    await app.press("size-2");
+    await app.waitUntil(() => app.accessibility("size-2")?.checked === "true");
+    for (const id of ["scheme-0", "scheme-2", "size-0", "size-2", "motion-1"]) {
+      const box = app.layout(id)!;
+      expect(box.height >= line && box.x >= 0 && box.x + box.width <= size.width).toBe(true);
+    }
+    await app.press("size-0");
+    if (size === phone) {
+      await app.press("settings-back");
+      await app.waitFor("shelf");
+    } else expect(app.accessibility("settings")?.selected).toBe(true);
   });

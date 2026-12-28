@@ -2,7 +2,7 @@ import { Text, View, signal } from "nsh";
 import { chosen, compact, depth, digit, ink, over, roomy, t, tint, tool, type } from "../src/ui/design/theme";
 import { Heading, Note, Paragraph, Section } from "../src/ui/design/type";
 import { Modes, Swatch, SymbolSample } from "../src/ui/design/samples";
-import { SymbolIcon } from "../src/ui/design/symbols";
+import { SymbolIcon, type SymbolName } from "../src/ui/design/symbols";
 
 export function Foundations(props: { page: string }) {
   return (
@@ -447,30 +447,58 @@ function Geometry() {
   );
 }
 
-const symbols = [
-  ["book", "讲义"],
-  ["type", "字体"],
-  ["palette", "色彩"],
-  ["shape", "圆角"],
-  ["tiles", "图标"],
-  ["cursor", "点击"],
-  ["quiz", "练习"],
-  ["panel", "侧栏"],
-  ["expand", "展开"],
-  ["collapse", "收起"],
-  ["phone", "手机"],
-  ["monitor", "桌面"],
-  ["sun", "浅色"],
-  ["moon", "深色"],
-  ["back", "上一步"],
-  ["next", "下一步"],
-  ["reset", "重置"],
-  ["swap", "切换"],
-  ["check", "确认"],
-  ["close", "关闭"],
-  ["stack", "图层"],
-  ["motion", "动效"],
-] as const;
+// Every icon there is. One that is added and not named here fails the type check.
+const named: Record<SymbolName, string> = {
+  path: "学习、连线",
+  quiz: "练习",
+  shelf: "书架",
+  settings: "设置、调节",
+  search: "查找",
+  book: "讲义",
+  library: "教材库",
+  add: "添加",
+  more: "更多",
+  back: "上一步",
+  next: "下一步",
+  reset: "重置",
+  swap: "切换",
+  check: "确认",
+  close: "关闭",
+  caution: "注意",
+  menu: "目录",
+  right: "进入",
+  down: "展开下级",
+  expand: "展开",
+  collapse: "收起",
+  panel: "侧栏",
+  panelOpen: "打开侧栏",
+  sun: "浅色",
+  moon: "深色",
+  automatic: "跟随系统",
+  phone: "手机",
+  monitor: "桌面",
+  type: "字体",
+  palette: "色彩",
+  shape: "圆角",
+  tiles: "图标",
+  cursor: "点击",
+  motion: "动效",
+  demo: "演示",
+  stack: "图层、放置",
+  sort: "分类",
+  match: "配对",
+  assemble: "拼装",
+  marker: "标记",
+  blank: "填空",
+  judge: "判断",
+  single: "单选",
+  multiple: "多选",
+  recall: "回忆",
+  reveal: "揭示",
+  rate: "自评",
+  rubric: "评价要点",
+};
+const symbols = Object.entries(named) as [SymbolName, string][];
 function Icons() {
   const selected = signal(0);
   const size = signal(1);

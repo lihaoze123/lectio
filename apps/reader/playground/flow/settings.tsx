@@ -1,12 +1,12 @@
-// What belongs to the whole app. At the foot of the side bar where there is one,
-// so every page has it. On a phone it opens from the shelf.
-import { Text, View, setColorScheme, signal } from "nsh";
-import { Popover, Radio, RadioGroup } from "nsh/base";
-import { menuMotion, menuSurface } from "../../src/ui/design/motion";
+// What belongs to the whole app, on a page of its own. The side bar leads here
+// from every page. Where there is none, the shelf does.
+import { Scroll, Text, View, setColorScheme, setFontScale, signal } from "nsh";
+import { Radio, RadioGroup } from "nsh/base";
+import { Action } from "../../src/ui/design/button";
 import { slidingThumb } from "../../src/ui/design/thumb";
-import { Ground, depth, hit, ink, quietMotion, ring, t, tint, tool } from "../../src/ui/design/theme";
+import { hit, ink, quietMotion, ring, t, tint, tool, type } from "../../src/ui/design/theme";
 import type { Flow } from "./course";
-import { Caption, Glyph, Panel, Row, Rows } from "./parts";
+import { Bar, Caption, Column, Flush, Keys, Row, Rows, Title, top, wide } from "./parts";
 
 function Choices(props: { id: string; label: string; items: string[]; index: number; select: (i: number) => void }) {
   const { Thumb, measure } = slidingThumb(() => props.index);
@@ -48,90 +48,91 @@ function Choices(props: { id: string; label: string; items: string[]; index: num
   );
 }
 
-// The choice outlives a visit to this page.
+// The choices outlive a visit to this page.
 const picked = signal<"light" | "dark" | "system">("system");
-const schemes = ["light", "dark", "system"] as const;
+const schemes = ["system", "light", "dark"] as const;
+const size = signal(0);
+const sizes = ["system", 1.15, 1.35] as const;
 
-function Settings(props: { flow: Flow; top?: number; exit?: () => void }) {
+export function SettingsPage(props: { flow: Flow; exit?: () => void }) {
   const { flow } = props;
+  const back = () => flow.go("shelf");
   return (
-    <View style={{ padding: t.space[24], paddingTop: props.top ?? t.space[24], gap: t.space[32] }}>
-      <View style={{ gap: t.gap.paragraph }}>
-        <Choices
-          id="scheme"
-          label="外观"
-          items={["浅色", "深色", "跟随系统"]}
-          index={schemes.indexOf(picked())}
-          select={(i) => {
-            picked.set(schemes[i]);
-            setColorScheme(schemes[i]);
-          }}
-        />
-        <Choices
-          id="motion"
-          label="动态效果"
-          items={["正常", "减少"]}
-          index={quietMotion() ? 1 : 0}
-          select={(i) => quietMotion.set(i === 1)}
-        />
-      </View>
-      <View style={{ gap: t.gap.label }}>
-        <Caption>样张专用</Caption>
-        <Rows>
-          <Row
-            id="wait"
-            title="往后拨 3 天，看看哪些该复习"
-            onPress={() => {
-              flow.wait(3);
-              flow.go("practice");
-            }}
-          />
-          <If when={!!props.exit}>
-            <Row id="flow-exit" title="退出，回到 Playground" onPress={() => props.exit?.()} />
-          </If>
-        </Rows>
-      </View>
-    </View>
-  );
-}
-
-type Props = { flow: Flow; exit?: () => void };
-export function SettingsRow(props: Props) {
-  const open = signal(false);
-  return (
-    <Popover
-      class="w-full"
-      open={open()}
-      onOpenChange={(e) => open.set(e.open)}
-      placement="top"
-      align="start"
-      offset={t.space[4]}
-      margin={t.space[12]}
-      popupStyle={{
-        width: t.space[24] * 15,
-        borderRadius: t.radius.panel,
-        borderCurve: "continuous",
-        backgroundColor: ink("floating"),
-        boxShadow: depth("float"),
-        ...menuSurface("bottom left"),
-      }}
-      {...menuMotion()}
-      trigger={<Row id="settings" dense popup icon="settings" title="设置" selected={open()} onPress={() => {}} />}
-    >
-      <Ground.Provider value="floating">
-        <Settings flow={props.flow} exit={props.exit} />
-      </Ground.Provider>
-    </Popover>
-  );
-}
-export function SettingsGlyph(props: Props) {
-  const open = signal(false);
-  return (
-    <View>
-      <Glyph id="settings" name="settings" label="设置" onPress={() => open.set(true)} />
-      <Panel open={open()} title="设置" close={() => open.set(false)}>
-        <Settings flow={props.flow} top={t.space[8]} exit={props.exit} />
-      </Panel>
+    <View class="flex-1" testID="settings-page">
+      <If when={!wide()}>
+        <Keys map={{ escape: back }} />
+        <Column>
+          <Flush>
+            <Bar left={<Action id="settings-back" shell icon="back" iconOnly label="返回书架" onPress={back} />} />
+          </Flush>
+        </Column>
+      </If>
+      <Scroll class="flex-1">
+        <Column top={top()} bottom={t.pilot.page.end}>
+          <View style={{ gap: t.space[32] }}>
+            <Title>设置</Title>
+            <Choices
+              id="scheme"
+              label="外观"
+              items={["跟随系统", "浅色", "深色"]}
+              index={schemes.indexOf(picked())}
+              select={(i) => {
+                picked.set(schemes[i]);
+                setColorScheme(schemes[i]);
+              }}
+            />
+            <View style={{ gap: t.gap.paragraph }}>
+              <Choices
+                id="size"
+                label="文字大小"
+                items={["标准", "较大", "特大"]}
+                index={size()}
+                select={(i) => {
+                  size.set(i);
+                  setFontScale(sizes[i]);
+                }}
+              />
+              <View
+                style={{
+                  padding: t.space[16],
+                  gap: t.space[4],
+                  borderRadius: t.radius.panel,
+                  borderCurve: "continuous",
+                  backgroundColor: ink("experiment"),
+                }}
+              >
+                <Caption>讲义里的正文</Caption>
+                <Text style={{ ...type().body, color: ink("body") }}>
+                  页面大小为 4 KiB 时，地址的低 12 位是页内偏移。FIFO 换出最早装入的页，LRU 换出最久没用的页。
+                </Text>
+              </View>
+            </View>
+            <Choices
+              id="motion"
+              label="动态效果"
+              items={["跟随系统", "减少"]}
+              index={quietMotion() ? 1 : 0}
+              select={(i) => quietMotion.set(i === 1)}
+            />
+            <View style={{ gap: t.gap.label }}>
+              <Caption>样张专用</Caption>
+              <Rows>
+                <Row
+                  id="wait"
+                  title="往后拨 3 天，看看哪些该复习"
+                  onPress={() => {
+                    flow.wait(3);
+                    flow.go("practice");
+                  }}
+                />
+                <If when={!!props.exit}>
+                  <Row id="flow-exit" title="退出，回到 Playground" onPress={() => props.exit?.()} />
+                </If>
+              </Rows>
+            </View>
+          </View>
+        </Column>
+      </Scroll>
     </View>
   );
 }

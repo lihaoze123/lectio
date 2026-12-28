@@ -7,7 +7,6 @@ import { compact, depth, ink, reduced, ring, t, tint, tool, type } from "../../s
 import type { Flow } from "./course";
 import type { Book } from "./outline";
 import { Caption, Column, Glyph, Panel, Row, Rows, Title, inset, top, wide } from "./parts";
-import { SettingsGlyph } from "./settings";
 
 // A book without a picture keeps one color for good.
 const papers = Object.values(t.fifo.pages);
@@ -58,7 +57,7 @@ function BookLine(props: { flow: Flow; book: Book; fresh: boolean; more: () => v
   const shown = createAnimatedValue(props.fresh && !reduced() ? 0 : 1);
   if (props.fresh && !reduced()) void shown.timing(1, reveal(true));
   const dots = (press: () => void) => (
-    <Glyph id={"more-" + book.id} name="more" label={"《" + book.title + "》的更多操作"} onPress={press} />
+    <Glyph popup id={"more-" + book.id} name="more" label={"《" + book.title + "》的更多操作"} onPress={press} />
   );
   return (
     <View testID={"line-" + book.id} style={{ opacity: shown }}>
@@ -229,7 +228,7 @@ export function NoBooks(props: { flow: Flow }) {
   );
 }
 
-export function ShelfTab(props: { flow: Flow; exit?: () => void }) {
+export function ShelfTab(props: { flow: Flow }) {
   const { flow } = props;
   const chosen = signal<Book | undefined>(undefined);
   const listed = signal(false);
@@ -289,7 +288,7 @@ export function ShelfTab(props: { flow: Flow; exit?: () => void }) {
                 </If>
                 <If when={!wide()}>
                   <View style={{ marginRight: -(t.hit.touch - t.component.icon.size) / 2 }}>
-                    <SettingsGlyph flow={flow} exit={props.exit} />
+                    <Glyph id="settings" name="settings" label="设置" onPress={() => flow.route.set({ page: "settings" })} />
                   </View>
                 </If>
               </View>
