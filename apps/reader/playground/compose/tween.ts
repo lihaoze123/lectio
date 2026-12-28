@@ -1,102 +1,120 @@
-// One picture on its way to the next. The author draws both. What has the same
-// key in both goes from the one place to the other, on the native side.
+// One picture on its way to the next. The author draws both. What is the same
+// thing in both goes from the one place to the other, on the native side.
 import { Path2D, type AnimatedNode } from "nsh";
 
-type Pair = readonly number[];
+type Pair = readonly [number, number];
 /** A shape as numbers: the commands of its path, where they go, and its arrow heads. */
 export type Form = { ops: string; at: readonly number[]; tips: readonly number[] };
-type Drawn = { path: string; points: readonly (readonly Pair[])[]; tip?: string };
+type Drawn = { path: string; points: readonly (readonly (readonly number[])[])[]; tip?: string };
 
-function head([x, y]: Pair, from: Pair) {
+const mix = (a: readonly number[], b: readonly number[], k: number) => b.map((n, i) => a[i] + (n - a[i]) * k);
+function head([x, y]: readonly number[], from: readonly number[]) {
   const angle = Math.atan2(y - from[1], x - from[0]);
   const side = (turn: number) => [x - 8 * Math.cos(angle + turn * 0.75), y - 8 * Math.sin(angle + turn * 0.75)];
   return [...side(-1), x, y, ...side(1)];
 }
+const heads = (tip: string | undefined, first: readonly number[], second: readonly number[], last: readonly number[], before: readonly number[]) => [
+  ...(tip === "end" || tip === "both" ? head(last, before) : []),
+  ...(tip === "start" || tip === "both" ? head(first, second) : []),
+];
 export function form({ path, points, tip }: Drawn): Form {
-  const last = points[points.length - 1];
+  const [run, last] = [points[0] ?? [], points[points.length - 1] ?? []];
   return {
     ops: path.replace(/[^MLCZ]/g, ""),
     at: (path.match(/-?[\d.]+/g) ?? []).map(Number),
-    tips: [
-      ...(tip === "end" || tip === "both" ? head(last[last.length - 1], last[last.length - 2]) : []),
-      ...(tip === "start" || tip === "both" ? head(points[0][0], points[0][1]) : []),
-    ],
+    tips: heads(tip, run[0], run[1], last[last.length - 1], last[last.length - 2]),
   };
 }
-const mix = (a: readonly number[], b: readonly number[], k: number) => b.map((n, i) => a[i] + (n - a[i]) * k);
+export function middle({ at }: Form): Pair {
+  const half = (axis: 0 | 1) => {
+    const all = at.filter((_, i) => i % 2 === axis);
+    return (Math.min(...all) + Math.max(...all)) / 2;
+  };
+  return [half(0), half(1)];
+}
 /** Two forms can turn into each other when the same pen strokes draw them. */
 export const akin = (a: Form | undefined, b: Form): a is Form => a?.ops === b.ops && a.tips.length === b.tips.length;
-// Solid shapes that are in both pictures, and how far each goes.
-type Body = { from: Box; to: Box; by: Pair };
-type Box = readonly [number, number, number, number];
-const box = (at: readonly number[]): Box => {
-  const [xs, ys] = [at.filter((_, i) => i % 2 === 0), at.filter((_, i) => i % 2 === 1)];
-  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+/** Where it is after this share of the way. */
+export const between = (a: Form, b: Form, k: number): Form => ({ ops: b.ops, at: mix(a.at, b.at, k), tips: mix(a.tips, b.tips, k) });
+
+// Lines that hold two parts together.
+export type Ends = readonly [string, string];
+/** Which parts it holds, where its ends are, and how far they stay from the middles. */
+export type Held = { ends: Ends; at: readonly [Pair, Pair]; gap: Pair };
+/** Where the middle of a part is after this share of the way. */
+export type Places = (part: string, k: number) => Pair;
+export const places = (old: ReadonlyMap<string, Pair>, now: ReadonlyMap<string, Pair>): Places => (part, k) => {
+  const to = now.get(part) ?? old.get(part)!;
+  return mix(old.get(part) ?? to, to, k) as unknown as Pair;
 };
-export function body(was: Form, now: Form): Body {
-  const [from, to] = [box(was.at), box(now.at)];
-  return { from, to, by: [(to[0] + to[2] - from[0] - from[2]) / 2, (to[1] + to[3] - from[1] - from[3]) / 2] };
+export function held(ends: Ends, { at }: Form, where: ReadonlyMap<string, Pair>): Held {
+  const middles = [where.get(ends[0])!, where.get(ends[1])!] as const;
+  return { ends, at: middles, gap: [Math.hypot(at[0] - middles[0][0], at[1] - middles[0][1]), Math.hypot(at[2] - middles[1][0], at[3] - middles[1][1])] };
 }
-// The smallest one a point lies on.
-const on = (all: readonly Body[], side: "from" | "to", x: number, y: number) =>
-  all
-    .filter(({ [side]: [a, b, c, d] }) => x >= a && x <= c && y >= b && y <= d)
-    .sort((p, q) => (p[side][2] - p[side][0]) * (p[side][3] - p[side][1]) - (q[side][2] - q[side][0]) * (q[side][3] - q[side][1]))[0];
-const ends: readonly number[] = [0, 2];
-/** A straight line has no first end. It is read so that each end stays with its shape, or else has the shorter way. */
-export function facing(was: Form, now: Form, all: readonly Body[]): Form {
-  if (was.ops !== "ML" || now.ops !== "ML") return was;
-  const back = [was.at[2], was.at[3], was.at[0], was.at[1]];
-  const kept = (from: readonly number[]) =>
-    ends.filter((i) => {
-      const it = on(all, "from", from[i], from[i + 1]);
-      return it && it === on(all, "to", now.at[i], now.at[i + 1]);
-    }).length;
-  const far = (from: readonly number[]) => ends.reduce((sum, i) => sum + Math.hypot(from[i] - now.at[i], from[i + 1] - now.at[i + 1]), 0);
-  return (kept(back) - kept(was.at) || far(was.at) - far(back)) > 0 ? { ...was, at: back } : was;
+const turned = ({ ends: [a, b], at: [p, q], gap: [g, h] }: Held): Held => ({ ends: [b, a], at: [q, p], gap: [h, g] });
+/** The ends of a line after this share. One that changes hands stays on the straight way between the two. */
+export function hold(was: Held, now: Held, where: Places, k: number): Held {
+  const from = was.ends[0] === now.ends[1] || was.ends[1] === now.ends[0] ? turned(was) : was;
+  const end = (i: 0 | 1): Pair => {
+    const [start, here] = [where(from.ends[i], 0), where(from.ends[i], k)];
+    const carried = from.at[i].map((n, axis) => n + here[axis] - start[axis]);
+    return mix(carried, where(now.ends[i], k), k) as unknown as Pair;
+  };
+  return { ends: now.ends, at: [end(0), end(1)], gap: mix(from.gap, now.gap, k) as unknown as Pair };
+}
+export function strung({ at: [a, b], gap }: Held, tip?: string): Form {
+  const long = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+  const [p, q] = [mix(a, b, Math.min(0.5, gap[0] / long)), mix(b, a, Math.min(0.5, gap[1] / long))];
+  return { ops: "ML", at: [...p, ...q], tips: heads(tip, p, q, q, p) };
 }
 /**
- * The end of a line that goes from one moving shape to another keeps to the
- * straight way between the two, wherever they are by then. That way is
- * bent: this is by how much, for each number of the line.
+ * Which line of the old picture each new one was. First those that hold the
+ * same two parts. Then one that let go of a part and took the one next to it,
+ * as in a rotation. Then an arrow that was turned to something else.
  */
-export function bend(was: Form, now: Form, all: readonly Body[]): readonly number[] | undefined {
-  if (now.ops !== "ML") return undefined;
-  const out = ends.flatMap((i) => {
-    const [a, b] = [on(all, "from", was.at[i], was.at[i + 1]), on(all, "to", now.at[i], now.at[i + 1])];
-    return a && b && a !== b ? [a.by[0] - b.by[0], a.by[1] - b.by[1]] : [0, 0];
+export function match(old: readonly Ends[], now: readonly Ends[]): (number | undefined)[] {
+  const found = now.map((): number | undefined => undefined);
+  const free = (j: number) => !found.includes(j);
+  const is = ([a, b]: Ends, c: string, d: string) => (a === c && b === d) || (a === d && b === c);
+  now.forEach((line, i) => {
+    const j = old.findIndex((l, j) => free(j) && is(l, ...line));
+    if (j >= 0) found[i] = j;
   });
-  return out.some(Boolean) ? out : undefined;
+  const kept = now.filter((_, i) => found[i] !== undefined);
+  now.forEach((line, i) => {
+    if (found[i] !== undefined) return;
+    const j = old.findIndex((l, j) => {
+      const same = l.find((part) => line.includes(part));
+      if (!free(j) || !same) return false;
+      const [left, took] = [l, line].map((e) => e.find((part) => part !== same)!);
+      return kept.some((k) => is(k, left, took));
+    });
+    if (j >= 0) found[i] = j;
+  });
+  now.forEach(([from], i) => {
+    if (found[i] !== undefined) return;
+    const mine = old.flatMap((l, j) => (free(j) && l[0] === from ? [j] : []));
+    if (mine.length === 1 && now.filter((l, n) => found[n] === undefined && l[0] === from).length === 1) found[i] = mine[0];
+  });
+  return found;
 }
-/** A line that is only in one of the pictures goes with the shapes it holds together. */
-export function carried(line: Form, all: readonly Body[], side: "from" | "to"): Form {
-  if (line.ops !== "ML") return line;
-  const sign = side === "from" ? 1 : -1;
-  const by = ends.flatMap((i) => (on(all, side, line.at[i], line.at[i + 1])?.by ?? [0, 0]).map((n) => n * sign));
-  return { ...line, at: line.at.map((n, i) => n + by[i]) };
-}
-/** Where it is after this share of the way. */
-export const between = (a: Form, b: Form, k: number, bent?: readonly number[]): Form => ({
-  ops: b.ops,
-  at: mix(a.at, b.at, k).map((n, i) => n + (bent?.[i] ?? 0) * k * (1 - k)),
-  tips: mix(a.tips, b.tips, k),
-});
-const stops = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => i / 8);
 
-/** The outline and the arrow heads, on their way from `was` when it is given. */
-export function outline(now: Form, was?: Form, go?: AnimatedNode, bent?: readonly number[]) {
+const stops = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => i / 8);
+/** The outline and the arrow heads. While `go` runs, on the way `way` gives. */
+export function outline(now: Form, go?: AnimatedNode, way?: (k: number) => Form, straight = true) {
+  const inputRange = straight ? [0, 1] : stops;
+  const all = way && inputRange.map(way);
   // Many corners of one shape share a number.
   const made = new Map<string, AnimatedNode>();
-  const num = (from: number, to: number) => {
-    if (!go || from === to) return to;
-    const key = from + " " + to;
-    if (!made.has(key)) made.set(key, go.interpolate({ inputRange: [0, 1], outputRange: [from, to] }));
+  const num = (here: number, of: (form: Form) => number) => {
+    const outputRange = all?.map(of);
+    if (!go || !outputRange || outputRange.every((n) => n === here)) return here;
+    const key = outputRange.join(" ");
+    if (!made.has(key)) made.set(key, go.interpolate({ inputRange, outputRange }));
     return made.get(key)!;
   };
-  const from = akin(was, now) ? was : now;
-  const at = (i: number) =>
-    go && bent?.[i] ? go.interpolate({ inputRange: stops, outputRange: stops.map((k) => between(from, now, k, bent).at[i]) }) : num(from.at[i], now.at[i]);
-  const tip = (i: number) => num(from.tips[i], now.tips[i]);
+  const at = (i: number) => num(now.at[i], (f) => f.at[i]);
+  const tip = (i: number) => num(now.tips[i], (f) => f.tips[i]);
   const line = new Path2D();
   let i = 0;
   for (const op of now.ops) {

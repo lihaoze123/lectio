@@ -112,18 +112,18 @@ export const Link = kit<{ onPress: () => void } & Children>("Link", "onPress", (
 // One of several, by id. Works with a signal, with value and onChange, or alone.
 type One = { id: string; when?: unknown; highlight?: Light["highlight"] } & Children;
 type Several = { name?: string; value?: string | Signal<string>; onChange?: (id: string) => void } & Children;
-export const Step = kit<One>("Step", "id when highlight", () => null);
+/** Without an `id` a step is called by its number, from 1. `show` is what stands over the words until another step shows something else. */
+export const Step = kit<Partial<One> & { show?: ComponentChildren }>("Step", "id when highlight show", () => null);
 export const Option = kit<One>("Option", "id when highlight", () => null);
 let lamp = 0;
-function useOne(p: Several & At, of: FunctionComponent<One>, name: string) {
+function useOne(p: Several & At, of: FunctionComponent<never>, name: string) {
   const alone = useState<string | undefined>(undefined);
   const key = useMemo(() => ++lamp, []);
-  const all = toChildArray(p.children).flatMap((c) => {
-    if (!isValidElement(c)) return [];
+  const all = toChildArray(p.children).filter((c) => isValidElement(c)).flatMap((c, i) => {
     if (c.type !== of) return (say(p.__at, "这里只能放 <" + name + ">"), []);
-    const one = c.props as One & At;
-    if (!one.id) say(one.__at, "<" + name + "> 缺少 id");
-    return [{ id: String(one.id), open: one.when === undefined || !!one.when, text: flat(one.children), light: one.highlight && { at: one.__at, highlight: one.highlight } }];
+    const one = c.props as One & { show?: ComponentChildren } & At;
+    if (!one.id && name === "Option") say(one.__at, "<" + name + "> 缺少 id");
+    return [{ id: String(one.id ?? i + 1), show: one.show, open: one.when === undefined || !!one.when, text: flat(one.children), light: one.highlight && { at: one.__at, highlight: one.highlight } }];
   });
   if (all.length < 2) say(p.__at, "这里至少要有两个 <" + name + ">");
   const value = p.value instanceof Signal ? p.value.value : p.value === undefined ? alone[0] : p.value;
@@ -159,7 +159,8 @@ export const Steps = kit<Several & { play?: boolean; handout?: string[] }>("Step
     ...(Array.isArray(wanted) && { prints: wanted.filter((id) => left.some((o) => o.id === id)).map((id) => () => set(id)) }),
   };
   const go = (by: number) => () => left[at + by] && set(left[at + by].id);
-  return host("Steps", { name: p.name ?? "steps", text: left[at].text, first: at === 0, last: at === left.length - 1, onPrevious: go(-1), onNext: go(1), ...(p.play && { play: true, now: at, onFirst: () => set(left[0].id) }), at: p.__at, ...paper });
+  const show = left.slice(0, at + 1).findLast((o) => o.show !== undefined)?.show;
+  return h(Fragment, null, show, host("Steps", { name: p.name ?? "steps", text: left[at].text, first: at === 0, last: at === left.length - 1, onPrevious: go(-1), onNext: go(1), ...(p.play && { play: true, now: at, onFirst: () => set(left[0].id) }), at: p.__at, ...paper }));
 });
 export const Choose = kit<Several & { label: string }>("Choose", "name label value onChange", (p) => {
   const { left, at, set } = useOne(p, Option, "Option");

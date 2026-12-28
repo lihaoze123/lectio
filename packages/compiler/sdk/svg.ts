@@ -15,6 +15,8 @@ export type Shape = {
   width?: number;
   dash?: number[];
   tip?: "end" | "start" | "both";
+  /** The two parts a line holds together. */
+  ends?: [string, string];
 };
 // Red and black are told apart in a red-black tree, so they stay what they are in the dark.
 type Fill = "ink" | "red" | "black";
@@ -194,11 +196,37 @@ const inside = (run: Point[], x: number, y: number) =>
     return b > y !== d > y && x < ((c - a) * (y - b)) / (d - b) + a ? !odd : odd;
   }, false);
 
+const written = (segs: Seg[]) => segs.map((s) => s.op + s.p.map((p) => p.map(short).join(" ")).join(" ")).join("");
+const sampled = (segs: Seg[]) => sample(segs).map((run) => run.map(([x, y]): Point => [Math.round(x), Math.round(y)]));
+const middle = (shape: Shape): Point => {
+  const n = numbers(shape.path);
+  const half = (axis: 0 | 1) => {
+    const all = n.filter((_, i) => i % 2 === axis);
+    return (Math.min(...all) + Math.max(...all)) / 2;
+  };
+  return [half(0), half(1)];
+};
+// Where the way from the middle of a shape to another point leaves its outline.
+function edge(run: Point[], from: Point, to: Point): Point {
+  const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
+  let best = 0;
+  run.forEach(([a, b], i) => {
+    const [c, d] = run[(i || run.length) - 1];
+    const [ex, ey] = [a - c, b - d];
+    const turn = dx * ey - dy * ex;
+    if (!turn) return;
+    const along = ((c - from[0]) * ey - (d - from[1]) * ex) / turn;
+    const across = ((c - from[0]) * dy - (d - from[1]) * dx) / turn;
+    if (across >= 0 && across <= 1 && along <= 1) best = Math.max(best, along);
+  });
+  return [from[0] + dx * best, from[1] + dy * best];
+}
+
 const look = ["fill", "stroke", "stroke-width", "stroke-dasharray", "stroke-linecap", "stroke-linejoin", "marker-start", "marker-end"];
 const type = ["text-anchor", "dominant-baseline", "font-size", "font-weight"];
 const own: Record<string, string[]> = {
   g: [],
-  line: ["x1", "y1", "x2", "y2"],
+  line: ["x1", "y1", "x2", "y2", "from", "to"],
   circle: ["cx", "cy", "r"],
   ellipse: ["cx", "cy", "rx", "ry"],
   rect: ["x", "y", "width", "height", "rx", "ry"],
@@ -216,6 +244,7 @@ export function picture(svg: Tag, say: Say): Picture {
     if (!["viewBox", "xmlns", "width", "height", ...look, ...type].includes(name)) say(svg.node, "svg 不支持属性 " + name);
   const out: Picture = { width: box[2] || 1, height: box[3] || 1, shapes: [], labels: [], parts: [] };
   const tips = new Set<string>();
+  const links: { shape: Shape; node: unknown }[] = [];
   for (const defs of svg.children.filter((c) => c.name === "defs"))
     for (const marker of defs.children) {
       if (marker.name === "marker" && typeof marker.attrs.id === "string") tips.add(marker.attrs.id);
@@ -289,7 +318,10 @@ export function picture(svg: Tag, say: Say): Picture {
     const round = (cx: number, cy: number, rx: number, ry: number) =>
       `M${cx - rx} ${cy}A${rx} ${ry} 0 1 1 ${cx + rx} ${cy}A${rx} ${ry} 0 1 1 ${cx - rx} ${cy}Z`;
     let d = "";
-    if (tag.name === "line") d = `M${num("x1")} ${num("y1")}L${num("x2")} ${num("y2")}`;
+    const ends = tag.name === "line" && (attrs.from !== undefined || attrs.to !== undefined) ? ([String(attrs.from ?? ""), String(attrs.to ?? "")] as [string, string]) : undefined;
+    // Where it runs is known once everything is drawn.
+    if (ends) d = "M0 0L1 1";
+    else if (tag.name === "line") d = `M${num("x1")} ${num("y1")}L${num("x2")} ${num("y2")}`;
     else if (tag.name === "circle") d = round(num("cx"), num("cy"), num("r"), num("r"));
     else if (tag.name === "ellipse") d = round(num("cx"), num("cy"), num("rx"), num("ry"));
     else if (tag.name === "polyline") d = list();
@@ -318,23 +350,47 @@ export function picture(svg: Tag, say: Say): Picture {
     const stroke = color("stroke");
     const wide = style["stroke-width"] === undefined ? undefined : parseFloat(String(style["stroke-width"]));
     const dash = style["stroke-dasharray"] === undefined || style["stroke-dasharray"] === "none" ? undefined : numbers(String(style["stroke-dasharray"]));
-    out.shapes.push({
+    const shape: Shape = {
       key: tag.key,
       part,
       shut,
-      path: segs.map((s) => s.op + s.p.map((p) => p.map(short).join(" ")).join(" ")).join(""),
-      points: sample(segs).map((run) => run.map(([x, y]) => [Math.round(x), Math.round(y)])),
+      path: written(segs),
+      points: sampled(segs),
       ...(fill && { fill }),
       ...(stroke === "none" && { stroke }),
       ...(wide !== undefined && Number.isFinite(wide) && { width: wide }),
       ...(dash?.length && { dash }),
       ...((end || start) && { tip: end && start ? ("both" as const) : end ? ("end" as const) : ("start" as const) }),
-    });
+      ...(ends && { ends }),
+    };
+    if (ends) links.push({ shape, node: tag.node });
+    else out.shapes.push(shape);
   };
   const move: Matrix = [1, 0, 0, 1, -(box[0] || 0), -(box[1] || 0)];
   const kept: Kept = {};
   for (const name of [...look, ...type]) if (svg.attrs[name] !== undefined) kept[name] = svg.attrs[name];
   for (const child of svg.children) visit(child, move, kept);
+  const solid = (id: string) => out.shapes.find((s) => s.part === id && s.shut);
+  for (const { shape, node } of links) {
+    const held = shape.ends!.map(solid);
+    const lost = shape.ends!.find((_, i) => !held[i]);
+    if (lost !== undefined || held[0] === held[1]) {
+      say(node, lost === undefined ? "线的 from 和 to 不能是同一个" : lost ? "线要连到 “" + lost + "”，可是图里没有这个 id，或者它里面没有封闭的图形" : "线的 from 和 to 要一起写，写两头图形的 id");
+      continue;
+    }
+    const [a, b] = held.map((s) => middle(s!));
+    // Under a solid shape a line may reach its middle. An arrow stops at the edge.
+    const end = (i: 0 | 1) => {
+      const [from, to] = i ? [b, a] : [a, b];
+      const pointed = shape.tip === "both" || shape.tip === (i ? "end" : "start");
+      return pointed || held[i]!.fill === "none" ? edge(held[i]!.points[0], from, to) : from;
+    };
+    const segs: Seg[] = [{ op: "M", p: [end(0)] }, { op: "L", p: [end(1)] }];
+    shape.path = written(segs);
+    shape.points = sampled(segs);
+  }
+  // Lines between shapes lie under them.
+  out.shapes.unshift(...links.map((l) => l.shape).filter((s) => s.path !== "M0 0L1 1"));
   for (const label of out.labels) {
     const under = out.shapes.findLast((s) => s.shut && s.fill !== "none" && s.points.some((run) => inside(run, label.x, label.y)));
     if (under?.fill && under.fill !== "none") label.on = under.fill;

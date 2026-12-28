@@ -16,7 +16,7 @@ export function Graph() {
         {roads.map(({ id, from, to, cost, at }) => (
           <g id={id}>
             <title>{from.toUpperCase()} 到 {to.toUpperCase()}，代价 {cost}</title>
-            <line x1={points[from][0]} y1={points[from][1]} x2={points[to][0]} y2={points[to][1]} />
+            <line from={from} to={to} />
             <text x={at[0]} y={at[1]} textAnchor="middle">{cost}</text>
           </g>
         ))}

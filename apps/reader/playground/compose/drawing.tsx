@@ -10,12 +10,13 @@ import { Captioned } from "../content/prose";
 import { Panel } from "../flow/parts";
 import { scaled } from "../primitives/kit";
 import { Sign, slot, words, type Look } from "./link";
-import { akin, bend, between, body, carried, facing, form, outline, type Form } from "./tween";
+import { akin, between, form, held, hold, match, middle, outline, places, strung, type Ends, type Form, type Held } from "./tween";
 import { register, type Shown, type Thing } from "./views";
 
 type Point = readonly number[];
 type Shape = {
   key: number;
+  ends?: readonly string[];
   part?: string;
   shut: boolean;
   path: string;
@@ -90,22 +91,28 @@ register<DrawingThing>("drawing", {
 const solid = (fill?: string) => fill === "red" || fill === "black";
 const ground = (fill?: string) => (fill === "red" ? tint("shapeRed") : fill === "black" ? tint("shapeBlack") : fill === "ink" ? ink("title") : tint("tile"));
 
-type Past = { form: Form; fill?: string; bent?: readonly number[] };
+type Moving = { shape: Shape; form: Form; way?: (k: number) => Form; straight?: boolean; fill?: string; seen?: "comes" | "goes"; held?: (k: number) => Held };
 type Scene = {
   thing: DrawingThing;
   /** From 0 to 1 while the picture before turns into this one. */
   go?: AnimatedValue;
-  was?: Map<number, Past>;
+  /** In the order they are drawn. What is no longer there comes first. */
+  shapes: readonly Moving[];
   from?: Map<number, readonly [number, number]>;
-  gone: readonly { shape: Shape; form: Form; to: Form }[];
-  /** Where the lines that are new come from. */
-  fresh?: Map<number, Form>;
   goneLabels: readonly Label[];
 };
+// The middle of every part that a line can hold.
+const centers = (all: readonly Moving[]) => {
+  const out = new Map<string, readonly [number, number]>();
+  for (const { shape, form } of all) if (shape.shut && shape.part && !out.has(shape.part)) out.set(shape.part, middle(form));
+  return out;
+};
+const ties = (shape: Shape, where: ReadonlyMap<string, unknown>) => shape.path.replace(/[^MLCZ]/g, "") === "ML" && shape.ends?.length === 2 && shape.ends.every((part) => where.has(part));
 // The picture that was there, wherever it was on its way, is where the next one starts.
 function moving(next: () => DrawingThing, wait: () => number) {
   const first = untracked(next);
-  let old: Scene = { thing: first, gone: [], goneLabels: [] };
+  const still = (thing: DrawingThing): Scene => ({ thing, shapes: thing.shapes.map((shape) => ({ shape, form: form(shape) })), goneLabels: [] });
+  let old = still(first);
   const done = signal<AnimatedValue | undefined>(undefined);
   let [began, lasts] = [0, 0];
   let way = untracked(() => morph(false));
@@ -115,39 +122,55 @@ function moving(next: () => DrawingThing, wait: () => number) {
     const share = old.go ? along(Math.min(1, (now - began) / lasts)) : 1;
     if (!way.duration || thing.width !== old.thing.width || thing.height !== old.thing.height) {
       lasts = 0;
-      return { thing, gone: [], goneLabels: [] };
+      return still(thing);
     }
-    const was = new Map<number, Past>();
-    for (const shape of old.thing.shapes) {
-      const [it, before] = [form(shape), old.was?.get(shape.key)];
-      was.set(shape.key, { form: akin(before?.form, it) ? between(before!.form, it, share, before!.bent) : it, fill: shape.fill });
-    }
-    const both = thing.shapes.flatMap((shape) => {
-      const [it, before] = [form(shape), was.get(shape.key)];
-      return akin(before?.form, it) ? [{ shape, it, before: before! }] : [];
+    const was = old.shapes.filter((m) => m.seen !== "goes").map((m) => ({ ...m, form: m.way ? m.way(share) : m.form }));
+    const before = new Map(was.map((m) => [m.shape.key, m]));
+    const next = still(thing).shapes;
+    // Lines that hold two parts together are known by what they hold, all others by their key.
+    const [then, after] = [centers(was), centers(next)];
+    const where = places(then, after);
+    const [lines, news] = [was.filter((m) => ties(m.shape, then)), next.filter((m) => ties(m.shape, after))];
+    const grip = (m: (typeof was)[number]) => m.held?.(share) ?? held(m.shape.ends as Ends, m.form, then);
+    const pairs = match(lines.map((m) => m.shape.ends as Ends), news.map((m) => m.shape.ends as Ends));
+    const line = (m: Moving, a: Held, b: Held): Moving => {
+      const at = (k: number) => hold(a, b, where, k);
+      return { ...m, held: at, straight: false, way: (k) => strung(at(k), m.shape.tip) };
+    };
+    const comes = next.map((m): Moving => {
+      const n = news.indexOf(m);
+      if (n >= 0) {
+        const [mine, old] = [held(m.shape.ends as Ends, m.form, after), lines[pairs[n] ?? -1]];
+        if (old) return line(m, grip(old), mine);
+        const [a, b] = mine.ends;
+        return line({ ...m, seen: "comes" }, { ...mine, at: [where(a, 0), where(b, 0)] }, mine);
+      }
+      const it = before.get(m.shape.key);
+      if (!it || !akin(it.form, m.form)) return { ...m, seen: "comes" };
+      return { ...m, fill: it.shape.fill, way: (k) => between(it.form, m.form, k) };
     });
-    const bodies = both.filter(({ shape }) => shape.shut).map(({ it, before }) => body(before.form, it));
-    for (const { it, before } of both) {
-      before.form = facing(before.form, it, bodies);
-      before.bent = bend(before.form, it, bodies);
-    }
-    const fresh = new Map(thing.shapes.filter((s) => !was.has(s.key)).map((s) => [s.key, carried(form(s), bodies, "to")]));
+    const stays = new Set(comes.filter((m) => m.way && !m.held).map((m) => m.shape.key));
+    const goes = was.flatMap((m): Moving[] => {
+      const n = lines.indexOf(m);
+      if (n < 0 ? stays.has(m.shape.key) : pairs.includes(n)) return [];
+      const left: Moving = { shape: m.shape, form: m.form, seen: "goes" };
+      return [n < 0 ? left : line(left, grip(m), grip(m))];
+    });
     const from = new Map<number, readonly [number, number]>();
     for (const { key, x, y } of old.thing.labels) {
       const [a, b] = old.from?.get(key) ?? [x, y];
       from.set(key, [a + (x - a) * share, b + (y - b) * share]);
     }
-    const [shapes, labels] = [new Map(thing.shapes.map((s) => [s.key, s])), new Set(thing.labels.map((l) => l.key))];
-    const gone = old.thing.shapes.filter((s) => !shapes.has(s.key) || !akin(was.get(s.key)!.form, form(shapes.get(s.key)!))).map((shape) => ({ shape, form: was.get(shape.key)!.form, to: carried(was.get(shape.key)!.form, bodies, "from") }));
+    const labels = new Set(thing.labels.map((l) => l.key));
     const goneLabels = old.thing.labels.filter((l) => !labels.has(l.key)).map((l) => ({ ...l, x: from.get(l.key)![0], y: from.get(l.key)![1] }));
     const go = createAnimatedValue(0);
     [began, lasts] = [now + way.delay, way.duration];
-    return { thing, go, was, fresh, from, gone, goneLabels };
+    return { thing, go, shapes: [...goes, ...comes], from, goneLabels };
   };
   const scene = computed(() => {
     const thing = next();
     if (thing !== old.thing) old = step(thing);
-    else if (old.go && done() === old.go) old = { thing, gone: [], goneLabels: [] };
+    else if (old.go && done() === old.go) old = still(thing);
     return old;
   });
   effect(() => {
@@ -204,14 +227,10 @@ function Sheet(props: Shown<DrawingThing>) {
     c.translate(bleed, bleed);
     c.scale(k(), k());
     c.lineCap = c.lineJoin = "round";
-    const { go, was, fresh } = scene();
-    // What is no longer there fades under the rest.
-    for (const { shape, form, to } of scene().gone) stroke(c, shape, outline(to, form, go), go!.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }));
-    for (const shape of thing().shapes) {
-      const [now, before] = [form(shape), was?.get(shape.key)];
-      const here = akin(before?.form, now);
-      stroke(c, shape, outline(now, before?.form ?? fresh?.get(shape.key), go, before?.bent), go && !here ? go : 1, here ? before?.fill : undefined);
-    }
+    const { go, shapes } = scene();
+    const fades = go?.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
+    for (const { shape, form, way, straight, fill, seen } of shapes)
+      stroke(c, shape, outline(form, go, way, straight), (seen === "comes" ? go : seen && fades) ?? 1, fill);
   };
   const stroke = (c: CanvasRenderingContext2D, shape: Shape, { line, tips }: ReturnType<typeof outline>, alpha: number | AnimatedNode, before?: string) => {
     const { go } = scene();

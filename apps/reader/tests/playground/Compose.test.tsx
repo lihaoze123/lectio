@@ -1,7 +1,7 @@
 import { expect, open, test } from "nsh/test";
 import { lessons } from "../../playground/compose/lessons.generated";
 import { along } from "../../src/ui/design/motion";
-import { bend, between, body, carried, facing, form } from "../../playground/compose/tween";
+import { hold, match, places, strung, type Held } from "../../playground/compose/tween";
 import { t } from "../../src/ui/design/theme";
 
 const start = async (page: string, width = 1120) => {
@@ -236,21 +236,25 @@ for (const width of [1120, 390])
     expect(button()).toBe("播放");
   });
 
-test("图变的时候，线头一直搭在它连的东西上", () => {
-  const round = (x: number, y: number) => form({ path: `M${x - 9} ${y}C${x - 9} ${y - 9} ${x + 9} ${y - 9} ${x + 9} ${y}C${x + 9} ${y + 9} ${x - 9} ${y + 9} ${x - 9} ${y}Z`, points: [] });
-  const line = (...at: number[]) => form({ path: `M${at[0]} ${at[1]}L${at[2]} ${at[3]}`, points: [] });
-  // Two shapes trade heights. A third line lets go of the one and takes the other.
-  const all = [body(round(0, 0), round(0, 60)), body(round(60, 60), round(60, 0))];
-  // Drawn the other way round it is the same line, and does not turn over.
-  expect(facing(line(0, 0, 60, 60), line(60, 0, 0, 60), all).at).toEqual([60, 60, 0, 0]);
-  const [was, now] = [line(30, 200, 60, 60), line(30, 200, 0, 60)];
-  const bent = bend(was, now, all);
+test("图变的时候，认得出哪根线是哪根，线头一直搭在它连的东西上", () => {
+  // A rotation: what hung on 7 goes to 2, and 11 takes 7 in place of 2.
+  expect(match([["11", "2"], ["2", "7"], ["7", "5"]], [["11", "7"], ["7", "2"], ["2", "5"]])).toEqual([0, 1, 2]);
+  // An arrow is turned to something else. A line that was not there is new.
+  expect(match([["a", "b"]], [["a", "c"], ["c", "b"]])).toEqual([0, undefined]);
+  // Two shapes trade heights, and a line goes from the one to the other.
+  const where = places(new Map([["x", [0, 0]], ["y", [60, 60]], ["z", [30, 200]]]), new Map([["x", [0, 60]], ["y", [60, 0]], ["z", [30, 200]]]));
+  const was: Held = { ends: ["z", "y"], at: [[30, 200], [60, 60]], gap: [0, 0] };
+  const now: Held = { ends: ["z", "x"], at: [[30, 200], [0, 60]], gap: [0, 0] };
   for (const k of [0, 0.25, 0.5, 0.8, 1]) {
-    const [, , x, y] = between(was, now, k, bent).at;
-    const [left, other] = [60 * k, 60 - 60 * k];
+    const [, [x, y]] = hold(was, now, where, k).at;
+    const [left, other] = [where("x", k)[1], where("y", k)[1]];
     expect(Math.abs(y - (left + ((other - left) * x) / 60)) < 1e-9).toBe(true);
   }
-  expect(carried(line(0, 0, 60, 60), all, "from").at).toEqual([0, 60, 60, 0]);
+  // Written the other way round it is the same line, and does not turn over.
+  const [one, back]: Held[] = [{ ends: ["x", "y"], at: [[0, 0], [60, 60]], gap: [0, 0] }, { ends: ["y", "x"], at: [[60, 0], [0, 60]], gap: [0, 0] }];
+  expect(hold(one, back, where, 0.5).at).toEqual([[60, 30], [0, 30]]);
+  // An arrow keeps off the shape it points at.
+  expect(strung({ ends: ["x", "y"], at: [[0, 0], [100, 0]], gap: [0, 20] }).at).toEqual([0, 0, 80, 0]);
   expect([along(0), along(1), Math.round(along(0.5) * 100)]).toEqual([0, 1, 50]);
 });
 

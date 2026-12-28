@@ -73,7 +73,7 @@ shapes! {
     Edge { id: String, points: Vec<[f64; 2]>, label: Option<String>, label_at: Option<[f64; 2]>, #[serde(default)] dashed: bool, #[serde(default)] plain: bool }
     Plan { width: f64, height: f64, nodes: Vec<Vertex>, edges: Vec<Edge> }
     Diagram { id: String, label: String, caption: Option<String>, wide: Plan, tall: Plan, spots: Option<Spots> }
-    Shape { key: usize, part: Option<String>, shut: bool, path: String, points: Vec<Vec<[f64; 2]>>, fill: Option<String>, stroke: Option<String>, width: Option<f64>, dash: Option<Vec<f64>>, tip: Option<String> }
+    Shape { key: usize, part: Option<String>, shut: bool, path: String, points: Vec<Vec<[f64; 2]>>, fill: Option<String>, stroke: Option<String>, width: Option<f64>, dash: Option<Vec<f64>>, tip: Option<String>, ends: Option<Vec<String>> }
     Word { key: usize, on: Option<String>, part: Option<String>, text: String, x: f64, y: f64, anchor: String, small: bool, strong: bool }
     Spot { id: String, name: String }
     Drawing { id: String, label: String, caption: Option<String>, width: f64, height: f64, shapes: Vec<Shape>, labels: Vec<Word>, parts: Vec<Spot>, spots: Option<Spots> }

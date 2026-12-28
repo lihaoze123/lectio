@@ -89,6 +89,22 @@ test("一步步变的图里，亮的地方只和那一步的图对", async () =>
   assert.deepEqual(await lines(steps("b")), []);
   assert.match((await lines(steps("c"))).join(), /没有 “c”/);
 });
+test("步骤自己带着图，不写就沿用上一步的", async () => {
+  const lesson = (last: string) => all + 'export const Dot = ({ x }) => <Drawing alt="图"><svg viewBox="0 0 90 90"><circle id={"p" + x} cx={x} cy="9" r="5"><title>点</title></circle></svg></Drawing>;\n\n<Board>\n  说明\n\n  <Steps>\n    <Step show={<Dot x={10} />}>甲</Step>\n    <Step highlight={["' + last + '"]}>乙</Step>\n    <Step show={<Dot x={20} />} highlight={["p20"]}>丙</Step>\n  </Steps>\n</Board>';
+  const [board] = (await first(lesson("p10"))).filter((n: any) => n.type === "Board");
+  assert.deepEqual(board.children.map((n: any) => n.type), ["Drawing", "Steps"]);
+  assert.deepEqual(await lines(lesson("p10")), []);
+  assert.match((await lines(lesson("p20"))).join(), /没有 “p20”/);
+});
+test("线写两头连着谁，画在图形下面，箭头停在边上", async () => {
+  const two = '<g id="a"><title>甲</title><circle cx="20" cy="20" r="10" /></g><rect id="b" x="60" y="10" width="20" height="20"><title>乙</title></rect>';
+  const drawn = async (line: string) => find(await first(draw(two + line)), "Drawing").shapes[0];
+  const plain = await drawn('<line from="a" to="b" />');
+  assert.deepEqual([plain.path, plain.ends], ["M20 20L70 20", ["a", "b"]]);
+  assert.equal((await drawn('<defs><marker id="t"><path d="M0 0L5 5" /></marker></defs><line from="a" to="b" markerEnd="url(#t)" />')).path, "M20 20L60 20");
+  await says(draw(two + '<line from="a" to="c" />'), top + 6, /连到 “c”/);
+  await says(draw(two + '<line from="a" />'), top + 6, /一起写/);
+});
 test("红和黑是图里的意思，字记下自己压在什么颜色上，别的颜色仍报错", async () => {
   const { shapes, labels } = find(await first(draw('<g id="a"><circle cx="20" cy="20" r="9" fill="red" /><text x="20" y="20">1</text></g><text x="80" y="80">2</text>')), "Drawing");
   assert.equal(shapes[0].fill, "red");
