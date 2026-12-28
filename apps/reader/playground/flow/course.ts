@@ -418,6 +418,15 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
   };
   // The points a round was about, in its order, each once.
   const covered = (now: Round) => now.questions.map((q) => owner(q.id)!).filter((p, i, all) => all.findIndex((x) => x.id === p.id) === i);
+  // What was known: shown by a right answer, or by the reader's word alone.
+  function tally(now: Round) {
+    const knew = now.questions.filter((_, i) => now.answers[i].knew);
+    const right = knew.filter((q) => {
+      const { checked, given } = now.answers[now.questions.indexOf(q)];
+      return checked && !isTold(q) && !empty(given) && passed(q.task, given);
+    }).length;
+    return { right, claimed: knew.length - right };
+  }
   const scores = (now: Round): Scored[] =>
     now.questions.map((q, i) => {
       const { given } = now.answers[i];
@@ -490,6 +499,7 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
     home,
     resume,
     leavePoint,
+    tally,
     record,
     owner,
     due,

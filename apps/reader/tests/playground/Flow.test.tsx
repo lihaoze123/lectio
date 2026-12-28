@@ -533,7 +533,7 @@ test("练习首页三块：该复习的、按章做题、题集。没有要复�
     await app.waitFor("learn-translation");
     await app.press("unsure-next");
     await app.press("proceed");
-    await app.waitFor("都会了");
+    await app.waitFor("自己说会 1 题");
     await app.press("result-next");
     await app.waitFor("chapter-start");
     expect(app.shows("unsure")).toBe(false);
@@ -571,7 +571,8 @@ test("整章闪过：全说会，一路点完，回来全打勾", async () => {
   await app.press("chapter-2");
   await app.press("chapter-start");
   await through(app);
-  await app.waitFor("都会了");
+  await app.waitFor("自己说会 17 题");
+  expect(app.shows("都会了")).toBe(false);
   await app.press("result-next");
   await app.waitFor("chapter-start");
   await app.press("chapter-back");
@@ -989,4 +990,20 @@ test("小屏上看答案，讲解滚到看得见的地方", async () => {
     const said = app.layout("reason"), room = app.layout("question-scroll")!;
     return !!said && said.y >= room.y - 1 && said.y + said.height <= room.y + room.height + 1;
   });
+});
+test("结果把答对的和自己说会的分开数，改口说会的算自己说的", () => {
+  const f = createFlow();
+  f.passChapter(2);
+  const at = () => f.round()!.answers[f.round()!.index];
+  // Right, wrong but known after all, and known at a glance.
+  const q = f.round()!.questions[0];
+  f.answer({ given: q.task.blanks!.map((x) => x.answer) });
+  f.check();
+  expect(at().knew).toBe(true);
+  f.advance();
+  f.answer({ given: ["0"] });
+  f.check();
+  f.know();
+  f.know();
+  expect(f.tally(f.round()!)).toEqual({ right: 1, claimed: 2 });
 });

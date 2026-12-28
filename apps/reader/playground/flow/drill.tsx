@@ -334,6 +334,8 @@ function Known(props: { flow: Flow }) {
   const next = onward(flow, points, list, round.back);
   const home = round.back ? "完成" : "回地图";
   const known = flow.covered(round).filter((p) => !points.some((x) => x.id === p.id));
+  const { right, claimed } = flow.tally(round);
+  const split = [right ? "答对 " + right + " 题" : "", claimed ? "自己说会 " + claimed + " 题" : ""].filter(Boolean).join("，");
   const turn = (index: number) => ({ index, count: points.length + known.length, still: round.seen });
   requestAnimationFrame(() => flow.seen(round.id));
   const go = next?.go ?? flow.leave;
@@ -347,12 +349,17 @@ function Known(props: { flow: Flow }) {
               <View style={{ gap: t.gap.inline }}>
                 <Title>
                   {!points.length
-                    ? "都会了"
+                    ? claimed
+                      ? split
+                      : "都会了"
                     : known.length
                       ? "会 " + known.length + " 个，还有 " + points.length + " 个不会"
                       : "这 " + points.length + " 个还不会"}
                 </Title>
                 <Caption>{round.title}</Caption>
+                <If when={points.length > 0 && claimed > 0}>
+                  <Caption>{split}</Caption>
+                </If>
               </View>
               <If when={points.length > 0}>
                 <Tiles>
