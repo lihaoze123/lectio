@@ -12,30 +12,28 @@ for (const width of [1120, 320])
     await app.press("nav-moves");
     await app.waitFor("walk-check");
     const { right } = lessons.moves.manifest.questions.find((q) => q.name === "walk")!;
-    const go = async (...ids: (string | number)[]) => {
+    const go = async (...ids: string[]) => {
       for (const id of ids) await app.press("walk-" + id);
     };
     const going = () => app.texts("walk-going").join("");
-    // The empty frames may be filled in any order.
-    await go("空2", "空0");
+    await go("free", "free");
     expect(going()).toBe("第 3 步，共 8 步");
     await app.press("walk-back");
     expect(going()).toBe("第 2 步，共 8 步");
-    expect(app.accessibility("walk-空0")!.name).toContain("空页框");
     expect(app.enabled("walk-check")).toBe(false);
-    // For 6 the page 5 is put out, as LRU would.
-    await go("空0", "空1", 2, 5, 2, 3, 5);
+    // Read again, 2 goes to the end, as LRU would have it.
+    await go("free", "free", "last", "swap", "swap", "stay", "stay");
     expect(going()).toBe("走完了，共 8 步");
-    expect(app.enabled("walk-2")).toBe(false);
+    expect(app.enabled("walk-stay")).toBe(false);
     const check = app.layout("walk-check")!;
     expect(check.x + check.width).toBeLessThanOrEqual(width);
     await app.press("walk-check");
-    expect(app.texts("walk-status")).toEqual(["前 4 步都对，第 5 步不对。LRU 会这样选。FIFO 只看谁最早装入。"]);
-    expect(app.accessibility("walk-5")!.name).toContain("不对");
-    expect(app.accessibility("walk-2")!.name).not.toContain("正确");
+    expect(app.texts("walk-status")).toEqual(["前 3 步都对，第 4 步不对。命中不算重新装入，先后不变。移到最后是 LRU 的做法。"]);
+    expect(app.accessibility("walk-last")!.name).toContain("不对");
+    expect(app.accessibility("walk-stay")!.name).not.toContain("正确");
     await app.press("walk-check");
-    expect(going()).toBe("第 5 步，共 8 步");
-    await go(2, 5, 5, 3);
+    expect(going()).toBe("第 4 步，共 8 步");
+    await go("stay", "swap", "stay", "swap", "swap");
     await app.press("walk-check");
     expect(app.texts("walk-status")).toEqual([right]);
   });

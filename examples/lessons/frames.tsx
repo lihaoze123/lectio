@@ -25,21 +25,27 @@ export const worse = (visits: number[]) =>
 const tile = 48;
 const step = tile + 4;
 
-// 一排页框，从左到右是装入的先后。页换了位置就移过去。
+// 一排页框，从左到右是先后，最左边的先走。页换了位置就移过去。
+export function Line({ pages, size }: { pages: number[]; size: number }) {
+  return (
+    <Box width={size * step - 4} height={tile} label={pages.length ? `从最左边开始，依次是第 ${pages.join("、")} 页` : "都空着"}>
+      {Array.from({ length: size }, (_, i) => (
+        <Box key={"frame" + i} left={i * step} top={0} width={tile} height={tile} tone="muted" round="control" />
+      ))}
+      {pages.map((page, i) => (
+        <Box key={page + "-" + pages.slice(0, i).filter((p) => p === page).length} left={i * step} top={0} width={tile} height={tile} tone="tile" round="control" align="center" justify="center">
+          <Text size="title">{page}</Text>
+        </Box>
+      ))}
+    </Box>
+  );
+}
+
 export function Queue({ queue, size, faults }: { queue: number[]; size: number; faults: number }) {
   return (
     <Box gap={8}>
       <Text>{size} 个页框，缺页 {faults} 次</Text>
-      <Box width={size * step - 4} height={tile} label={`从最早装入的开始，依次是第 ${queue.join("、")} 页`}>
-        {Array.from({ length: size }, (_, i) => (
-          <Box key={"frame" + i} left={i * step} top={0} width={tile} height={tile} tone="muted" round="control" />
-        ))}
-        {queue.map((page, i) => (
-          <Box key={page} left={i * step} top={0} width={tile} height={tile} tone="tile" round="control" align="center" justify="center">
-            <Text size="title">{page}</Text>
-          </Box>
-        ))}
-      </Box>
+      <Line pages={queue} size={size} />
     </Box>
   );
 }

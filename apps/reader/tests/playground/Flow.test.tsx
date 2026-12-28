@@ -41,13 +41,13 @@ test("题目的答案与重新推演的结果一致", () => {
   is("fifo-hit", replay("fifo", 3, [2, 5, 3, 2, 6]).left[0]);
   // Worked out here with a queue of its own, and gone through as a reader would.
   const visits = [2, 5, 3, 2, 6, 5, 2, 5];
-  const steps = visits.map((page, i) => {
+  const steps = visits.map((page, i): string => {
     const { queue } = replay("fifo", 3, visits.slice(0, i));
-    return queue.includes(page) ? String(page) : queue.length < 3 ? "空" + (2 - i) : String(queue[0]);
+    return queue.includes(page) ? "stay" : queue.length < 3 ? "free" : "swap";
   });
   const { path } = quizzes["walk-fifo"].task;
   expect(astray(path!, steps)).toBe(undefined);
-  expect(astray(path!, steps.with(6, "3"))?.at).toBe(6);
+  expect(astray(path!, steps.with(3, "last"))?.at).toBe(3);
   expect(astray(path!, steps.slice(0, 5))?.at).toBe(5);
   is("lru-hit", replay("lru", 3, [2, 5, 3, 2, 6]).left[0]);
   is("fifo-victim", replay("fifo", 3, [4, 1, 2, 5]).left[0]);

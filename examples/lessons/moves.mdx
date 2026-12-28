@@ -1,5 +1,5 @@
 import { Assemble, Connect, Feedback, Match, Order, Point, Right, Sort, Walk, Wrong, moves } from "lectio";
-import { Frames, fifo, lru } from "./walk.tsx";
+import { Queueing, fifo, lru } from "./walk.tsx";
 
 # 动手摆一摆
 
@@ -93,11 +93,11 @@ import { Frames, fifo, lru } from "./walk.tsx";
 ## 走一遍
 
 <Walk name="walk" answer={fifo}>
-  三个页框，用 FIFO 走完这 8 次访问。每次选这一页该在的那个框。
+  三个页框，用 FIFO 走完这 8 次访问。每读一次，选出队伍怎么变。
 
-  <Frames moves={moves("walk")} />
+  <Queueing moves={moves("walk")} />
 
   <Right>命中不改变先后，所以 2 重读过，还是最先走。</Right>
-  <Wrong>页在内存里就点它，有空页框就点空的，都满了才换出最早装入的。</Wrong>
-  <Feedback for={lru}>LRU 会这样选。FIFO 只看谁最早装入。</Feedback>
+  <Wrong>先看这一页在不在内存里，再看有没有空位。</Wrong>
+  <Feedback for={lru}>命中不算重新装入，先后不变。移到最后是 LRU 的做法。</Feedback>
 </Walk>

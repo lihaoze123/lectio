@@ -1,35 +1,43 @@
 import { Box, Handout, Part, Screen, Text } from "lectio";
+import { Line } from "./frames.tsx";
 
-// 三个页框，依次读这 8 次。moves 是读者每一步点了哪里：一页，或一个空页框。
+// 三个页框，依次读这 8 次。每读一次选一个动作，队伍照着变。
 export const visits = [2, 5, 3, 2, 6, 5, 2, 5];
-const empty = (at: number) => "空" + at;
+const size = 3;
+const actions = [
+  [
+    { id: "stay", when: "命中", then: "队伍不动" },
+    { id: "last", when: "命中", then: "移到最后" },
+  ],
+  [
+    { id: "free", when: "缺页", then: "放进空位" },
+    { id: "swap", when: "缺页", then: "最左边的走" },
+  ],
+];
 
-// 走过这几步之后，三个页框里各放着什么。点了哪一框，要读的页就在哪一框。
+// 做完这几个动作，队伍里是谁，最左边的先走。选错了也照着做，做不到的就不动。
 function after(moves: string[]) {
-  const frames: (number | undefined)[] = [undefined, undefined, undefined];
+  let queue: number[] = [];
   moves.forEach((move, i) => {
-    const at = frames.findIndex((page, k) => move === String(page ?? empty(k)));
-    const old = frames.indexOf(visits[i]);
-    if (old >= 0) frames[old] = undefined;
-    frames[at] = visits[i];
+    const page = visits[i];
+    if (move === "last" && queue.includes(page)) queue = [...queue.filter((p) => p !== page), page];
+    if (move === "free" && queue.length < size) queue = [...queue, page];
+    if (move === "swap") queue = [...queue.slice(1), page];
   });
-  return frames;
+  return queue;
 }
 
-// 下一步该点哪里：已经在内存里就点它，有空页框就点空的，都满了就点 since 最早的那一页。
-function next(moves: string[], since: (page: number) => number) {
-  const page = visits[moves.length];
-  if (page === undefined) return undefined;
-  const frames = after(moves);
-  if (frames.includes(page)) return page;
-  const free = frames.flatMap((page, at) => (page ? [] : [empty(at)]));
-  return free.length ? free : (frames as number[]).reduce((a, b) => (since(b) < since(a) ? b : a));
-}
-// FIFO 看哪一次装入，LRU 看上一次什么时候用到。
-export const fifo = (moves: string[]) => next(moves, (page) => moves.findLastIndex((move, i) => visits[i] === page && move !== String(page)));
-export const lru = (moves: string[]) => next(moves, (page) => visits.slice(0, moves.length).lastIndexOf(page));
+// 两种算法只差在命中的时候。
+const rule = (hit: string) => (moves: string[]) => {
+  if (moves.length === visits.length) return undefined;
+  const queue = after(moves);
+  if (queue.includes(visits[moves.length])) return hit;
+  return queue.length < size ? "free" : "swap";
+};
+export const fifo = (moves: string[]) => rule("stay")(moves);
+export const lru = (moves: string[]) => rule("last")(moves);
 
-export function Frames({ moves }: { moves: string[] }) {
+export function Queueing({ moves }: { moves: string[] }) {
   return (
     <>
       <Screen>
@@ -45,14 +53,22 @@ export function Frames({ moves }: { moves: string[] }) {
             </Box>
           </Box>
           <Box gap={4}>
-            <Text size="small">页框</Text>
-            <Box direction="row" gap={8}>
-              {after(moves).map((page, at) => (
-                <Part key={at} id={page ?? empty(at)} name={page ? `第 ${page} 页` : "空页框"} width={56} height={56}>
-                  <Text size="title">{page ?? ""}</Text>
-                </Part>
-              ))}
-            </Box>
+            <Text size="small">内存里的页，最左边的先走</Text>
+            <Line pages={after(moves)} size={size} />
+          </Box>
+          <Box gap={8}>
+            {actions.map((row, i) => (
+              <Box key={i} direction="row" gap={8}>
+                {row.map(({ id, when, then }) => (
+                  <Box key={id} grow>
+                    <Part id={id} name={`${when}，${then}`} height={56}>
+                      <Text size="small">{when}</Text>
+                      <Text>{then}</Text>
+                    </Part>
+                  </Box>
+                ))}
+              </Box>
+            ))}
           </Box>
         </Box>
       </Screen>
@@ -63,20 +79,23 @@ export function Frames({ moves }: { moves: string[] }) {
   );
 }
 
-// 纸上每读一次填一列，三格是三个页框。
+// 纸上每读一次填一列，从上到下是队伍，最上面的先走。
 function Table({ moves }: { moves: string[] }) {
   return (
-    <Box direction="row" gap={6}>
-      {visits.map((page, i) => (
-        <Box key={i} gap={4} width={36} align="center">
-          <Text>{page}</Text>
-          {after(moves.slice(0, i + 1)).map((held, at) => (
-            <Box key={at} width={36} height={32} tone="tile" round="small" align="center" justify="center">
-              <Text>{i < moves.length ? (held ?? "") : ""}</Text>
-            </Box>
-          ))}
-        </Box>
-      ))}
+    <Box gap={8}>
+      <Text size="small">每读一次，在下面写出内存里的页，最上面的先走</Text>
+      <Box direction="row" gap={6}>
+        {visits.map((page, i) => (
+          <Box key={i} gap={4} width={36} align="center">
+            <Text>{page}</Text>
+            {Array.from({ length: size }, (_, at) => (
+              <Box key={at} width={36} height={32} tone="tile" round="small" align="center" justify="center">
+                <Text>{i < moves.length ? (after(moves.slice(0, i + 1))[at] ?? "") : ""}</Text>
+              </Box>
+            ))}
+          </Box>
+        ))}
+      </Box>
     </Box>
   );
 }
