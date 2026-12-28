@@ -1,5 +1,6 @@
-import { Text, View, context, openUrl, type JSX } from "nsh";
+import { Text, View, computed, context, openUrl, type JSX } from "nsh";
 import { TextView, type TextViewCustomNode, type TextViewDocument } from "nsh/base";
+import { lines, parts, tie } from "./lines";
 import { type Ink, ink, pilot, t, type } from "./theme";
 
 // A short heading can offer phrase boundaries. Keep a single accessible
@@ -68,6 +69,9 @@ export function Phrases(props: { parts: readonly string[]; id?: string; follow?:
 export function Note(props: { children: JSX.Element }) {
   return <Text style={{ ...t.type.nav, color: ink("secondary") }}>{props.children}</Text>;
 }
+const Tie = () => <Text>{"\u2060"}<View style={{ width: 0, height: 0 }} />{"\u2060"}</Text>;
+/** A sentence that stands alone, such as a question, broken into lines like a paragraph. For use in a `Text`. */
+export const sentence = (text: string) => parts(text).map((part, i) => (i ? <Text><Tie />{part}</Text> : <Text>{part}</Text>));
 /** Draws a formula in running text at the size of the words around it. */
 export const Formulas = context<((tex: string, color: Ink) => JSX.Element) | undefined>(undefined);
 export function Paragraph(props: {
@@ -84,14 +88,19 @@ export function Paragraph(props: {
   id?: string;
 }) {
   const formula = Formulas();
+  const document = computed(() => {
+    if (!props.prose || !pilot()) return props.document;
+    const { blocks } = props.document ?? TextView.parse(props.markdown ?? "", { html: false, math: true });
+    return { blocks: lines(blocks) };
+  });
   return (
     <TextView
       testID={props.id}
       selectable
-      classes={{ paragraph: props.prose ? "text-pretty" : undefined }}
-      markdown={props.markdown}
-      document={props.document}
-      renderCustom={props.custom}
+      classes={{ paragraph: props.prose && !pilot() ? "text-pretty" : undefined }}
+      markdown={document() ? undefined : props.markdown}
+      document={document()}
+      renderCustom={(node) => (node.name === tie ? <Tie /> : props.custom?.(node))}
       renderMath={formula && ((math) => formula(math.tex, props.color ?? "body"))}
       options={{ html: false, math: true }}
       onLinkPress={(e) => {

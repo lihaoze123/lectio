@@ -3,6 +3,7 @@
 import { Canvas, Path2D, Scroll, Text, View, computed, fontScale, signal, windowSize } from "nsh";
 import { Button, Popover, TextView, type TextViewInline } from "nsh/base";
 import { drawTerm, layoutSource, quantity } from "../../src/learning/notation";
+import { knot } from "../../src/ui/design/lines";
 import { menuMotion, menuSurface } from "../../src/ui/design/motion";
 import { Paragraph } from "../../src/ui/design/type";
 import { depth, hit, ink, ring, t, type, type Ink } from "../../src/ui/design/theme";
@@ -16,8 +17,8 @@ export function Prose(props: { markdown: string; follow: (link: string) => void;
     const { blocks } = TextView.parse(props.markdown, { html: false, math: true });
     const seek = (all: TextViewInline[]): TextViewInline[] =>
       all.flatMap((x): TextViewInline | TextViewInline[] => {
-        // A word joiner before it: the number never starts a line.
-        if (x.type === "link" && mark.test(x.url)) return [{ type: "text", text: "\u2060" }, { type: "custom", name: "note", text: mark.exec(x.url)![1] }];
+        // The number never starts a line.
+        if (x.type === "link" && mark.test(x.url)) return [knot, { type: "custom", name: "note", text: mark.exec(x.url)![1] }];
         return "content" in x && x.content ? ({ ...x, content: seek(x.content) } as TextViewInline) : x;
       });
     return { blocks: blocks.map((b) => (b.type === "paragraph" ? { ...b, content: seek(b.content) } : b)) };

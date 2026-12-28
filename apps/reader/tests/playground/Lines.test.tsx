@@ -1,0 +1,31 @@
+import { expect, open, test } from "nsh/test";
+import { lines, parts } from "../../src/ui/design/lines";
+import { TextView } from "nsh/base";
+
+const shape = (markdown: string) =>
+  JSON.stringify(lines(TextView.parse(markdown).blocks), (key, value) => (value?.type === "custom" ? "|" : value));
+
+test("数字跟着单位，段末两个字连在一起", () => {
+  expect(parts("从第 6 次往下走，看领先是怎么丢掉的。")).toEqual(["从第 ", "6 ", "次往下走，看领先是怎么丢掉", "的。"]);
+  expect(parts("要多久？")).toEqual(["要多", "久？"]);
+  expect(parts("读 5，LRU 换出 4。")).toEqual(["读 5，LRU 换出 4。"]);
+  expect(parts("好。")).toEqual(["好。"]);
+  expect(parts("")).toEqual([""]);
+});
+
+test("加粗、列表和脚注前面的字也一样", () => {
+  expect(shape("这叫**页面置换**。")).toContain('{"type":"text","text":"页面置"},"|",{"type":"text","text":"换"}');
+  expect(shape("1. 找一个空着的页框。")).toContain('"text":"找一个空着的页"},"|",{"type":"text","text":"框。"}');
+  expect(shape("代码 `4 页` 不动。")).toContain('"code":"4 页"');
+});
+
+test("屏幕上读到的文字里没有多余的字符", async () => {
+  const app = await open("../../Playground.tsx", { width: 1120, height: 1500, platform: "linux" });
+  await app.waitFor("playground");
+  await app.press("nav-paging");
+  await app.waitFor("paging");
+  const said = app.texts("paging").join("");
+  expect(said).toContain("这么大的表只能放在内存里。");
+  expect(said).toContain("要读第 2 页，快表里没有它的记录。这说明什么？");
+  expect(said).not.toContain("\u2060");
+});

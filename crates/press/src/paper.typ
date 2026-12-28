@@ -38,22 +38,26 @@
   height: (t.height + t.depth) * 1em,
   place(dx: -p.margin * 1em, dy: -p.margin * 1em, image(t.name, width: (t.width + 2 * p.margin) * 1em)),
 )).join()
+// A number stays with its unit.
+#let tied(s) = s.replace(regex("第 (\\d)"), m => "第\u{a0}" + m.captures.at(0)).replace(regex("(\\d) (\\p{Han})"), m => m.captures.join("\u{a0}"))
 #let runs(all) = {
   all.map(r => {
     if "math" in r { return terms(r.math) }
     if "note" in r { return super(typographic: false, size: .72em, text(ink.soft, r.note)) }
     if "url" in r { return if r.text == r.url { link(r.url) } else { r.text + [ ] + text(ink.soft, link(r.url)) } }
     if r.text == "\n" { return linebreak() }
-    let it = if "code" in r { text(font: mono, .92em, r.text) } else { r.text }
+    let it = if "code" in r { text(font: mono, .92em, r.text) } else { tied(r.text) }
     if "bold" in r { it = text(fill: ink.title, strong(it)) }
     if "italic" in r { it = emph(it) }
     if "gone" in r { it = strike(it) }
     it
   }).join()
 }
-#let prose(blocks) = {
+// Both edges are even, save for the last line. Long addresses would tear it apart.
+#let prose(blocks, even: true) = {
+  set par(justify: even)
   blocks.map(b => if "runs" in b { par(runs(b.runs)) } else {
-    let items = b.items.map(prose)
+    let items = b.items.map(i => prose(i, even: even))
     if "from" in b { enum(start: b.from, ..items) } else { list(..items) }
   }).join()
 }
@@ -79,7 +83,7 @@
 #let notes(p) = {
   block(above: 2.4em, below: .9em, sticky: true, text(9pt, weight: 600, fill: ink.title)[出处])
   set text(8.5pt)
-  enum(spacing: .8em, numbering: n => text(ink.soft, str(n)), ..p.items.map(prose))
+  enum(spacing: .8em, numbering: n => text(ink.soft, str(n)), ..p.items.map(i => prose(i, even: false)))
 }
 #let small(body) = text(8pt, ink.soft, body)
 

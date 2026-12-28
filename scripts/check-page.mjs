@@ -57,7 +57,7 @@ async function open(file, { width = 1280, height = 860, dark = false } = {}) {
   await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: dark ? "dark" : "light" }] });
   await send("Page.navigate", { url: "file://" + file });
   const until = async (words, ms = 10_000) => {
-    for (const end = Date.now() + ms; Date.now() < end; await wait(50)) if (await js(`document.body?.innerText.includes(${JSON.stringify(words)})`)) return true;
+    for (const end = Date.now() + ms; Date.now() < end; await wait(50)) if (await js(`document.body?.innerText.replace(/\\s/g, "").includes(${JSON.stringify(words.replace(/\s/g, ""))})`)) return true;
     return false;
   };
   const press = async (label) => {
@@ -114,6 +114,16 @@ const jobs = [
     await wait(700);
     await p.shot("book-lookup");
     await p.press("1.4 程序给出的地址，数据在哪里？");
+    const copied = await p.js(`(() => {
+      const line = [...document.querySelectorAll("#app *")].filter((e) => e.textContent.startsWith("页放进内存时") && e.textContent.includes("记")).at(-1);
+      if (!line) return "没找到这一段";
+      getSelection().selectAllChildren(line);
+      const data = new DataTransfer();
+      const event = new ClipboardEvent("copy", { clipboardData: data, bubbles: true, cancelable: true });
+      line.dispatchEvent(event);
+      return (event.defaultPrevented ? data.getData("text/plain") : getSelection().toString());
+    })()`);
+    check("复制出来的是原文", copied?.includes("图里的第 1 页就还没装入。"), JSON.stringify(copied));
     check("公式和出处不联网也有", await p.until("看图程序要读图册里的一个字节"), p.errors.join("\n"));
     await p.press("出处 1");
     check("出处点开就看得到", await p.until("地址转换和页表项"), await p.js("document.body.innerText"));

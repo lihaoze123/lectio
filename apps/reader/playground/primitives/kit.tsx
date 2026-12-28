@@ -15,7 +15,7 @@ import { Button } from "nsh/base";
 import { Icon } from "../../src/ui/icons";
 import { Action } from "../../src/ui/design/button";
 import { Mark } from "../../src/ui/design/choice";
-import { Heading } from "../../src/ui/design/type";
+import { Heading, sentence } from "../../src/ui/design/type";
 import { respond, glide, settle, teach } from "../../src/ui/design/motion";
 import { compact, depth, digit, ink, mix, reduced, ring, type Shown, stageCorner, stageInset, t, tint, tool } from "../../src/ui/design/theme";
 import { Stage } from "../stage";
@@ -318,7 +318,7 @@ export function Tray(props: TrayProps) {
               testID={props.id + "-task"}
               style={{ ...tool.prompt, color: ink("title") }}
             >
-              {props.task}
+              {sentence(props.task ?? "")}
             </Text>
           </If>
           <If when={inner() > 0}>{props.children(inner)}</If>
