@@ -190,7 +190,18 @@ impl Seen {
         if home.is_none()
             && !matches!(
                 kind,
-                "Title" | "Heading" | "Prose" | "Show" | "Board" | "Question"
+                "Title"
+                    | "Heading"
+                    | "Prose"
+                    | "Show"
+                    | "Board"
+                    | "Question"
+                    // Content that only illustrates the text needs no board.
+                    | "Code"
+                    | "Table"
+                    | "Sequence"
+                    | "Diagram"
+                    | "Drawing"
             )
         {
             return Err(format!("<{kind}> 要放在 <Board> 或题目里"));

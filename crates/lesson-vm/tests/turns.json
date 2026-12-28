@@ -22,6 +22,7 @@
  {"refused": "另一块题板", "tree": [{"id": 1, "type": "Board", "props": {"name": "b"}, "children": [{"id": 2, "type": "Board", "props": {"name": "c"}, "children": []}]}]},
  {"refused": "用了两次", "tree": [{"id": 1, "type": "Board", "props": {"name": "b"}, "children": []}, {"id": 2, "type": "Question", "props": {"name": "b"}, "children": []}]},
  {"refused": "<Board>", "tree": [{"id": 2, "type": "Text", "props": {"text": "a"}, "children": []}]},
+ {"refused": null, "tree": [{"id": 2, "type": "Sequence", "props": {"id": "s", "items": [{"id": "1", "text": "4"}]}, "children": []}]},
  {"refused": "之间", "tree": [{"id": 1, "type": "Board", "props": {"name": "b"}, "children": [{"id": 2, "type": "Slider", "props": {"label": "a", "min": 0, "max": 5, "step": 1, "value": 9, "onChange": {"call": "x"}}, "children": []}]}]},
  {"refused": "越界", "tree": [{"id": 1, "type": "Board", "props": {"name": "b"}, "children": [{"id": 2, "type": "Choose", "props": {"name": "c", "label": "c", "labels": ["a"], "value": 1, "onChange": {"call": "x"}}, "children": []}]}]},
  {"refused": "表头一样", "tree": [{"id": 1, "type": "Board", "props": {"name": "b"}, "children": [{"id": 2, "type": "Table", "props": {"id": "t", "label": "", "use": "lookup", "columns": [{"id": "1", "name": "a"}, {"id": "2", "name": "b", "number": true}], "rows": [{"id": "1", "cells": ["a"]}]}, "children": []}]}]},

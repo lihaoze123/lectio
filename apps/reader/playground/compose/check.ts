@@ -8,7 +8,8 @@ export type Checked = { id: number; type: string; props: Record<string, unknown>
 const MAX_NODES = 4000;
 const MAX_DEPTH = 48;
 const holds = ["Show", "Board", "Question", "Part", "Box"];
-const loose = ["Title", "Heading", "Prose", "Show", "Board", "Question"];
+// Content that only illustrates the text needs no board.
+const loose = ["Title", "Heading", "Prose", "Show", "Board", "Question", "Code", "Table", "Sequence", "Diagram", "Drawing"];
 
 const plain = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const camel = (s: string) => s.replace(/^r#/, "").replace(/_(\w)/g, (_, c: string) => c.toUpperCase());
@@ -83,7 +84,7 @@ export function checker(shapeText: string, wordText: string) {
       const { id, type: kind, props, children } = node as Checked;
       if (ids.has(id)) throw Error("讲义画的内容编号重复");
       ids.add(id);
-      const shape = [...loose, "Choose", "Steps", "Code", "Table", "Sequence", "Diagram", "Drawing", "Part", "Box", "Text", "Button", "Slider"].includes(kind) && shapes.get(kind);
+      const shape = [...loose, "Choose", "Steps", "Part", "Box", "Text", "Button", "Slider"].includes(kind) && shapes.get(kind);
       if (!shape) throw Error("讲义用了不认识的组件 " + kind.slice(0, 40));
       const wrong = fits(props, shape) ? (more[kind]?.(props) ?? finite(props)) : "有多出、缺少或不对的属性";
       if (wrong) throw Error("<" + kind + "> 的属性不对：" + wrong);

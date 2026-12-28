@@ -106,20 +106,28 @@
   )
 }
 
-#let sequence(p, marks) = grid(
-  columns: calc.min(10, p.items.len()),
-  column-gutter: 5pt,
-  row-gutter: 7pt,
-  ..p.items.enumerate().map(((i, it)) => align(center, stack(
-    spacing: 4pt,
-    block(
-      width: 34pt, height: 34pt, radius: 6pt, fill: if it.id in p.at("lit", default: ()) { ink.lit } else { white },
-      stroke: if it.id in p.at("lit", default: ()) { 1.6pt + ink.action } else { .8pt + ink.edge },
-      align(center + horizon, if it.id in marks.covered or it.text.contains(holes) { none } else { text(12pt, weight: 500, it.text) }),
-    ),
-    small(str(i + 1)),
-  ))),
-)
+// In one row if the squares need not shrink much, else in rows of one length.
+#let sequence(p, marks) = layout(size => {
+  let n = p.items.len()
+  let gap = 5pt
+  let fits(side) = calc.max(1, int(calc.floor((size.width + gap) / (side + gap))))
+  let columns = if n <= fits(28pt) { n } else { calc.ceil(n / calc.ceil(n / fits(34pt))) }
+  let side = calc.min(34pt, (size.width + gap) / columns - gap)
+  grid(
+    columns: columns,
+    column-gutter: gap,
+    row-gutter: 7pt,
+    ..p.items.enumerate().map(((i, it)) => align(center, stack(
+      spacing: 4pt,
+      block(
+        width: side, height: side, radius: 6pt, fill: if it.id in p.at("lit", default: ()) { ink.lit } else { white },
+        stroke: if it.id in p.at("lit", default: ()) { 1.6pt + ink.action } else { .8pt + ink.edge },
+        align(center + horizon, if it.id in marks.covered or it.text.contains(holes) { none } else { text(12pt, weight: 500, it.text) }),
+      ),
+      small(str(i + 1)),
+    ))),
+  )
+})
 
 // The wide way unless its words would come out too small.
 #let picture(p) = layout(size => {
@@ -212,7 +220,7 @@
 #let board(p) = {
   // As many beside each other as stay readable.
   let some = p.figures.map(f => f.children).flatten()
-  let least = if some.any(n => n.type == "Table") { 230pt } else if some.any(n => n.type == "Code") { 220pt } else { 135pt }
+  let least = if some.any(n => n.type == "Table") { 230pt } else if some.any(n => n.type == "Code" or (n.type == "Sequence" and n.props.items.len() > 6)) { 220pt } else { 135pt }
   let figure(f) = {
     let head = (if "step" in f { "第 " + str(f.step) + " 步" }, if f.caption != "" { f.caption }).filter(x => x != none).join("　")
     if head != none { block(below: 7pt, text(9pt, weight: 600, fill: ink.title, head)) }

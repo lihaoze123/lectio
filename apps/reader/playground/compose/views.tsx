@@ -12,6 +12,8 @@ export type Shown<T extends Thing = Thing> = {
   id: string;
   thing: T;
   link: Link;
+  // Among the paragraphs, where no board lies under it.
+  loose?: boolean;
 };
 export type Kind<T extends Thing = Thing> = {
   parts: (thing: T) => readonly string[];
@@ -57,7 +59,7 @@ register<SequenceThing>("sequence", {
                   link={props.link}
                   sign="corner"
                   corner={t.radius.control}
-                  rest={tint("tile")}
+                  rest={props.loose ? ink("experiment") : tint("tile")}
                   class="flex-row items-center justify-center"
                   style={{ ...(blank ? { minWidth: cell, paddingHorizontal: t.space[8] } : { width: cell }), height: cell }}
                 >
@@ -169,7 +171,7 @@ register<DiagramThing>("diagram", {
                       link={props.link}
                       sign="corner"
                       corner={t.radius.control}
-                      rest={tint("tile")}
+                      rest={props.loose ? ink("experiment") : tint("tile")}
                       class="items-center justify-center"
                       style={{ height: y(box.h) }}
                     >

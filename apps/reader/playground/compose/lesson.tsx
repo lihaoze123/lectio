@@ -25,6 +25,8 @@ type Room = {
   name: string;
   send: (call: Call, ...args: unknown[]) => void;
   run: (name: string, parts: () => readonly string[]) => Run;
+  /** Only on the page itself, not on a board. */
+  first?: () => number | undefined;
   // Inside a question every part belongs to it.
   link?: Link;
   selected?: () => boolean;
@@ -79,6 +81,7 @@ function Running(props: { id: string; lesson: Runs; restart: () => void }) {
   });
   const room: Room = {
     name: props.id,
+    first: () => roots()[0]?.id,
     send: (call, ...args) => tell({ ...call, args }),
     run(name, of) {
       parts[name] = of;
@@ -106,6 +109,11 @@ function Nodes(props: { of: Live[]; room: Room }) {
   );
 }
 
+// The page is set with one distance between paragraphs. A picture or a table
+// stands a little freer, a tool freer still, and a new section starts afresh.
+const more = (gap: number) => Math.max(0, gap - t.gap.paragraph);
+const free = { figure: more(t.gap.block), tool: more(t.pilot.gap.tool), section: more(t.pilot.gap.section) };
+
 const between: Record<string, ViewStyle["justifyContent"]> = { start: "flex-start", center: "center", end: "flex-end", between: "space-between" };
 const across: Record<string, ViewStyle["alignItems"]> = { start: "flex-start", center: "center", end: "flex-end", stretch: "stretch" };
 const grounds: Record<string, () => string> = {
@@ -130,7 +138,12 @@ function Draw(props: { node: Live; room: Room }) {
     case "Title":
       return <Heading title={p<string>("text").split(/(?<=，)/)} />;
     case "Heading":
-      return <Section title={p<string>("text")}>{<></>}</Section>;
+      // The first thing on a page needs no room above it.
+      return (
+        <View style={{ paddingTop: room.first?.() === node.id ? 0 : p("level") === 2 ? free.section : free.tool }}>
+          <Section title={p<string>("text")}>{<></>}</Section>
+        </View>
+      );
     case "Prose":
       return (
         <Paragraph
@@ -151,9 +164,9 @@ function Draw(props: { node: Live; room: Room }) {
     case "Board": {
       const name = untracked(() => p<string>("name"));
       return (
-        <View style={{ paddingVertical: t.space[8] }}>
+        <View style={{ paddingVertical: free.tool }}>
           <Tray id={name} task={p<string | undefined>("label") ?? ""}>
-            {() => <View style={{ gap: t.gap.block }}>{inside({ name })}</View>}
+            {() => <View style={{ gap: t.gap.block }}>{inside({ name, first: undefined })}</View>}
           </Tray>
         </View>
       );
@@ -291,7 +304,7 @@ function Asked(props: { node: Live; room: Room }) {
   const run = room.run(name, () => made(node.kids()));
   if (!run) return <></>;
   return (
-    <View style={{ paddingVertical: t.space[8] }}>
+    <View style={{ paddingVertical: free.tool }}>
       <Tray
         id={name}
         task={run.label}
@@ -306,7 +319,7 @@ function Asked(props: { node: Live; room: Room }) {
         onCheck={run.check}
         onRetry={run.retry}
       >
-        {() => <Nodes of={node.kids()} room={{ ...room, name, link: run.link }} />}
+        {() => <Nodes of={node.kids()} room={{ ...room, name, link: run.link, first: undefined }} />}
       </Tray>
     </View>
   );
@@ -327,14 +340,17 @@ function Shown(props: { node: Live; room: Room }) {
     loose: true,
   };
   const held = computed(() => JSON.stringify(thingOf(node)));
+  const loose = !!room.first;
   return (
+    <View style={{ paddingVertical: loose ? free.figure : 0 }}>
     <Each of={[held()]} key={(it) => it}>
       {(it) => {
         const thing = JSON.parse(untracked(it)) as Thing;
         const { View: Draw } = kindOf(thing);
-        return <Draw id={room.name + "-" + thing.id} thing={thing} link={link} />;
+        return <Draw id={room.name + "-" + thing.id} thing={thing} link={link} loose={loose} />;
       }}
     </Each>
+    </View>
   );
 }
 
