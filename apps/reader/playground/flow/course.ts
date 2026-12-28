@@ -118,6 +118,8 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
   const eras = signal<Record<string, number>>({});
   const progress = signal<Record<string, Progress>>(start === "midway" ? { [books[0].id]: midway(dayOf(clock())) } : {});
   const route = signal<Route>({ page: "learn" });
+  // How the next file behaves. The specimen has no files, so nothing would ever be slow or fail.
+  const files = signal<"fine" | "slow" | "bad">("fine");
   // What was last looked for. It is there again on the way back from a lesson.
   const query = signal("");
   // The step whose bubble the map should already show.
@@ -464,6 +466,7 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
     route,
     query,
     search,
+    files,
     lookUp,
     offered,
     chapter,

@@ -1,16 +1,14 @@
 // A lesson from start to finish, on the settled design. One window, one flow:
 // map, lesson, questions, result, map again. Nothing here is saved.
-import { Image, Text, View, keymap, safeArea, windowSize } from "nsh";
-import { Button } from "nsh/base";
+import { Image, Text, View, keymap, linkedSignal, safeArea, windowSize } from "nsh";
 import mark from "../../src/ui/mark.svg";
-import { respond } from "../../src/ui/design/motion";
-import { SymbolIcon, type SymbolName } from "../../src/ui/design/symbols";
-import { Ground, ink, ring, t } from "../../src/ui/design/theme";
+import { Ground, ink, t } from "../../src/ui/design/theme";
 import { Room } from "../stage";
-import { createFlow, type Flow, type Tab } from "./course";
+import { createFlow, type Flow } from "./course";
+import { Dock, Rail, tabs, tide } from "./dock";
 import { DrillPage, SetIntro } from "./drill";
-import { LearnMap } from "./map";
-import { Arrive, Row, wide } from "./parts";
+import { LearnMap, onto } from "./map";
+import { Arrive, Keys, Row, beside, nav } from "./parts";
 import { Papers } from "./paper";
 import { PointPage } from "./point";
 import { isPoint } from "./outline";
@@ -18,57 +16,13 @@ import { SettingsPage } from "./settings";
 import { NoBooks, ShelfTab } from "./shelf";
 import { ChapterPage, PracticeTab, SearchPage } from "./tabs";
 
-const tabs: { id: Tab; title: string; icon: SymbolName }[] = [
-  { id: "learn", title: "学习", icon: "path" },
-  { id: "practice", title: "练习", icon: "quiz" },
-  { id: "shelf", title: "书架", icon: "shelf" },
-];
-
-function BottomTabs(props: { flow: Flow }) {
-  const { flow } = props;
-  return (
-    <View
-      testID="bottom-tabs"
-      class="flex-row"
-      style={{ backgroundColor: ink("sidebar"), padding: t.space[8], gap: t.space[4] }}
-    >
-      {tabs.map((tab) => {
-        const here = () => flow.route().page === tab.id;
-        return (
-          <Button
-            testID={"tab-" + tab.id}
-            selected={here()}
-            accessibilityLabel={tab.title}
-            onPress={() => flow.go(tab.id)}
-            class="flex-1 items-center justify-center"
-            style={{
-              minHeight: t.hit.touch,
-              gap: t.space[4],
-              borderRadius: t.radius.control,
-              borderCurve: "continuous",
-              transitionProperty: "background-color",
-              transitionDuration: respond(),
-            }}
-            hoverStyle={{ backgroundColor: ink("hover") }}
-            activeStyle={{ backgroundColor: ink("pressed") }}
-            focusVisibleStyle={{ boxShadow: ring() }}
-          >
-            <SymbolIcon name={tab.icon} active={here()} />
-            <Text style={{ ...t.type.caption, color: ink(here() ? "onSelected" : "secondary") }}>{tab.title}</Text>
-          </Button>
-        );
-      })}
-    </View>
-  );
-}
-
 function Side(props: { flow: Flow }) {
   const { flow } = props;
   return (
     <Ground.Provider value="sidebar">
       <View
         testID="flow-rail"
-        style={{ width: t.reader.side, backgroundColor: ink("sidebar"), paddingHorizontal: t.space[12], gap: t.gap.intro }}
+        style={{ width: t.reader.side, backgroundColor: ink("sidebar"), paddingTop: safeArea().top, paddingHorizontal: t.space[12], gap: t.gap.intro }}
       >
         <View
           class="flex-row items-center"
@@ -91,7 +45,7 @@ function Side(props: { flow: Flow }) {
           </Text>
         </View>
         <View style={{ gap: t.gap.label }}>
-          {tabs.map((tab) => (
+          {tabs().map((tab) => (
             <Row
               id={"tab-" + tab.id}
               dense
@@ -103,7 +57,7 @@ function Side(props: { flow: Flow }) {
           ))}
         </View>
         <View class="flex-1" />
-        <View style={{ paddingBottom: t.space[12] }}>
+        <View style={{ paddingBottom: t.space[12] + safeArea().bottom }}>
           <Row
             id="settings"
             dense
@@ -121,11 +75,15 @@ function Side(props: { flow: Flow }) {
 export function LearningFlow(props: { exit?: () => void }) {
   const flow = createFlow();
   const page = () => flow.route().page;
-  const top = () => tabs.some((tab) => tab.id === page());
-  const room = () => windowSize().width - (wide() ? t.reader.side : 0);
+  const top = () => tabs().some((tab) => tab.id === page());
+  const room = () => windowSize().width - beside() - safeArea().left - safeArea().right;
   // Every visit is a new page, even to the lesson that was just left.
   const visit = () => [flow.route()];
-  tabs.forEach((tab, i) => keymap.bind("mod+" + (i + 1), () => flow.go(tab.id)));
+  tabs().forEach((tab, i) => keymap.bind("mod+" + (i + 1), () => flow.go(tab.id)));
+  // The dock steps back while the map is scrolled on. Every page starts with all of it,
+  // but in a window too low for both rows.
+  const small = linkedSignal(() => !!page() && windowSize().height < t.window.short);
+  const scrolling = tide(small, (away) => small.set(away));
   const key = () => {
     const at = flow.route();
     return at.page === "point" ? "point-" + at.id : at.page === "drill" ? "drill-" + at.round : at.page;
@@ -136,16 +94,21 @@ export function LearningFlow(props: { exit?: () => void }) {
       class="flex-1 flex-row"
       style={{
         backgroundColor: ink("canvas"),
-        paddingTop: safeArea().top,
-        paddingBottom: safeArea().bottom,
         paddingLeft: safeArea().left,
         paddingRight: safeArea().right,
       }}
     >
-      <If when={wide() && (top() || page() === "settings")}>
+      <If when={nav() === "side" && (top() || page() === "settings")}>
         <Side flow={flow} />
       </If>
-      <View class="flex-1">
+      <If when={nav() === "rail" && (top() || page() === "settings")}>
+        <Rail flow={flow} />
+      </If>
+      <If when={page() === "practice" || page() === "shelf"}>
+        <Keys map={{ escape: () => flow.go("learn") }} />
+      </If>
+      {/* A lesson with a rail beside it keeps clear of the top by itself. */}
+      <View class="flex-1" style={{ paddingTop: page() === "point" ? 0 : safeArea().top }}>
         <Room.Provider value={room}>
           <Papers flow={flow}>
           <Each of={visit()} key={key}>
@@ -156,7 +119,7 @@ export function LearningFlow(props: { exit?: () => void }) {
                   return (
                     <Arrive>
                       <If when={flow.shelf().length > 0} else={<NoBooks flow={flow} />}>
-                        <LearnMap flow={flow} />
+                        <LearnMap flow={flow} scroll={scrolling.move} />
                       </If>
                     </Arrive>
                   );
@@ -171,13 +134,15 @@ export function LearningFlow(props: { exit?: () => void }) {
                 case "shelf":
                   return (
                     <Arrive>
-                      <ShelfTab flow={flow} />
+                      <ShelfTab flow={flow} exit={props.exit} />
                     </Arrive>
                   );
                 case "settings":
                   return (
                     <Arrive>
-                      <SettingsPage flow={flow} exit={props.exit} />
+                      <If when={nav() === "side"} else={<ShelfTab flow={flow} exit={props.exit} />}>
+                        <SettingsPage flow={flow} exit={props.exit} />
+                      </If>
                     </Arrive>
                   );
                 case "search":
@@ -201,8 +166,13 @@ export function LearningFlow(props: { exit?: () => void }) {
           </Each>
           </Papers>
         </Room.Provider>
-        <If when={!wide() && top()}>
-          <BottomTabs flow={flow} />
+        <If when={nav() === "dock" && (top() || page() === "settings")}>
+          <Dock
+            flow={flow}
+            small={small()}
+            expand={scrolling.show}
+            next={page() === "learn" && flow.shelf().length > 0 ? onto(flow) : undefined}
+          />
         </If>
       </View>
     </View>

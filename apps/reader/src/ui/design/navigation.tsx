@@ -1,6 +1,7 @@
 import {
   colorScheme,
   windowSize,
+  safeArea,
   Image,
   Scroll,
   Text,
@@ -218,7 +219,7 @@ export function Rail(props: RailProps) {
   }
   return (
     <Ground.Provider value="sidebar">
-      <View testID="design-nav" class="flex-1" style={{ backgroundColor: ink("sidebar") }}>
+      <View testID="design-nav" class="flex-1" style={{ backgroundColor: ink("sidebar"), paddingTop: safeArea().top }}>
         <View
           class="items-center justify-between"
           style={{
@@ -275,7 +276,7 @@ export function Rail(props: RailProps) {
             gap: short() ? t.gap.inline : tight() ? t.gap.intro : t.gap.block,
             paddingHorizontal: t.space[12],
             paddingTop: short() ? t.space[4] : tight() ? t.space[8] : t.space[12],
-            paddingBottom: short() ? t.space[4] : tight() ? t.space[8] : t.space[32],
+            paddingBottom: (short() ? t.space[4] : tight() ? t.space[8] : t.space[32]) + safeArea().bottom,
           }}
         >
           <If when={!short()}>{entry(props.lecture)}</If>

@@ -454,6 +454,7 @@ const named: Record<SymbolName, string> = {
   play: "播放",
   pause: "暂停",
   quiz: "练习",
+  person: "我的",
   shelf: "书架",
   gear: "设置",
   settings: "调节",

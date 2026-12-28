@@ -49,9 +49,9 @@ function tight(app: App, width: number, height: number, only?: RegExp) {
   return found;
 }
 
-for (const [name, width, height] of [["手机", 390, 844], ["中等宽度", 768, 900], ["桌面", 1280, 860]] as const)
+for (const [name, width, height] of [["手机", 390, 844], ["平板竖屏", 820, 1180], ["平板横屏", 1180, 820], ["桌面", 1280, 860]] as const)
   test("能点的东西都留了气口，" + name, async () => {
-    const app = await open("../../playground/Flow.tsx", { width, height, platform: "linux", reducedMotion: true });
+    const app = await open("../../playground/" + (name === "桌面" ? "Flow" : "Handheld") + ".tsx", { width, height, platform: "linux", reducedMotion: true });
     const found: string[] = [];
     // What lies over a page is measured alone, not against the page under it.
     const look = (page: string, only?: RegExp) => found.push(...tight(app, width, height, only).map((s) => page + "：" + s));
@@ -91,10 +91,11 @@ for (const [name, width, height] of [["手机", 390, 844], ["中等宽度", 768,
     look("移除", /^ask-/);
     await app.press("ask-no");
     await app.waitUntil(() => !app.shows("ask-no"));
-    await app.press("settings");
-    await app.waitFor("settings-page");
-    look("设置");
-    if (app.shows("settings-back")) await app.press("settings-back");
+    if (name === "桌面") {
+      await app.press("settings");
+      await app.waitFor("settings-page");
+      look("设置");
+    }
     await app.press("tab-practice");
     await app.waitFor("practice");
     look("练习");
@@ -122,6 +123,10 @@ for (const [name, width, height] of [["手机", 390, 844], ["中等宽度", 768,
       await app.press("point-contents");
       await app.waitFor("near-why");
       look("小节的内容", /^(near|panel)-/);
+      await shut("point-contents", "near-why");
+      await app.press("point-looks");
+      await app.waitFor("size-0");
+      look("文字和外观", /^(size|scheme|panel)-/);
     }
     expect(found.join("\n")).toBe("");
   });

@@ -6,6 +6,7 @@ import { Button } from "nsh/base";
 import { press, teaching, wave } from "../../src/ui/design/motion";
 import { SymbolIcon, type SymbolName } from "../../src/ui/design/symbols";
 import { compact, ink, over, reduced, ring, t, tint, tool } from "../../src/ui/design/theme";
+import { sentence } from "../../src/ui/design/type";
 import type { Flow, Mark } from "./course";
 import type { Point } from "./outline";
 import { Caption } from "./parts";
@@ -140,7 +141,7 @@ export function Tile(props: { flow: Flow; point: Point; turn?: Turned; onPress: 
       </View>
       </Turn>
       <View>
-        <Text style={{ ...t.type.nav, color: ink(mark() === "new" ? "body" : "title") }}>{point.title}</Text>
+        <Text style={{ ...t.type.nav, color: ink(mark() === "new" ? "body" : "title") }}>{sentence(point.title)}</Text>
         <If when={!!note()}>
           <Caption>{note()}</Caption>
         </If>
@@ -162,7 +163,7 @@ export function Named(props: { mark: Mark; title: string; small?: boolean }) {
   return (
     <View class="flex-row items-center" style={{ gap: props.small ? t.space[8] : t.space[12] }}>
       <Block mark={props.mark} size={size} raised={!props.small} />
-      <Text style={{ ...(props.small ? t.type.nav : tool.content), color: ink("title"), flexShrink: 1 }}>{props.title}</Text>
+      <Text style={{ ...(props.small ? t.type.nav : tool.content), color: ink("title"), flexShrink: 1 }}>{sentence(props.title)}</Text>
     </View>
   );
 }

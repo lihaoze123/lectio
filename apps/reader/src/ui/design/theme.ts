@@ -54,8 +54,10 @@ export const stageOutset = (column: number, room: number) =>
     : t.pilot.stage.inset;
 // The rail docks only where a full text column still fits beside it.
 export const roomy = () => windowSize().width >= t.pilot.page.dock;
+// Held in the hands and touched. The playground can pretend, to look at a tablet on a desk.
+export const handheld = signal(!platform.desktop);
 export const hit = (size: number, small = compact()) =>
-  small || !platform.desktop ? Math.max(t.hit.touch, size) : size;
+  small || handheld() ? Math.max(t.hit.touch, size) : size;
 // A content preview never moves the toolbar control that exits it.
 export const shellHit = (size: number) => hit(size, isSmall());
 // Only what can move has depth: at rest, picked up, or floating over the page.

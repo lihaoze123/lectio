@@ -1,7 +1,7 @@
 // Every duration, curve and spring of the design lives here. A component names
 // the reason something moves, and gets the timing that belongs to it.
 // scripts/check-motion.py keeps the numbers from growing back elsewhere.
-import { signal, type AnimatedValue } from "nsh";
+import { LayoutAnimation, signal, type AnimatedValue } from "nsh";
 import { pilot, reduced, t } from "./theme";
 
 const m = t.pilot.motion;
@@ -23,6 +23,11 @@ export const travel = () => ({ duration: place(), easing });
 export function glide(value: AnimatedValue, to: number) {
   if (reduced()) value.set(to);
   else void value.timing(to, travel());
+}
+
+// The same, for a part that changes its size as well. Call it right before the change.
+export function rearrange() {
+  if (!reduced()) LayoutAnimation.configureNext(LayoutAnimation.create(place(), "easeOut", "opacity"));
 }
 
 // 落定: only for what the reader dragged and let go. The one motion that may overshoot.

@@ -17,6 +17,7 @@
 | 学习记录的保存和恢复 | `scripts/restart-linux.sh`，从添加教材开始，五次独立启动正式阅读器 |
 | 教具联动 | `python3 scripts/verification/trace-bindings.py 新目录` |
 | 测试用的教材 | `python3 scripts/test-books.py --check`，改了 `examples/courses` 后去掉 `--check` 重新生成 |
+| 安卓试用包 | `scripts/package-playground.sh`，要的几个环境变量写在脚本开头。包在 `target/android/out`，用调试密钥签名 |
 | 文档 | `python3 scripts/check-links.py`，查本地链接和标题 |
 | Linux 安装包 | [打包与复测](linux/README.md) |
 
@@ -69,7 +70,7 @@
 
 ## 还没验证
 
-- 手机真机的触屏、系统返回、安全区和软键盘。窄窗和模拟手势只能说明排版和事件处理。
+- 手机和平板真机的触屏、系统返回、安全区和软键盘。窄窗和模拟手势只能说明排版和事件处理。iOS 从左边缘滑回没有做，因为页面不是系统的页面栈。
 - 读屏软件的实际播报。只核对过无障碍树，没有听过。
 - 动效的实际手感，除用户在 Linux 上试过的部分。
 - Wayland、不同显卡、物理断电、跨设备同步。

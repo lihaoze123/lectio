@@ -1,5 +1,5 @@
 // The books of the reader, one to a line. The one being read stays on top.
-import { Image, Scroll, Text, View, colorScheme, createAnimatedValue, linkedSignal, signal, windowSize } from "nsh";
+import { Image, Scroll, Text, View, colorScheme, createAnimatedValue, cleanup, linkedSignal, signal, windowSize } from "nsh";
 import { Button, Checkbox, Dialog, Menu, MenuItem, MenuSeparator } from "nsh/base";
 import { Action } from "../../src/ui/design/button";
 import { menuMotion, menuSurface, respond, reveal } from "../../src/ui/design/motion";
@@ -7,7 +7,9 @@ import { SymbolIcon } from "../../src/ui/design/symbols";
 import { compact, depth, hit, ink, reduced, ring, t, tint, tool, type } from "../../src/ui/design/theme";
 import type { Flow } from "./course";
 import type { Book } from "./outline";
-import { Caption, Column, Glyph, Panel, Row, Rows, Title, inset, panelPad, pad, top, wide } from "./parts";
+import { covered } from "./dock";
+import { Caption, Column, Glyph, Panel, Row, Rows, Title, inset, nav, panelPad, pad, tail, top, wide } from "./parts";
+import { Settings } from "./settings";
 
 // A book without a picture keeps one color for good.
 const papers = Object.values(t.fifo.pages);
@@ -88,7 +90,7 @@ function BookButton(props: { flow: Flow; book: Book; id: string; small?: boolean
 }
 
 // Another book, or a new one, without leaving the map.
-export function PickBook(props: { flow: Flow; bring: () => void; close: () => void }) {
+export function PickBook(props: { flow: Flow; busy: boolean; bring: () => void; close: () => void }) {
   const { flow } = props;
   return (
     <View style={{ padding: t.space[8], gap: t.space[4] }}>
@@ -109,7 +111,8 @@ export function PickBook(props: { flow: Flow; bring: () => void; close: () => vo
       </Each>
       <Button
         testID="import"
-        accessibilityLabel="导入教材"
+        accessibilityLabel={props.busy ? "正在导入" : "导入教材"}
+        disabled={props.busy}
         onPress={props.bring}
         class="flex-row items-center"
         style={{
@@ -130,7 +133,7 @@ export function PickBook(props: { flow: Flow; bring: () => void; close: () => vo
         <View class="items-center" style={{ width: t.space[48] }}>
           <SymbolIcon name="add" />
         </View>
-        <Text style={{ ...tool.content, color: ink("title") }}>导入教材</Text>
+        <Text style={{ ...tool.content, color: ink(props.busy ? "secondary" : "title") }}>{props.busy ? "正在导入" : "导入教材"}</Text>
       </Button>
     </View>
   );
@@ -145,6 +148,8 @@ type Question = {
   // Something more to do along with it, which cannot be undone.
   also?: string;
   run?: (also: boolean) => void;
+  // It goes on by itself. All one can do is stop it.
+  wait?: boolean;
 };
 
 function BookLine(props: { flow: Flow; book: Book; fresh: boolean; more: () => void; deeds: Deed[][] }) {
@@ -287,7 +292,7 @@ function Ask(props: { open: boolean; question?: Question; close: () => void }) {
         </Checkbox>
       </If>
       <View class="flex-row justify-end" style={{ gap: t.gap.action }}>
-        <Action id="ask-no" size="large" label={said()?.act ? "取消" : "知道了"} onPress={props.close} />
+        <Action id="ask-no" size="large" label={said()?.act || said()?.wait ? "取消" : "知道了"} onPress={props.close} />
         <If when={!!said()?.act}>
           <Action
             id="ask-yes"
@@ -305,53 +310,72 @@ function Ask(props: { open: boolean; question?: Question; close: () => void }) {
   );
 }
 
-// Every place that brings a book in says the same when there is none left.
+const slow = 2500;
+// Every place that brings a book in says the same while it waits, and when it fails.
 export function importer(flow: Flow) {
-  const none = signal(false);
+  const question = signal<Question | undefined>(undefined);
+  const open = signal(false);
   const fresh = signal<Book | undefined>(undefined);
-  return {
-    fresh,
-    bring: () => {
-      fresh.set(flow.bring());
-      if (!fresh()) none.set(true);
-    },
-    Notice: () => (
-      <Ask
-        open={none()}
-        question={{ title: "没有更多教材了", body: "正式的应用会打开系统的选文件窗口。样张只备了三本书，都在书架上了。" }}
-        close={() => none.set(false)}
-      />
-    ),
+  const busy = signal(false);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  cleanup(() => clearTimeout(timer));
+  const say = (q: Question) => {
+    question.set(q);
+    open.set(true);
   };
+  function take() {
+    busy.set(false);
+    fresh.set(flow.bring());
+    if (!fresh()) say({ title: "没有更多教材了", body: "正式的应用会打开系统的选文件窗口。样张只备了三本书，都在书架上了。" });
+  }
+  function bring() {
+    if (busy()) return;
+    if (flow.files() === "bad")
+      return say({ title: "这本教材打不开", body: "文件不完整，可能没有下载完。请重新下载，或请作者再发一次。", act: "换一个文件", run: () => {} });
+    if (flow.files() === "fine") return take();
+    busy.set(true);
+    timer = setTimeout(take, slow);
+  }
+  return { fresh, bring, busy, Notice: () => <Ask open={open()} question={question()} close={() => open.set(false)} /> };
 }
 
 // Without a book there is nothing to learn from yet.
 export function NoBooks(props: { flow: Flow }) {
+  const { bring, busy, Notice } = importer(props.flow);
   return (
     <View class="flex-1 items-center justify-center" testID="no-books" style={{ padding: inset(), gap: t.space[24] }}>
       <View class="items-center" style={{ gap: t.space[8] }}>
         <Title>还没有教材</Title>
         <Caption>导入一本 .lectio 教材就可以开始学。</Caption>
       </View>
-      <Action id="import-first" variant="primary" label="导入教材" onPress={() => void props.flow.bring()} />
+      <Action id="import-first" variant="primary" disabled={busy()} label={busy() ? "正在导入" : "导入教材"} onPress={bring} />
+      <Notice />
     </View>
   );
 }
 
-export function ShelfTab(props: { flow: Flow }) {
+export function ShelfTab(props: { flow: Flow; exit?: () => void }) {
   const { flow } = props;
   const chosen = signal<Book | undefined>(undefined);
   const listed = signal(false);
   const asking = signal(false);
   const question = signal<Question | undefined>(undefined);
-  const { fresh, bring, Notice } = importer(flow);
+  const { fresh, bring, busy, Notice } = importer(flow);
   const ask = (q: Question) => {
     listed.set(false);
     question.set(q);
     asking.set(true);
   };
-  const write = (book: Book, file: string) => () =>
-    ask({ title: "导出《" + book.title + "》", body: "正式的应用会让你选存到哪里，然后写出" + file + "。样张不写文件。" });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  cleanup(() => clearTimeout(timer));
+  const write = (book: Book, file: string) => () => {
+    const done = () => ask({ title: "导出《" + book.title + "》", body: "正式的应用会让你选存到哪里，然后写出" + file + "。样张不写文件。" });
+    if (flow.files() === "fine") return done();
+    if (flow.files() === "bad")
+      return ask({ title: "没能导出《" + book.title + "》", body: "存放的位置空间不够。腾出一些空间，或换个位置再试。", act: "换个位置", run: () => {} });
+    ask({ title: "正在导出《" + book.title + "》", body: "书越大，等得越久。", wait: true });
+    timer = setTimeout(done, slow);
+  };
   const begun = (book: Book) => flow.place(book) !== undefined;
   const deeds = (book: Book): Deed[][] => [
     [
@@ -394,18 +418,13 @@ export function ShelfTab(props: { flow: Flow }) {
   return (
     <View class="flex-1">
       <Scroll class="flex-1" testID="shelf">
-        <Column top={top()} bottom={t.pilot.page.end}>
+        <Column top={top()} bottom={tail(covered())}>
           <View style={{ gap: t.space[16] }}>
             <View class="flex-row items-center justify-between">
-              <Title>书架</Title>
+              <Title>{nav() === "side" ? "书架" : "我的"}</Title>
               <View class="flex-row items-center" style={{ marginVertical: slack(), gap: t.gap.inline }}>
                 <If when={flow.shelf().length > 0}>
-                  <Action id="import" variant="secondary" label="导入教材" onPress={bring} />
-                </If>
-                <If when={!wide()}>
-                  <View style={{ marginRight: -t.space[8] }}>
-                    <Glyph id="settings" name="gear" label="设置" onPress={() => flow.route.set({ page: "settings" })} />
-                  </View>
+                  <Action id="import" variant="secondary" disabled={busy()} label={busy() ? "正在导入" : "导入教材"} onPress={bring} />
                 </If>
               </View>
             </View>
@@ -414,7 +433,7 @@ export function ShelfTab(props: { flow: Flow }) {
               else={
                 <View class="items-start" style={{ gap: t.space[24] }}>
                   <Text style={{ ...tool.content, color: ink("body") }}>还没有教材。导入一本 .lectio 教材就可以开始学。</Text>
-                  <Action id="import" variant="primary" label="导入教材" onPress={bring} />
+                  <Action id="import" variant="primary" disabled={busy()} label={busy() ? "正在导入" : "导入教材"} onPress={bring} />
                 </View>
               }
             >
@@ -436,6 +455,12 @@ export function ShelfTab(props: { flow: Flow }) {
               </Rows>
             </If>
           </View>
+          <If when={nav() !== "side"}>
+            <View testID="settings-part" style={{ marginTop: t.space[48], gap: t.space[24] }}>
+              <Text role="header" style={{ ...type().heading, color: ink("title") }}>设置</Text>
+              <Settings flow={flow} exit={props.exit} />
+            </View>
+          </If>
         </Column>
       </Scroll>
       <Panel open={listed()} title={chosen()?.title ?? ""} close={() => listed.set(false)}>
@@ -458,7 +483,7 @@ export function ShelfTab(props: { flow: Flow }) {
           </View>
         </Scroll>
       </Panel>
-      <Ask open={asking()} question={question()} close={() => asking.set(false)} />
+      <Ask open={asking()} question={question()} close={() => { clearTimeout(timer); asking.set(false); }} />
       <Notice />
     </View>
   );

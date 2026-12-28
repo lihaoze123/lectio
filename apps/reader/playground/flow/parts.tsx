@@ -1,13 +1,30 @@
 // What every screen of the flow shares: the column, the top bar, a list row, a panel.
-import { Text, View, createAnimatedValue, effect, inputModality, keymap, safeArea, signal, windowSize, type JSX, type ViewRef } from "nsh";
+import { Text, View, createAnimatedValue, effect, fontScale, inputModality, keyboardFrame, keymap, safeArea, signal, windowSize, type JSX, type ViewRef } from "nsh";
 import { Button, Sheet } from "nsh/base";
+import { BackHandler } from "nsh/mobile";
 import { Action } from "../../src/ui/design/button";
 import { glide, respond, reveal } from "../../src/ui/design/motion";
 import { SymbolIcon, type SymbolName } from "../../src/ui/design/symbols";
 import { Stage } from "../stage";
-import { compact, depth, hit, ink, reduced, ring, roomy, t, tint, tool, type } from "../../src/ui/design/theme";
+import { compact, depth, handheld, hit, ink, reduced, ring, roomy, t, tint, tool, type } from "../../src/ui/design/theme";
 
 export const wide = () => roomy() && windowSize().height >= t.window.short;
+// Where the way around the app lies: a side bar for a pointer, a dock under the thumb,
+// and on a tablet held wide a narrow rail at its left edge.
+export const nav = (): "side" | "rail" | "dock" => {
+  const { width, height } = windowSize();
+  if (!handheld()) return wide() ? "side" : "dock";
+  return width > height && width >= t.window.expanded && height >= t.window.short ? "rail" : "dock";
+};
+export const railWidth = t.space[48] * 2;
+export const beside = () => ({ side: t.reader.side, rail: railWidth, dock: 0 })[nav()];
+// An icon with its word under it, and the bar that holds a row of them.
+export const spot = () => Math.max(t.hit.touch, t.component.icon.size + t.space[4] + Math.ceil(fontScale() * t.type.caption.lineHeight));
+export const dockHeight = () => spot() + 2 * t.space[4];
+// What floats keeps clear of the system's own bar at the bottom.
+export const lift = () => Math.max(t.space[16], safeArea().bottom);
+// Pages run to the edge of the screen, so their last line needs room to come out from under what floats.
+export const tail = (over = 0) => t.pilot.page.end + (over ? over + lift() : safeArea().bottom);
 export const inset = () =>
   compact() ? t.reader.compactInset : roomy() ? t.reader.wideInset : t.grid.medium.margin;
 // Whatever can light up keeps 8 from the edge of the window and from what it lies in.
@@ -45,12 +62,14 @@ export function Column(props: { children: JSX.Element; top?: number; bottom?: nu
   );
 }
 
+// On a tablet the buttons follow what they are about instead of waiting far below it.
+export const near = () => handheld() && !compact();
 // A new page fades in where it stands. Nothing slides under the reader's eyes.
-export function Arrive(props: { children: JSX.Element }) {
+export function Arrive(props: { children: JSX.Element; snug?: boolean }) {
   const opacity = createAnimatedValue(reduced() ? 1 : 0);
   if (!reduced()) void opacity.timing(1, reveal(true));
   return (
-    <View class="flex-1" style={{ opacity }}>
+    <View class={props.snug ? "" : "flex-1"} style={{ opacity, ...(props.snug ? { flexShrink: 1, minHeight: windowSize().height * 0.4 } : {}) }}>
       {props.children}
     </View>
   );
@@ -104,6 +123,11 @@ export function Bar(props: {
 // close the panel and leave the page behind it as well.
 export function Keys(props: { map: Record<string, () => void> }) {
   keymap.bind(props.map, { when: "notEditing" });
+  // The system's back does what the button at the top left does.
+  BackHandler.on("press", () => {
+    props.map.escape?.();
+    return !!props.map.escape;
+  });
   return <></>;
 }
 
@@ -269,7 +293,7 @@ export function Panel(props: {
       <View
         testID="flow-panel"
         class={low() ? "" : "flex-1"}
-        style={{ maxHeight: low() ? limit() : undefined, paddingBottom: safeArea().bottom }}
+        style={{ maxHeight: low() ? limit() : undefined, paddingTop: low() ? 0 : safeArea().top, paddingBottom: safeArea().bottom }}
       >
         <View
           class="flex-row items-center justify-between"
@@ -289,7 +313,8 @@ export function Panel(props: {
 // The one button that moves the reader on never leaves this place.
 export function Foot(props: { children: JSX.Element }) {
   return (
-    <Column top={t.space[12]} bottom={t.space[16]} id="foot">
+    // It rides on the keyboard while something is typed.
+    <Column top={t.space[12]} bottom={Math.max(lift(), keyboardFrame().height + t.space[8])} id="foot">
       <View class="flex-row items-center justify-end" style={{ gap: t.gap.action }}>
         {props.children}
       </View>

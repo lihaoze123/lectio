@@ -306,7 +306,13 @@ test("搜索先给知识点再给小节，也认别名", () => {
   expect(sectionsOf(book).length > 15).toBe(true);
 });
 
+// As a reader does: what lies under the dock is scrolled up first.
+async function reach(app: App, id: string) {
+  const at = app.layout(id)!, over = app.layout("continue")!;
+  if (at.y + at.height > over.y - 8) await app.scroll("path", at.y + at.height - over.y + 100);
+}
 async function enter(app: App, id: string) {
+  await reach(app, "step-" + id);
   await app.press("step-" + id);
   await app.press("bubble-start");
   await app.waitFor("paper");
@@ -618,6 +624,7 @@ async function drilling(app: App) {
   await app.press("where");
   await app.press("section-os-3-4");
   await app.wait(60);
+  await reach(app, "step-os-3-4-drill");
   await app.press("step-os-3-4-drill");
   await app.press("bubble-start");
   await app.waitFor("question");
@@ -700,7 +707,7 @@ for (const [name, size] of [
   ["手机", phone],
   ["桌面", desktop],
 ] as const)
-  test(name + "书架：点封面接着学，先问清楚再移除，空了能再导入，设置哪页都打得开", async () => {
+  test(name + "的书和设置：点封面接着学，先问清楚再移除，空了能再导入，设置哪页都打得开", async () => {
     const app = await open("../../playground/Flow.tsx", size);
     await app.press("tab-shelf");
     await app.waitFor("shelf");
@@ -743,10 +750,9 @@ for (const [name, size] of [
     await app.waitFor("book-binary");
     await app.press(size === phone ? "panel-close" : "book-name");
     await app.waitUntil(() => !app.shows("book-binary"));
-    // Beside the pages where there is room, on the shelf where there is not.
-    if (size === phone) await app.press("tab-shelf");
-    await app.press("settings");
-    await app.waitFor("settings-page");
+    // On a page of their own beside a side bar, under the books without one.
+    await app.press(size === phone ? "tab-shelf" : "settings");
+    await app.waitFor(size === phone ? "settings-part" : "settings-page");
     // Larger letters, and every choice still fits the page.
     const line = app.layout("size-0")!.height;
     await app.press("size-2");
@@ -756,10 +762,7 @@ for (const [name, size] of [
       expect(box.height >= line && box.x >= 0 && box.x + box.width <= size.width).toBe(true);
     }
     await app.press("size-0");
-    if (size === phone) {
-      await app.press("settings-back");
-      await app.waitFor("shelf");
-    } else expect(app.accessibility("settings")?.selected).toBe(true);
+    if (size === desktop) expect(app.accessibility("settings")?.selected).toBe(true);
   });
 
 test("移除时可以一起清除记录，没学过的书没有记录可清", async () => {
@@ -857,4 +860,107 @@ test("在教具里找到的，翻到那个教具", async () => {
   await app.press("line-belady");
   await app.waitFor("found");
   expect(app.texts("found").join("")).toContain("看领先是怎么丢掉的");
+});
+
+// A tablet on a desk: the same entry tells the app it is held in the hands.
+const held = (width: number, height: number) =>
+  open("../../playground/Handheld.tsx", { width, height, platform: "linux", reducedMotion: true, safeArea: { top: 40, right: 0, bottom: 24, left: 0 } });
+test("手机和竖着的平板用底栏，横着的平板用左侧窄栏，三项都是学习、练习、我的", async () => {
+  for (const [width, height, wide] of [[390, 844, false], [820, 1180, false], [1180, 820, true]] as const) {
+    const app = await held(width, height);
+    await app.waitFor("learn");
+    expect([app.shows("bottom-tabs"), app.shows("rail"), app.shows("flow-rail")]).toEqual([!wide, wide, false]);
+    expect(app.texts("tab-shelf")).toEqual(["我的"]);
+    const box = app.layout("tab-learn")!;
+    expect(box.height >= 48 && box.width >= 48).toBe(true);
+    // Clear of the system's own bar.
+    if (!wide) expect(app.layout("bottom-tabs")!.y + app.layout("bottom-tabs")!.height).toBe(height - 24);
+    await app.press("tab-shelf");
+    await app.waitFor("settings-part");
+    expect(app.shows("open-os")).toBe(true);
+  }
+});
+test("地图往下滚，底栏缩成图标和“继续”并成一行，往回滚或点图标展开", async () => {
+  const app = await held(390, 844);
+  await app.waitFor("learn");
+  expect(app.shows("tabs-open")).toBe(false);
+  await app.scroll("path", 200);
+  await app.waitFor("tabs-open");
+  const icon = app.layout("tabs-open")!, main = app.layout("continue")!;
+  expect(icon.x + icon.width < main.x && Math.abs(icon.y - main.y) < 1).toBe(true);
+  await app.press("tabs-open");
+  await app.waitFor("tab-practice");
+  await app.scroll("path", 200);
+  await app.waitFor("tabs-open");
+  await app.scroll("path", -100);
+  await app.waitFor("tab-practice");
+});
+test("讲义的底栏往下读时退出，往回滚和读到末尾时在", async () => {
+  const app = await held(390, 844);
+  await enter(app, "fifo");
+  const gone = () => app.shows("tools-away");
+  expect(gone()).toBe(false);
+  await app.scroll("reading", 200);
+  await app.waitUntil(gone);
+  await app.scroll("reading", -100);
+  await app.waitUntil(() => !gone());
+  await app.scroll("reading", 200);
+  await app.scroll("reading", 200);
+  await app.waitUntil(() => !gone());
+  await app.press("point-looks");
+  await app.press("scheme-2");
+  await app.waitUntil(() => app.accessibility("scheme-2")?.checked === "true");
+  await app.press("scheme-0");
+  await app.press("panel-close");
+  await app.waitUntil(() => !app.shows("panel-close"));
+  await app.press("proceed");
+  await app.waitUntil(() => app.texts("paper").join("").includes("Belady"));
+});
+test("软键盘出来时，做题的按钮在它上面", async () => {
+  const app = await open("../../playground/Handheld.tsx", { width: 390, height: 844, platform: "android", keyboardHeight: 300, reducedMotion: true, safeArea: { top: 40, right: 0, bottom: 24, left: 0 } });
+  await app.press("tab-practice");
+  await app.press("chapter-2");
+  await app.press("chapter-start");
+  await app.waitFor("proceed");
+  const box = app.layout("proceed")!;
+  expect(box.y + box.height <= 844 - 300 && box.y > 400).toBe(true);
+});
+test("导入和导出要等时说在等，能取消，出错时说原因和下一步", async () => {
+  const app = await held(390, 844);
+  await app.press("tab-shelf");
+  await app.press("files-2");
+  await app.press("import");
+  await app.waitFor("这本教材打不开");
+  await app.press("ask-yes");
+  await app.waitUntil(() => !app.shows("ask-yes"));
+  await app.press("more-os");
+  await app.press("export-pdf");
+  await app.waitFor("没能导出《操作系统》");
+  await app.press("ask-no");
+  await app.waitUntil(() => !app.shows("ask-no"));
+  await app.press("files-1");
+  await app.press("import");
+  await app.waitUntil(() => app.texts("import").join("") === "正在导入");
+  await app.waitFor("open-structures");
+  expect(app.texts("import")).toEqual(["导入教材"]);
+  await app.press("more-os");
+  await app.press("export-pdf");
+  await app.waitFor("正在导出《操作系统》");
+  await app.press("ask-no");
+  await app.waitUntil(() => !app.shows("ask-no"));
+  await app.wait(2700);
+  expect(app.shows("ask-no")).toBe(false);
+});
+test("系统的返回键和左上角的返回一样，在地图上才离开", async () => {
+  const app = await open("../../playground/Handheld.tsx", { width: 390, height: 844, platform: "android", reducedMotion: true });
+  await enter(app, "why");
+  await app.back();
+  await app.waitFor("learn");
+  await app.press("tab-practice");
+  await app.press("chapter-2");
+  await app.waitFor("chapter");
+  await app.back();
+  await app.waitFor("practice");
+  await app.back();
+  await app.waitFor("learn");
 });

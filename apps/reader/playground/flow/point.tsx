@@ -1,13 +1,15 @@
 // One point: its part of the section's lesson, and at the end the way on.
 import type { Passage } from "../compose/manifest";
-import { Scroll, View, batch, effect, signal, type ScrollRef } from "nsh";
+import { Scroll, View, safeArea, batch, effect, signal, type ScrollRef } from "nsh";
 import { Action } from "../../src/ui/design/button";
 import { ink, t } from "../../src/ui/design/theme";
 import { Heading } from "../../src/ui/design/type";
 import type { Flow, Trail } from "./course";
 import { sectionsOf, written, type Point } from "./outline";
 import { Paper } from "./paper";
-import { Arrive, Bar, Caption, Column, Keys, Main, Panel, Row, Side, inset, panelPad, top, wide } from "./parts";
+import { RailFrame, Spot, Tools, tide } from "./dock";
+import { Arrive, Bar, Caption, Column, Keys, Main, Panel, Row, Side, dockHeight, inset, nav, panelPad, tail, top } from "./parts";
+import { Looks } from "./settings";
 
 // What lies around this page: the points of the same section, never the whole book.
 export function Neighbours(props: { flow: Flow; point: Point; trail?: Trail; close?: () => void }) {
@@ -65,17 +67,25 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
   const back = () => batch(() => { keepPlace(); if (trail) flow.route.set(trail.back); else if (found) flow.route.set({ page: "search" }); else flow.leaveTo(point); });
 
   const near = signal(false);
+  const looks = signal(false);
   const rail = signal(true);
-  const docked = () => wide() && rail();
+  const docked = () => nav() === "side" && rail();
+  const go = () => flow.leavePoint(point, trail);
+  // The tools step aside for the one who reads on. At the end they are there with the way on.
+  const away = signal(false);
+  const reading = tide(away, (v) => away.set(v));
+  const ended = () => length() > 0 && y() + height() >= length() - t.space[48];
+  const list = () => near.set(true);
+  const style = () => looks.set(true);
   return (
     <View class="flex-1 flex-row" testID="point">
-      <If when={!near()}>
+      <If when={!near() && !looks()}>
         <Keys map={{ escape: back }} />
       </If>
       <If when={docked()}>
         <View
           testID="point-rail"
-          style={{ width: t.reader.side, backgroundColor: ink("sidebar"), paddingHorizontal: t.space[12], gap: t.gap.block }}
+          style={{ width: t.reader.side, backgroundColor: ink("sidebar"), paddingTop: safeArea().top, paddingHorizontal: t.space[12], gap: t.gap.block }}
         >
           <View class="flex-row items-center justify-between" style={{ minHeight: t.component.toolbar.height }}>
             <Action id="point-back" shell icon="back" label={home} onPress={back} />
@@ -89,40 +99,45 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
           </View>
         </View>
       </If>
-      <View class="flex-1">
+      <If when={nav() === "rail"}>
+        <RailFrame top={<Spot id="point-back" icon="back" title="返回" label={home} onPress={back} />}>
+          <Spot id="point-contents" icon="stack" title="目录" label="这一小节的内容" popup onPress={list} />
+          <Spot id="point-looks" icon="type" title="文字" label="文字和外观" popup onPress={style} />
+          <Spot id="next" icon="right" title="下一个" label={onward} onPress={go} />
+        </RailFrame>
+      </If>
+      <View class="flex-1" style={{ paddingTop: safeArea().top }}>
+        <If when={nav() !== "rail"}>
         <Bar
           line={y() > 0}
+          title={nav() === "dock" && y() > t.space[48] * 2 ? point.title : undefined}
           lead={docked() ? inset() : undefined}
           left={
             <If when={!docked()}>
-              <Action id="point-back" shell icon="back" iconOnly={!wide()} label={home} onPress={back} />
+              <Action id="point-back" shell icon="back" iconOnly={nav() !== "side"} label={home} onPress={back} />
             </If>
           }
           right={
-            <If when={!docked()}>
-              <Action
-                id="point-contents"
-                shell
-                icon={wide() ? "panelOpen" : "stack"}
-                iconOnly
-                popup={!wide()}
-                label="这一小节的内容"
-                onPress={() => (wide() ? rail.set(true) : near.set(true))}
-              />
+            <If when={nav() === "side" && !docked()}>
+              <Action id="point-contents" shell icon="panelOpen" iconOnly label="这一小节的内容" onPress={() => rail.set(true)} />
             </If>
           }
         />
+        </If>
         <Arrive>
           <Scroll
             testID="reading"
             class="flex-1"
             ref={(node) => { scroll = node; }}
             onLayout={(e) => height.set(e.bounds.size.height)}
-            onScroll={(e) => y.set(Math.max(0, e.offset.y))}
+            onScroll={(e) => {
+              y.set(Math.max(0, e.offset.y));
+              reading.move(y(), ended());
+            }}
             onScrollEnd={keepPlace}
           >
             <View onLayout={(e) => length.set(e.bounds.size.height)}>
-              <Column top={top()} bottom={t.space[48]}>
+              <Column top={top()} bottom={nav() === "dock" ? tail(dockHeight()) - t.space[24] : t.space[48] + safeArea().bottom}>
                 <Heading label={section.number + " " + section.title + "　" + point.title} title={point.part.split(/(?<=，)/)} />
                 <View style={{ marginTop: t.gap.paragraph }}>
                   <Paper point={point} seek={seek} />
@@ -133,15 +148,28 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
                       <Action id="later" snug size="large" label="先不做" onPress={later} />
                     </Side>
                   </If>
-                  <Main>
-                    <Action id="proceed" variant="primary" truncate label={onward} onPress={() => flow.leavePoint(point, trail)} />
-                  </Main>
+                  <If when={nav() !== "dock"}>
+                    <Main>
+                      <Action id="proceed" variant="primary" truncate label={onward} onPress={go} />
+                    </Main>
+                  </If>
                 </View>
               </Column>
             </View>
           </Scroll>
         </Arrive>
+        <If when={nav() === "dock"}>
+          <Tools away={away()} show={reading.show} main={{ label: onward, last: ended(), onPress: go }}>
+            <Spot id="point-contents" icon="stack" title="目录" label="这一小节的内容" popup onPress={list} />
+            <Spot id="point-looks" icon="type" title="文字" label="文字和外观" popup onPress={style} />
+          </Tools>
+        </If>
       </View>
+      <Panel open={looks()} side={nav() === "rail" ? "left" : undefined} title="文字和外观" close={() => looks.set(false)}>
+        <View class="w-full self-center" style={{ maxWidth: t.window.short, paddingHorizontal: t.space[24], paddingTop: t.space[8], paddingBottom: t.space[24], gap: t.space[24] }}>
+          <Looks />
+        </View>
+      </Panel>
       <Panel open={near()} side="left" title={section.number + " " + section.title} close={() => near.set(false)}>
         <View style={{ paddingHorizontal: panelPad(), paddingBottom: t.space[24] }}>
           <Neighbours flow={flow} point={point} trail={trail} close={() => near.set(false)} />

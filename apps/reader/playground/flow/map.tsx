@@ -5,7 +5,9 @@ import { Disclosure } from "../../src/ui/design/disclosure";
 import { menuMotion, menuSurface, press, respond } from "../../src/ui/design/motion";
 import { SymbolIcon } from "../../src/ui/design/symbols";
 import { compact, depth, ink, over, reduced, ring, t, tint, tool, type } from "../../src/ui/design/theme";
-import { Caption, Column, Panel, Row, inset, panelPad, wide } from "./parts";
+import { sentence } from "../../src/ui/design/type";
+import { covered } from "./dock";
+import { Caption, Column, Panel, Row, beside, inset, lift, nav, panelPad, wide } from "./parts";
 import { PickBook, importer } from "./shelf";
 import type { Flow } from "./course";
 import { isPoint, written, type Section, type Step } from "./outline";
@@ -193,7 +195,7 @@ function Node(props: {
                   color: written(step) || done() ? ink(props.current || done() ? "title" : "body") : ink("secondary"),
                 }}
               >
-                {step.title}
+                {sentence(step.title)}
               </Text>
               <If when={!!note()}>
                 <Caption>{note()}</Caption>
@@ -336,16 +338,23 @@ function Where(props: { flow: Flow; section: () => Section }) {
   );
 }
 
-export function LearnMap(props: { flow: Flow }) {
+// Where the main button of the map leads.
+export function onto(flow: Flow) {
+  const step = flow.next();
+  const any = flow.steps().some(written);
+  return {
+    label: step ? (flow.own().last ? "继续：" : "开始：") + step.title : any ? "这本书学完了，去练习" : "样张没写这本的讲义",
+    // It keeps its place while a bubble offers the same thing, but steps back.
+    quiet: flow.offered() !== undefined,
+    off: !any,
+  };
+}
+
+export function LearnMap(props: { flow: Flow; scroll: (y: number) => void }) {
   const { flow } = props;
   const books = signal(false);
-  const { bring, Notice } = importer(flow);
+  const { bring, busy, Notice } = importer(flow);
   const current = () => flow.next();
-  const label = () => {
-    const step = current();
-    if (!step) return flow.steps().some(written) ? "这本书学完了，去练习" : "样张没写这本的讲义";
-    return (flow.own().last ? "继续：" : "开始：") + step.title;
-  };
   const name = (
     <Button
       testID="book-name"
@@ -374,8 +383,6 @@ export function LearnMap(props: { flow: Flow }) {
       <SymbolIcon name="swap" size={t.component.icon.inline} />
     </Button>
   );
-  // The button keeps its place while a bubble offers the same thing, but steps back.
-  const quiet = () => flow.offered() !== undefined;
   const sections = () => flow.book().chapters[flow.chapter()].sections;
   const at = signal(0);
   // Which way the current step lies once it is out of sight.
@@ -412,7 +419,7 @@ export function LearnMap(props: { flow: Flow }) {
               trigger={name}
             >
               <Scroll style={{ maxHeight: windowSize().height * 0.6 }}>
-                <PickBook flow={flow} bring={bring} close={() => books.set(false)} />
+                <PickBook flow={flow} busy={busy()} bring={bring} close={() => books.set(false)} />
               </Scroll>
             </Popover>
           </If>
@@ -446,6 +453,7 @@ export function LearnMap(props: { flow: Flow }) {
               at={(i) => at.set(i)}
               away={(v) => away.set(v)}
               scrolled={(v) => scrolled.set(v)}
+              moved={props.scroll}
               recall={recall}
             />
           )}
@@ -453,7 +461,8 @@ export function LearnMap(props: { flow: Flow }) {
         <If when={!!away() && !!current()}>
           <Recall
             up={away() === "up"}
-            right={Math.max(inset(), (windowSize().width - (wide() ? t.reader.side : 0) - across()) / 2)}
+            right={Math.max(inset(), (windowSize().width - beside() - across()) / 2)}
+            above={cover() + t.space[8]}
             onPress={() => {
               flow.offered.set(undefined);
               flow.target.set(undefined);
@@ -463,20 +472,22 @@ export function LearnMap(props: { flow: Flow }) {
           />
         </If>
       </View>
-      <Column narrow top={t.space[8]} bottom={t.space[12]}>
-        <Action
-          id="continue"
-          variant={quiet() ? "secondary" : "primary"}
-          truncate
-          disabled={!flow.steps().some(written)}
-          label={label()}
-          onPress={flow.resume}
-        />
-      </Column>
+      <If when={nav() !== "dock"}>
+        <Column narrow top={t.space[8]} bottom={Math.max(t.space[12], lift() - t.space[4])}>
+          <Action
+            id="continue"
+            variant={onto(flow).quiet ? "secondary" : "primary"}
+            truncate
+            disabled={onto(flow).off}
+            label={onto(flow).label}
+            onPress={flow.resume}
+          />
+        </Column>
+      </If>
       <Panel open={books() && !wide()} title="换一本书" close={() => books.set(false)}>
         <Scroll style={{ flexShrink: 1 }}>
           <View style={{ paddingHorizontal: t.space[8], paddingBottom: t.space[16] }}>
-            <PickBook flow={flow} bring={bring} close={() => books.set(false)} />
+            <PickBook flow={flow} busy={busy()} bring={bring} close={() => books.set(false)} />
           </View>
         </Scroll>
       </Panel>
@@ -485,8 +496,11 @@ export function LearnMap(props: { flow: Flow }) {
   );
 }
 
+// What of the path lies under the dock and the button above it.
+const cover = () => (nav() === "dock" ? covered(true) + lift() : 0);
+
 // A tile of the path that points to the current one: same corner, same edge, in its color.
-function Recall(props: { up: boolean; right: number; onPress: () => void }) {
+function Recall(props: { up: boolean; right: number; above: number; onPress: () => void }) {
   const down = signal(false);
   const travel = () => (down() && !reduced() ? t.component.primary.travel : 0);
   const edge = () =>
@@ -502,7 +516,7 @@ function Recall(props: { up: boolean; right: number; onPress: () => void }) {
       class="absolute items-center justify-center"
       style={{
         right: props.right,
-        bottom: t.space[8],
+        bottom: props.above,
         width: t.hit.touch,
         height: t.hit.touch,
         borderRadius: t.pilot.stage.compactCorner,
@@ -532,6 +546,7 @@ function Path(props: {
   at: (section: number) => void;
   away: (way: Way) => void;
   scrolled: (scrolled: boolean) => void;
+  moved: (y: number) => void;
   recall: () => number;
 }): JSX.Element {
   const { flow } = props;
@@ -540,7 +555,8 @@ function Path(props: {
   const after = flow.book().chapters[c + 1];
   const tops = signal<number[]>([]);
   const y = signal(0);
-  const height = signal(0);
+  const full = signal(0);
+  const height = () => full() - cover();
   let scroll: ScrollRef | undefined;
   const animated = () => !reduced();
   // Where a section's first node begins, just under the bar.
@@ -551,7 +567,7 @@ function Path(props: {
     if (s < 0) return undefined;
     return { s, y: tops()[s] + heading(s) + (chapter.sections[s].steps.findIndex((x) => x.id === id) + 0.5) * row() };
   };
-  const measured = () => tops().filter((n) => n !== undefined).length === chapter.sections.length && height() > 0;
+  const measured = () => tops().filter((n) => n !== undefined).length === chapter.sections.length && full() > 0;
   // The bar takes over a section's name as its heading leaves, so it is never said twice.
   function report() {
     if (!measured()) return;
@@ -608,11 +624,12 @@ function Path(props: {
         scroll = node;
       }}
       onLayout={(e) => {
-        height.set(e.bounds.size.height);
+        full.set(e.bounds.size.height);
         report();
       }}
       onScroll={(e) => {
         y.set(Math.max(0, e.offset.y));
+        props.moved(y());
         report();
       }}
     >
@@ -661,10 +678,10 @@ function Path(props: {
             // Tall enough for the last section to reach the bar like any other.
             minHeight:
               chapter.sections.length > 1
-                ? Math.max(0, height() - air - chapter.sections.at(-1)!.steps.length * row())
+                ? Math.max(0, full() - air - chapter.sections.at(-1)!.steps.length * row())
                 : 0,
             paddingTop: t.space[32],
-            paddingBottom: t.pilot.page.end,
+            paddingBottom: t.pilot.page.end + cover(),
             gap: t.space[12],
           }}
         >

@@ -8,6 +8,7 @@ import {
   View,
   signal,
   windowSize,
+  safeArea,
   type ScrollRef,
   type ViewRef,
 } from "nsh";
@@ -158,7 +159,7 @@ function Samples(props: { openFlow: () => void }) {
     <View
       testID="playground"
       class="flex-1 flex-row"
-      style={{ backgroundColor: ink("canvas") }}
+      style={{ backgroundColor: ink("canvas"), paddingLeft: safeArea().left, paddingRight: safeArea().right }}
     >
       <If when={dock()}>
         <View style={{ width: t.reader.side }}>
@@ -173,7 +174,7 @@ function Samples(props: { openFlow: () => void }) {
           />
         </View>
       </If>
-      <View class="flex-1">
+      <View class="flex-1" style={{ paddingTop: safeArea().top }}>
         <View
           testID="design-toolbar"
           class="flex-row items-center justify-between"
@@ -256,10 +257,10 @@ function Samples(props: { openFlow: () => void }) {
             style={{
               backgroundColor: ink("canvas"),
               maxWidth: compact() && !isSmall() ? 390 : t.reader.measure + 2 * inset(),
-              minHeight: windowSize().height - Math.max(t.component.toolbar.height, shellHit(t.component.button.height) + t.gap.action),
+              minHeight: windowSize().height - safeArea().top - Math.max(t.component.toolbar.height, shellHit(t.component.button.height) + t.gap.action),
               paddingHorizontal: inset(),
               paddingTop: top(),
-              paddingBottom: t.pilot.page.end,
+              paddingBottom: t.pilot.page.end + safeArea().bottom,
             }}
           >
             <Room.Provider value={room}>

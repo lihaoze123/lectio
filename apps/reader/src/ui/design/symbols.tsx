@@ -14,6 +14,7 @@ import cursor from "./icons/cursor.svg";
 import automatic from "./icons/auto.svg";
 import phone from "./icons/phone.svg";
 import motion from "./icons/motion.svg";
+import person from "./icons/person.svg";
 
 import path from "./icons/path.svg";
 import library from "./icons/library.svg";
@@ -34,6 +35,7 @@ import reveal from "./icons/reveal.svg";
 import rate from "./icons/rate.svg";
 import rubric from "./icons/rubric.svg";
 const paths = {
+  person,
   menu,
   shelf,
   gear,

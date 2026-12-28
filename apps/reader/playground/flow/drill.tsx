@@ -6,11 +6,12 @@ import { respond, wave } from "../../src/ui/design/motion";
 import { Block, Named, Tile, Tiles, Turn, half, third } from "./blocks";
 import { Disclosure } from "../../src/ui/design/disclosure";
 import { compact, ink, ring, t, tint, tool, type } from "../../src/ui/design/theme";
+import { sentence } from "../../src/ui/design/type";
 import { inWords, empty, filled, passed, slip } from "../compose/judge";
 import { QuestionPart, read } from "../compose/lesson";
 import { lessons } from "../compose/lessons.generated";
 import { Paper } from "./paper";
-import { Arrive, Bar, Caption, Column, Flush, Foot, Keys, Main, Panel, Progress, Side, Title, pad, top } from "./parts";
+import { Arrive, Bar, Caption, Column, Flush, Foot, Keys, Main, Panel, Progress, Side, Title, near, pad, top } from "./parts";
 import type { Answer, Flow, Route, Scored } from "./course";
 import { isTold, type Quiz } from "./quizzes";
 import type { Exam, Point } from "./outline";
@@ -115,13 +116,13 @@ function Asking(props: { flow: Flow }) {
             final: true,
           };
           return (
-            <Arrive>
-              <Scroll testID="question-scroll" class="flex-1" keyboardShouldPersistTaps="handled">
+            <Arrive snug={near()}>
+              <Scroll testID="question-scroll" class={near() ? "" : "flex-1"} style={{ flexShrink: 1 }} keyboardShouldPersistTaps="handled">
                 <Column top={top()} bottom={t.space[24]}>
                   <View style={{ gap: t.gap.block }}>
                     <View style={{ gap: t.gap.inline }}>
                       <Text testID="question" role="header" style={{ ...type().heading, color: ink("title") }}>
-                        {task.label}
+                        {sentence(task.label)}
                       </Text>
                       <If when={isTold(quiz)}>
                         <Caption>可以写下来，也可以在心里说一遍。</Caption>
@@ -132,7 +133,7 @@ function Asking(props: { flow: Flow }) {
                       <View style={{ gap: t.gap.label }}>
                         <Disclosure open={mine().hint}>
                           <Text testID="hint" style={{ ...tool.content, color: ink("body") }}>
-                            {task.hint ?? ""}
+                            {sentence(task.hint ?? "")}
                           </Text>
                         </Disclosure>
                         <If when={!mine().hint}>
@@ -151,7 +152,7 @@ function Asking(props: { flow: Flow }) {
                           <Fits task={task} />
                         </If>
                         <Text testID="reason" style={{ ...tool.content, color: ink("body") }}>
-                          {(good() || empty(mine().given) || isTold(quiz) ? task.right : (slip(task, mine().given) ?? task.wrong ?? task.right)) ?? ""}
+                          {sentence((good() || empty(mine().given) || isTold(quiz) ? task.right : (slip(task, mine().given) ?? task.wrong ?? task.right)) ?? "")}
                         </Text>
                         <If when={!good()}>
                           <View class="flex-row" style={{ marginLeft: -pad(), gap: t.gap.inline }}>
@@ -269,7 +270,7 @@ function Looked(props: { id: string; quiz: Quiz; answer: Answer; point: Point; e
   return (
     <View testID={props.id} style={{ gap: t.gap.block }}>
       <View style={{ gap: t.gap.label }}>
-        <Text role="header" style={{ ...type().heading, color: ink("title") }}>{quiz.task.label}</Text>
+        <Text role="header" style={{ ...type().heading, color: ink("title") }}>{sentence(quiz.task.label)}</Text>
         <Caption>{point.title}</Caption>
       </View>
       <Body id={props.id + "-shown"} quiz={quiz} held={held} />
@@ -280,7 +281,7 @@ function Looked(props: { id: string; quiz: Quiz; answer: Answer; point: Point; e
         <If when={(!!quiz.task.blanks || !!quiz.task.pieces || !!quiz.task.path) && !passed(quiz.task, answer.given)}>
           <Fits task={quiz.task} />
         </If>
-        <Text style={{ ...tool.content, color: ink("body") }}>{quiz.task.right ?? ""}</Text>
+        <Text style={{ ...tool.content, color: ink("body") }}>{sentence(quiz.task.right ?? "")}</Text>
         <If when={!!point.lesson}>
           <View class="self-start" style={{ marginLeft: -pad() }}>
             <Action id={props.id + "-explain"} snug label="看讲解" popup onPress={() => props.explain(point)} />
@@ -328,8 +329,8 @@ function Known(props: { flow: Flow }) {
   return (
     <View class="flex-1" testID="result">
       <Keys map={{ enter: go, escape: flow.leave }} />
-      <Arrive>
-        <Scroll class="flex-1">
+      <Arrive snug={near()}>
+        <Scroll class={near() ? "" : "flex-1"} style={{ flexShrink: 1 }}>
           <Column top={top() + t.space[48]} bottom={t.space[24]}>
             <View style={{ gap: t.gap.block }}>
               <View style={{ gap: t.gap.inline }}>
@@ -407,8 +408,8 @@ function SetResult(props: { flow: Flow }) {
       <If when={!explain()}>
         <Keys map={{ enter: go, escape: flow.leave }} />
       </If>
-      <Arrive>
-        <Scroll class="flex-1">
+      <Arrive snug={near()}>
+        <Scroll class={near() ? "" : "flex-1"} style={{ flexShrink: 1 }}>
           <Column top={top() + t.space[48]} bottom={t.space[24]}>
             <View style={{ gap: t.gap.block }}>
               <View style={{ gap: t.gap.inline }}>
@@ -489,7 +490,7 @@ export function SetIntro(props: { flow: Flow; set: Exam }) {
           <Bar left={<Action id="set-back" shell icon="back" iconOnly label="返回练习" onPress={back} />} />
         </Flush>
       </Column>
-      <Scroll class="flex-1">
+      <Scroll class={near() ? "" : "flex-1"} style={{ flexShrink: 1 }}>
         <Column top={top()}>
           {/* The front of the paper: what it is, how long, and the rules. */}
           <View

@@ -3,7 +3,8 @@ import { Button } from "nsh/base";
 import { Action } from "../../src/ui/design/button";
 import { SearchBox } from "../../src/ui/design/search";
 import { compact, ink, ring, t, tint, tool, type } from "../../src/ui/design/theme";
-import { Bar, Bleed, Caption, Column, Flush, Keys, Row, Rows, Title, inner, pad, top, wide } from "./parts";
+import { Bar, Bleed, Caption, Column, Flush, Keys, Row, Rows, Title, inner, pad, tail, top, wide } from "./parts";
+import { covered } from "./dock";
 import { respond } from "../../src/ui/design/motion";
 import type { Flow, Route, Scored } from "./course";
 import { Named as Block, Strip, Tile, Tiles } from "./blocks";
@@ -109,7 +110,7 @@ export function PracticeTab(props: { flow: Flow }) {
   };
   return (
     <Scroll class="flex-1" testID="practice">
-      <Column top={top()} bottom={t.pilot.page.end}>
+      <Column top={top()} bottom={tail(covered())}>
         <View style={{ gap: t.space[32] }}>
           <Title>练习</Title>
           {/* The one thing most worth doing now. With nothing to say, it is not there. */}
@@ -192,7 +193,7 @@ export function ChapterPage(props: { flow: Flow; index: number }) {
         </Flush>
       </Column>
       <Scroll class="flex-1">
-        <Column top={top()} bottom={t.pilot.page.end}>
+        <Column top={top()} bottom={tail()}>
           <View style={{ gap: t.space[32] }}>
             <View style={{ gap: t.gap.block }}>
               <Title>{"第 " + (index + 1) + " 章 " + chapter.title}</Title>
@@ -297,7 +298,7 @@ export function SearchPage(props: { flow: Flow }) {
         </Flush>
       </Column>
       <Scroll class="flex-1" keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
-        <Column top={t.space[8]} bottom={t.pilot.page.end}>
+        <Column top={t.space[8]} bottom={tail()}>
           <If when={!names().length && !lines().length}>
             <Caption>
               {flow.query().trim() ? "没有找到。换个说法试试。" : "可以输入知识点、章节，或讲义里的一个词。"}

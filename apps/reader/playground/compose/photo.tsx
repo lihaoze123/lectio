@@ -1,6 +1,6 @@
 // Photos and screenshots. A lesson has only their names. The pictures come from
 // the package and are shown as they are, in the dark too.
-import { Image, Scroll, Text, View, context, signal, windowSize, type ImageAsset, type ScrollRef } from "nsh";
+import { Image, Scroll, Text, View, context, safeArea, signal, windowSize, type ImageAsset, type ScrollRef } from "nsh";
 import { Button, Dialog } from "nsh/base";
 import { Action } from "../../src/ui/design/button";
 import { respond } from "../../src/ui/design/motion";
@@ -75,7 +75,7 @@ function Large(props: Given & { open: boolean; close: () => void }) {
       onOpenChange={(e) => {
         if (!e.open) props.close();
       }}
-      style={{ margin: 0, width: windowSize().width, height: windowSize().height, backgroundColor: ink("canvas") }}
+      style={{ margin: 0, width: windowSize().width, height: windowSize().height, paddingTop: safeArea().top, paddingBottom: safeArea().bottom, backgroundColor: ink("canvas") }}
     >
       <View class="flex-row items-center justify-end" style={{ minHeight: t.component.toolbar.height, gap: t.space[4], paddingHorizontal: t.space[8] }}>
         <Action id={props.id + "-out"} shell icon="minus" iconOnly label="缩小" retainAtLimit disabled={!near()} onPress={() => to(zoom() / step)} />
