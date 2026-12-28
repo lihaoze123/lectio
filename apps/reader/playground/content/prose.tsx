@@ -25,10 +25,10 @@ export function Figure(props: { id: string; picture: Picture; caption: string })
         src={src()}
         accessible
         accessibilityLabel={props.picture.alt}
-        style={{ width: shown(), height: shown() / ratio, objectFit: "contain" }}
+        style={{ width: shown(), height: shown() / ratio, objectFit: "contain", alignSelf: "center" }}
       />
-      <View class="flex-row items-center" style={{ gap: t.gap.action }}>
-        <View class="flex-1" selectable>
+      <View class="flex-row items-center justify-center" style={{ gap: t.gap.action }}>
+        <View class="shrink" selectable>
           <Note>{props.caption}</Note>
         </View>
         <If when={small()}>
@@ -63,8 +63,8 @@ export function Captioned(props: { text?: string; aside?: JSX.Element; children:
     <View style={{ gap: t.gap.caption }}>
       {props.children}
       <If when={!!props.text || !!props.aside}>
-        <View class="flex-row items-center" style={{ gap: t.gap.action }}>
-          <View class="flex-1" selectable>
+        <View class="flex-row items-center justify-center" style={{ gap: t.gap.action }}>
+          <View class="shrink" selectable>
             <Note>{props.text ?? ""}</Note>
           </View>
           {props.aside}

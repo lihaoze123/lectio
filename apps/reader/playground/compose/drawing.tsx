@@ -184,6 +184,7 @@ function Sheet(props: Shown<DrawingThing>) {
       style={{ height: width() ? thing.height * k() : thing.height }}
     >
       <If when={width() > 0}>
+        <View style={{ position: "absolute", left: (width() - thing.width * k()) / 2, top: 0, width: thing.width * k(), height: thing.height * k() }}>
         <View
           testID={props.id + "-sheet"}
           accessible={false}
@@ -269,6 +270,7 @@ function Sheet(props: Shown<DrawingThing>) {
             </>
           );
         })}
+        </View>
       </If>
     </View>
   );

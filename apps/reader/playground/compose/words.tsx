@@ -166,7 +166,7 @@ export function Formula(props: { id: string; tex: string; plan?: Plan }) {
   );
   return (
     <View onLayout={(e) => available.set(e.bounds.size.width)}>
-      <If when={box().width > available()} else={drawn()}>
+      <If when={box().width > available()} else={<View class="items-center">{drawn()}</View>}>
         <Scroll horizontal focusable testID={props.id + "-scroll"} accessibilityLabel="公式，可以横向滚动" focusVisibleStyle={{ boxShadow: ring() }}>
           {drawn()}
         </Scroll>

@@ -135,7 +135,7 @@ register<DiagramThing>("diagram", {
         <If when={width() > 0}>
           <Each of={[upright()]} key={String}>
             {() => (
-              <>
+              <View style={{ position: "absolute", left: (width() - x(plan().width)) / 2, top: 0, width: x(plan().width), height: y(plan().height) }}>
                 <Canvas
                   accessible={false}
                   style={{ position: "absolute", left: 0, top: 0, width: x(plan().width) + t.space[4], height: y(plan().height) + t.space[4] }}
@@ -192,7 +192,7 @@ register<DiagramThing>("diagram", {
                     </Part>
                   </View>
                 ))}
-              </>
+              </View>
             )}
           </Each>
         </If>

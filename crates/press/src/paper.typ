@@ -62,7 +62,8 @@
   // Lines after the first start behind the left side, sign under sign.
   let first = p.plan.terms.position(t => t.sign in relations)
   let left = if first == 1 { p.plan.terms.first().width * 1em } else { 0em }
-  block(above: 1.6em, below: 1.6em, par(leading: .7em, hanging-indent: left, terms(p.plan)))
+  // As wide as its longest line, in the middle, with its own lines still at the left.
+  align(center, block(above: 1.6em, below: 1.6em, align(start, par(leading: .7em, hanging-indent: left, terms(p.plan)))))
 }
 #let pitfall(p) = block(width: 100%, fill: ink.muted.lighten(45%), radius: 7pt, inset: 11pt, {
   block(below: .8em, text(weight: 600, fill: ink.title)[容易弄错])
