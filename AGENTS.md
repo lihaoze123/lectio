@@ -2,6 +2,13 @@
 
 中文沟通。版本管理优先用 jj status、jj diff、jj log 等 Jujutsu 命令，避免直接用改变仓库状态的 Git 命令。不要覆盖他人修改。进入 nix develop 使用项目锁定工具，勿依赖全局 NSH。
 
+## 提交
+
+- 做完一块、相关检查通过就提交，不用等人提醒，也不攒到一起。开始下一件事之前先看 `jj status`，有没提交的旧改动先处理。推送仍要用户同意。
+- 一个提交只做一件事，单独拿出来能编译。先 `jj describe -m "…"` 再 `jj new`。混在一起时用 `jj split` 按路径拆。
+- 说明用 [Conventional Commits](https://www.conventionalcommits.org/zh-hans/v1.0.0/)：`类型(范围): 中文说明`。类型用 feat、fix、docs、refactor、test、perf、build、chore。范围用模块名，如 playground、lesson、press、compiler、reader、cli、protocol，跨模块可省略。不兼容的改动在冒号前加 `!`。
+- 样张还没定稿也可以提交，在正文里写明。之后的修改另起提交。
+
 ## 先读再改
 
 从 [路线图](docs/ROADMAP.md) 确认当前阶段，再按模块查阅 [需求](docs/product/PRD.md)、[架构](docs/architecture/ARCHITECTURE.md)、[知识包协议](docs/protocol/PROTOCOL.md) 与 [Vault](docs/protocol/VAULT.md)。讨论中的示意代码不保证可调用。新决策同时更新文档、示例、Schema 和实际测试，明确哪些尚未落地。
