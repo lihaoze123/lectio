@@ -13,6 +13,7 @@
 | 样张、讲义写法 | `scripts/check-playground.sh`，加 `--linux` 另跑 Linux 图形环境 |
 | 导出网页和 PDF | `scripts/check-press.sh`，用真 Chrome 打开导出的网页 |
 | 作者的预览和 `vite build` | `scripts/check-vite.sh`，在真 Chrome 里边改讲义边看。改了网页壳，两个都要跑 |
+| 给模型看的截图 | `scripts/check-look.mjs`，拿一份故意有错的讲义，看截得全不全、量得准不准。要先有网页壳和 `lectio-press` |
 | 学习记录的保存和恢复 | `scripts/restart-linux.sh`，从添加教材开始，五次独立启动正式阅读器 |
 | 教具联动 | `python3 scripts/verification/trace-bindings.py 新目录` |
 | 测试用的教材 | `python3 scripts/test-books.py --check`，改了 `examples/courses` 后去掉 `--check` 重新生成 |

@@ -12,7 +12,8 @@
     "test": "node --test test/*.test.ts",
     "check": "tsc --noEmit",
     "playground": "node src/playground.ts",
-    "guide": "node src/guide.ts"
+    "guide": "node src/guide.ts",
+    "look": "node src/look.ts"
   },
   "dependencies": {
     "@dagrejs/dagre": "^3.1.5",

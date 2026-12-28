@@ -8,4 +8,4 @@ mod picture;
 
 pub use book::{Book, pack};
 pub use page::page;
-pub use paper::paper;
+pub use paper::{paper, sheets};

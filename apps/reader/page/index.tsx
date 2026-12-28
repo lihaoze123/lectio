@@ -24,6 +24,8 @@ type Book = {
   chapters: { title: string; lessons: Entry[] }[];
   lessons: Record<string, { program: string; questions: Question[]; formulas: Record<string, Plan>; pictures?: Record<string, string> }>;
   pictures: Record<string, string>;
+  /** Only for pictures of it: questions that open answered, by name. */
+  answers?: Record<string, readonly string[]>;
   /** Only while it is being written. */
   preview?: Draft;
 };
@@ -144,7 +146,7 @@ export function Page() {
     const made = book().lessons[id];
     if (!made) return undefined;
     const text = JSON.stringify(made);
-    if (held.get(id)?.text !== text) held.set(id, { text, runs: { program: made.program, manifest: made, photos: book().pictures } });
+    if (held.get(id)?.text !== text) held.set(id, { text, runs: { program: made.program, manifest: made, photos: book().pictures, answers: book().answers } });
     return held.get(id)!.runs;
   };
   const follow = async () => {
@@ -207,10 +209,12 @@ export function Page() {
             <If
               when={!book().cut}
               else={
+                <If when={book().authors.length}>
                 <View style={{ gap: t.space[4], alignItems: "flex-start" }}>
                   <Text style={{ ...t.type.caption, color: ink("secondary") }}>{"节选自《" + book().title + "》，" + book().authors.join("、")}</Text>
                   <Whole book={book()} />
                 </View>
+                </If>
               }
             >
               <View style={{ paddingTop: t.gap.block, borderTopWidth: 1, borderColor: tint("divider") }}>

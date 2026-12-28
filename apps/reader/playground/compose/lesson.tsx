@@ -11,7 +11,7 @@ import { depth, ink, ring, t, tint, tool, type Ink } from "../../src/ui/design/t
 import { Tray, scaled } from "../primitives/kit";
 import { ChoiceList } from "../../src/ui/design/choice";
 import { Draft } from "../primitives/reflect";
-import { behaviours, type Held, type Run } from "./behaviours";
+import { behaviours, hold, type Held, type Run } from "./behaviours";
 import "./chart";
 import "./drawing";
 import { Part, type Link } from "./link";
@@ -51,7 +51,7 @@ type Room = {
   picture: (name: string) => Source | undefined;
 };
 
-export type Runs = { program: string; manifest: { questions: readonly Question[]; formulas: Readonly<Record<string, Plan>>; pictures?: Readonly<Record<string, string>> }; photos?: Readonly<Record<string, Source>> };
+export type Runs = { program: string; manifest: { questions: readonly Question[]; formulas: Readonly<Record<string, Plan>>; pictures?: Readonly<Record<string, string>> }; photos?: Readonly<Record<string, Source>>; answers?: Readonly<Record<string, readonly string[]>> };
 
 /** One running lesson. Pages come and go, what the reader did in it stays. */
 export type Reading = {
@@ -114,10 +114,11 @@ export function read(id: string, lesson: Runs): Reading {
   // Read where a photo is drawn: the author may put another one under the same name.
   const now = signal(lesson);
   const picture = (name: string) => now().photos?.[now().manifest.pictures?.[name] ?? ""];
-  const make = (task: Question) => behaviours[task.use](task, () => parts[task.name]?.() ?? [], task.name);
+  const make = (task: Question) => behaviours[task.use](task, () => parts[task.name]?.() ?? [], task.name, hold(lesson.answers?.[task.name]));
   const runs = signal<Record<string, Run>>(Object.fromEntries(lesson.manifest.questions.map((task) => [task.name, make(task)])));
   const solved = computed(() => JSON.stringify(Object.fromEntries(Object.entries(runs()).map(([name, run]) => [name, run.passed()]))));
-  let told = untracked(solved);
+  // What opens answered has to be told too.
+  let told = lesson.answers ? "" : untracked(solved);
   const report = () => {
     const now = untracked(solved);
     if (now === told) return;

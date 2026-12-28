@@ -647,7 +647,24 @@ npm run playground --prefix packages/compiler
 
 想边写边看，在 `examples/lessons` 里运行 `npm run dev`，保存后浏览器和终端都会更新，第一次用要先照[编译器说明](../../packages/compiler/README.md)准备。
 
-编译过了不等于讲对了。再逐项看：
+编译过了，还要看它长什么样。在仓库根运行：
+
+```sh
+npm run look --prefix packages/compiler -- examples/lessons/clock.mdx
+npm run look --prefix packages/compiler -- examples/lessons/clock.mdx --board walk
+```
+
+第一条截整节：桌面、手机、最窄的手机配深色，还有打印版。第二条只看一块题板或一道题，每一步、每个选项各一张，题目有没做、答错、答对三种。`--boards` 把每一块都截一遍。它会列出图片在哪里，**每一张都打开看**：
+
+- 字有没有挤在一起、挡住图形，线有没有穿过字。
+- 手机上图还看不看得清，表格是不是太宽。
+- 深色下该突出的还突不突出。
+- 每一步和它的说明对不对得上，答错时说的话对不对得上错的那一处。
+- 打印版离开屏幕还能不能看懂。
+
+最后几行如果写着“量出 … 处要改”，是量出来的压字、出界和被屏幕切掉的内容，照行号改好再跑。没有量出来不等于好看，图还是要看。第一次用要先照[编译器说明](../../packages/compiler/README.md)准备，需要 Chrome。
+
+截图看不出讲得对不对。再逐项看：
 
 - 每个数字重新算一遍，教具里、表格里和正文里的要一致。
 - 每道题自己做一遍，再按每个 `<Feedback>` 的错法做一遍。

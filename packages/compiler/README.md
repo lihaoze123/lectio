@@ -14,8 +14,12 @@ npm ci --prefix examples/lessons --ignore-scripts
 
 以后在 `examples/lessons` 里运行 `npm run dev` 预览，`npm run build` 打包到 `dist`。
 
+**看效果**　`npm run look -- ../../examples/lessons/clock.mdx` 把一节截成图，给开不了窗口的模型看，用法见[写讲义 Skill](../../skills/lesson/SKILL.md#核对)。准备和上面一样，另外要有 Chrome，不在默认位置时用环境变量 `CHROME` 指明。图片放在系统的临时目录。量的是网页：图里的字互相压住、超出图的边，或者内容伸出屏幕又滑不过去。
+
 | 文件 | 做什么 |
 | --- | --- |
+| `src/look.ts`、`src/chrome.ts` | 截图和量尺寸。打印版由 `lectio-press sheets` 出图 |
+| `src/page.ts` | 把讲义填进网页壳，预览和截图共用 |
 | `src/workshop.ts` | 盯着讲义文件夹，只重编受影响的，留着上一次能用的，定位报错 |
 | `preview/replay.ts` | 记住读者做过什么，在改过的讲义里重做一遍 |
 | `preview/shell.ts` | 放进网页壳，夹在应用和 `page/host.js` 之间。导出的网页不带 |

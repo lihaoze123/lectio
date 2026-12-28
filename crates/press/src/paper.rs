@@ -16,11 +16,12 @@ use typst::{
     foundations::{Bytes, Datetime, Duration, Smart},
     syntax::{FileId, RootedPath, Source, VirtualPath, VirtualRoot},
     text::{Font, FontBook},
-    utils::LazyHash,
+    utils::{LazyHash, Scalar},
 };
 use typst_kit::fonts::{FontStore, scan};
 use typst_layout::PagedDocument;
 use typst_pdf::{PdfOptions, pdf};
+use typst_render::{RenderOptions, render};
 
 const NEEDED: [&str; 3] = ["Geist", "Geist Mono", "Source Han Sans SC"];
 
@@ -179,11 +180,47 @@ impl Pictures<'_> {
     }
 }
 
-/// Lays the book out for A4. `fonts` are the folders to take fonts from.
+/// The book as a PDF for A4. `fonts` are the folders to take fonts from.
 pub fn paper<'a>(
     book: &Book,
     fonts: impl IntoIterator<Item = &'a Path>,
 ) -> Result<Vec<u8>, String> {
+    let document = lay_out(book, fonts)?;
+    let options = PdfOptions {
+        ident: Smart::Custom(format!("{} {}", book.manifest.id, book.manifest.version)),
+        creator: Smart::Custom(Some("Lectio".into())),
+        ..Default::default()
+    };
+    pdf(&document, &options).map_err(|errors| {
+        let all: Vec<_> = errors.iter().map(|e| e.message.to_string()).collect();
+        format!("排版出错：{}", all.join("\n"))
+    })
+}
+
+/// The same pages as PNGs, for whoever checks how it looks.
+pub fn sheets<'a>(
+    book: &Book,
+    fonts: impl IntoIterator<Item = &'a Path>,
+) -> Result<Vec<Vec<u8>>, String> {
+    let options = RenderOptions {
+        pixel_per_pt: Scalar::new(1.5),
+        ..Default::default()
+    };
+    lay_out(book, fonts)?
+        .pages()
+        .iter()
+        .map(|page| {
+            render(page, &options)
+                .encode_png()
+                .map_err(|e| e.to_string())
+        })
+        .collect()
+}
+
+fn lay_out<'a>(
+    book: &Book,
+    fonts: impl IntoIterator<Item = &'a Path>,
+) -> Result<PagedDocument, String> {
     let mut store = FontStore::new();
     for folder in fonts {
         store.extend(scan(folder));
@@ -244,10 +281,5 @@ pub fn paper<'a>(
     if !made.warnings.is_empty() {
         return Err(explain(&made.warnings));
     }
-    let options = PdfOptions {
-        ident: Smart::Custom(format!("{} {}", book.manifest.id, book.manifest.version)),
-        creator: Smart::Custom(Some("Lectio".into())),
-        ..Default::default()
-    };
-    pdf(&document, &options).map_err(|e| explain(&e))
+    Ok(document)
 }

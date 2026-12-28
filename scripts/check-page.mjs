@@ -4,7 +4,7 @@ import { createServer } from "node:http";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { browser, wait } from "./chrome.mjs";
+import { browser, wait } from "../packages/compiler/src/chrome.ts";
 
 const [bookFile, oneFile, pictures] = process.argv.slice(2).map((f) => resolve(f));
 const home = mkdtempSync(join(tmpdir(), "lectio-page-"));

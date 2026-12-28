@@ -13,5 +13,6 @@ typst = "=0.15.1"
 typst-kit = { version = "=0.15.1", default-features = false, features = ["scan-fonts"] }
 typst-layout = "=0.15.1"
 typst-pdf = "=0.15.1"
+typst-render = "=0.15.1"
 zip = { version = "7", default-features = false, features = ["deflate"] }
 

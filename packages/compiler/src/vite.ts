@@ -2,18 +2,16 @@
 // would, `vite build` makes a .lectio of it. The page itself is built beforehand by
 // scripts/build-page.sh, and the package is made by crates/press.
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import type { IncomingMessage } from "node:http";
 import { relative, resolve } from "node:path";
 import { build } from "esbuild";
 import type { Plugin, ViteDevServer } from "vite";
 import type { Fault } from "../preview/server.ts";
 import { readBook, shelve } from "./pack.ts";
+import { hasShell, pageOf, press } from "./page.ts";
 import { Workshop } from "./workshop.ts";
 
-const root = resolve(import.meta.dirname, "../../..");
-const shell = process.env.LECTIO_PAGE ?? resolve(root, "target/press/page.html");
-const press = process.env.LECTIO_PRESS ?? resolve(root, "target/debug/lectio-press");
 const client = "virtual:lectio";
 const OUTER = `<!doctype html>
 <html lang="zh-CN">
@@ -41,7 +39,7 @@ const told = (f: Fault) => f.file + (f.line ? ":" + f.line + ":" + f.column : ""
 
 async function serve(server: ViteDevServer) {
   const { root: home, logger } = server.config;
-  if (!existsSync(shell)) throw Error("还没有网页壳，请先在仓库根运行 scripts/build-page.sh");
+  hasShell();
   let before: string[] = [];
   let noticed: string[] = [];
   const shop = new Workshop(home, () => {
@@ -62,10 +60,6 @@ async function serve(server: ViteDevServer) {
     if (!event.endsWith("Dir")) shop.touch(path).catch((error) => logger.error(String((error as Error).stack ?? error)));
   });
   const inside = "<script>" + (await bundled("shell.ts", "iife")).replace(/<\/script/gi, "<\\/script") + "</script>\n";
-  const fill = (text: string, mark: string, value: string) => {
-    if (!text.includes(mark)) throw Error("网页壳不对，请重新运行 scripts/build-page.sh");
-    return text.replace(mark, () => value);
-  };
   server.middlewares.use(async (req, res, next) => {
     const url = new URL(req.url ?? "/", "http://localhost");
     const send = (type: string, text: string) => {
@@ -79,13 +73,7 @@ async function serve(server: ViteDevServer) {
       await ready;
       if (url.pathname === "/@lectio/book") return send("application/json", JSON.stringify(shop.book()));
       if (url.pathname === "/@lectio/page") {
-        const book = shop.book(url.searchParams.get("open") ?? undefined);
-        let page = readFileSync(shell, "utf8");
-        page = fill(page, "<!--lectio:title-->", book.title.replaceAll("&", "&amp;").replaceAll("<", "&lt;"));
-        // Before the page starts, and after the lessons it reads.
-        page = fill(page, '<script type="text/plain" id="lectio-package">', inside + '<script type="text/plain" id="lectio-package">');
-        page = fill(page, "<!--lectio:package-->", "");
-        return send("text/html", fill(page, "<!--lectio:params-->", JSON.stringify(book).replaceAll("<", "\\u003c")));
+        return send("text/html", pageOf(shop.book(url.searchParams.get("open") ?? undefined), inside));
       }
       // Asked for as JSON, which another site cannot do unasked.
       if (url.pathname === "/@lectio/stopped" && req.method === "POST" && req.headers["content-type"] === "application/json") {

@@ -6,6 +6,7 @@ import { basename, dirname, relative, resolve, sep } from "node:path";
 import { lastly, redo, Stopped, type Did } from "../preview/replay.ts";
 import type { Book, Entry, Fault } from "../preview/server.ts";
 import { buildLesson, buildSdk, LessonError, whereIn, type Built, type Problem } from "./lesson.ts";
+import { held } from "./page.ts";
 import { practiceOf, readBook, relate, shelve, untitled, type Shelf } from "./pack.ts";
 import { Trial, type Turn } from "./trial.ts";
 
@@ -187,7 +188,7 @@ export class Workshop {
       const { made } = lesson;
       if (made) lessons[id] = { program: made.program, questions: made.manifest.questions, formulas: made.manifest.formulas, ...(made.manifest.pictures && { pictures: made.manifest.pictures }) };
       // One taken away since is told by the compiler.
-      for (const [file, path] of Object.entries(made?.photos ?? {})) if (existsSync(path)) pictures[file] ??= "data:image/" + file.split(".")[1].replace("jpg", "jpeg") + ";base64," + readFileSync(path, "base64");
+      for (const [file, path] of Object.entries(made?.photos ?? {})) if (existsSync(path)) pictures[file] ??= held(file, path);
       const own = made?.manifest.title;
       return [{ number, id, title: own ?? title ?? relative(this.home, path), headed: own !== undefined }];
     };

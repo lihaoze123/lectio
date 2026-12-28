@@ -1,8 +1,8 @@
-use lectio_press::{Book, pack, page, paper};
+use lectio_press::{Book, pack, page, paper, sheets};
 use serde::Deserialize;
 use std::{
     collections::BTreeMap,
-    env, fs,
+    env, fs, io,
     path::{Path, PathBuf},
     process::{Command, ExitCode, Stdio},
 };
@@ -58,16 +58,41 @@ fn args(mut given: impl Iterator<Item = String>) -> Result<Args, String> {
     })
 }
 
+/// What packages/compiler makes of the lessons.
+#[derive(Deserialize)]
+struct Made {
+    files: BTreeMap<String, String>,
+    notices: Vec<String>,
+    cover: Option<String>,
+    pictures: BTreeMap<String, PathBuf>,
+}
+fn fonts() -> Vec<PathBuf> {
+    env::split_paths(&env::var_os("LECTIO_PRINT_FONTS").unwrap_or_default()).collect()
+}
+
+/// For packages/compiler/src/look.ts: one lesson on stdin, its pages into a folder.
+fn sheet(a: Args) -> Result<(), String> {
+    let made: Made = serde_json::from_reader(io::stdin()).map_err(|e| e.to_string())?;
+    let pictures = made
+        .pictures
+        .into_iter()
+        .map(|(name, path)| Ok((name, read(&path)?)))
+        .collect::<Result<_, String>>()?;
+    let book = Book::read(pack(&made.files, &pictures)?)?.only("1.1")?;
+    for (i, png) in sheets(&book, fonts().iter().map(PathBuf::as_path))?
+        .iter()
+        .enumerate()
+    {
+        let path = a.input.join(format!("print-{}.png", i + 1));
+        fs::write(&path, png).map_err(|e| format!("写不了 {}：{e}", path.display()))?;
+        println!("{}", path.display());
+    }
+    Ok(())
+}
+
 fn build(a: Args) -> Result<(), String> {
     if a.to.is_some() || a.only.is_some() {
         return Err("build 总是打包整本，--to 和 --only 用在 export 上".into());
-    }
-    #[derive(Deserialize)]
-    struct Made {
-        files: BTreeMap<String, String>,
-        notices: Vec<String>,
-        cover: Option<String>,
-        pictures: BTreeMap<String, PathBuf>,
     }
     let out = a.out.ok_or("用 -o 写明要存成哪个文件")?;
     let run = Command::new("node")
@@ -136,11 +161,7 @@ fn export(a: Args) -> Result<(), String> {
                 .map_err(|_| "还没有网页壳，请先运行 scripts/build-page.sh")?;
             page(&book, &shell)?.into_bytes()
         }
-        "pdf" => {
-            let folders = env::var_os("LECTIO_PRINT_FONTS").unwrap_or_default();
-            let folders: Vec<_> = env::split_paths(&folders).collect();
-            paper(&book, folders.iter().map(PathBuf::as_path))?
-        }
+        "pdf" => paper(&book, fonts().iter().map(PathBuf::as_path))?,
         _ => return Err("用 --to 写明导出成 html 还是 pdf".into()),
     };
     let out = a.out.unwrap_or_else(|| {
@@ -156,6 +177,7 @@ fn main() -> ExitCode {
     let done = match given.next().as_deref() {
         Some("build") => args(given).and_then(build),
         Some("export") => args(given).and_then(export),
+        Some("sheets") => args(given).and_then(sheet),
         _ => Err(HELP.into()),
     };
     match done {

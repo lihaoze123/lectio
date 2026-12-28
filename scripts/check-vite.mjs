@@ -6,7 +6,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { browser, wait } from "./chrome.mjs";
+import { browser, wait } from "../packages/compiler/src/chrome.ts";
 import { lectio } from "../packages/compiler/src/vite.ts";
 
 const root = resolve(import.meta.dirname, "..");
