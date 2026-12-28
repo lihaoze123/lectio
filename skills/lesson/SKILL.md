@@ -43,7 +43,7 @@ description: 用标准 MDX 写一节带教具、插图、公式和练习的 Lect
 
 公式写在行内用 `$…$`，单独一行用 `$$…$$`。行内公式里只能写数学符号，中文写在外面。标题和题目的文字里不写公式，简单的直接写成 2 × 4096 + 13。
 
-脚注按出现的先后编号，读者点一下数字就看到内容。要注明的话写完就跟脚注，再写句号。一条脚注写一段，里面的链接要用 http 或 https。同一份资料引用了几处，就各写一条，注明是哪一节。
+脚注按出现的先后编号，读者点一下数字就看到内容。要注明的话写完就跟脚注，再写句号。一条脚注写一段，里面的链接要用 http 或 https。同一份资料引用了不同的几节，就各写一条，注明是哪一节。几处都出自同一节，就用同一个名字，只写一条。
 
 ````mdx
 # 8205 在哪一页？
@@ -116,7 +116,7 @@ flowchart LR
 
 `<Table>`　只在要给表格起 `id`，或说明用法时套上。`use="lookup"` 是查一格，`use="compare"` 是比几行。
 
-`<Sequence>`　按顺序排的一串数或词，例如每次访问的页号。
+`<Sequence>`　按顺序排的一串数或词，例如每次访问的页号。下面会标出第几个，从 1 数。下标从 0 开始的数组不要用它，用表格，或自己画。
 
 `<Use>`　把前面有 `id` 的内容再放一次。
 
@@ -175,9 +175,9 @@ import { Board, Pitfall } from "lectio";
 
 ## 会动的教具
 
-`<Board>`　放教具的底板。开头写一句话，告诉读者做什么、看什么。
+`<Board>`　放教具的底板。开头写一句话，告诉读者看什么，例如“看 6 每次和谁换”。这一句也会印在纸上，所以不写“点一下”“拖动”，也不放进 `<Screen>`。
 
-`<Steps>` 和 `<Step>`　一步步走。每步写一句话，`highlight` 写明这一步点亮哪份内容的哪几处。代码用行的记号，表格用 `行号-列号`，序列用第几个（从 1 数），图用图形的 `id`。
+`<Steps>` 和 `<Step>`　一步步走。每步写一句话，`highlight` 写明这一步点亮哪份内容的哪几处。代码用行的记号，表格用 `行号-列号`，序列用第几个（从 1 数），图用图形的 `id`，自己写的组件用 `<Part>` 的 `id`。
 
 `<Choose>` 和 `<Option>`　在几种情况里选一种。`<Option>` 也用来写 `<Pick>` 的文字选项。
 
@@ -217,12 +217,16 @@ export const way = signal("hit");
 
 现成的内容拼不出来时，自己写组件，放在旁边的 `.tsx` 里或直接写在讲义里，用 `useState` 和下面几样：
 
-- `<Box>`　排版的方框。`direction`、`gap` 排队，写了 `left`、`top` 就按坐标放，值变了会平滑移过去。颜色只在 `tone` 里选。
+- `<Box>`　排版的方框。`direction`、`gap` 排队，写了 `left`、`top` 就按坐标放，外面一层要写明 `width` 和 `height`。
+  - 坐标变了会平滑移过去。会动的那几个要有不变的 `key`，排列的先后也不变，只改坐标。
+  - `tone` 选颜色：`tile` 是一格，`muted` 是空位，`selected` 是正在看的那一格，`action` 是蓝色实心，`line` 是线，`plain` 是透明。
+  - 斜线用 `tone="line"`、高 2 的方框加 `rotate`，单位是度，绕中心转。
+  - 整块是一幅图时，最外面写 `center`，和插图一样居中。
 - `<Text>`　文字。会变的结果加 `live`，读屏会念。
-- `<Part>`　读者能指、能选、能点亮的一处。`name` 是读屏念的名字。
+- `<Part>`　读者能指、能选、能点亮的一处。`name` 是读屏念的名字，`id` 不能重复。
 - `<Button>`、`<Slider>`　按钮和滑块。
 
-长度按正常字号写，会随字号放大。整块在手机上要放得下，宽度不超过 280。
+长度按正常字号写，会随字号放大。`<Text>` 平常是 16 号，小字 13 号，一格放两位数至少要宽 28。整块在手机上要放得下，宽度不超过 280。
 
 ````mdx
 import { Board, Box, Button, Part, Slider, Text, useState } from "lectio";
@@ -321,7 +325,7 @@ import { Blank, Feedback, Fill, Mark, Option, Pick, Reveal, Right, Sequence, Sho
 </Write>
 ````
 
-练习题写在同名的 `*.practice.mdx` 里，例如 `paging.mdx` 的练习是 `paging.practice.mdx`。每道题上面写它属于哪一段，`##` 标题照抄讲义。第一段的题放在讲义的 `#` 标题下面，这个标题在练习里也可以写成 `##`。对不上时编译会报错。除了标题和题目，不写别的。判对错的题都写 `<Hint>` 和 `<Right>`，再写 `<Wrong>` 或 `<Feedback>`，单选的每个错项都写一条 `<Feedback>`。
+练习题写在同名的 `*.practice.mdx` 里，例如 `paging.mdx` 的练习是 `paging.practice.mdx`。每道题上面写它属于哪一段，`##` 标题照抄讲义。第一段的题放在讲义的 `#` 标题下面，这个标题在练习里也可以写成 `##`。对不上时编译会报错。除了标题和题目，不写别的，要画图可以引入讲义旁边的 `.tsx`。判对错的题都写 `<Hint>` 和 `<Right>`，再写 `<Wrong>` 或 `<Feedback>`，单选的每个错项都写一条 `<Feedback>`。
 
 ````mdx
 import { Blank, Feedback, Fill, Hint, Right, Wrong } from "lectio";
@@ -347,7 +351,7 @@ import { Blank, Feedback, Fill, Hint, Right, Wrong } from "lectio";
 不写也能印：分步演示印最后一步的图，下面列出每一步。最后一步的图说明不了问题时，再指定：
 
 - `<Steps handout={["2", "5"]}>`　并排印这几步的图。
-- `<Board handout={[() => { way.value = "hit"; }, () => { way.value = "miss"; }]}>`　每个函数摆好一幅图。
+- `<Board handout={[() => { way.value = "hit"; }, () => { way.value = "miss"; }]}>`　每个函数摆好一幅图。组件里 `useState` 存的值这里改不到，要印几种情况，就把值放进 `signal`，再传给组件。滑块在纸上只印名字和当时的值。
 - `<Handout>` 里的话只印在纸上，`<Screen>` 里的话只在屏幕上出现。“点一下”“拖动”这类话放进 `<Screen>`。
 
 ## 全部参数

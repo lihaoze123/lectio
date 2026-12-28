@@ -129,7 +129,7 @@ function host(el: El): Node | undefined {
     const inside = el.childNodes.filter((c) => !blank(c));
     const first = inside[0]?.localName === "p" && inside[0].childNodes.every(isInline) ? inside[0] : undefined;
     if (first) props.label = words(first).trim();
-    else say(from, "<Board> 开头要有一句说明");
+    else say(from, "<Board> 开头要有一句说明，直接写成一段，放在 <Screen> 或别的组件里的不算");
     children = blocks(inside.filter((c) => c !== first));
   } else children = blocks(el.childNodes);
   const node: Node = { id: el.id, type: kind, props: props as never, children };
