@@ -17,6 +17,13 @@ export type Question = {
   // What to say about one wrong part, in place of `wrong`. For a blank, by what was filled in.
   notes?: Readonly<Record<string, string>>;
 };
+// One paragraph, heading, table row or line of code, as it is found by its words.
+export type Passage = {
+  text: string;
+  // The heading of the first or second level it stands under, itself if it is one.
+  under?: string;
+  board?: string;
+};
 export type Built = {
   files: readonly { name: string; source: string }[];
   // Runs in the sandbox only. The answers are not in it.
@@ -26,6 +33,7 @@ export type Built = {
     title?: string;
     headings: readonly { level: number; text: string }[];
     questions: readonly Question[];
-    text: string;
+    // The words of the page and of its walks. No question is in it.
+    text: readonly Passage[];
   };
 };

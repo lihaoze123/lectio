@@ -108,8 +108,47 @@ test("答案和答对以后才出现的内容都放在题目后面，不在正�
   assert.doesNotMatch(body, /只在屏幕上|答对才说|因为是第二行/);
   assert.deepEqual(q.props.answers, ["第 2 行 two();"]);
   assert.match(said(q.props.after as Paper[]), /答对才说的话/);
-  assert.match(manifest.text, /只在屏幕上/);
-  assert.doesNotMatch(manifest.text, /只在纸上/);
+  const found = manifest.text.map((p) => p.text).join("\n");
+  assert.match(found, /只在屏幕上/);
+  // Neither the paper, nor a question, nor what its answer opens.
+  assert.doesNotMatch(found, /只在纸上|选哪一行|one\(\)|第二行|答对才说/);
+});
+
+test("查找用的正文按段落分开，写明在哪个标题下、哪个教具里", async () => {
+  const { manifest } = await print(`
+import { Board, Box } from "lectio";
+
+# 甲
+
+装入最早的那一页，叫**先进先出**（\`FIFO\`），
+换行不算空格。A page
+fault. 共 {1 + 2} 次。{/* 不算 */}
+
+## 乙
+
+<Board name="b">
+  教具里的话。
+
+  <Box />
+</Board>
+
+| 算法 | 次数 |
+| --- | --- |
+| FIFO | 9 |
+
+- 一条
+- 两条
+`);
+  assert.deepEqual(manifest.text, [
+    { text: "甲", under: "甲" },
+    { text: "装入最早的那一页，叫先进先出（FIFO），换行不算空格。A page fault. 共 … 次。", under: "甲" },
+    { text: "乙", under: "乙" },
+    { text: "教具里的话。", under: "乙", board: "b" },
+    { text: "算法 · 次数", under: "乙" },
+    { text: "FIFO · 9", under: "乙" },
+    { text: "一条", under: "乙" },
+    { text: "两条", under: "乙" },
+  ]);
 });
 
 const book = (more: object, lessons: object[] = [{ file: "a.mdx" }]) => {

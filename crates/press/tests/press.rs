@@ -9,7 +9,7 @@ type Files = BTreeMap<String, String>;
 fn files() -> Files {
     let lesson = |n: u8, id: &str| {
         format!(
-            r#"{{"number":"1.{n}","id":"{id}","title":"题{id}</script>","headed":false,"headings":[],"questions":[],"text":""}}"#
+            r#"{{"number":"1.{n}","id":"{id}","title":"题{id}</script>","headed":false,"headings":[],"questions":[],"text":[{{"text":"题","under":"题"}},{{"text":"图","board":"b"}}]}}"#
         )
     };
     let outline = format!(

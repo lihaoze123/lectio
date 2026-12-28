@@ -40,13 +40,22 @@ export type Question = {
   // By part. For a blank, by what was filled in.
   notes?: Record<string, string>;
 };
+/** One paragraph, heading, table row or line of code, as it is found by its words. */
+export type Passage = {
+  text: string;
+  // The heading of the first or second level it stands under, itself if it is one.
+  under?: string;
+  // The board it is on.
+  board?: string;
+};
 export type Manifest = {
   sdk: string;
   title?: string;
   headings: { level: number; text: string }[];
   questions: Question[];
-  // For search. Holds no answer and nothing a program works out.
-  text: string;
+  // For search: the words of the page and of its walks. No question, nothing an
+  // answer opens, nothing a program works out.
+  text: Passage[];
 };
 export type Built = { files: { name: string; source: string }[]; program: string; manifest: Manifest; handout: Paper[]; notices: string[] };
 
@@ -127,12 +136,16 @@ const comment = (lang: string) =>
 // A blank travels as one private character, so the program never holds what goes there.
 const hole = (n: number) => String.fromCharCode(0xe000 + n);
 
+const inline = ["text", "inlineCode", "strong", "emphasis", "delete", "link", "linkReference", "break", "image", "mdxTextExpression", "mdxJsxTextElement"];
+
 /** What one lesson says before it is run: its questions, headings and text. */
 class Reader {
   problems: Problem[] = [];
   asked: Asked[] = [];
   headings: Manifest["headings"] = [];
-  text: string[] = [];
+  text: Passage[] = [];
+  private said = "";
+  private board?: string;
   private holes = 0;
   file: string;
   constructor(file: string) {
@@ -155,6 +168,7 @@ class Reader {
     const missing = new Set(strangers.filter((s) => !have.has(s.name)).map((s) => s.name));
     for (const name of missing) this.say(strangers.find((s) => s.name === name)!.node, "没有引入 <" + name + ">，在开头写 import { " + name + ' } from "lectio"，或引入你自己的文件');
     this.body(tree, false);
+    this.close();
     tree.children!.unshift({
       type: "mdxjsEsm",
       value: "",
@@ -162,32 +176,61 @@ class Reader {
     });
   };
 
+  private passage(words: string) {
+    const text = words.replace(/\s+/g, " ").trim();
+    if (!/[\p{L}\p{N}]/u.test(text)) return;
+    const under = this.headings.findLast((x) => x.level <= 2)?.text;
+    this.text.push({ text, ...(under !== undefined && { under }), ...(this.board !== undefined && { board: this.board }) });
+  }
+  private close() {
+    this.passage(this.said);
+    this.said = "";
+  }
   private body(parent: Node, inShow: boolean) {
     if (!parent.children) return;
     parent.children = parent.children.map((n) => {
-      if (n.type === "heading") {
-        const text = this.plain(n);
-        this.headings.push({ level: n.depth!, text });
-        this.text.push(text);
-        return n;
-      }
-      if (n.type === "code") return this.fence(n, []);
-      if (n.type === "table") return this.table(n, []);
-      if (n.type === "text" || n.type === "inlineCode") this.text.push(n.value!);
-      if (isTag(n)) {
-        if (questions.includes(n.name!)) {
-          if (parent.type !== "root" && !inShow) this.say(n, "<" + n.name + "> 是一道题，不能放在 <" + (parent.name ?? parent.type) + "> 里");
-          return this.question(n);
-        }
-        if (inQuestion.includes(n.name!)) this.say(n, "<" + n.name + "> 要放在题目里");
-        if (["Code", "Diagram", "Table"].includes(n.name!)) return this.wrapped(n, []);
-      }
-      const kept = [this.text.length, this.headings.length];
-      this.body(n, isTag(n) && n.name === "Show" && (parent.type === "root" || inShow));
-      // Words for paper only cannot be found on screen.
-      if (isTag(n) && n.name === "Handout") [this.text.length, this.headings.length] = kept;
-      return n;
+      if (inline.includes(n.type)) return this.piece(n, parent, inShow);
+      this.close();
+      const made = this.piece(n, parent, inShow);
+      this.close();
+      return made;
     });
+  }
+  private piece(n: Node, parent: Node, inShow: boolean): Node {
+    if (n.type === "heading") {
+      const text = this.plain(n);
+      this.headings.push({ level: n.depth!, text });
+      this.passage(text);
+      return n;
+    }
+    if (n.type === "code") return this.fence(n, []);
+    if (n.type === "table") return this.table(n, []);
+    // A line break in the source is a space only between words that need one.
+    if (n.type === "text" || n.type === "inlineCode") this.said += n.value!.replace(/\s*\n\s*/g, (_, i: number, all: string) => (/[!-~]/.test(all[i - 1] ?? "") && /[!-~]/.test(all.slice(i).trimStart()[0] ?? "") ? " " : ""));
+    if (n.type === "mdxTextExpression" && !n.value!.trim().startsWith("/*")) this.said += "…";
+    if (isTag(n)) {
+      if (questions.includes(n.name!)) {
+        if (parent.type !== "root" && !inShow) this.say(n, "<" + n.name + "> 是一道题，不能放在 <" + (parent.name ?? parent.type) + "> 里");
+        const kept = this.text.length;
+        const made = this.question(n);
+        this.text.length = kept;
+        return made;
+      }
+      if (inQuestion.includes(n.name!)) this.say(n, "<" + n.name + "> 要放在题目里");
+      if (["Code", "Diagram", "Table"].includes(n.name!)) return this.wrapped(n, []);
+    }
+    const kept = [this.text.length, this.headings.length];
+    const board = this.board;
+    if (isTag(n) && n.name === "Board") this.board = n.attributes?.map((a) => a.name === "name" && a.value).find((v) => typeof v === "string") || undefined;
+    this.body(n, isTag(n) && n.name === "Show" && (parent.type === "root" || inShow));
+    this.board = board;
+    if (isTag(n) && (n.name === "Handout" || n.name === "Show")) {
+      this.close();
+      // Words for paper only cannot be found on screen, nor what is not open yet.
+      this.text.length = kept[0];
+      if (n.name === "Handout") this.headings.length = kept[1];
+    }
+    return n;
   }
 
   private tag = (name: string, from: Node, attributes: Attribute[], children: Node[] = []): Node => ({ type: "mdxJsxFlowElement", name: "_lectio." + name, attributes, children, position: from.position });
@@ -197,7 +240,7 @@ class Reader {
   private fence(n: Node, gaps: Asked["blanks"][number][] & { for?: string }[]): Node {
     if (n.lang === "mermaid") {
       const made = flow(n.value!, (line, message) => this.say(n, message, line));
-      this.text.push(...(made?.wide.nodes.flatMap((x) => [x.text, x.note ?? ""]) ?? []));
+      for (const x of made?.wide.nodes ?? []) this.passage(x.text + (x.note ? "，" + x.note : ""));
       return this.tag("Diagram", n, made ? [this.attribute("data", JSON.stringify(made))] : []);
     }
     const lang = n.lang ?? "";
@@ -228,10 +271,11 @@ class Reader {
       line.text = line.text.replace(gap.answer, gap.hole);
       gap.code = true;
     }
-    this.text.push(lines.map((l) => l.text.replace(/[\ue000-\uf8ff]/g, " ")).join("\n"));
+    for (const l of lines) this.passage(l.text);
     return this.tag("Code", n, [this.attribute("data", JSON.stringify({ language: lang, lines }))]);
   }
   private table(n: Node, blanks: Asked["blanks"] | undefined) {
+    let words = "";
     const cell = (c: Node) => {
       if (!c.children) return;
       c.children = c.children.map((x) => {
@@ -241,12 +285,19 @@ class Reader {
           else if (gap) blanks.push(gap);
           return { type: "text", value: gap?.hole ?? "", position: x.position };
         }
-        if (x.type === "text") this.text.push(x.value!);
+        if (x.type === "text" || x.type === "inlineCode") words += x.value!;
         cell(x);
         return x;
       });
     };
-    cell(n);
+    for (const row of n.children ?? []) {
+      const cells = (row.children ?? []).map((c) => {
+        words = "";
+        cell(c);
+        return words.trim();
+      });
+      this.passage(cells.filter(Boolean).join(" · "));
+    }
     return this.tag("Table", n, [], [n]);
   }
   // <Code id="load"> around a fence: the fence moves into the tag.
@@ -357,12 +408,10 @@ class Reader {
     }
     q.label = label.join("");
     if (!q.label) this.say(n, "<" + n.name + "> 开头要有题干");
-    this.text.push(q.label);
     if (options.length) q.options = options;
     if (options.length === 1) this.say(n, "至少要有两个 <Option>");
     if (options.length && q.among) this.say(n, "写了 <Option> 就不用写 among");
     if (use === "write" && !q.right) this.say(n, "<Write> 要有 <Right>，写一段参考说法");
-    this.text.push(...options.map((o) => o.text));
     // Words to choose from, or to write, can do without a picture.
     if (inside.length !== 1 && !(!inside.length && (options.length || use === "write"))) this.say(n, inside.length ? "一道题只能问一份内容" : "<" + n.name + "> 里没有要问的内容");
     const fill = use === "fill";
@@ -580,7 +629,7 @@ export async function buildLesson(path: string): Promise<Built> {
       ...(reader.headings[0]?.level === 1 && { title: reader.headings[0].text }),
       headings: reader.headings,
       questions: made,
-      text: reader.text.join(" ").replace(/\s+/g, " ").trim(),
+      text: reader.text,
     },
   };
 }

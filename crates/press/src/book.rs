@@ -50,7 +50,19 @@ pub struct Entry {
     pub headed: bool,
     pub headings: Value,
     pub questions: Value,
+    pub text: Vec<Passage>,
+}
+/// One paragraph, heading, table row or line of code, as it is found by its words.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Passage {
     pub text: String,
+    /// The heading of the first or second level it stands under.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub under: Option<String>,
+    /// The board it is on.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub board: Option<String>,
 }
 
 /// An opened package. Nothing in it has been run.
