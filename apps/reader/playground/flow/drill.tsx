@@ -14,7 +14,7 @@ import { Paper } from "./paper";
 import { Arrive, Bar, Caption, Column, Flush, Foot, Keys, Main, Panel, Progress, Side, Title, near, pad, top } from "./parts";
 import type { Answer, Flow, Route, Scored } from "./course";
 import { isTold, type Quiz } from "./quizzes";
-import type { Exam, Point } from "./outline";
+import { sectionsOf, type Exam, type Point } from "./outline";
 
 export function DrillPage(props: { flow: Flow }) {
   const { flow } = props;
@@ -331,7 +331,10 @@ function Known(props: { flow: Flow }) {
   const round = flow.round()!;
   const list = flow.route();
   const points = flow.unknown(round);
-  const next = onward(flow, points, list, round.back);
+  const ahead = points.length || round.back ? undefined : flow.beyond();
+  const next: { label: string; later?: string; go: () => void } | undefined = ahead
+    ? { label: "下一节：" + sectionsOf(flow.book()).find((x) => x.id === ahead.section)!.title, go: () => flow.open(ahead) }
+    : onward(flow, points, list, round.back);
   const home = round.back ? "完成" : "回地图";
   const known = flow.covered(round).filter((p) => !points.some((x) => x.id === p.id));
   const { right, claimed } = flow.tally(round);

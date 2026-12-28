@@ -179,6 +179,13 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
     const to = isDone(s) ? after[0] : after.find((x) => !written(x) || (!isDone(x) && !proven(x)));
     return to && written(to) ? to : undefined;
   }
+  // With a section behind: the first lesson not learnt yet in a later one.
+  function beyond(): Step | undefined {
+    const to = next();
+    const all = steps();
+    const here = step(own().last ?? "");
+    return to?.kind === "point" && here && to.section !== here.section && all.indexOf(to) > all.indexOf(here) ? to : undefined;
+  }
   // Read to the end. From here on it is kept in mind.
   function finish(id: string) {
     if (own().said[id] === "unknown") change({ said: { ...own().said, [id]: "reread" } });
@@ -483,6 +490,7 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
     target,
     next,
     following,
+    beyond,
     begun,
     isDone,
     mark,

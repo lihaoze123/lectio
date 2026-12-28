@@ -1007,3 +1007,16 @@ test("结果把答对的和自己说会的分开数，改口说会的算自己�
   f.know();
   expect(f.tally(f.round()!)).toEqual({ right: 1, claimed: 2 });
 });
+test("小节练习全会，一步进下一节的讲义", async () => {
+  const app = await held(390, 844);
+  await reach(app, "step-os-3-4-drill");
+  await app.press("step-os-3-4-drill");
+  await app.press("bubble-start");
+  await app.waitFor("drill");
+  await through(app);
+  await app.waitUntil(() => app.texts("result-next")[0] === "下一节：页框分配与抖动");
+  expect(app.texts("result-leave")).toEqual(["回地图"]);
+  await app.press("result-next");
+  await app.waitFor("paper");
+  expect(app.texts("reading").join("")).toContain("页框分配与抖动");
+});
