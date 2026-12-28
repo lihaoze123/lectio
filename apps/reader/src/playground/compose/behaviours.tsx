@@ -85,7 +85,7 @@ const fill: Behaviour = (task, _, id) => {
         if (i < 0) return undefined;
         const size = blanks[i].answer.length;
         return {
-          node: () => (
+          node: (whole) => (
             <View>
             <Input
               ref={(node) => {
@@ -110,28 +110,28 @@ const fill: Behaviour = (task, _, id) => {
                 else checked.set(true);
               }}
               style={{
-                ...(blanks[i].code ? t.type.code : tool.content),
-                width: scaled(Math.max(t.space[48], size * 10 + t.space[48])),
-                height: scaled(hit(t.space[32])),
+                ...(whole ? tool.prompt : blanks[i].code ? t.type.code : tool.content),
+                width: scaled(whole ? Math.max(t.space[48], size * 12 + t.space[24]) : Math.max(t.space[48], size * 10 + t.space[48])),
+                height: scaled(whole ? t.space[48] : hit(t.space[32])),
                 paddingHorizontal: t.space[4],
                 textAlign: "center",
                 fontVariant: "tabular-nums",
                 color: ink("title"),
                 backgroundColor: checked() && ok(i) ? ink("correctSurface") : tint("tile"),
-                borderRadius: t.radius.small,
+                borderRadius: whole ? t.radius.control : t.radius.small,
                 borderCurve: "continuous",
                 boxShadow:
                   "inset 0 0 0 " +
                   (focused() === i ? t.component.focus.width : t.optical.step) +
                   "px " +
-                  ink(checked() ? (ok(i) ? "success" : "error") : focused() === i ? "action" : "outline"),
+                  (checked() ? ink(ok(i) ? "success" : "error") : focused() === i ? ink("action") : tint("divider")),
               }}
             />
               <If when={checked()}>
                 <View
                   accessible={false}
                   class="absolute justify-center"
-                  style={{ top: 0, bottom: 0, right: t.space[4], pointerEvents: "none" }}
+                  style={{ ...(whole ? { top: t.optical.limit, right: t.optical.limit } : { top: 0, bottom: 0, right: t.space[4] }), pointerEvents: "none" }}
                 >
                   <Image
                     src={ok(i) ? check : cross}

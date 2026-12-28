@@ -57,6 +57,15 @@ test("做错时分别指出多标和漏标，再试一次保留原来的标记",
   expect(name("read")).not.toContain("漏了");
 });
 
+test("访问序列里的空和旁边的格子一样大，不互相压住", async () => {
+  const app = await start("ready");
+  await app.press("ready-content-2");
+  await app.press("ready-use-2");
+  const [given, first, second] = ["question-sequence-4", "question-blank-0", "question-blank-1"].map((id) => app.layout(id)!);
+  for (const blank of [first, second]) expect([blank.y, blank.width, blank.height]).toEqual([given.y, given.width, given.height]);
+  expect(second.x - first.x).toBe(first.x - given.x);
+});
+
 test("点选只留一处，选错时不透露正确的那处", async () => {
   const app = await start("ready");
   await app.press("ready-use-1");

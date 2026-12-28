@@ -38,6 +38,8 @@ export function Code(props: { id: string; title?: string; lines: readonly CodeLi
           const step = () => Math.round(letter() * 2);
           const on = () => props.pointed === line.id;
           const blank = props.link?.blank?.(line.id);
+          // A blank makes its row taller, and it may stand in any row.
+          const first = signal(0);
           return (
             <Line
               link={props.link}
@@ -57,7 +59,8 @@ export function Code(props: { id: string; title?: string; lines: readonly CodeLi
                   width: Math.ceil(letter() * digits),
                   textAlign: "right",
                   // A folded line keeps its number on the first row.
-                  alignSelf: folds() && !blank ? "flex-start" : undefined,
+                  alignSelf: folds() || blank ? "flex-start" : undefined,
+                  ...(blank && first() ? { lineHeight: first() } : {}),
                   color: ink("secondary"),
                 }}
               >
@@ -74,7 +77,11 @@ export function Code(props: { id: string; title?: string; lines: readonly CodeLi
                   {/* No platform draws a hanging indent, so a folding line is laid out word by word. */}
                   <View class="flex-row flex-wrap w-full" style={{ paddingLeft: step() }}>
                     {body.split(/(?<=\s)(?=\S)/).map((word, at) => (
-                      <View class="flex-row items-center" style={{ maxWidth: "100%", marginLeft: at ? 0 : -step() }}>
+                      <View
+                        class="flex-row items-center"
+                        onLayout={blank && !at ? (e) => first.set(e.bounds.size.height) : undefined}
+                        style={{ maxWidth: "100%", marginLeft: at ? 0 : -step() }}
+                      >
                         {pieces(word, blank).map((piece) =>
                           typeof piece === "string" ? (
                             <Text style={{ ...t.type.code, flexShrink: 1, color: ink("title") }}>

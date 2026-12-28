@@ -40,33 +40,45 @@ register<SequenceThing>("sequence", {
   parts: (thing) => thing.items.map((item) => item.id),
   View: (props) => (
     <View testID={props.id} class="flex-row flex-wrap" style={{ gap: t.space[4] }}>
-      {props.thing.items.map((item, i) => (
-        <View class="items-center" style={{ gap: t.space[4] }}>
-          <Part
-            id={props.id + "-" + item.id}
-            part={item.id}
-            name={"第 " + (i + 1) + " 次"}
-            text={item.text}
-            link={props.link}
-            sign="corner"
-            corner={t.radius.control}
-            rest={tint("tile")}
-            class="flex-row items-center justify-center"
-            style={{ width: scaled(t.space[48]), height: scaled(t.space[48]) }}
-          >
-            {pieces(item.text, props.link.blank?.(item.id)).map((piece) =>
-              typeof piece === "string" ? (
-                <Text style={{ ...tool.prompt, fontVariant: "tabular-nums", color: ink("title") }}>{piece}</Text>
-              ) : (
-                piece.node()
-              ),
-            )}
-          </Part>
-          <Text accessible={false} style={{ ...t.type.caption, color: ink("secondary") }}>
-            {i + 1}
-          </Text>
-        </View>
-      ))}
+      {props.thing.items.map((item, i) => {
+        const blank = props.link.blank?.(item.id);
+        const all = pieces(item.text, blank);
+        const cell = scaled(t.space[48]);
+        return (
+          <View class="items-center" style={{ gap: t.space[4] }}>
+            <If
+              when={blank && all.length === 1}
+              else={
+                <Part
+                  id={props.id + "-" + item.id}
+                  part={item.id}
+                  name={"第 " + (i + 1) + " 次"}
+                  text={item.text}
+                  link={props.link}
+                  sign="corner"
+                  corner={t.radius.control}
+                  rest={tint("tile")}
+                  class="flex-row items-center justify-center"
+                  style={{ ...(blank ? { minWidth: cell, paddingHorizontal: t.space[8] } : { width: cell }), height: cell }}
+                >
+                  {all.map((piece) =>
+                    typeof piece === "string" ? (
+                      <Text style={{ ...tool.prompt, fontVariant: "tabular-nums", color: ink("title") }}>{piece}</Text>
+                    ) : (
+                      piece.node()
+                    ),
+                  )}
+                </Part>
+              }
+            >
+              <View testID={props.id + "-" + item.id}>{blank!.node(true)}</View>
+            </If>
+            <Text accessible={false} style={{ ...t.type.caption, color: ink("secondary") }}>
+              {i + 1}
+            </Text>
+          </View>
+        );
+      })}
     </View>
   ),
 });
