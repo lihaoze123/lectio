@@ -116,7 +116,7 @@ const system = build(
           points: [
             "页与页框",
             { id: "translation", title: "地址转换", part: "程序给出的地址，在内存的哪里？", goal: "把程序给出的地址，换算成内存里的位置", aliases: "页号 页内偏移 物理地址 虚拟地址" },
-            "快表",
+            { id: "tlb", title: "快表", aliases: "TLB 联想存储器" },
             "多级页表",
             "分段",
             "段页式",
@@ -130,10 +130,10 @@ const system = build(
           practice: "replacement.practice",
           points: [
             { id: "why", title: "为什么要换页", part: "内存满了，该换出谁？", goal: "知道什么时候要换出一页", aliases: "页面置换 置换算法" },
-            { id: "fifo", title: "先进先出 FIFO", part: "谁先来，谁先走", goal: "学会按装入的先后换出", aliases: "先进先出算法 队列" },
+            { id: "fifo", title: "先进先出 FIFO", part: "谁先来，谁先走", goal: "学会按装入的先后换出", aliases: "先进先出算法 FIFO算法 队列" },
             { id: "belady", title: "Belady 异常", part: "多给一个页框，反而更糟", goal: "看看多给页框，为什么反而更糟" },
             { id: "opt", title: "最佳置换 OPT", part: "要是能预知后面", goal: "找出理论上最好的选择" },
-            { id: "lru", title: "最近最久未使用 LRU", part: "用过去猜将来", goal: "学会按上次使用的先后换出", aliases: "最近最少使用" },
+            { id: "lru", title: "最近最久未使用 LRU", part: "用过去猜将来", goal: "学会按上次使用的先后换出", aliases: "最近最少使用 LRU算法" },
             { id: "clock", title: "时钟算法", part: "记不起时间，就记一位", goal: "不记时间，也能找出很久没用的页", aliases: "CLOCK NRU 访问位 二次机会" },
             { id: "compare", title: "三种算法对比", part: "放在一起看", goal: "同一串访问，比一比各缺页几次" },
           ],
@@ -207,41 +207,3 @@ export const isPoint = (step: Step): step is Point => step.kind === "point";
 // A question names its point by the heading it was written under.
 export const teaches = (step: Step, quiz: Quiz): step is Point =>
   isPoint(step) && step.practice === quiz.file && (step.part || step.title) === quiz.task.under;
-
-export type Hit = { id: string; title: string; hint: string; step?: Step; section: Section; rank: number };
-// Points first, sections after them. A name leads straight to its place.
-export function find(book: Book, query: string): Hit[] {
-  const q = query.trim().toLowerCase();
-  if (!q) return [];
-  const rank = (title: string, more = "") => {
-    const name = title.toLowerCase();
-    if (name === q || name.split(" ").includes(q)) return 0;
-    if (name.startsWith(q)) return 1;
-    if (name.includes(q)) return 2;
-    return more.toLowerCase().includes(q) ? 3 : -1;
-  };
-  return sectionsOf(book)
-    .flatMap((section): Hit[] => {
-      const where = section.number + " " + section.title;
-      const own = rank(section.title);
-      return [
-        ...section.steps.filter(isPoint).map((step) => ({
-          id: step.id,
-          title: step.title,
-          hint: where,
-          step,
-          section,
-          rank: rank(step.title, step.aliases),
-        })),
-        {
-          id: section.id,
-          title: where,
-          hint: "第 " + (section.chapter + 1) + " 章 " + book.chapters[section.chapter].title,
-          section,
-          rank: own < 0 ? own : own + 0.5,
-        },
-      ];
-    })
-    .filter((hit) => hit.rank >= 0)
-    .sort((a, b) => a.rank - b.rank);
-}

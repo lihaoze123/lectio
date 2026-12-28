@@ -1,4 +1,4 @@
-import { Scroll, Text, View, signal, type InputRef, type JSX } from "nsh";
+import { Scroll, Text, View, computed, signal, type InputRef, type JSX } from "nsh";
 import { Button } from "nsh/base";
 import { Action } from "../../src/ui/design/button";
 import { SearchBox } from "../../src/ui/design/search";
@@ -6,9 +6,10 @@ import { compact, ink, ring, t, tint, tool, type } from "../../src/ui/design/the
 import { Bar, Bleed, Caption, Column, Flush, Keys, Row, Rows, Title, inner, pad, top, wide } from "./parts";
 import { respond } from "../../src/ui/design/motion";
 import type { Flow, Route, Scored } from "./course";
-import { Named, Strip, Tile, Tiles } from "./blocks";
+import { Named as Block, Strip, Tile, Tiles } from "./blocks";
 import { Marks, learn, onward } from "./drill";
-import { find, type Exam, type Hit, type Point } from "./outline";
+import { named, said, type Named, type Piece } from "./find";
+import type { Exam, Point } from "./outline";
 
 function Heading(props: { children: string }) {
   return (
@@ -79,7 +80,7 @@ function First(props: { id: string; title: string; flow: Flow; points: Point[]; 
         >
           <View testID={props.id + "-names"} class="flex-row flex-wrap" style={{ columnGap: t.space[32], rowGap: t.space[12] }}>
             <Each of={props.points.slice(0, shown)} key={(p) => p.id}>
-              {(p) => <Named mark={props.flow.mark(p().id)} title={p().title} />}
+              {(p) => <Block mark={props.flow.mark(p().id)} title={p().title} />}
             </Each>
           </View>
           <If when={props.points.length > shown}>
@@ -244,39 +245,52 @@ export function ChapterPage(props: { flow: Flow; index: number }) {
   );
 }
 
+// The line of the lesson, the words that were typed standing out of it.
+function Quote(props: { pieces: Piece[] }) {
+  return (
+    <Text style={{ ...t.type.nav, color: ink("secondary"), numberOfLines: 2 }}>
+      {props.pieces.map((p) => (p.lit ? <Text style={{ fontWeight: t.weight.strong, color: ink("title") }}>{p.text}</Text> : p.text))}
+    </Text>
+  );
+}
+
 export function SearchPage(props: { flow: Flow }) {
   const { flow } = props;
-  const query = signal("");
-  const hits = () => find(flow.book(), query());
+  const names = computed(() => named(flow.book(), flow.query()));
+  const lines = computed(() => said(flow.book(), flow.query(), names()));
   const back = () => flow.go("learn");
   // Straight to the lesson. A name without one still has its place on the map.
-  const go = (hit?: Hit) => {
-    if (!hit) return;
-    if (!hit.step) {
-      flow.chapter.set(hit.section.chapter);
-      return flow.show(undefined, hit.section.id);
-    }
-    if (hit.step.kind === "point" && hit.step.lesson) flow.open(hit.step);
-    else flow.show(hit.step);
+  const go = (hit: Named) => {
+    if (hit.point?.lesson) return flow.lookUp(hit.point);
+    if (hit.point) return flow.show(hit.point);
+    flow.chapter.set(hit.section.chapter);
+    flow.show(undefined, hit.section.id);
   };
+  const first = () => {
+    if (names()[0]) go(names()[0]);
+    else if (lines()[0]) flow.lookUp(lines()[0].point, lines()[0].passage);
+  };
+  // Back from a lesson the list is wanted, not the keyboard over it.
+  const anew = !flow.query();
   let field: InputRef | undefined;
   return (
     <View class="flex-1" testID="search">
+      <Keys map={{ escape: back }} />
       {/* As far down as the button on the map that leads here. */}
       <Column top={wide() ? t.space[16] : 0}>
         <Flush>
           <Bar left={<Action id="search-back" shell icon="back" iconOnly label="返回地图" onPress={back} />}>
             <SearchBox
               id="search-field"
-              value={query()}
-              change={(v) => query.set(v)}
+              value={flow.query()}
+              change={(v) => flow.query.set(v)}
               ready={(node) => {
                 if (field) return;
                 field = node;
-                requestAnimationFrame(() => node.focus());
+                if (anew) requestAnimationFrame(() => node.focus());
               }}
-              submit={() => go(hits()[0])}
-              label="查找知识点"
+              submit={first}
+              label="查找"
               placeholder="想找什么？比如 FIFO"
             />
           </Bar>
@@ -284,22 +298,40 @@ export function SearchPage(props: { flow: Flow }) {
       </Column>
       <Scroll class="flex-1" keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         <Column top={t.space[8]} bottom={t.pilot.page.end}>
-          <If
-            when={hits().length > 0}
-            else={
-              <Caption>
-                {query().trim() ? "没有找到。换个说法试试。" : "输入知识点或小节的名字，在《" + flow.book().title + "》里找。"}
-              </Caption>
-            }
-          >
-            <Rows>
-              <Each of={hits()} key={(h) => h.id}>
-                {(hit) => (
-                  <Row id={"hit-" + hit().id} title={hit().title} hint={hit().hint} onPress={() => go(hit())} />
-                )}
-              </Each>
-            </Rows>
+          <If when={!names().length && !lines().length}>
+            <Caption>
+              {flow.query().trim() ? "没有找到。换个说法试试。" : "可以输入知识点、章节，或讲义里的一个词。"}
+            </Caption>
           </If>
+          <View style={{ gap: t.gap.block }}>
+            <If when={names().length > 0}>
+              <Rows>
+                <Each of={names()} key={(h) => h.id}>
+                  {(hit) => <Row id={"hit-" + hit().id} title={hit().title} hint={hit().hint} onPress={() => go(hit())} />}
+                </Each>
+              </Rows>
+            </If>
+            <If when={lines().length > 0}>
+              <View testID="lines" style={{ gap: t.gap.label }}>
+                <Text role="header" style={{ ...t.type.control, color: ink("secondary") }}>讲义里提到</Text>
+                <Rows>
+                  {/* A new sentence is a new row: its words are not signals. */}
+                  <Each of={lines()} key={(l) => l.id + l.pieces.map((p) => (p.lit ? "[" + p.text + "]" : p.text)).join("")}>
+                    {(line) => (
+                      <Row
+                        id={"line-" + line().id}
+                        title={line().point.title}
+                        right={line().section.number}
+                        below={<Quote pieces={line().pieces} />}
+                        spoken={line().pieces.map((p) => p.text).join("")}
+                        onPress={() => flow.lookUp(line().point, line().passage)}
+                      />
+                    )}
+                  </Each>
+                </Rows>
+              </View>
+            </If>
+          </View>
         </Column>
       </Scroll>
     </View>

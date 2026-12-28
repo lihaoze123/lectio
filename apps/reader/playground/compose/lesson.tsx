@@ -1,6 +1,6 @@
 // Draws what a lesson in its sandbox asks for. The lesson sends a tree of known
 // components and gets back presses. Answers and verdicts never leave this side.
-import { Text, View, batch, computed, effect, cleanup, inputModality, signal, untracked, type Signal, type ViewStyle } from "nsh";
+import { Text, View, batch, computed, effect, cleanup, inputModality, signal, untracked, type JSX, type Signal, type ViewRef, type ViewStyle } from "nsh";
 import { Slider } from "nsh/base";
 import { Action, StepActions } from "../../src/ui/design/button";
 import { Disclosure } from "../../src/ui/design/disclosure";
@@ -14,7 +14,7 @@ import { Draft } from "../primitives/reflect";
 import { behaviours, type Held, type Run } from "./behaviours";
 import "./drawing";
 import { Part, type Link } from "./link";
-import type { Question } from "./manifest";
+import type { Passage, Question } from "./manifest";
 import { run as start } from "./sandbox";
 import { kinds, kindOf, type Thing } from "./views";
 
@@ -109,13 +109,28 @@ function passage(nodes: Live[], title: string): Live[] {
   return to < 0 ? rest : rest.slice(0, to);
 }
 
+// Where on the page a passage of the manifest stands: on its board, or in the first
+// node that holds its words. Marks and spaces are not the same on both sides.
+const bare = (text: string) => text.replace(/[*_`\\~\s]|\]\([^)]*\)|\[/g, "");
+function holds(node: Live, wanted: Passage) {
+  const p = untracked(node.props);
+  if (wanted.board) return node.type === "Board" && p.name === wanted.board;
+  // What the program fills in was left out.
+  const words = wanted.text.split(/ · |…/).map(bare).filter(Boolean);
+  const all = bare(JSON.stringify(p));
+  return node.type !== "Question" && words.length > 0 && words.every((w) => all.includes(bare(JSON.stringify(w).slice(1, -1))));
+}
+
 /** The whole lesson, or only what stands under one of its headings. */
-export function LessonPage(props: { id: string; reading: Reading; part?: string; restart: () => void }) {
+export function LessonPage(props: { id: string; reading: Reading; part?: string; seek?: Passage; restart: () => void }) {
   const { room, roots, broken } = props.reading;
   const nodes = () => (props.part === undefined ? roots() : passage(roots(), props.part));
+  // Looked for once. What the reader does on the page later does not move the mark.
+  let sought: number | undefined;
+  const found = () => (sought ??= props.seek && nodes().find((n) => holds(n, props.seek!))?.id);
   return (
     <View testID={props.id} style={{ gap: t.gap.paragraph }}>
-      <Nodes of={nodes()} room={{ ...room, first: () => (props.part === undefined ? roots()[0]?.id : undefined) }} />
+      <Nodes of={nodes()} found={found()} room={{ ...room, first: () => (props.part === undefined ? roots()[0]?.id : undefined) }} />
       <If when={!!broken()}>
         <View testID={props.id + "-broken"} accessibilityLiveRegion="polite" class="flex-row flex-wrap items-center" style={{ gap: t.gap.inline }}>
           <Text style={{ ...t.type.control, color: ink("error"), flexShrink: 1 }}>{"这份讲义停下了：" + broken()}</Text>
@@ -126,11 +141,46 @@ export function LessonPage(props: { id: string; reading: Reading; part?: string;
   );
 }
 
-function Nodes(props: { of: Live[]; room: Room }) {
+function Nodes(props: { of: Live[]; room: Room; found?: number }) {
   return (
     <Each of={props.of} key={(node) => String(node.id)}>
-      {(node) => <Draw node={untracked(node)} room={props.room} />}
+      {(node) =>
+        untracked(node).id === props.found ? (
+          <Found plain={untracked(node).type !== "Board"}>
+            <Draw node={untracked(node)} room={props.room} />
+          </Found>
+        ) : (
+          <Draw node={untracked(node)} room={props.room} />
+        )
+      }
     </Each>
+  );
+}
+
+// What a search led to. The page opens with it in view, on a ground of its own.
+// A board has one already.
+function Found(props: { plain: boolean; children: JSX.Element }) {
+  let node: ViewRef | undefined;
+  return (
+    <View
+      testID="found"
+      ref={(v) => { node = v; }}
+      onLayout={() => node?.reveal({ vertical: "center", animated: false })}
+      style={
+        props.plain
+          ? {
+              marginHorizontal: -t.space[8],
+              marginVertical: -t.space[8],
+              padding: t.space[8],
+              borderRadius: t.radius.control,
+              borderCurve: "continuous",
+              backgroundColor: ink("selected"),
+            }
+          : {}
+      }
+    >
+      {props.children}
+    </View>
   );
 }
 

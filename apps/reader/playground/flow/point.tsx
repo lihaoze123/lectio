@@ -1,4 +1,5 @@
 // One point: its part of the section's lesson, and at the end the way on.
+import type { Passage } from "../compose/manifest";
 import { Scroll, View, batch, effect, signal, type ScrollRef } from "nsh";
 import { Action } from "../../src/ui/design/button";
 import { ink, t } from "../../src/ui/design/theme";
@@ -35,11 +36,12 @@ export function Neighbours(props: { flow: Flow; point: Point; trail?: Trail; clo
   );
 }
 
-export function PointPage(props: { flow: Flow; point: Point; trail?: Trail }) {
-  const { flow, point, trail } = props;
+export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; found?: { passage?: Passage } }) {
+  const { flow, point, trail, found } = props;
   const section = sectionsOf(flow.book()).find((s) => s.id === point.section)!;
-  // Learnt before: it opens at its beginning.
-  const from = flow.isDone(point) ? 0 : flow.visit(point.id).y;
+  // Learnt before: it opens at its beginning. Looked up: at what was found.
+  const seek = found?.passage;
+  const from = seek || flow.isDone(point) ? 0 : flow.visit(point.id).y;
 
   let scroll: ScrollRef | undefined;
   const y = signal(0);
@@ -53,14 +55,14 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail }) {
   });
 
   const after = flow.following(point, trail);
-  const home = trail ? "返回清单" : "返回地图";
+  const home = trail ? "返回清单" : found ? "返回查找" : "返回地图";
   const onward = !after ? (trail ? "看完了，回清单" : "学完了，回地图") : after.kind === "drill" ? "做小节练习" : "下一个：" + after.title;
   // The set at the end of a section can wait. Nobody asks why.
   const later = () => batch(() => { flow.finish(point.id); flow.skip(after!); flow.home(); });
   const keepPlace = () => {
-    if (restored) flow.keep(point.id, { y: y() });
+    if (restored && !seek) flow.keep(point.id, { y: y() });
   };
-  const back = () => batch(() => { keepPlace(); if (trail) flow.route.set(trail.back); else flow.leaveTo(point); });
+  const back = () => batch(() => { keepPlace(); if (trail) flow.route.set(trail.back); else if (found) flow.route.set({ page: "search" }); else flow.leaveTo(point); });
 
   const near = signal(false);
   const rail = signal(true);
@@ -123,7 +125,7 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail }) {
               <Column top={top()} bottom={t.space[48]}>
                 <Heading label={section.number + " " + section.title + "　" + point.title} title={point.part.split(/(?<=，)/)} />
                 <View style={{ marginTop: t.gap.paragraph }}>
-                  <Paper point={point} />
+                  <Paper point={point} seek={seek} />
                 </View>
                 <View class="flex-row items-center justify-end" style={{ marginTop: t.pilot.gap.section, gap: t.gap.action }}>
                   <If when={after?.kind === "drill" && !flow.isDone(point)}>

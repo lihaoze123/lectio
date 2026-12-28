@@ -6,6 +6,7 @@ import { LessonPage, read, type Reading } from "../compose/lesson";
 import { lessons } from "../compose/lessons.generated";
 import { native } from "../compose/native";
 import { runLessonsIn } from "../compose/sandbox";
+import type { Passage } from "../compose/manifest";
 import type { Flow } from "./course";
 import type { Point } from "./outline";
 
@@ -41,14 +42,14 @@ export function Papers(props: { flow: Flow; children: JSX.Element }) {
   );
 }
 
-export function Paper(props: { point: Point }) {
+export function Paper(props: { point: Point; seek?: Passage }) {
   const { lesson, part } = props.point;
   const shelf = Shelved()!;
   const reading = shelf.take(lesson!);
   return (
     <View>
       <Each of={[reading()].flatMap((r) => (r ? [r] : []))} key={(r) => r}>
-        {(r) => <LessonPage id="paper" reading={untracked(r)} part={part} restart={() => shelf.restart(lesson!)} />}
+        {(r) => <LessonPage id="paper" reading={untracked(r)} part={part} seek={props.seek} restart={() => shelf.restart(lesson!)} />}
       </Each>
     </View>
   );

@@ -419,7 +419,7 @@ export function LearnMap(props: { flow: Flow }) {
           <Button
             testID="open-search"
             accessibilityLabel="查找知识点"
-            onPress={() => flow.route.set({ page: "search" })}
+            onPress={flow.search}
             class="items-center justify-center"
             style={{
               width: t.component.icon.size + 2 * t.space[16],

@@ -4,7 +4,8 @@ import { onward } from "../../playground/flow/drill";
 import { review } from "../../playground/flow/memory";
 import { isTold, quizzes } from "../../playground/flow/quizzes";
 import { lessons } from "../../playground/compose/lessons.generated";
-import { books, find, isPoint, sectionsOf, stepsOf, teaches, type Drill, type Point } from "../../playground/flow/outline";
+import { named, said } from "../../playground/flow/find";
+import { books, isPoint, sectionsOf, stepsOf, teaches, type Drill, type Point } from "../../playground/flow/outline";
 
 const phone = { width: 390, height: 844, platform: "linux", reducedMotion: true } as const;
 const desktop = { ...phone, width: 1280, height: 860 } as const;
@@ -275,10 +276,10 @@ test("题集交卷前不判题，成绩留得住", () => {
 
 test("搜索先给知识点再给小节，也认别名", () => {
   const book = books[0];
-  expect(find(book, "lru")[0].id).toBe("lru");
-  expect(find(book, "二次机会")[0].id).toBe("clock");
-  expect(find(book, "页面置换").some((h) => h.id === "os-3-4" && !h.step)).toBe(true);
-  expect(find(book, "没有这个词")).toEqual([]);
+  expect(named(book, "lru")[0].id).toBe("lru");
+  expect(named(book, "二次机会")[0].id).toBe("clock");
+  expect(named(book, "页面置换").some((h) => h.id === "os-3-4" && !h.point)).toBe(true);
+  expect(named(book, "没有这个词")).toEqual([]);
   expect(sectionsOf(book).length > 15).toBe(true);
 });
 
@@ -771,4 +772,62 @@ test("移除时可以一起清除记录，没学过的书没有记录可清", as
   expect(app.accessibility("open-os")?.name).toBe("操作系统，3.4 页面置换");
   await remove(true);
   expect(app.accessibility("open-os")?.name).toBe("操作系统，还没开始");
+});
+
+const names = (q: string) => named(books[0], q).map((h) => h.title);
+const lines = (q: string) => said(books[0], q, named(books[0], q)).map((l) => [l.point.id, l.pieces.map((p) => (p.lit ? "[" + p.text + "]" : p.text)).join("")]);
+test("查找认编号、章名、全角和空格", () => {
+  expect(names("ＬＲＵ")[0]).toBe("最近最久未使用 LRU");
+  expect(names("lru算法")[0]).toBe("最近最久未使用 LRU");
+  expect(names("tlb")).toEqual(["快表"]);
+  for (const q of ["第3章", "第 3 章", "第三章", "内存管理"]) expect(names(q)[0]).toBe("第 3 章 内存管理");
+  expect(names("3.4")).toEqual(["3.4 页面置换"]);
+  expect(names("3").slice(0, 2)).toEqual(["第 3 章 内存管理", "3.1 装入与分配"]);
+  expect(names("3.4页面置换")[0]).toBe("3.4 页面置换");
+  expect(names("   ")).toEqual([]);
+});
+test("查找讲义正文：每个知识点一条，名字命中的不重复，题目查不到", () => {
+  expect(lines("先写回磁盘")).toEqual([["clock", "改过的页，换出之前得[先写回磁盘]，没改过的可以直接丢掉。所以有的系统会在没用过的页里，先挑没改过的。"]]);
+  const fifo = lines("fifo");
+  expect(fifo.length > 0).toBe(true);
+  expect(fifo.some(([id]) => id === "fifo")).toBe(false);
+  expect(new Set(fifo.map(([id]) => id)).size).toBe(fifo.length);
+  // Two words may stand apart, the full width does not matter.
+  expect(lines("硬件 记号").map(([id]) => id)).toEqual(["clock"]);
+  // The words of a question, one of its answers, and what a set asks.
+  for (const q of ["四个页框里依次装入", "只看装入的先后", "页框越多缺页越多"]) expect(lines(q)).toEqual([]);
+});
+for (const [name, size] of [["手机", phone], ["桌面", desktop]] as const)
+  test(name + "点讲义里的一句，翻到那一段，返回还是刚才的结果，学到哪不变", async () => {
+    const app = await open("../../playground/Flow.tsx", size);
+    await app.waitFor("learn");
+    const before = app.texts("continue");
+    await app.press("open-search");
+    await app.type("search-field", "写回磁盘");
+    await app.waitFor("line-clock");
+    expect(app.accessibility("line-clock")?.name).toContain("时钟算法");
+    await app.press("line-clock");
+    await app.waitFor("found");
+    expect(app.texts("found").join("")).toContain("得先写回磁盘");
+    await app.waitUntil(() => {
+      const at = app.layout("found")!, page = app.layout("reading")!;
+      return at.y >= page.y && at.y + at.height <= page.y + page.height;
+    });
+    await app.press("point-back");
+    await app.waitFor("line-clock");
+    expect(app.value("search-field")).toBe("写回磁盘");
+    await app.press("search-back");
+    await app.waitFor("learn");
+    expect(app.texts("continue")).toEqual(before);
+    // Looked for anew, the field is empty.
+    await app.press("open-search");
+    expect(app.value("search-field")).toBe("");
+  });
+test("在教具里找到的，翻到那个教具", async () => {
+  const app = await open("../../playground/Flow.tsx", phone);
+  await app.press("open-search");
+  await app.type("search-field", "两边打平");
+  await app.press("line-belady");
+  await app.waitFor("found");
+  expect(app.texts("found").join("")).toContain("看领先是怎么丢掉的");
 });

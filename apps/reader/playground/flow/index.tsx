@@ -194,7 +194,7 @@ export function LearningFlow(props: { exit?: () => void }) {
                   return <DrillPage flow={flow} />;
                 case "point": {
                   const point = flow.step(here.id)!;
-                  return isPoint(point) ? <PointPage flow={flow} point={point} trail={here.trail} /> : <></>;
+                  return isPoint(point) ? <PointPage flow={flow} point={point} trail={here.trail} found={here.found} /> : <></>;
                 }
               }
             }}

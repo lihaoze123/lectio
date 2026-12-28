@@ -1,5 +1,6 @@
 // The rules of the learning flow, without any view. Everything lives in memory:
 // the specimen never touches a reader's records.
+import type { Passage } from "../compose/manifest";
 import { batch, signal } from "nsh";
 import { empty, passed, type Given } from "../compose/judge";
 import { isTold, quizzes, type Quiz } from "./quizzes";
@@ -78,7 +79,8 @@ export type Route =
   | { page: Tab }
   | { page: "search" }
   | { page: "settings" }
-  | { page: "point"; id: string; trail?: Trail }
+  // `found`: come from a search, to the place in the lesson if it was that that was found.
+  | { page: "point"; id: string; trail?: Trail; found?: { passage?: Passage } }
   | { page: "drill"; round: string }
   | { page: "chapter"; index: number }
   | { page: "set"; id: string };
@@ -116,6 +118,8 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
   const eras = signal<Record<string, number>>({});
   const progress = signal<Record<string, Progress>>(start === "midway" ? { [books[0].id]: midway(dayOf(clock())) } : {});
   const route = signal<Route>({ page: "learn" });
+  // What was last looked for. It is there again on the way back from a lesson.
+  const query = signal("");
   // The step whose bubble the map should already show.
   const offered = signal<string | undefined>(undefined);
   // The chapter on the map, and a section or a step to bring into view.
@@ -239,6 +243,20 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
       // The visit begins now, so leaving at once still counts as being here.
       change({ last: s.id, visits: { ...own().visits, [s.id]: visit(s.id) } });
       route.set({ page: "point", id: s.id, trail });
+    });
+  }
+  // A name leads to the lesson as the map does. A sentence is only looked up: that
+  // moves neither the place to go on from, nor the place kept in that lesson.
+  function lookUp(s: Point, passage?: Passage) {
+    batch(() => {
+      if (!passage) open(s);
+      route.set({ page: "point", id: s.id, found: { passage } });
+    });
+  }
+  function search() {
+    batch(() => {
+      query.set("");
+      route.set({ page: "search" });
     });
   }
   function show(s: Step | undefined, section?: string) {
@@ -444,6 +462,9 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
     step,
     own,
     route,
+    query,
+    search,
+    lookUp,
     offered,
     chapter,
     target,
