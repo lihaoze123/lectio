@@ -72,6 +72,7 @@ export class Stopped extends Error {
 const verbs: Record<string, string> = {
   "Steps/onNext": "点“下一步”",
   "Steps/onPrevious": "点“上一步”",
+  "Steps/onFirst": "点“播放”",
   "Choose/onChange": "换选项",
   "Slider/onChange": "拖滑块",
   "Button/onPress": "按按钮",

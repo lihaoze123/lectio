@@ -18,6 +18,8 @@ import check from "./icons/check.svg";
 import sun from "./icons/sun.svg";
 import moon from "./icons/moon.svg";
 import monitor from "./icons/monitor.svg";
+import play from "./icons/play.svg";
+import pause from "./icons/pause.svg";
 
 const glyphs = {
   panel,
@@ -38,6 +40,8 @@ const glyphs = {
   next,
   reset,
   swap,
+  play,
+  pause,
 };
 export type Glyph = keyof typeof glyphs;
 

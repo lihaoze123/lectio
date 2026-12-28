@@ -45,6 +45,25 @@ export const afterthought = () => ({
   duration: ms(t.motion.normal - t.motion.pressIn),
   easing,
 });
+// The reader's own pace for demonstrations.
+export const tempo = signal(1);
+export const explain = () => teach() / tempo();
+// A picture becomes the next one. The reader has to see who went where, so it
+// takes longer, unless the next change is already here.
+export const morph = (rapid: boolean) => ({ duration: ms(rapid ? m.teach.rapid : m.teach.morph) / tempo(), easing: "easeInOut" as const });
+// The same curve, to know how far it has come: cubic-bezier(0.42, 0, 0.58, 1).
+export function along(share: number) {
+  const curve = (s: number, a: number, b: number) => 3 * a * s * (1 - s) ** 2 + 3 * b * s * s * (1 - s) + s ** 3;
+  let [low, high] = [0, 1];
+  for (let i = 0; i < 20; i++) {
+    const s = (low + high) / 2;
+    if (curve(s, 0.42, 0.58) < share) low = s;
+    else high = s;
+  }
+  return share <= 0 ? 0 : share >= 1 ? 1 : curve(low, 0, 1);
+}
+// How long a step stays: until it has moved, and its words can have been read.
+export const dwell = (words: string) => (m.teach.morph + 800 + [...words].length * 150) / tempo();
 // A whole set that is right lights up in reading order, within the longest beat.
 export function wave(index: number, count: number) {
   if (count < 2) return 0;

@@ -8,6 +8,8 @@ const SOFT: &str = "#5A5A5E";
 const LINE: &str = "#87878A";
 const ACTION: &str = "#3455DE";
 const LIT: &str = "#E9EEFF";
+/// Red in a red-black tree. On paper without color it stays lighter than black.
+const RED: &str = "#C0392B";
 
 /// Parts that stand out: lit ones, ones to choose from, ones hidden until the answers.
 #[derive(Clone, Default)]
@@ -76,6 +78,7 @@ struct Shape {
 }
 #[derive(Deserialize)]
 struct Word {
+    on: Option<String>,
     part: Option<String>,
     text: String,
     x: f64,
@@ -263,6 +266,8 @@ pub fn drawing(it: &Drawing, marks: &Marks) -> String {
         let filled = s.shut && s.fill.as_deref() != Some("none");
         let fill = match (filled, lit, s.fill.as_deref()) {
             (false, ..) => "none",
+            (_, _, Some("red")) if !covered => RED,
+            (_, _, Some("black")) if !covered => INK,
             (_, true, _) => LIT,
             (_, _, Some("ink")) if !covered => INK,
             _ => "#fff",
@@ -319,7 +324,12 @@ pub fn drawing(it: &Drawing, marks: &Marks) -> String {
                 size: if w.small { 13.0 } else { 16.0 },
                 anchor: &w.anchor,
                 strong: w.strong || has(&w.part, Marks::lit),
-                ink: if w.small { SOFT } else { INK },
+                ink: match w.on.as_deref() {
+                    Some("ink") if has(&w.part, Marks::lit) => INK,
+                    Some(_) => "#fff",
+                    None if w.small => SOFT,
+                    None => INK,
+                },
             },
         );
     }

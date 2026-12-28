@@ -23,7 +23,7 @@
         { "file": "allotment.mdx", "title": "页框分配与抖动" }
       ]
     },
-    { "title": "附：作者画的图", "lessons": [{ "file": "route.mdx", "title": "最短路" }] }
+    { "title": "附：作者画的图", "lessons": [{ "file": "route.mdx", "title": "最短路" }, { "file": "tree.mdx", "title": "红黑树的插入" }] }
   ],
   "sets": [
     {

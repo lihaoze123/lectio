@@ -1,5 +1,7 @@
 import { expect, open, test } from "nsh/test";
 import { lessons } from "../../playground/compose/lessons.generated";
+import { along } from "../../src/ui/design/motion";
+import { bend, between, body, carried, facing, form } from "../../playground/compose/tween";
 import { t } from "../../src/ui/design/theme";
 
 const start = async (page: string, width = 1120) => {
@@ -192,6 +194,64 @@ for (const width of [1120, 320])
     await app.press("cut-check");
     await app.waitFor("drawn-scene >> " + even("断了一条路，最短路从 4 变成 5。图变了就要重新算，原来定下的距离不能照用。", width));
   });
+
+for (const width of [1120, 390])
+  test(`${width} 宽时演示能自己往下走，读者动手或滚走就停，可以调速和重播`, async () => {
+    const app = await start("moving", width);
+    const said = () => app.texts("insert-steps-label").join("");
+    const button = () => app.accessibility("insert-steps-play")?.name;
+    const until = (words: string) => app.waitUntil(() => said().includes(words));
+    const rest = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    await app.scroll("specimen-scroll", app.layout("insert")!.y - 120);
+    expect(button()).toBe("播放");
+    await app.press("insert-steps-tempo");
+    await app.press("insert-steps-tempo-2");
+    expect(app.accessibility("insert-steps-tempo")?.name).toBe("速度，2 倍");
+    expect(right(app.layout("insert-steps-next")!)).toBeLessThanOrEqual(width);
+    // The first step comes at once, the second by itself.
+    await app.press("insert-steps-play");
+    await until("4 挂到 5 下面");
+    expect(button()).toBe("暂停");
+    await until("叔叔 8 是红的");
+    await app.press("insert-steps-prev");
+    await until("4 挂到 5 下面");
+    expect(button()).toBe("播放");
+    await rest(2600);
+    expect(said()).toContain("4 挂到 5 下面");
+    // Out of sight it stops where it stands.
+    await app.press("insert-steps-play");
+    await until("叔叔 8 是红的");
+    await app.scroll("specimen-scroll", -5000);
+    await app.waitUntil(() => button() === "播放");
+    expect(said()).toContain("叔叔 8 是红的");
+    await app.scroll("specimen-scroll", app.layout("insert")!.y - 120);
+    for (let i = 0; i < 3; i++) await app.press("insert-steps-next");
+    expect(button()).toBe("重播");
+    await app.press("insert-steps-play");
+    await until("插入之前");
+    expect(button()).toBe("暂停");
+    await app.press("insert-steps-play");
+    // The tempo is kept by the app, which the next test starts anew.
+    expect(button()).toBe("播放");
+  });
+
+test("图变的时候，线头一直搭在它连的东西上", () => {
+  const round = (x: number, y: number) => form({ path: `M${x - 9} ${y}C${x - 9} ${y - 9} ${x + 9} ${y - 9} ${x + 9} ${y}C${x + 9} ${y + 9} ${x - 9} ${y + 9} ${x - 9} ${y}Z`, points: [] });
+  const line = (...at: number[]) => form({ path: `M${at[0]} ${at[1]}L${at[2]} ${at[3]}`, points: [] });
+  // Two shapes trade heights. A third line lets go of the one and takes the other.
+  const all = [body(round(0, 0), round(0, 60)), body(round(60, 60), round(60, 0))];
+  // Drawn the other way round it is the same line, and does not turn over.
+  expect(facing(line(0, 0, 60, 60), line(60, 0, 0, 60), all).at).toEqual([60, 60, 0, 0]);
+  const [was, now] = [line(30, 200, 60, 60), line(30, 200, 0, 60)];
+  const bent = bend(was, now, all);
+  for (const k of [0, 0.25, 0.5, 0.8, 1]) {
+    const [, , x, y] = between(was, now, k, bent).at;
+    const [left, other] = [60 * k, 60 - 60 * k];
+    expect(Math.abs(y - (left + ((other - left) * x) / 60)) < 1e-9).toBe(true);
+  }
+  expect(carried(line(0, 0, 60, 60), all, "from").at).toEqual([0, 60, 60, 0]);
+  expect([along(0), along(1), Math.round(along(0.5) * 100)]).toEqual([0, 1, 50]);
+});
 
 test("滑块改一个数，教具跟着变，读屏读到同样的话", async () => {
   const app = await open("../../Playground.tsx", { width: 1120, height: 3400, platform: "linux" });

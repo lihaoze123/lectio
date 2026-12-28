@@ -1,6 +1,8 @@
 // A small, safe part of SVG, turned into paths the reader draws itself.
 // Everything becomes absolute M, L, C and Z, so the reader needs no SVG parser.
 export type Shape = {
+  // The same number means the same thing in the next picture, so a change can be played.
+  key: number;
   part?: string;
   // Shut shapes can be filled. Open ones are lines.
   shut: boolean;
@@ -8,20 +10,23 @@ export type Shape = {
   // Points along the outline, to tell which shape a press is nearest to.
   // One run for each time the pen is lifted.
   points: [number, number][][];
-  fill?: "none" | "ink";
+  fill?: "none" | Fill;
   stroke?: "none";
   width?: number;
   dash?: number[];
   tip?: "end" | "start" | "both";
 };
-export type Label = { part?: string; text: string; x: number; y: number; anchor: "start" | "middle" | "end"; small: boolean; strong: boolean };
+// Red and black are told apart in a red-black tree, so they stay what they are in the dark.
+type Fill = "ink" | "red" | "black";
+// `on` is the solid color a label stands on.
+export type Label = { key: number; on?: Fill; part?: string; text: string; x: number; y: number; anchor: "start" | "middle" | "end"; small: boolean; strong: boolean };
 export type Named = { id: string; name: string };
 export type Picture = { width: number; height: number; shapes: Shape[]; labels: Label[]; parts: Named[] };
 
 type Matrix = [number, number, number, number, number, number];
 type Point = [number, number];
 type Seg = { op: "M" | "L" | "Z"; p: Point[] } | { op: "C"; p: Point[] };
-export type Tag = { name: string; attrs: Record<string, unknown>; children: Tag[]; text: string; node: unknown };
+export type Tag = { key: number; name: string; attrs: Record<string, unknown>; children: Tag[]; text: string; node: unknown };
 type Say = (node: unknown, message: string) => void;
 
 const times = (a: Matrix, b: Matrix): Matrix => [
@@ -183,6 +188,12 @@ function sample(segs: Seg[]): Point[][] {
   return runs;
 }
 
+const inside = (run: Point[], x: number, y: number) =>
+  run.reduce((odd, [a, b], i) => {
+    const [c, d] = run[(i || run.length) - 1];
+    return b > y !== d > y && x < ((c - a) * (y - b)) / (d - b) + a ? !odd : odd;
+  }, false);
+
 const look = ["fill", "stroke", "stroke-width", "stroke-dasharray", "stroke-linecap", "stroke-linejoin", "marker-start", "marker-end"];
 const type = ["text-anchor", "dominant-baseline", "font-size", "font-weight"];
 const own: Record<string, string[]> = {
@@ -196,7 +207,7 @@ const own: Record<string, string[]> = {
   path: ["d"],
   text: ["x", "y", "dx", "dy"],
 };
-const inks = ["currentcolor", "black", "#000", "#000000"];
+const inks: Record<string, Fill> = { currentcolor: "ink", black: "black", "#000": "black", "#000000": "black", red: "red" };
 
 export function picture(svg: Tag, say: Say): Picture {
   const box = numbers(String(svg.attrs.viewBox ?? ""));
@@ -250,9 +261,9 @@ export function picture(svg: Tag, say: Say): Picture {
       const v = style[name];
       if (v === undefined || v === "none") return v as "none" | undefined;
       const low = String(v).toLowerCase();
-      if (inks.includes(low)) return "ink" as const;
+      if (inks[low] && (name === "fill" || low !== "red")) return inks[low];
       if (low === "white" || low === "#fff" || low === "#ffffff") return undefined;
-      say(tag.node, name + " 不能写死颜色 “" + v + "”，深色模式会看不清。请删掉，或写 currentColor");
+      say(tag.node, name + " 不能写死颜色 “" + v + "”，深色模式会看不清。请删掉，或写 currentColor。" + (name === "fill" ? "要分红黑两种，写 red 和 black" : ""));
       return undefined;
     };
     if (tag.name === "text") {
@@ -266,7 +277,7 @@ export function picture(svg: Tag, say: Say): Picture {
       if (!["start", "middle", "end"].includes(anchor)) say(tag.node, "text-anchor 只能是 start、middle 或 end");
       color("fill");
       const weight = String(style["font-weight"] ?? "");
-      out.labels.push({ part, text: tag.text, x, y, anchor: anchor as Label["anchor"], small: size < 15, strong: weight === "bold" || Number(weight) >= 500 });
+      out.labels.push({ key: tag.key, part, text: tag.text, x, y, anchor: anchor as Label["anchor"], small: size < 15, strong: weight === "bold" || Number(weight) >= 500 });
       return;
     }
 
@@ -308,6 +319,7 @@ export function picture(svg: Tag, say: Say): Picture {
     const wide = style["stroke-width"] === undefined ? undefined : parseFloat(String(style["stroke-width"]));
     const dash = style["stroke-dasharray"] === undefined || style["stroke-dasharray"] === "none" ? undefined : numbers(String(style["stroke-dasharray"]));
     out.shapes.push({
+      key: tag.key,
       part,
       shut,
       path: segs.map((s) => s.op + s.p.map((p) => p.map(short).join(" ")).join(" ")).join(""),
@@ -323,6 +335,10 @@ export function picture(svg: Tag, say: Say): Picture {
   const kept: Kept = {};
   for (const name of [...look, ...type]) if (svg.attrs[name] !== undefined) kept[name] = svg.attrs[name];
   for (const child of svg.children) visit(child, move, kept);
+  for (const label of out.labels) {
+    const under = out.shapes.findLast((s) => s.shut && s.fill !== "none" && s.points.some((run) => inside(run, label.x, label.y)));
+    if (under?.fill && under.fill !== "none") label.on = under.fill;
+  }
   for (const s of out.shapes) if (!s.part) delete s.part;
   for (const s of out.labels) if (!s.part) delete s.part;
   return out;

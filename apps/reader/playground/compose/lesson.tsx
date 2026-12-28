@@ -4,7 +4,7 @@ import { Text, View, batch, computed, effect, cleanup, inputModality, signal, un
 import { Slider } from "nsh/base";
 import { Action, StepActions } from "../../src/ui/design/button";
 import { Disclosure } from "../../src/ui/design/disclosure";
-import { respond, teach } from "../../src/ui/design/motion";
+import { explain, respond } from "../../src/ui/design/motion";
 import { Modes } from "../../src/ui/design/samples";
 import { Formulas, Heading, Section } from "../../src/ui/design/type";
 import { depth, ink, ring, t, tint, tool, type Ink } from "../../src/ui/design/theme";
@@ -14,6 +14,7 @@ import { Draft } from "../primitives/reflect";
 import { behaviours, type Held, type Run } from "./behaviours";
 import "./drawing";
 import { Part, type Link } from "./link";
+import { Player } from "./player";
 import { Example, Pitfall } from "../content/prose";
 import { Formula, InText, Prose } from "./words";
 import type { Passage, Plan, Question } from "./manifest";
@@ -28,6 +29,8 @@ type Live = { id: number; type: string; props: Signal<Props>; kids: Signal<Live[
 type Room = {
   name: string;
   send: (call: Call, ...args: unknown[]) => void;
+  /** The demonstration that goes on by itself. */
+  playing: Signal<string | undefined>;
   run: (name: string, parts: () => readonly string[]) => Run;
   /** Only on the page itself, not on a board. */
   first?: () => number | undefined;
@@ -154,9 +157,15 @@ export function read(id: string, lesson: Runs): Reading {
     vm.close();
     coming?.close();
   });
+  const playing = signal<string | undefined>(undefined);
   const room: Room = {
     name: id,
-    send: (call, ...args) => tell({ ...call, args }),
+    // Only a player goes on after a press: it sets this again.
+    send: (call, ...args) => {
+      playing.set(undefined);
+      tell({ ...call, args });
+    },
+    playing,
     run(name, of) {
       parts[name] = of;
       return untracked(runs)[name];
@@ -384,19 +393,33 @@ function Draw(props: { node: Live; room: Room }) {
       );
     case "Steps": {
       const id = room.name + "-" + untracked(() => p<string>("name"));
+      const plays = untracked(() => !!p("play"));
       return (
-        <View class="flex-row flex-wrap items-center justify-between" style={{ gap: t.gap.inline }}>
+        <View class={plays ? "" : "flex-row flex-wrap items-center justify-between"} style={{ gap: plays ? t.gap.paragraph : t.gap.inline }}>
           <Text testID={id + "-label"} accessibilityLiveRegion="polite" style={{ ...tool.content, flexShrink: 1, color: ink("title") }}>
             {p<string>("text")}
           </Text>
-          <View class="ml-auto">
-            <StepActions
-              id={id}
-              first={p("first")}
-              last={p("last")}
-              previous={() => room.send(p("onPrevious"))}
-              next={() => room.send(p("onNext"))}
-            />
+          <View class={plays ? "flex-row flex-wrap items-center justify-between" : "ml-auto"} style={{ gap: t.gap.inline }}>
+            <If when={plays}>
+              <Player
+                id={id}
+                playing={room.playing}
+                now={p<number>("now")}
+                text={p<string>("text")}
+                last={p<boolean>("last")}
+                first={() => room.send(p("onFirst"))}
+                next={() => room.send(p("onNext"))}
+              />
+            </If>
+            <View class="ml-auto">
+              <StepActions
+                id={id}
+                first={p("first")}
+                last={p("last")}
+                previous={() => room.send(p("onPrevious"))}
+                next={() => room.send(p("onNext"))}
+              />
+            </View>
           </View>
         </View>
       );
@@ -447,7 +470,7 @@ function Draw(props: { node: Live; room: Room }) {
             // Moved, not laid out again, so that a new place is reached and not jumped to.
             transform: [{ translateX: length("left") ?? 0 }, { translateY: length("top") ?? 0 }, { rotate: p<number>("rotate") ?? 0 }],
             transitionProperty: "transform",
-            transitionDuration: teach(),
+            transitionDuration: explain(),
             borderRadius: p("round") === "full" ? scaled(Math.min(p<number>("width") ?? 999, p<number>("height") ?? 999)) / 2 : corners[p<string>("round")],
             borderCurve: "continuous",
             backgroundColor: grounds[p<string>("tone") ?? "plain"](),
@@ -602,14 +625,15 @@ function Shown(props: { node: Live; room: Room }) {
     loose: true,
   };
   const held = computed(() => JSON.stringify(thingOf(node)));
+  const stays = !!kindOf(untracked(() => thingOf(node))).stays;
   const loose = !!room.first;
   return (
     <View style={{ paddingVertical: loose ? free.figure : 0 }}>
-    <Each of={[held()]} key={(it) => it}>
+    <Each of={[held()]} key={(it) => (stays ? "" : it)}>
       {(it) => {
-        const thing = JSON.parse(untracked(it)) as Thing;
-        const { View: Draw } = kindOf(thing);
-        return <Draw id={room.name + "-" + thing.id} thing={thing} link={link} loose={loose} />;
+        const thing = computed(() => JSON.parse(it()) as Thing);
+        const { View: Draw } = kindOf(untracked(thing));
+        return <Draw id={room.name + "-" + thing().id} thing={thing()} link={link} loose={loose} />;
       }}
     </Each>
     </View>

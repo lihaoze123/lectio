@@ -23,7 +23,7 @@ import { Primitive, primitives } from "./primitives";
 import { Skeleton } from "./skeleton";
 import { Room } from "./stage";
 import { Content } from "./content";
-import { Allotment, Demand, Drawn, Linked, Own, Paging, Ready, Whole } from "./compose";
+import { Allotment, Demand, Drawn, Linked, Moving, Own, Paging, Ready, Whole } from "./compose";
 import { LearningFlow } from "./flow";
 
 const lecture = { id: "lesson", title: "交互讲义", book: "虚拟内存", icon: "book" } as const;
@@ -52,6 +52,7 @@ const groups = [
       { id: "ready", title: "直接用", icon: "marker" },
       { id: "linked", title: "自由组合", icon: "match" },
       { id: "drawn", title: "作者画的图", icon: "path" },
+      { id: "moving", title: "会动的图", icon: "motion" },
       { id: "own", title: "自己写教具", icon: "assemble" },
     ],
   },
@@ -282,6 +283,9 @@ function Samples(props: { openFlow: () => void }) {
             </If>
             <If when={active() === "linked"}>
               <Linked />
+            </If>
+            <If when={active() === "moving"}>
+              <Moving />
             </If>
             <If when={active() === "drawn"}>
               <Drawn />

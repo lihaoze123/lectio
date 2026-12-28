@@ -92,6 +92,12 @@ const jobs = [
     await p.press("下载 .lectio");
     const saved = await p.js(`(async () => { if (!window.__saved) return; const b = document.getElementById("lectio-package").textContent.trim(); return [window.__saved[0], b.length]; })()`);
     check("能取回 .lectio", saved?.[0]?.endsWith(".lectio") && saved[1] > 1000, JSON.stringify(saved));
+    await p.press("3.2 红黑树的插入");
+    await p.until("插入 4，看它怎么一步步修好");
+    await p.press("播放");
+    check("演示能自己往下走", await p.until("叔叔 8 是红的"), await p.js("document.body.innerText"));
+    await wait(700);
+    await p.shot("book-tree");
     check("一次网络请求都没有", !p.asked.length, p.asked.join());
     check("没有报错", !p.errors.length, p.errors.join("\n"));
     await p.close();

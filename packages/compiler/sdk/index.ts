@@ -136,14 +136,18 @@ function useOne(p: Several & At, of: FunctionComponent<One>, name: string) {
   useLayoutEffect(() => {
     if (now && value !== undefined && now.id !== value) set(now.id);
     const leads = left.flatMap((o) => (o.light ? [{ light: o.light, go: () => set(o.id) }] : []));
-    const next: Lamp = { light: now?.light, all: all.flatMap((o) => o.light ?? []), leads };
+    // What a step lights may come only with that step. The compiler walks them all.
+    const next: Lamp = { light: now?.light, all: now?.light ? [now.light] : [], leads };
     const plain = (l?: Lamp) => JSON.stringify([l?.light, l?.leads]);
     if (lamps && plain(lamps.peek()[key]) !== plain(next)) lamps.value = { ...lamps.peek(), [key]: next };
   });
   return { all, left, at: now ? left.indexOf(now) : 0, set };
 }
-/** `handout` names the steps to print a picture of. Left out: the last one. */
-export const Steps = kit<Several & { handout?: string[] }>("Steps", "name value onChange handout", (p) => {
+/**
+ * `handout` names the steps to print a picture of. Left out: the last one.
+ * `play` lets the reader have the steps go on by themselves.
+ */
+export const Steps = kit<Several & { play?: boolean; handout?: string[] }>("Steps", "name value onChange play handout", (p) => {
   const { all, left, at, set } = useOne(p, Step, "Step");
   const wanted = p.handout;
   if (wanted !== undefined && !(Array.isArray(wanted) && wanted.length)) say(p.__at, "<Steps> 的 handout 要写成一组步骤的 id");
@@ -155,7 +159,7 @@ export const Steps = kit<Several & { handout?: string[] }>("Steps", "name value 
     ...(Array.isArray(wanted) && { prints: wanted.filter((id) => left.some((o) => o.id === id)).map((id) => () => set(id)) }),
   };
   const go = (by: number) => () => left[at + by] && set(left[at + by].id);
-  return host("Steps", { name: p.name ?? "steps", text: left[at].text, first: at === 0, last: at === left.length - 1, onPrevious: go(-1), onNext: go(1), at: p.__at, ...paper });
+  return host("Steps", { name: p.name ?? "steps", text: left[at].text, first: at === 0, last: at === left.length - 1, onPrevious: go(-1), onNext: go(1), ...(p.play && { play: true, now: at, onFirst: () => set(left[0].id) }), at: p.__at, ...paper });
 });
 export const Choose = kit<Several & { label: string }>("Choose", "name label value onChange", (p) => {
   const { left, at, set } = useOne(p, Option, "Option");

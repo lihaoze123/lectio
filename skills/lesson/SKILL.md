@@ -87,7 +87,7 @@ import { Point } from "lectio";
 `<Drawing>`　放标准 SVG。`alt` 说给看不见图的人听，`caption` 是图下面的一句话，只说图里是什么，结论写在正文里。
 
 - 可以用数组和函数生成，坐标算出来比手写可靠。
-- 不写颜色，应用会配浅色和深色。封闭的图形平常不写 `fill`，`fill="none"` 是透明的，`fill="currentColor"` 是实心的。要突出一格，把边线加粗，写 `strokeWidth="3"`。
+- 不写颜色，应用会配浅色和深色。封闭的图形平常不写 `fill`，`fill="none"` 是透明的，`fill="currentColor"` 是实心的。只有红黑本身有含义时，例如红黑树，才写 `fill="red"` 和 `fill="black"`，压在上面的字会自动换成白色。要突出一格，把边线加粗，写 `strokeWidth="3"`。
 - 宽度以 340 左右为宜，手机上才不用缩小。文字默认 16，小字写 `fontSize="13"`。一个汉字和字号一样宽，照这个算放不放得下。
 - 能用 `rect`、`circle`、`ellipse`、`line`、`polyline`、`polygon`、`path`、`text`、`g`，箭头照下面的例子写 `marker`，样子由应用统一画，箭头尖落在线的终点。
 - 图形要能点亮或作答，就给它 `id`，里面加 `<title>` 写名字。
@@ -195,6 +195,38 @@ import { Board, Pitfall } from "lectio";
 `<Board>`　放教具的底板。开头写一句话，告诉读者看什么，例如“看 6 每次和谁换”。这一句也会印在纸上，所以不写“点一下”“拖动”，也不放进 `<Screen>`。
 
 `<Steps>` 和 `<Step>`　一步步走。每步写一句话，`highlight` 写明这一步点亮哪份内容的哪几处。代码用行的记号，表格用 `行号-列号`，序列用第几个（从 1 数），图用图形的 `id`，自己写的组件用 `<Part>` 的 `id`。
+
+- 加上 `play`，读者可以让它自己往下走，也能调速。每步停多久由应用按字数算。连起来看才明白的过程才加，每步都要停下来想的不加。
+- `<Drawing>` 里的图从一步变到下一步时，应用会补出中间的过程，移动、变色、出现和消失都有。你只画每一步的样子。用 `map` 画的图形要写 `key`，同一个东西每一步用同一个 `key`，应用靠它认出谁去了哪里。连线也要写，改接到别处的线仍用原来的 `key`，画到圆心就会一直跟着圆走。`viewBox` 每一步要一样。
+- 图的一步里才出现的部位，只能在那一步点亮。
+
+````mdx
+import { Board, Drawing, Step, Steps, signal } from "lectio";
+
+export const at = signal("before");
+export const list = { before: [3, 1, 2], first: [1, 3, 2], second: [1, 2, 3] };
+
+<Board name="bubble">
+  看 3 怎么一步步换到最后。
+
+  <Drawing alt={`三个数，从左到右是 ${list[at.value].join("、")}`}>
+    <svg viewBox="0 0 200 60">
+      {[1, 2, 3].map((n) => (
+        <g key={n} id={"n" + n}>
+          <circle cx={40 + 60 * list[at.value].indexOf(n)} cy="30" r="20" />
+          <text x={40 + 60 * list[at.value].indexOf(n)} y="30" textAnchor="middle" dominantBaseline="central">{n}</text>
+        </g>
+      ))}
+    </svg>
+  </Drawing>
+
+  <Steps value={at} play>
+    <Step id="before" highlight={["n3", "n1"]}>3 比 1 大，要换</Step>
+    <Step id="first" highlight={["n3", "n2"]}>3 比 2 大，还要换</Step>
+    <Step id="second" highlight={["n3"]}>3 到了最后</Step>
+  </Steps>
+</Board>
+````
 
 `<Choose>` 和 `<Option>`　在几种情况里选一种。`<Option>` 也用来写 `<Pick>` 的文字选项。
 
@@ -385,7 +417,7 @@ import { Blank, Feedback, Fill, Hint, Right, Wrong } from "lectio";
 <Link> onPress: () => void
 <Step> id: string; when?: unknown; highlight?: string[] | Record<string, string[]>
 <Option> id: string; when?: unknown; highlight?: string[] | Record<string, string[]>
-<Steps> name?: string; value?: string | Signal<string>; onChange?: (id: string) => void; handout?: string[]
+<Steps> name?: string; value?: string | Signal<string>; onChange?: (id: string) => void; play?: boolean; handout?: string[]
 <Choose> name?: string; value?: string | Signal<string>; onChange?: (id: string) => void; label: string
 <Use> id: string
 <Code> id?: string; language?: string

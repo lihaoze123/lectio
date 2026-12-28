@@ -74,6 +74,7 @@ function table(el: El, p: Record<string, unknown>) {
   return { label: (p.label as string) ?? columns.map((c) => c.name).join("、"), use: p.use ?? "compare", columns, rows };
 }
 const tag = (el: El): Tag => ({
+  key: el.id,
   name: el.localName,
   node: el,
   attrs: Object.fromEntries(

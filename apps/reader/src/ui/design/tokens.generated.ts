@@ -371,7 +371,10 @@ export const tokens = {
         "dangerPressed": "#9C2B1D",
         "dangerEdge": "#84210F",
         "dangerGlint": "#E48472",
-        "onDanger": "#FFFFFF"
+        "onDanger": "#FFFFFF",
+        "shapeRed": "#C0392B",
+        "shapeBlack": "#1C1C1E",
+        "onShape": "#FFFFFF"
       },
       "dark": {
         "canvas": "#161617",
@@ -396,7 +399,10 @@ export const tokens = {
         "dangerPressed": "#F29784",
         "dangerEdge": "#C76C5A",
         "dangerGlint": "#FFD9D1",
-        "onDanger": "#3B0D06"
+        "onDanger": "#3B0D06",
+        "shapeRed": "#C8473A",
+        "shapeBlack": "#0C0C0D",
+        "onShape": "#FFFFFF"
       }
     },
     "shadow": {
@@ -425,6 +431,7 @@ export const tokens = {
       "teach": {
         "single": 180,
         "total": 300,
+        "morph": 600,
         "rapid": 100,
         "leave": 100,
         "shiftAt": 60,

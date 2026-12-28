@@ -307,7 +307,10 @@
         "dangerPressed": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.611765, 0.168627, 0.113725], "hex": "#9C2B1D", "alpha": 1}},
         "dangerEdge": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.517647, 0.129412, 0.058824], "hex": "#84210F", "alpha": 1}},
         "dangerGlint": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.894118, 0.517647, 0.447059], "hex": "#E48472", "alpha": 1}},
-        "onDanger": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [1.0, 1.0, 1.0], "hex": "#FFFFFF", "alpha": 1}}
+        "onDanger": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [1.0, 1.0, 1.0], "hex": "#FFFFFF", "alpha": 1}},
+        "shapeRed": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.752941, 0.223529, 0.168627], "hex": "#C0392B", "alpha": 1}},
+        "shapeBlack": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.109804, 0.109804, 0.117647], "hex": "#1C1C1E", "alpha": 1}},
+        "onShape": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [1.0, 1.0, 1.0], "hex": "#FFFFFF", "alpha": 1}}
       },
       "dark": {
         "canvas": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.086275, 0.086275, 0.090196], "hex": "#161617", "alpha": 1}},
@@ -332,7 +335,10 @@
         "dangerPressed": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.94902, 0.592157, 0.517647], "hex": "#F29784", "alpha": 1}},
         "dangerEdge": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.780392, 0.423529, 0.352941], "hex": "#C76C5A", "alpha": 1}},
         "dangerGlint": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [1.0, 0.85098, 0.819608], "hex": "#FFD9D1", "alpha": 1}},
-        "onDanger": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.231373, 0.05098, 0.023529], "hex": "#3B0D06", "alpha": 1}}
+        "onDanger": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.231373, 0.05098, 0.023529], "hex": "#3B0D06", "alpha": 1}},
+        "shapeRed": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.784314, 0.278431, 0.227451], "hex": "#C8473A", "alpha": 1}},
+        "shapeBlack": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.047059, 0.047059, 0.05098], "hex": "#0C0C0D", "alpha": 1}},
+        "onShape": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [1.0, 1.0, 1.0], "hex": "#FFFFFF", "alpha": 1}}
       }
     },
     "shadow": {
@@ -345,7 +351,7 @@
       "respond": {"press": {"$type": "duration", "$value": "{motion.pressIn}"}, "rest": {"$type": "duration", "$value": "{motion.fast}"}},
       "place": {"$type": "duration", "$value": "{motion.normal}"},
       "settle": {"stiffness": {"$type": "number", "$value": 520}, "damping": {"$type": "number", "$value": 32}},
-      "teach": {"single": {"$type": "duration", "$value": "{motion.normal}"}, "total": {"$type": "duration", "$value": {"value": 300, "unit": "ms"}}, "rapid": {"$type": "duration", "$value": "{motion.fast}"}, "leave": {"$type": "duration", "$value": {"value": 100, "unit": "ms"}}, "shiftAt": {"$type": "duration", "$value": {"value": 60, "unit": "ms"}}, "arriveAt": {"$type": "duration", "$value": {"value": 140, "unit": "ms"}}, "beat": {"$type": "duration", "$value": {"value": 160, "unit": "ms"}}, "wave": {"$type": "duration", "$value": {"value": 40, "unit": "ms"}}},
+      "teach": {"single": {"$type": "duration", "$value": "{motion.normal}"}, "total": {"$type": "duration", "$value": {"value": 300, "unit": "ms"}}, "morph": {"$type": "duration", "$value": {"value": 600, "unit": "ms"}, "$description": "图从一步的样子变到下一步，读者要看清谁去了哪里。"}, "rapid": {"$type": "duration", "$value": "{motion.fast}"}, "leave": {"$type": "duration", "$value": {"value": 100, "unit": "ms"}}, "shiftAt": {"$type": "duration", "$value": {"value": 60, "unit": "ms"}}, "arriveAt": {"$type": "duration", "$value": {"value": 140, "unit": "ms"}}, "beat": {"$type": "duration", "$value": {"value": 160, "unit": "ms"}}, "wave": {"$type": "duration", "$value": {"value": 40, "unit": "ms"}}},
       "enter": {"tip": {"$type": "duration", "$value": "{motion.fast}"}, "content": {"$type": "duration", "$value": "{motion.fast}"}, "menu": {"$type": "duration", "$value": {"value": 150, "unit": "ms"}}, "scale": {"$type": "number", "$value": 0.97}, "shift": {"$type": "dimension", "$value": "{space.4}"}},
       "exit": {"$type": "duration", "$value": "{motion.fast}"}
     },

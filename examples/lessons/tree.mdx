@@ -1,0 +1,78 @@
+import { Board, Mark, Point, Right, Step, Steps, Wrong, signal } from "lectio";
+import { Picture, add, black, flip, red, turnLeft, turnRight } from "./tree";
+
+export const turn = signal("before");
+export const small = black(20, black(10), black(40, black(30), black(50)));
+export const turned = { before: small, after: turnLeft(small, 20) };
+
+export const now = signal("start");
+export const start = black(11, red(2, black(1), black(7, red(5), red(8))), black(14, undefined, red(15)));
+export const insert = add(start, 4);
+export const recolor = flip(insert, 5, 8, 7);
+export const left = turnLeft(recolor, 2);
+export const swap = flip(left, 7, 11);
+export const right = turnRight(swap, 11);
+export const trees = { start, insert, recolor, left, swap, right };
+
+# 红黑树的插入
+
+<Point id="red-black" title="红黑树的插入" goal="看懂旋转和变色怎样让树重新合规" aliases="红黑树 旋转 左旋 右旋" />
+
+**红黑树**是一种不会长歪的二叉搜索树。它给每个节点涂上红色或黑色，并守住三条规矩：
+
+- 根是黑的。
+- 红节点的孩子不能是红的。
+- 从一个节点往下走到空位，不管走哪条路，经过的黑节点一样多。
+
+插入会破坏规矩，修回来只靠两招，变色和旋转。
+
+## 旋转
+
+<Point id="rotation" title="旋转" goal="看清旋转时谁换了父节点" />
+
+**左旋**把右孩子提上来，原来的节点变成它的左孩子。
+
+<Board name="turn">
+  以 20 为轴左旋，留意 30。
+
+  <Picture tree={turned[turn.value]} rows={3} plain alt="二叉搜索树，左旋前根是 20，左旋后根是 40" />
+
+  <Steps value={turn} handout={["before", "after"]}>
+    <Step id="before" highlight={["n30"]}>30 是 40 的左孩子</Step>
+    <Step id="after" highlight={["n30"]}>40 上来，20 下去，30 改挂到 20 下面</Step>
+  </Steps>
+</Board>
+
+30 比 20 大、比 40 小，挂在哪边都合适。所以旋转以后，它仍然是一棵二叉搜索树。
+
+<Mark name="moved" among={["n10", "n25", "n40"]} answer={["n25"]}>
+  右旋正好反过来，把左孩子提上来。以 30 为轴右旋，10、25、40 里哪个会换父节点？
+
+  <Picture id="other" tree={black(30, black(20, black(10), black(25)), black(40))} rows={3} plain alt="二叉搜索树，根是 30，左孩子 20，右孩子 40，20 的孩子是 10 和 25" />
+
+  <Right>20 上来以后，右边的位置要让给 30。25 就改挂到 30 的左边。</Right>
+  <Wrong>20 上来以后，它的右孩子会是 30。看看原来占着这个位置的是谁。</Wrong>
+</Mark>
+
+## 插入 4
+
+<Point id="insert-fix" title="插入后的修复" goal="学会按叔叔的颜色决定怎么修" />
+
+新节点先涂成红色，这样各条路上的黑节点数不变，只可能出现两个红节点相连。怎么修，看父节点的兄弟，也就是**叔叔**，是什么颜色。
+
+<Board name="insert">
+  插入 4，看它怎么一步步修好。
+
+  <Picture tree={trees[now.value]} rows={5} alt="红黑树插入 4 的过程" />
+
+  <Steps value={now} play handout={["insert", "recolor", "left", "right"]}>
+    <Step id="start">插入之前，三条规矩都守住了</Step>
+    <Step id="insert" highlight={["n4", "n5"]}>4 挂到 5 下面，两个红节点连在一起</Step>
+    <Step id="recolor" highlight={["n7", "n2"]}>叔叔 8 是红的，5 和 8 变黑，7 变红。现在轮到 7 和 2 相连</Step>
+    <Step id="left" highlight={["n7", "n2"]}>叔叔 14 是黑的，改用旋转。先以 2 为轴左旋，让两个红节点排在同一侧</Step>
+    <Step id="swap" highlight={["n7", "n11"]}>7 变黑，11 变红，准备再转一次</Step>
+    <Step id="right" highlight={["n7", "n11"]}>以 11 为轴右旋，7 成了根，三条规矩又都守住了</Step>
+  </Steps>
+</Board>
+
+叔叔是红的，变色就够了，问题会往上移两层。叔叔是黑的，最多转两次就结束。

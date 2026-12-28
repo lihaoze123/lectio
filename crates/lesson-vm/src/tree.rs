@@ -56,11 +56,11 @@ shapes! {
     Pitfall { markdown: String }
     Example { question: String, steps: Vec<String>, result: String }
     Notes { items: Vec<String> }
-    /// What only a printed version needs comes last: `prints`, `texts` and `now`.
+    /// What only a printed version needs comes last: `prints` and `texts`.
     Board { name: String, label: Option<String>, prints: Option<Vec<Call>> }
     Question { name: String }
     Choose { name: String, label: String, labels: Vec<String>, value: usize, on_change: Call }
-    Steps { name: String, text: String, first: bool, last: bool, on_previous: Call, on_next: Call, texts: Option<Vec<String>>, now: Option<usize>, prints: Option<Vec<Call>> }
+    Steps { name: String, text: String, first: bool, last: bool, on_previous: Call, on_next: Call, #[serde(default)] play: bool, on_first: Option<Call>, texts: Option<Vec<String>>, now: Option<usize>, prints: Option<Vec<Call>> }
     /// Parts that are lit now, and parts that lead somewhere when pressed.
     Spots { lit: Vec<String>, leads: Vec<String>, on_part: Call }
     Line { id: String, text: String }
@@ -73,8 +73,8 @@ shapes! {
     Edge { id: String, points: Vec<[f64; 2]>, label: Option<String>, label_at: Option<[f64; 2]>, #[serde(default)] dashed: bool, #[serde(default)] plain: bool }
     Plan { width: f64, height: f64, nodes: Vec<Vertex>, edges: Vec<Edge> }
     Diagram { id: String, label: String, caption: Option<String>, wide: Plan, tall: Plan, spots: Option<Spots> }
-    Shape { part: Option<String>, shut: bool, path: String, points: Vec<Vec<[f64; 2]>>, fill: Option<String>, stroke: Option<String>, width: Option<f64>, dash: Option<Vec<f64>>, tip: Option<String> }
-    Word { part: Option<String>, text: String, x: f64, y: f64, anchor: String, small: bool, strong: bool }
+    Shape { key: usize, part: Option<String>, shut: bool, path: String, points: Vec<Vec<[f64; 2]>>, fill: Option<String>, stroke: Option<String>, width: Option<f64>, dash: Option<Vec<f64>>, tip: Option<String> }
+    Word { key: usize, on: Option<String>, part: Option<String>, text: String, x: f64, y: f64, anchor: String, small: bool, strong: bool }
     Spot { id: String, name: String }
     Drawing { id: String, label: String, caption: Option<String>, width: f64, height: f64, shapes: Vec<Shape>, labels: Vec<Word>, parts: Vec<Spot>, spots: Option<Spots> }
     Part { part: String, name: String, note: Option<String>, #[serde(default)] lit: bool, on_press: Option<Call>, width: Option<f64>, height: Option<f64> }

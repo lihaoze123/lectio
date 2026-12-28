@@ -19,6 +19,8 @@ export type Shown<T extends Thing = Thing> = {
 export type Kind<T extends Thing = Thing> = {
   parts: (thing: T) => readonly string[];
   View: (props: Shown<T>) => JSX.Element;
+  /** Takes a changed thing in place, to play the change. The others are drawn anew. */
+  stays?: boolean;
 };
 export const kinds: Record<string, Kind<never>> = {};
 export function register<T extends Thing>(name: string, kind: Kind<T>) {

@@ -451,6 +451,8 @@ function Geometry() {
 // Every icon there is. One that is added and not named here fails the type check.
 const named: Record<SymbolName, string> = {
   path: "学习、连线",
+  play: "播放",
+  pause: "暂停",
   quiz: "练习",
   shelf: "书架",
   gear: "设置",

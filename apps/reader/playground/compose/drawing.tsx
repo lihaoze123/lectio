@@ -1,18 +1,21 @@
 // A picture an author drew as SVG. The compiler turned it into plain paths, and
 // every shape with an id became a part. Colors are ours, so states keep meaning.
-import { Canvas, Path2D, Scroll, Text, View, signal, type CanvasRenderingContext2D } from "nsh";
+import { Canvas, Scroll, Text, View, computed, createAnimatedValue, effect, signal, untracked, type AnimatedNode, type AnimatedValue, type CanvasRenderingContext2D } from "nsh";
 import { Button } from "nsh/base";
 import { hit, ink, ring, t, tint, tool } from "../../src/ui/design/theme";
 import { Action } from "../../src/ui/design/button";
+import { along, morph } from "../../src/ui/design/motion";
 import { Note } from "../../src/ui/design/type";
 import { Captioned } from "../content/prose";
 import { Panel } from "../flow/parts";
 import { scaled } from "../primitives/kit";
 import { Sign, slot, words, type Look } from "./link";
+import { akin, bend, between, body, carried, facing, form, outline, type Form } from "./tween";
 import { register, type Shown, type Thing } from "./views";
 
 type Point = readonly number[];
 type Shape = {
+  key: number;
   part?: string;
   shut: boolean;
   path: string;
@@ -23,7 +26,7 @@ type Shape = {
   dash?: readonly number[];
   tip?: string;
 };
-type Label = { part?: string; text: string; x: number; y: number; anchor: string; small: boolean; strong: boolean };
+type Label = { key: number; on?: string; part?: string; text: string; x: number; y: number; anchor: string; small: boolean; strong: boolean };
 export type DrawingThing = Thing & {
   kind: "drawing";
   label: string;
@@ -56,26 +59,26 @@ const far = (run: readonly Point[], x: number, y: number) => {
 
 register<DrawingThing>("drawing", {
   parts: (thing) => thing.parts.map((part) => part.id),
+  stays: true,
   View: (props) => {
-    const { thing } = props;
     const open = signal(false);
     const width = signal(0);
-    const large = () => scaled(thing.width);
-    if (!props.loose) return <Captioned text={thing.caption}><Sheet {...props} /></Captioned>;
+    const large = () => scaled(props.thing.width);
+    if (!props.loose) return <Captioned text={props.thing.caption}><Sheet {...props} /></Captioned>;
     // Enlarging is offered only where the picture has shrunk too far to read.
     return (
       <View onLayout={(e) => width.set(e.bounds.size.width)}>
-        <Captioned text={thing.caption} aside={width() > 0 && width() < large() * 0.8 ? <Action id={props.id + "-enlarge"} label="放大" accessibilityLabel="放大插图" onPress={() => open.set(true)} /> : undefined}>
+        <Captioned text={props.thing.caption} aside={width() > 0 && width() < large() * 0.8 ? <Action id={props.id + "-enlarge"} label="放大" accessibilityLabel="放大插图" onPress={() => open.set(true)} /> : undefined}>
           <Sheet {...props} />
         </Captioned>
         <Panel open={open()} title="插图" close={() => open.set(false)}>
-          <Scroll horizontal testID={props.id + "-large"} accessibilityLabel={thing.label}>
+          <Scroll horizontal testID={props.id + "-large"} accessibilityLabel={props.thing.label}>
             <View style={{ width: large(), marginHorizontal: t.space[16] }}>
               <Sheet {...props} id={props.id + "-whole"} link={{ look: props.link.look }} />
             </View>
           </Scroll>
           <View style={{ padding: t.space[16] }}>
-            <Note>{thing.caption ?? ""}</Note>
+            <Note>{props.thing.caption ?? ""}</Note>
           </View>
         </Panel>
       </View>
@@ -83,19 +86,91 @@ register<DrawingThing>("drawing", {
   },
 });
 
+// Red and black in a picture are what the author says something is.
+const solid = (fill?: string) => fill === "red" || fill === "black";
+const ground = (fill?: string) => (fill === "red" ? tint("shapeRed") : fill === "black" ? tint("shapeBlack") : fill === "ink" ? ink("title") : tint("tile"));
+
+type Past = { form: Form; fill?: string; bent?: readonly number[] };
+type Scene = {
+  thing: DrawingThing;
+  /** From 0 to 1 while the picture before turns into this one. */
+  go?: AnimatedValue;
+  was?: Map<number, Past>;
+  from?: Map<number, readonly [number, number]>;
+  gone: readonly { shape: Shape; form: Form; to: Form }[];
+  /** Where the lines that are new come from. */
+  fresh?: Map<number, Form>;
+  goneLabels: readonly Label[];
+};
+// The picture that was there, wherever it was on its way, is where the next one starts.
+function moving(next: () => DrawingThing) {
+  const first = untracked(next);
+  let old: Scene = { thing: first, gone: [], goneLabels: [] };
+  const done = signal<AnimatedValue | undefined>(undefined);
+  let [began, lasts] = [0, 0];
+  let way = untracked(() => morph(false));
+  const step = (thing: DrawingThing): Scene => {
+    const now = Date.now();
+    way = untracked(() => morph(now - began < lasts));
+    const share = old.go ? along(Math.min(1, (now - began) / lasts)) : 1;
+    if (!way.duration || thing.width !== old.thing.width || thing.height !== old.thing.height) {
+      lasts = 0;
+      return { thing, gone: [], goneLabels: [] };
+    }
+    const was = new Map<number, Past>();
+    for (const shape of old.thing.shapes) {
+      const [it, before] = [form(shape), old.was?.get(shape.key)];
+      was.set(shape.key, { form: akin(before?.form, it) ? between(before!.form, it, share, before!.bent) : it, fill: shape.fill });
+    }
+    const both = thing.shapes.flatMap((shape) => {
+      const [it, before] = [form(shape), was.get(shape.key)];
+      return akin(before?.form, it) ? [{ shape, it, before: before! }] : [];
+    });
+    const bodies = both.filter(({ shape }) => shape.shut).map(({ it, before }) => body(before.form, it));
+    for (const { it, before } of both) {
+      before.form = facing(before.form, it, bodies);
+      before.bent = bend(before.form, it, bodies);
+    }
+    const fresh = new Map(thing.shapes.filter((s) => !was.has(s.key)).map((s) => [s.key, carried(form(s), bodies, "to")]));
+    const from = new Map<number, readonly [number, number]>();
+    for (const { key, x, y } of old.thing.labels) {
+      const [a, b] = old.from?.get(key) ?? [x, y];
+      from.set(key, [a + (x - a) * share, b + (y - b) * share]);
+    }
+    const [shapes, labels] = [new Map(thing.shapes.map((s) => [s.key, s])), new Set(thing.labels.map((l) => l.key))];
+    const gone = old.thing.shapes.filter((s) => !shapes.has(s.key) || !akin(was.get(s.key)!.form, form(shapes.get(s.key)!))).map((shape) => ({ shape, form: was.get(shape.key)!.form, to: carried(was.get(shape.key)!.form, bodies, "from") }));
+    const goneLabels = old.thing.labels.filter((l) => !labels.has(l.key)).map((l) => ({ ...l, x: from.get(l.key)![0], y: from.get(l.key)![1] }));
+    const go = createAnimatedValue(0);
+    [began, lasts] = [now, way.duration];
+    return { thing, go, was, fresh, from, gone, goneLabels };
+  };
+  const scene = computed(() => {
+    const thing = next();
+    if (thing !== old.thing) old = step(thing);
+    else if (old.go && done() === old.go) old = { thing, gone: [], goneLabels: [] };
+    return old;
+  });
+  effect(() => {
+    const { go } = scene();
+    if (go) void go.timing(1, untracked(() => way)).then(() => done.set(go));
+  });
+  return scene;
+}
+
 function Sheet(props: Shown<DrawingThing>) {
-  const { thing, link } = props;
+  const { link } = props;
+  const scene = moving(() => props.thing);
+  const thing = () => scene().thing;
   const width = signal(0);
   const over = signal<string | undefined>(undefined);
-  const k = () => Math.min(scaled(1), width() / thing.width);
+  const k = () => Math.min(scaled(1), width() / thing().width);
   const look = (part?: string): Look => (part ? link.look(part) : "plain");
   const takes = (part: string) => !!link.press && (link.takes?.(part) ?? true);
   const live = () => !link.locked?.();
-  const paths = thing.shapes.map((shape) => new Path2D(shape.path));
 
   // Where a part is held: a shut shape by its box, a line by its middle.
-  const spots = thing.parts.map(({ id, name }, i) => {
-    const mine = thing.shapes.filter((shape) => shape.part === id);
+  const spots = () => thing().parts.map(({ id, name }, i) => {
+    const mine = thing().shapes.filter((shape) => shape.part === id);
     const solid = mine.find((shape) => shape.shut);
     if (solid) {
       const all = solid.points.flat();
@@ -104,7 +179,7 @@ function Sheet(props: Shown<DrawingThing>) {
       return { id, name, i, solid: true, x: (left + Math.max(...xs)) / 2, y: (top + Math.max(...ys)) / 2, w: Math.max(...xs) - left, h: Math.max(...ys) - top };
     }
     const run = mine[0]?.points[0];
-    const word = thing.labels.find((label) => label.part === id);
+    const word = thing().labels.find((label) => label.part === id);
     const [x, y] = run?.[run.length >> 1] ?? [word?.x ?? 0, word?.y ?? 0];
     // The verdict sits a third of the way along: the words of a line are mostly at its middle.
     const third = run?.[Math.round(run.length * 0.3)] ?? [x, y];
@@ -113,7 +188,7 @@ function Sheet(props: Shown<DrawingThing>) {
   // Lines are thin, so a press goes to the nearest part within a finger's reach.
   const nearest = (e: { position: { x: number; y: number } }) => {
     const [x, y] = [e.position.x / k(), e.position.y / k()];
-    const mine = thing.shapes.filter((shape) => shape.part && takes(shape.part));
+    const mine = thing().shapes.filter((shape) => shape.part && takes(shape.part));
     const top = mine.filter((shape) => shape.shut && shape.points.some((run) => inside(run, x, y))).pop();
     if (top) return top.part;
     const reach = Math.max(t.space[12], hit(t.space[24]) / 2) / k();
@@ -129,62 +204,162 @@ function Sheet(props: Shown<DrawingThing>) {
     c.translate(bleed, bleed);
     c.scale(k(), k());
     c.lineCap = c.lineJoin = "round";
-    thing.shapes.forEach((shape, i) => {
-      const now = look(shape.part);
-      const hovered = !!shape.part && over() === shape.part && live() && now === "plain";
-      const thick = (shape.width ?? 1.5) / Math.min(1, k());
-      const strong = t.component.focus.width / Math.min(1, k());
-      if (now === "covered" && !shape.shut) return;
-      if (shape.shut && shape.fill !== "none") {
-        c.fillStyle = shape.fill === "ink" ? ink("title") : tint("tile");
-        c.fill(paths[i]);
-        const wash =
-          now === "marked" ? tint("marker") : now === "lit" ? ink("selected") : now === "right" ? ink("correctSurface") : now === "covered" ? tint("pressed") : hovered ? tint("hover") : undefined;
-        if (wash) {
-          c.fillStyle = wash;
-          c.fill(paths[i]);
-        }
+    const { go, was, fresh } = scene();
+    // What is no longer there fades under the rest.
+    for (const { shape, form, to } of scene().gone) stroke(c, shape, outline(to, form, go), go!.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }));
+    for (const shape of thing().shapes) {
+      const [now, before] = [form(shape), was?.get(shape.key)];
+      const here = akin(before?.form, now);
+      stroke(c, shape, outline(now, before?.form ?? fresh?.get(shape.key), go, before?.bent), go && !here ? go : 1, here ? before?.fill : undefined);
+    }
+  };
+  const stroke = (c: CanvasRenderingContext2D, shape: Shape, { line, tips }: ReturnType<typeof outline>, alpha: number | AnimatedNode, before?: string) => {
+    const { go } = scene();
+    const now = look(shape.part);
+    const hovered = !!shape.part && over() === shape.part && live() && now === "plain";
+    const thick = (shape.width ?? 1.5) / Math.min(1, k());
+    const strong = t.component.focus.width / Math.min(1, k());
+    if (now === "covered" && !shape.shut) return;
+    c.globalAlpha = alpha;
+    // Its color says what it is, so a state goes around it and not over it.
+    const own = shape.shut && solid(shape.fill);
+    // A marked line is drawn over with the marker, like a word is.
+    const halo = shape.shut && !own ? undefined : now === "marked" ? tint("marker") : now === "right" ? ink("correctSurface") : hovered && !own ? tint("hover") : own && now === "lit" ? ink("selected") : undefined;
+    c.setLineDash([]);
+    if (halo) {
+      c.strokeStyle = halo;
+      c.lineWidth = 14 / k();
+      c.stroke(line);
+    }
+    if (shape.shut && shape.fill !== "none") {
+      const [from, to] = [ground(before ?? shape.fill), ground(shape.fill)];
+      c.fillStyle = go && from !== to ? go.interpolate({ inputRange: [0, 1], outputRange: [from, to] }) : to;
+      c.fill(line);
+      const wash =
+        now === "covered" ? tint("pressed") : hovered ? tint("hover") : own ? undefined : now === "marked" ? tint("marker") : now === "lit" ? ink("selected") : now === "right" ? ink("correctSurface") : undefined;
+      if (wash) {
+        c.fillStyle = wash;
+        c.fill(line);
       }
-      // A marked line is drawn over with the marker, like a word is.
-      const halo = shape.shut ? undefined : now === "marked" ? tint("marker") : now === "right" ? ink("correctSurface") : hovered ? tint("hover") : undefined;
-      c.setLineDash([]);
-      if (halo) {
-        c.strokeStyle = halo;
-        c.lineWidth = 14 / k();
-        c.stroke(paths[i]);
-      }
-      if (shape.stroke === "none" && now === "plain") return;
-      c.strokeStyle = ink(
-        now === "lit" || now === "picked" ? "action" : now === "right" ? "success" : now === "wrong" ? "error" : now === "marked" ? "title" : "outline",
-      );
-      c.lineWidth = now === "plain" || now === "marked" || now === "covered" ? thick : strong;
-      c.setLineDash(shape.dash ? [...shape.dash] : now === "missed" ? [6, 5] : []);
-      c.stroke(paths[i]);
-      c.setLineDash([]);
-      const run = shape.points[shape.points.length - 1];
-      const tip = (to: Point, from: Point) => {
-        const angle = Math.atan2(to[1] - from[1], to[0] - from[0]);
-        for (const turn of [-1, 1]) {
-          c.beginPath();
-          c.moveTo(to[0], to[1]);
-          c.lineTo(to[0] - 8 * Math.cos(angle + turn * 0.75), to[1] - 8 * Math.sin(angle + turn * 0.75));
-          c.stroke();
-        }
-      };
-      if (shape.tip === "end" || shape.tip === "both") tip(run[run.length - 1], run[run.length - 2]);
-      if (shape.tip === "start" || shape.tip === "both") tip(shape.points[0][0], shape.points[0][1]);
-    });
+    }
+    if (shape.stroke === "none" && now === "plain") return;
+    c.strokeStyle = ink(
+      now === "lit" || now === "picked" ? "action" : now === "right" ? "success" : now === "wrong" ? "error" : now === "marked" ? "title" : "outline",
+    );
+    c.lineWidth = now === "plain" || now === "marked" || now === "covered" ? thick : strong;
+    c.setLineDash(shape.dash ? [...shape.dash] : now === "missed" ? [6, 5] : []);
+    c.stroke(line);
+    c.setLineDash([]);
+    if (shape.tip) c.stroke(tips);
   };
   const reach = 240;
+  const Name = (own: { label: Label; gone?: boolean }) => {
+    const label = () => own.label;
+    const blank = untracked(() => (label().part && slot.test(label().text) ? link.blank?.(label().part!) : undefined));
+    const now = () => look(label().part);
+    const shut = () => spots().find((spot) => spot.id === label().part)?.solid;
+    const side = () => {
+      const { anchor, x } = label();
+      return anchor === "middle" ? { left: x * k() - reach / 2, width: reach } : anchor === "start" ? { left: x * k() } : { left: x * k() - reach, width: reach };
+    };
+    // Placed where it goes, and moved back to where it was.
+    const back = (axis: 0 | 1) => {
+      const { go, from } = scene();
+      const was = from?.get(label().key);
+      const off = was && !own.gone ? was[axis] - [label().x, label().y][axis] : 0;
+      return go && off ? go.interpolate({ inputRange: [0, 1], outputRange: [off * k(), 0] }) : 0;
+    };
+    const shown = () => {
+      const { go, from } = scene();
+      if (now() === "covered") return 0;
+      if (own.gone) return go ? go.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) : 0;
+      return go && !from?.has(label().key) ? go : 1;
+    };
+    const color = () => {
+      const { on, small } = label();
+      if (solid(on)) return tint("onShape");
+      if (on === "ink" && now() !== "lit") return tint("tile");
+      return ink(now() === "lit" ? (shut() ? "onSelected" : "action") : small ? "secondary" : "title");
+    };
+    return (
+      <View
+        class={"absolute justify-center " + (label().anchor === "middle" ? "items-center" : label().anchor === "end" ? "items-end" : "items-start")}
+        style={{ ...side(), top: label().y * k() - t.space[24], height: t.space[48], opacity: shown(), transform: [{ translateX: back(0) }, { translateY: back(1) }], pointerEvents: blank ? "box-none" : "none" }}
+      >
+        {blank ? (
+          blank.node()
+        ) : (
+          <Text
+            accessible={false}
+            style={{
+              ...(label().small ? t.type.caption : tool.content),
+              fontVariant: "tabular-nums",
+              fontWeight: shut() || label().strong ? t.weight.medium : t.weight.regular,
+              color: color(),
+            }}
+          >
+            {label().text}
+          </Text>
+        )}
+      </View>
+    );
+  };
+  const Spot = (own: { spot: ReturnType<typeof spots>[number] }) => {
+    const spot = () => own.spot;
+    const id = untracked(() => spot().id);
+    const box = () => {
+      const least = t.space[24];
+      const { solid, x, y, w: wide, h: high } = spot();
+      const [w, h] = solid ? [wide * k(), high * k()] : [least, least];
+      return { left: x * k() - w / 2, top: y * k() - h / 2, width: w, height: h };
+    };
+    const chip = t.space[24];
+    const sign = () => spot().sign ?? [spot().x + spot().w * 0.4, spot().y - spot().h * 0.4];
+    return (
+      <>
+        <If when={takes(id)}>
+          <Button
+            testID={props.id + "-" + id}
+            accessibilityLabel={(look(id) === "covered" ? "第 " + (spot().i + 1) + " 处" : spot().name) + words[look(id)]}
+            selected={["marked", "picked", "lit"].includes(look(id))}
+            disabled={!live()}
+            onPress={() => link.press!(id)}
+            onMouseMove={() => over.set(id)}
+            onMouseLeave={() => over.set(undefined)}
+            class="absolute"
+            style={{ ...box(), borderRadius: t.radius.control, backgroundColor: look(id) === "covered" && !spot().solid ? tint("pressed") : "transparent" }}
+            focusVisibleStyle={{ boxShadow: ring() }}
+          />
+        </If>
+        <If when={["right", "wrong", "missed"].includes(look(id))}>
+          <View
+            accessible={false}
+            class="absolute items-center justify-center"
+            style={{
+              left: sign()[0] * k() - chip / 2,
+              top: sign()[1] * k() - chip / 2,
+              width: chip,
+              height: chip,
+              borderRadius: chip / 2,
+              backgroundColor: tint("tile"),
+              pointerEvents: "none",
+            }}
+          >
+            <Sign look={look(id)} at="middle" />
+          </View>
+        </If>
+      </>
+    );
+  };
   return (
     <View
       testID={props.id}
-      accessibilityLabel={thing.label}
+      accessibilityLabel={props.thing.label}
       onLayout={(e) => width.set(e.bounds.size.width)}
-      style={{ height: width() ? thing.height * k() : thing.height }}
+      style={{ height: width() ? thing().height * k() : thing().height }}
     >
       <If when={width() > 0}>
-        <View style={{ position: "absolute", left: (width() - thing.width * k()) / 2, top: 0, width: thing.width * k(), height: thing.height * k() }}>
+        <View style={{ position: "absolute", left: (width() - thing().width * k()) / 2, top: 0, width: thing().width * k(), height: thing().height * k() }}>
         <View
           testID={props.id + "-sheet"}
           accessible={false}
@@ -195,82 +370,19 @@ function Sheet(props: Shown<DrawingThing>) {
           }}
           onMouseMove={(e) => over.set(live() ? nearest(e) : undefined)}
           onMouseLeave={() => over.set(undefined)}
-          style={{ position: "absolute", left: 0, top: 0, width: thing.width * k(), height: thing.height * k() }}
+          style={{ position: "absolute", left: 0, top: 0, width: thing().width * k(), height: thing().height * k() }}
         >
           <Canvas accessible={false} style={{ position: "absolute", left: -bleed, top: -bleed, right: -bleed, bottom: -bleed, pointerEvents: "none" }} draw={paint} />
         </View>
-        {thing.labels.map((label) => {
-          const blank = label.part ? link.blank?.(label.part) : undefined;
-          const now = () => look(label.part);
-          const solid = spots.find((spot) => spot.id === label.part)?.solid;
-          const side = label.anchor === "middle" ? { left: label.x * k() - reach / 2, width: reach } : label.anchor === "start" ? { left: label.x * k() } : { left: label.x * k() - reach, width: reach };
-          return (
-            <View
-              class={"absolute justify-center " + (label.anchor === "middle" ? "items-center" : label.anchor === "end" ? "items-end" : "items-start")}
-              style={{ ...side, top: label.y * k() - t.space[24], height: t.space[48], opacity: now() === "covered" ? 0 : 1, pointerEvents: blank && slot.test(label.text) ? "box-none" : "none" }}
-            >
-              {blank && slot.test(label.text) ? (
-                blank.node()
-              ) : (
-                <Text
-                  accessible={false}
-                  style={{
-                    ...(label.small ? t.type.caption : tool.content),
-                    fontVariant: "tabular-nums",
-                    fontWeight: solid || label.strong ? t.weight.medium : t.weight.regular,
-                    color: ink(now() === "lit" ? (solid ? "onSelected" : "action") : label.small ? "secondary" : "title"),
-                  }}
-                >
-                  {label.text}
-                </Text>
-              )}
-            </View>
-          );
-        })}
-        {spots.map((spot) => {
-          const box = () => {
-            const least = t.space[24];
-            const [w, h] = spot.solid ? [spot.w * k(), spot.h * k()] : [least, least];
-            return { left: spot.x * k() - w / 2, top: spot.y * k() - h / 2, width: w, height: h };
-          };
-          const chip = t.space[24];
-          const [sx, sy] = spot.sign ?? [spot.x + spot.w * 0.4, spot.y - spot.h * 0.4];
-          return (
-            <>
-              <If when={takes(spot.id)}>
-                <Button
-                  testID={props.id + "-" + spot.id}
-                  accessibilityLabel={(look(spot.id) === "covered" ? "第 " + (spot.i + 1) + " 处" : spot.name) + words[look(spot.id)]}
-                  selected={["marked", "picked", "lit"].includes(look(spot.id))}
-                  disabled={!live()}
-                  onPress={() => link.press!(spot.id)}
-                  onMouseMove={() => over.set(spot.id)}
-                  onMouseLeave={() => over.set(undefined)}
-                  class="absolute"
-                  style={{ ...box(), borderRadius: t.radius.control, backgroundColor: look(spot.id) === "covered" && !spot.solid ? tint("pressed") : "transparent" }}
-                  focusVisibleStyle={{ boxShadow: ring() }}
-                />
-              </If>
-              <If when={["right", "wrong", "missed"].includes(look(spot.id))}>
-                <View
-                  accessible={false}
-                  class="absolute items-center justify-center"
-                  style={{
-                    left: sx * k() - chip / 2,
-                    top: sy * k() - chip / 2,
-                    width: chip,
-                    height: chip,
-                    borderRadius: chip / 2,
-                    backgroundColor: tint("tile"),
-                    pointerEvents: "none",
-                  }}
-                >
-                  <Sign look={look(spot.id)} at="middle" />
-                </View>
-              </If>
-            </>
-          );
-        })}
+        <Each of={thing().labels} key={(label) => String(label.key)}>
+          {(label) => <Name label={label()} />}
+        </Each>
+        <Each of={scene().goneLabels} key={(label) => "gone" + label.key}>
+          {(label) => <Name label={label()} gone />}
+        </Each>
+        <Each of={spots()} key={(spot) => spot.id}>
+          {(spot) => <Spot spot={spot()} />}
+        </Each>
         </View>
       </If>
     </View>

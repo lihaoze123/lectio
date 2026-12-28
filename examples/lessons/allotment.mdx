@@ -67,7 +67,7 @@ export const now = signal("5");
 
   <Working pages={recent(reads, Number(now.value), 5)} />
 
-  <Steps value={now} handout={["5", "7", "10"]}>
+  <Steps value={now} play handout={["5", "7", "10"]}>
     <Step id="5" highlight={{ reads: ["1", "2", "3", "4", "5"] }}>一直在翻目录，工作集是 1、2、3</Step>
     <Step id="6" highlight={{ reads: ["2", "3", "4", "5", "6"] }}>开始看插图，4 进了窗口</Step>
     <Step id="7" highlight={{ reads: ["3", "4", "5", "6", "7"] }}>5 也进来了，目录的三页还没滑出去</Step>

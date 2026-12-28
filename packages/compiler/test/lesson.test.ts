@@ -82,6 +82,20 @@ test("步骤指向不存在的东西时报错，走到后面才出现的错也�
   assert.match((await lines(steps('{ c: ["z"] }'))).join(), /没有 “z”/);
   assert.match((await lines(steps('{ d: ["a"] }'))).join(), /没有 id 为 “d”/);
 });
+test("一步步变的图里，亮的地方只和那一步的图对", async () => {
+  const steps = (lit: string) =>
+    all.replace("useState", "signal") +
+    'export const at = signal("x");\n\n<Board>\n  说明\n\n  <Drawing alt="图">\n    <svg viewBox="0 0 9 9">{at.value === "y" && <circle id="b" cx="5" cy="5" r="2"><title>乙</title></circle>}</svg>\n  </Drawing>\n\n  <Steps value={at} play>\n    <Step id="x">甲</Step>\n    <Step id="y" highlight={["' + lit + '"]}>乙</Step>\n  </Steps>\n</Board>';
+  assert.deepEqual(await lines(steps("b")), []);
+  assert.match((await lines(steps("c"))).join(), /没有 “c”/);
+});
+test("红和黑是图里的意思，字记下自己压在什么颜色上，别的颜色仍报错", async () => {
+  const { shapes, labels } = find(await first(draw('<g id="a"><circle cx="20" cy="20" r="9" fill="red" /><text x="20" y="20">1</text></g><text x="80" y="80">2</text>')), "Drawing");
+  assert.equal(shapes[0].fill, "red");
+  assert.deepEqual(labels.map((l: any) => l.on), ["red", undefined]);
+  await says(draw('<circle id="a" cx="1" cy="1" r="1" fill="blue"><title>甲</title></circle>'), top + 6, /red 和 black/);
+  await says(draw('<circle id="a" cx="1" cy="1" r="1" stroke="red"><title>甲</title></circle>'), top + 6, /不能写死颜色/);
+});
 test("讲义里的死循环和出错停在编译时", async () => {
   assert.match((await lines("export const n = (() => { for (;;); })();\n\n{n}")).join(), /试运行到这附近时出错/);
   await says("一句\n\nexport const f = () => {\n  null.x;\n};\n\n{f()}", 4, /试运行到这附近时出错/);
