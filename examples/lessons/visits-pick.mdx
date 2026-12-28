@@ -1,0 +1,10 @@
+import { Pick, Sequence, Right, Wrong } from "lectio";
+
+<Pick answer={{ position: 5 }}>
+  三个页框，一开始是空的，按先进先出换页。第几次访问才第一次换出别的页？
+
+  <Sequence items={["0", "1", "2", "0", "3", "1"]} />
+
+  <Right>对。这时三个页框都占着，要装入第 3 页，换出第 0 页。</Right>
+  <Wrong>页框没占满，或者要的页还在，都不用换出。</Wrong>
+</Pick>

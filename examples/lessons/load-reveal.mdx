@@ -1,0 +1,20 @@
+import { Reveal, Right } from "lectio";
+
+<Reveal parts={["walk", "keep"]}>
+  快表里没有找到，接下来要做哪两件事？
+
+  ```c
+  int load(int addr) {
+    int page = addr / PAGE_SIZE;
+    int offset = addr % PAGE_SIZE;
+    int frame = tlb_find(page);
+    if (frame < 0) {
+      frame = page_table[page];  // [!mark walk]
+      tlb_add(page, frame);  // [!mark keep]
+    }
+    return memory[frame * PAGE_SIZE + offset];
+  }
+  ```
+
+  <Right>先从页表里查到页框号，再记进快表。</Right>
+</Reveal>

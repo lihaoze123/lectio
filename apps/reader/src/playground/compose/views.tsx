@@ -1,0 +1,186 @@
+// Kinds of content the app draws itself. Each names its parts. What an author
+// makes from boxes and parts goes through the same contract, in lesson.tsx.
+import { Canvas, Path2D, Text, View, signal, type JSX } from "nsh";
+import { ink, t, tint, tool } from "../../ui/design/theme";
+import { Code, type CodeLine } from "../content/code";
+import { Table, type Column, type Line } from "../content/table";
+import { scaled } from "../primitives/kit";
+import { Part, pieces, type Link } from "./link";
+
+export type Thing = { id: string; kind: string; [field: string]: unknown };
+export type Shown<T extends Thing = Thing> = {
+  id: string;
+  thing: T;
+  link: Link;
+};
+export type Kind<T extends Thing = Thing> = {
+  parts: (thing: T) => readonly string[];
+  View: (props: Shown<T>) => JSX.Element;
+};
+export const kinds: Record<string, Kind<never>> = {};
+export function register<T extends Thing>(name: string, kind: Kind<T>) {
+  kinds[name] = kind as unknown as Kind<never>;
+}
+export const kindOf = (thing: Thing) => kinds[thing.kind] as unknown as Kind;
+
+export type CodeThing = Thing & { kind: "code"; language: string; lines: readonly CodeLine[] };
+register<CodeThing>("code", {
+  parts: (thing) => thing.lines.map((line) => line.id),
+  View: (props) => <Code id={props.id} lines={props.thing.lines} link={props.link} />,
+});
+
+export type TableThing = Thing & { kind: "table"; label: string; use: "lookup" | "compare"; columns: readonly Column[]; rows: readonly Line[] };
+register<TableThing>("table", {
+  parts: (thing) => thing.rows.flatMap((row) => thing.columns.map((column) => row.id + "-" + column.id)),
+  View: (props) => <Table {...props.thing} id={props.id} link={props.link} />,
+});
+
+export type SequenceThing = Thing & { kind: "sequence"; items: readonly { id: string; text: string }[] };
+register<SequenceThing>("sequence", {
+  parts: (thing) => thing.items.map((item) => item.id),
+  View: (props) => (
+    <View testID={props.id} class="flex-row flex-wrap" style={{ gap: t.space[4] }}>
+      {props.thing.items.map((item, i) => (
+        <View class="items-center" style={{ gap: t.space[4] }}>
+          <Part
+            id={props.id + "-" + item.id}
+            part={item.id}
+            name={"第 " + (i + 1) + " 次"}
+            text={item.text}
+            link={props.link}
+            sign="corner"
+            corner={t.radius.control}
+            rest={tint("tile")}
+            class="flex-row items-center justify-center"
+            style={{ width: scaled(t.space[48]), height: scaled(t.space[48]) }}
+          >
+            {pieces(item.text, props.link.blank?.(item.id)).map((piece) =>
+              typeof piece === "string" ? (
+                <Text style={{ ...tool.prompt, fontVariant: "tabular-nums", color: ink("title") }}>{piece}</Text>
+              ) : (
+                piece.node()
+              ),
+            )}
+          </Part>
+          <Text accessible={false} style={{ ...t.type.caption, color: ink("secondary") }}>
+            {i + 1}
+          </Text>
+        </View>
+      ))}
+    </View>
+  ),
+});
+
+// The compiler laid it out twice: the way it was written, and top to bottom for a phone.
+type Plan = {
+  width: number;
+  height: number;
+  nodes: readonly { id: string; x: number; y: number; text: string; note?: string }[];
+  edges: readonly { id: string; points: readonly (readonly [number, number])[]; label?: string; labelAt?: readonly [number, number]; dashed?: boolean; plain?: boolean }[];
+};
+export type DiagramThing = Thing & { kind: "diagram"; label: string; wide: Plan; tall: Plan };
+const box = { w: 96, h: 56 };
+register<DiagramThing>("diagram", {
+  parts: (thing) => thing.wide.nodes.map((node) => node.id),
+  View: (props) => {
+    const { thing } = props;
+    const width = signal(0);
+    // Words need a box of about three quarters. Narrower than that, it stands up.
+    const upright = () => width() < scaled(thing.wide.width) * 0.75;
+    const plan = () => (upright() ? thing.tall : thing.wide);
+    const kx = () => Math.min(scaled(1), width() / plan().width);
+    const x = (n: number) => n * kx();
+    const y = (n: number) => scaled(n);
+    const lit = (id: string) => props.link.look(id) === "lit";
+    const tight = () => x(box.w) < scaled(tool.content.fontSize) * 4 + t.space[8];
+    const arrow = (edge: Plan["edges"][number]) => {
+      const points = edge.points.map(([a, b]) => [x(a), y(b)] as const);
+      const [from, to] = points.slice(-2);
+      const angle = Math.atan2(to[1] - from[1], to[0] - from[0]);
+      const line = new Path2D();
+      points.forEach(([a, b], i) => (i ? line.lineTo(a, b) : line.moveTo(a, b)));
+      const tip = new Path2D();
+      if (!edge.plain)
+        for (const turn of [-1, 1]) {
+          tip.moveTo(to[0], to[1]);
+          tip.lineTo(to[0] - 8 * Math.cos(angle + turn * 0.75), to[1] - 8 * Math.sin(angle + turn * 0.75));
+        }
+      return { line, tip };
+    };
+    const reach = scaled(t.space[48]) * 2;
+    const labelAt = ([a, b]: readonly [number, number]) => ({ left: x(a) - reach / 2, width: reach, top: y(b - 10), textAlign: "center" as const });
+    return (
+      <View
+        testID={props.id}
+        accessibilityLabel={thing.label}
+        onLayout={(e) => width.set(e.bounds.size.width)}
+        style={{ height: y(plan().height) }}
+      >
+        <If when={width() > 0}>
+          <Each of={[upright()]} key={String}>
+            {() => (
+              <>
+                <Canvas
+                  accessible={false}
+                  style={{ position: "absolute", left: 0, top: 0, width: x(plan().width) + t.space[4], height: y(plan().height) + t.space[4] }}
+                  draw={(c) => {
+                    c.lineCap = c.lineJoin = "round";
+                    // The lit ones last, so that no plain line crosses over them.
+                    for (const edge of [...plan().edges].sort((a, b) => Number(lit(a.id)) - Number(lit(b.id)))) {
+                      const { line, tip } = arrow(edge);
+                      c.strokeStyle = ink(lit(edge.id) ? "action" : "outline");
+                      c.lineWidth = lit(edge.id) ? t.component.focus.width : 1.5;
+                      c.setLineDash(edge.dashed ? [6, 5] : []);
+                      c.stroke(line);
+                      c.setLineDash([]);
+                      c.stroke(tip);
+                    }
+                  }}
+                />
+                {plan().edges.map((edge) => (
+                  <If when={!!edge.label}>
+                    <Text
+                      testID={props.id + "-" + edge.id}
+                      style={{ ...t.type.caption, position: "absolute", ...(edge.labelAt ? labelAt(edge.labelAt) : {}), color: ink(lit(edge.id) ? "onSelected" : "secondary") }}
+                    >
+                      {edge.label}
+                    </Text>
+                  </If>
+                ))}
+                {plan().nodes.map((node) => (
+                  <View style={{ position: "absolute", left: x(node.x), top: y(node.y), width: x(box.w) }}>
+                    <Part
+                      id={props.id + "-" + node.id}
+                      part={node.id}
+                      name={node.text}
+                      text={node.note ?? ""}
+                      link={props.link}
+                      sign="corner"
+                      corner={t.radius.control}
+                      rest={tint("tile")}
+                      class="items-center justify-center"
+                      style={{ height: y(box.h) }}
+                    >
+                      <Text
+                        style={{
+                          ...(tight() ? t.type.caption : tool.content),
+                          fontWeight: t.weight.medium,
+                          color: ink(lit(node.id) ? "onSelected" : "title"),
+                        }}
+                      >
+                        {node.text}
+                      </Text>
+                      <If when={!!node.note}>
+                        <Text style={{ ...t.type.caption, color: ink(lit(node.id) ? "onSelected" : "secondary") }}>{node.note}</Text>
+                      </If>
+                    </Part>
+                  </View>
+                ))}
+              </>
+            )}
+          </Each>
+        </If>
+      </View>
+    );
+  },
+});

@@ -1,0 +1,329 @@
+// A small, safe part of SVG, turned into paths the reader draws itself.
+// Everything becomes absolute M, L, C and Z, so the reader needs no SVG parser.
+export type Shape = {
+  part?: string;
+  // Shut shapes can be filled. Open ones are lines.
+  shut: boolean;
+  path: string;
+  // Points along the outline, to tell which shape a press is nearest to.
+  // One run for each time the pen is lifted.
+  points: [number, number][][];
+  fill?: "none" | "ink";
+  stroke?: "none";
+  width?: number;
+  dash?: number[];
+  tip?: "end" | "start" | "both";
+};
+export type Label = { part?: string; text: string; x: number; y: number; anchor: "start" | "middle" | "end"; small: boolean; strong: boolean };
+export type Named = { id: string; name: string };
+export type Picture = { width: number; height: number; shapes: Shape[]; labels: Label[]; parts: Named[] };
+
+type Matrix = [number, number, number, number, number, number];
+type Point = [number, number];
+type Seg = { op: "M" | "L" | "Z"; p: Point[] } | { op: "C"; p: Point[] };
+export type Tag = { name: string; attrs: Record<string, unknown>; children: Tag[]; text: string; node: unknown };
+type Say = (node: unknown, message: string) => void;
+
+const times = (a: Matrix, b: Matrix): Matrix => [
+  a[0] * b[0] + a[2] * b[1],
+  a[1] * b[0] + a[3] * b[1],
+  a[0] * b[2] + a[2] * b[3],
+  a[1] * b[2] + a[3] * b[3],
+  a[0] * b[4] + a[2] * b[5] + a[4],
+  a[1] * b[4] + a[3] * b[5] + a[5],
+];
+const at = (m: Matrix, [x, y]: Point): Point => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+const number = /[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi;
+const numbers = (text: string) => (text.match(number) ?? []).map(Number);
+const short = (n: number) => String(Math.round(n * 100) / 100);
+
+function matrix(text: string): Matrix | undefined {
+  let m: Matrix = [1, 0, 0, 1, 0, 0];
+  if (text.replace(/[a-z]+\s*\([^)]*\)[\s,]*/gi, "").trim()) return undefined;
+  for (const [, name, inside] of text.matchAll(/([a-z]+)\s*\(([^)]*)\)/gi)) {
+    const n = numbers(inside);
+    if (name === "translate") m = times(m, [1, 0, 0, 1, n[0] ?? 0, n[1] ?? 0]);
+    else if (name === "scale") m = times(m, [n[0] ?? 1, 0, 0, n[1] ?? n[0] ?? 1, 0, 0]);
+    else if (name === "rotate") {
+      const a = ((n[0] ?? 0) * Math.PI) / 180;
+      const [x, y] = [n[1] ?? 0, n[2] ?? 0];
+      m = times(times(times(m, [1, 0, 0, 1, x, y]), [Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a), 0, 0]), [1, 0, 0, 1, -x, -y]);
+    } else return undefined;
+  }
+  return m;
+}
+
+// An elliptical arc as cubics (SVG 2, B.2.4).
+function arc(from: Point, rx: number, ry: number, turn: number, large: boolean, sweep: boolean, to: Point): Point[][] {
+  if (!rx || !ry) return [[from, to, to]];
+  if (from[0] === to[0] && from[1] === to[1]) return [];
+  [rx, ry] = [Math.abs(rx), Math.abs(ry)];
+  const f = (turn * Math.PI) / 180;
+  const [c, s] = [Math.cos(f), Math.sin(f)];
+  const [dx, dy] = [(from[0] - to[0]) / 2, (from[1] - to[1]) / 2];
+  const [x, y] = [c * dx + s * dy, -s * dx + c * dy];
+  const grow = Math.sqrt(Math.max(1, (x / rx) ** 2 + (y / ry) ** 2));
+  rx *= grow;
+  ry *= grow;
+  const below = (rx * y) ** 2 + (ry * x) ** 2;
+  const k = (large === sweep ? -1 : 1) * Math.sqrt(Math.max(0, ((rx * ry) ** 2 - below) / below));
+  const [cx, cy] = [(k * rx * y) / ry, (-k * ry * x) / rx];
+  const mid: Point = [c * cx - s * cy + (from[0] + to[0]) / 2, s * cx + c * cy + (from[1] + to[1]) / 2];
+  const start = Math.atan2((y - cy) / ry, (x - cx) / rx);
+  let sweepBy = Math.atan2((-y - cy) / ry, (-x - cx) / rx) - start;
+  if (sweep && sweepBy < 0) sweepBy += 2 * Math.PI;
+  if (!sweep && sweepBy > 0) sweepBy -= 2 * Math.PI;
+  const n = Math.ceil(Math.abs(sweepBy) / (Math.PI / 2) - 1e-9);
+  const step = sweepBy / n;
+  const h = (4 / 3) * Math.tan(step / 4);
+  const place = (u: number, v: number): Point => [mid[0] + c * rx * u - s * ry * v, mid[1] + s * rx * u + c * ry * v];
+  return Array.from({ length: n }, (_, i) => {
+    const [a, b] = [start + i * step, start + (i + 1) * step];
+    return [
+      place(Math.cos(a) - h * Math.sin(a), Math.sin(a) + h * Math.cos(a)),
+      place(Math.cos(b) + h * Math.sin(b), Math.sin(b) - h * Math.cos(b)),
+      place(Math.cos(b), Math.sin(b)),
+    ];
+  });
+}
+
+const takes: Record<string, number> = { m: 2, l: 2, h: 1, v: 1, c: 6, s: 4, q: 4, t: 2, a: 7, z: 0 };
+function trace(d: string): Seg[] | undefined {
+  const out: Seg[] = [];
+  let now: Point = [0, 0];
+  let home: Point = [0, 0];
+  let bend: Point | undefined;
+  let was = "";
+  const tokens = d.match(/[a-z][^a-z]*(?:e[-+]?\d+[^a-z]*)*/gi) ?? [];
+  if (!/^\s*m/i.test(d) || tokens.join("").length !== d.trim().length) return undefined;
+  for (const token of tokens) {
+    let op = token[0];
+    const low = op.toLowerCase();
+    const size = takes[low];
+    if (size === undefined) return undefined;
+    // The two flags of an arc may be written without a gap.
+    const rest = low === "a" ? token.slice(1).replace(/((?:[-+.\d]+[\s,]+){3})([01])[\s,]*([01])[\s,]*/g, "$1$2 $3 ") : token.slice(1);
+    const n = numbers(rest);
+    if (size ? !n.length || n.length % size : n.length) return undefined;
+    for (let i = 0; i < Math.max(1, size ? n.length / size : 1); i++) {
+      const v = n.slice(i * size, (i + 1) * size);
+      const rel = op === low;
+      const p = (j: number): Point => (rel ? [now[0] + v[j], now[1] + v[j + 1]] : [v[j], v[j + 1]]);
+      const mirror = (kind: string): Point => (bend && kind.includes(was) ? [2 * now[0] - bend[0], 2 * now[1] - bend[1]] : now);
+      let next = now;
+      let hold: Point | undefined;
+      const quad = (q: Point, end: Point) => {
+        const two = (a: Point): Point => [a[0] + (2 / 3) * (q[0] - a[0]), a[1] + (2 / 3) * (q[1] - a[1])];
+        out.push({ op: "C", p: [two(now), two(end), end] });
+        [hold, next] = [q, end];
+      };
+      if (low === "m") {
+        next = home = p(0);
+        out.push({ op: "M", p: [next] });
+      } else if (low === "z") {
+        next = home;
+        out.push({ op: "Z", p: [] });
+      } else if (low === "l") out.push({ op: "L", p: [(next = p(0))] });
+      else if (low === "h") out.push({ op: "L", p: [(next = [rel ? now[0] + v[0] : v[0], now[1]])] });
+      else if (low === "v") out.push({ op: "L", p: [(next = [now[0], rel ? now[1] + v[0] : v[0]])] });
+      else if (low === "c") {
+        out.push({ op: "C", p: [p(0), (hold = p(2)), (next = p(4))] });
+      } else if (low === "s") {
+        const first = mirror("cs");
+        out.push({ op: "C", p: [first, (hold = p(0)), (next = p(2))] });
+      } else if (low === "q") quad(p(0), p(2));
+      else if (low === "t") quad(mirror("qt"), p(0));
+      else {
+        next = p(5);
+        for (const c of arc(now, v[0], v[1], v[2], !!v[3], !!v[4], next)) out.push({ op: "C", p: c });
+      }
+      [now, bend, was] = [next, hold, low];
+      // More pairs after a move are lines.
+      if (low === "m") op = rel ? "l" : "L";
+      if (low === "m" && i === 0 && n.length > 2) {
+        const more = trace("M" + now.join(" ") + op + n.slice(2).join(" "));
+        if (!more) return undefined;
+        out.push(...more.slice(1));
+        now = more.at(-1)!.p.at(-1)!;
+        break;
+      }
+    }
+  }
+  return out;
+}
+
+function sample(segs: Seg[]): Point[][] {
+  const runs: Point[][] = [];
+  let out: Point[] = [];
+  let now: Point = [0, 0];
+  let home: Point = [0, 0];
+  const line = (to: Point) => {
+    for (let i = 1; i <= 8; i++) out.push([now[0] + ((to[0] - now[0]) * i) / 8, now[1] + ((to[1] - now[1]) * i) / 8]);
+  };
+  for (const { op, p } of segs) {
+    if (op === "M") {
+      runs.push((out = [p[0]]));
+      now = home = p[0];
+    }
+    else if (op === "Z") {
+      line(home);
+      now = home;
+    } else if (op === "L") {
+      line(p[0]);
+      now = p[0];
+    } else {
+      for (let i = 1; i <= 8; i++) {
+        const [t, u] = [i / 8, 1 - i / 8];
+        const one = (k: 0 | 1) => u ** 3 * now[k] + 3 * u * u * t * p[0][k] + 3 * u * t * t * p[1][k] + t ** 3 * p[2][k];
+        out.push([one(0), one(1)]);
+      }
+      now = p[2];
+    }
+  }
+  return runs;
+}
+
+const look = ["fill", "stroke", "stroke-width", "stroke-dasharray", "stroke-linecap", "stroke-linejoin", "marker-start", "marker-end"];
+const type = ["text-anchor", "dominant-baseline", "font-size", "font-weight"];
+const own: Record<string, string[]> = {
+  g: [],
+  line: ["x1", "y1", "x2", "y2"],
+  circle: ["cx", "cy", "r"],
+  ellipse: ["cx", "cy", "rx", "ry"],
+  rect: ["x", "y", "width", "height", "rx", "ry"],
+  polyline: ["points"],
+  polygon: ["points"],
+  path: ["d"],
+  text: ["x", "y", "dx", "dy"],
+};
+const inks = ["currentcolor", "black", "#000", "#000000"];
+
+export function picture(svg: Tag, say: Say): Picture {
+  const box = numbers(String(svg.attrs.viewBox ?? ""));
+  if (box.length !== 4 || box[2] <= 0 || box[3] <= 0) say(svg.node, 'svg 需要 viewBox，例如 viewBox="0 0 320 180"');
+  for (const name of Object.keys(svg.attrs))
+    if (!["viewBox", "xmlns", "width", "height", ...look, ...type].includes(name)) say(svg.node, "svg 不支持属性 " + name);
+  const out: Picture = { width: box[2] || 1, height: box[3] || 1, shapes: [], labels: [], parts: [] };
+  const tips = new Set<string>();
+  for (const defs of svg.children.filter((c) => c.name === "defs"))
+    for (const marker of defs.children) {
+      if (marker.name === "marker" && typeof marker.attrs.id === "string") tips.add(marker.attrs.id);
+      else say(marker.node, "defs 里只支持 marker，箭头由应用画成统一样子");
+    }
+
+  type Kept = Record<string, unknown>;
+  const visit = (tag: Tag, m: Matrix, kept: Kept, part?: string) => {
+    if (tag.name === "defs" || tag.name === "title") return;
+    const mine = own[tag.name];
+    if (!mine) return say(tag.node, "图里不支持 <" + tag.name + ">，可用的有：" + Object.keys(own).join("、"));
+    const { attrs } = tag;
+    for (const name of Object.keys(attrs))
+      if (!["id", "transform", ...mine, ...look, ...type].includes(name)) say(tag.node, "<" + tag.name + "> 不支持属性 " + name);
+    if (attrs.transform !== undefined) {
+      const by = matrix(String(attrs.transform));
+      if (!by) return say(tag.node, "transform 只支持 translate、scale 和 rotate");
+      m = times(m, by);
+    }
+    if (attrs.id !== undefined) {
+      const id = String(attrs.id);
+      if (part) say(tag.node, "部位 “" + id + "” 不能放在部位 “" + part + "” 里面");
+      if (!/^[A-Za-z][\w.-]*$/.test(id)) say(tag.node, "id “" + id + "” 要以字母开头，只含字母、数字、点、横线和下划线");
+      if (out.parts.some((p) => p.id === id)) say(tag.node, "图里有两个 id 都叫 “" + id + "”");
+      const words = (t: Tag): string => (t.name === "text" ? t.text : t.children.map(words).filter(Boolean).join(" "));
+      const name = tag.children.find((c) => c.name === "title")?.text || words(tag);
+      if (!name) say(tag.node, "部位 “" + id + "” 没有名字，读屏读不出来。请在里面加 <title>");
+      out.parts.push({ id, name });
+      part = id;
+    }
+    const style: Kept = { ...kept };
+    for (const name of [...look, ...type]) if (attrs[name] !== undefined) style[name] = attrs[name];
+    if (tag.name === "g") return tag.children.forEach((c) => visit(c, m, style, part));
+
+    const num = (name: string, or = 0) => {
+      const v = attrs[name];
+      if (v === undefined) return or;
+      const n = typeof v === "number" ? v : /^\s*[-+]?[\d.]+(px)?\s*$/.test(String(v)) ? parseFloat(String(v)) : NaN;
+      if (!Number.isFinite(n)) say(tag.node, name + " 要写数字");
+      return Number.isFinite(n) ? n : or;
+    };
+    const color = (name: string) => {
+      const v = style[name];
+      if (v === undefined || v === "none") return v as "none" | undefined;
+      const low = String(v).toLowerCase();
+      if (inks.includes(low)) return "ink" as const;
+      if (low === "white" || low === "#fff" || low === "#ffffff") return undefined;
+      say(tag.node, name + " 不能写死颜色 “" + v + "”，深色模式会看不清。请删掉，或写 currentColor");
+      return undefined;
+    };
+    if (tag.name === "text") {
+      if (!tag.text) return say(tag.node, "<text> 里没有文字");
+      const size = parseFloat(String(style["font-size"] ?? 16));
+      const shift = attrs.dy === undefined ? 0 : String(attrs.dy).endsWith("em") ? parseFloat(String(attrs.dy)) * size : num("dy");
+      const middle = ["middle", "central"].includes(String(style["dominant-baseline"]));
+      // Labels are placed by their middle, a baseline sits about a third of the size below it.
+      const [x, y] = at(m, [num("x") + num("dx"), num("y") + shift - (middle ? 0 : size * 0.35)]);
+      const anchor = String(style["text-anchor"] ?? "start");
+      if (!["start", "middle", "end"].includes(anchor)) say(tag.node, "text-anchor 只能是 start、middle 或 end");
+      color("fill");
+      const weight = String(style["font-weight"] ?? "");
+      out.labels.push({ part, text: tag.text, x, y, anchor: anchor as Label["anchor"], small: size < 15, strong: weight === "bold" || Number(weight) >= 500 });
+      return;
+    }
+
+    const list = () => {
+      const n = numbers(String(attrs.points ?? ""));
+      if (n.length < 4 || n.length % 2) say(tag.node, "points 要写成成对的坐标，至少两点");
+      return "M" + n.join(" ");
+    };
+    const round = (cx: number, cy: number, rx: number, ry: number) =>
+      `M${cx - rx} ${cy}A${rx} ${ry} 0 1 1 ${cx + rx} ${cy}A${rx} ${ry} 0 1 1 ${cx - rx} ${cy}Z`;
+    let d = "";
+    if (tag.name === "line") d = `M${num("x1")} ${num("y1")}L${num("x2")} ${num("y2")}`;
+    else if (tag.name === "circle") d = round(num("cx"), num("cy"), num("r"), num("r"));
+    else if (tag.name === "ellipse") d = round(num("cx"), num("cy"), num("rx"), num("ry"));
+    else if (tag.name === "polyline") d = list();
+    else if (tag.name === "polygon") d = list() + "Z";
+    else if (tag.name === "path") d = String(attrs.d ?? "");
+    else {
+      const [x, y, w, h] = [num("x"), num("y"), num("width"), num("height")];
+      const r = Math.min(num("rx", num("ry")), w / 2, h / 2);
+      d = r
+        ? `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`
+        : `M${x} ${y}H${x + w}V${y + h}H${x}Z`;
+    }
+    const raw = trace(d);
+    if (!raw || raw.length < 2) return say(tag.node, "<" + tag.name + "> 的形状写得不对，画不出来");
+    const segs = raw.map((s) => ({ op: s.op, p: s.p.map((p) => at(m, p)) })) as Seg[];
+    const tip = (name: string) => {
+      const v = style[name];
+      if (v === undefined || v === "none") return false;
+      const id = /^url\(['"]?#([^)'"]+)['"]?\)$/.exec(String(v))?.[1];
+      if (!id || !tips.has(id)) say(tag.node, name + " 指向的 marker 不存在");
+      return true;
+    };
+    const [end, start] = [tip("marker-end"), tip("marker-start")];
+    const shut = segs.at(-1)!.op === "Z";
+    const fill = color("fill");
+    const stroke = color("stroke");
+    const wide = style["stroke-width"] === undefined ? undefined : parseFloat(String(style["stroke-width"]));
+    const dash = style["stroke-dasharray"] === undefined || style["stroke-dasharray"] === "none" ? undefined : numbers(String(style["stroke-dasharray"]));
+    out.shapes.push({
+      part,
+      shut,
+      path: segs.map((s) => s.op + s.p.map((p) => p.map(short).join(" ")).join(" ")).join(""),
+      points: sample(segs).map((run) => run.map(([x, y]) => [Math.round(x), Math.round(y)])),
+      ...(fill && { fill }),
+      ...(stroke === "none" && { stroke }),
+      ...(wide !== undefined && Number.isFinite(wide) && { width: wide }),
+      ...(dash?.length && { dash }),
+      ...((end || start) && { tip: end && start ? ("both" as const) : end ? ("end" as const) : ("start" as const) }),
+    });
+  };
+  const move: Matrix = [1, 0, 0, 1, -(box[0] || 0), -(box[1] || 0)];
+  const kept: Kept = {};
+  for (const name of [...look, ...type]) if (svg.attrs[name] !== undefined) kept[name] = svg.attrs[name];
+  for (const child of svg.children) visit(child, move, kept);
+  for (const s of out.shapes) if (!s.part) delete s.part;
+  for (const s of out.labels) if (!s.part) delete s.part;
+  return out;
+}

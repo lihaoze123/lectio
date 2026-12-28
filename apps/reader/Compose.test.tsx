@@ -1,0 +1,208 @@
+import { expect, open, test } from "nsh/test";
+import { lessons } from "./src/playground/compose/lessons.generated";
+
+const start = async (page: string, width = 1120) => {
+  const app = await open("./Playground.tsx", { width, height: 1500, platform: "linux" });
+  await app.waitFor("playground");
+  if (width < 1048) {
+    await app.keyboard.press("mod+b");
+    await app.waitFor("nav-" + page);
+  }
+  await app.press("nav-" + page);
+  await app.waitFor(page);
+  return app;
+};
+const right = (box: { x: number; width: number }) => box.x + box.width;
+
+const contents = ["load", "cost", "visits"];
+const uses = ["mark", "pick", "fill", "reveal"];
+const taskOf = (name: string) => lessons[name].manifest.questions[0];
+const kindOf: Record<string, string> = { load: "code", cost: "table", visits: "sequence" };
+
+for (const width of [1120, 320])
+  test(`${width} 宽时三份内容配四种做法，都能做对，也不越界`, async () => {
+    const app = await start("ready", width);
+    for (const [c, content] of contents.entries()) {
+      await app.press("ready-content-" + c);
+      for (const [u, use] of uses.entries()) {
+        await app.press("ready-use-" + u);
+        const task = taskOf(content + "-" + use);
+        await app.waitFor("ready-scene >> " + task.label);
+        for (const id of [...(task.answer ?? []), ...(task.among ?? [])])
+          expect(right(app.layout("question-" + kindOf[content] + "-" + id)!)).toBeLessThanOrEqual(width);
+        if (use === "mark" || use === "pick")
+          for (const id of task.answer!) await app.press("question-" + kindOf[content] + "-" + id);
+        if (use === "fill")
+          for (const [i, blank] of task.blanks!.entries()) await app.type("question-blank-" + i, blank.answer);
+        const times = use === "reveal" ? task.among!.length : 1;
+        for (let i = 0; i < times; i++) await app.press("question-check");
+        expect(app.texts("question-status")).toEqual([task.right]);
+      }
+    }
+  });
+
+test("做错时分别指出多标和漏标，再试一次保留原来的标记", async () => {
+  const app = await start("ready");
+  const name = (id: string) => app.accessibility("question-code-" + id)?.name ?? "";
+  await app.press("question-code-walk");
+  await app.press("question-code-keep");
+  expect(name("walk")).toContain("已标记");
+  await app.press("question-check");
+  expect(name("walk")).toContain("正确");
+  expect(name("keep")).toContain("不对");
+  expect(name("read")).toContain("漏了");
+  expect(app.enabled("question-code-read")).toBe(false);
+  await app.press("question-check");
+  expect(name("walk")).toContain("已标记");
+  expect(name("read")).not.toContain("漏了");
+});
+
+test("点选只留一处，选错时不透露正确的那处", async () => {
+  const app = await start("ready");
+  await app.press("ready-use-1");
+  await app.press("question-code-find");
+  await app.press("question-code-offset");
+  expect(app.accessibility("question-code-find")?.name).not.toContain("已选中");
+  await app.press("question-check");
+  expect(app.accessibility("question-code-offset")?.name).toContain("不对");
+  expect(app.accessibility("question-code-2")?.name).not.toMatch(/正确|漏了/);
+});
+
+test("遮着的部位读屏听不到内容，点一下只揭开这一处", async () => {
+  const app = await start("ready");
+  await app.press("ready-use-3");
+  const name = (id: string) => app.accessibility("question-code-" + id)?.name ?? "";
+  expect(name("walk")).toBe("第 6 行，遮着");
+  await app.press("question-code-keep");
+  expect(name("keep")).toContain("tlb_add");
+  expect(name("walk")).toBe("第 6 行，遮着");
+  await app.press("question-check");
+  expect(name("walk")).toContain("page_table");
+});
+
+test("正文、步进、代码和图共用同一步，命中时跳过页表", async () => {
+  const app = await start("linked");
+  const lit = (id: string) => !!app.accessibility("lookup-" + id)?.name?.includes("正看到这里");
+  expect([lit("load-find"), lit("path-tlb")]).toEqual([true, true]);
+  await app.press("lookup-steps-next");
+  expect([lit("load-walk"), lit("path-table"), lit("load-find")]).toEqual([true, true, false]);
+  await app.press("lookup-path-data");
+  expect([lit("load-read"), lit("path-data")]).toEqual([true, true]);
+  await app.waitFor("走到了终点，一共 201 纳秒，比命中多了一次读页表。");
+  // The step a hit does not have is skipped both ways.
+  await app.press("lookup-choose-0");
+  await app.waitFor("走到了终点，一共 101 纳秒。");
+  await app.press("lookup-steps-prev");
+  expect(lit("load-find")).toBe(true);
+  // On a hit the page table leads nowhere, so it is as still as printed text.
+  expect(app.accessibility("lookup-load-walk")?.name).not.toContain("第 6 行");
+  await app.press("lookup-choose-1");
+  await app.press("lookup-load-walk");
+  expect([lit("load-walk"), lit("path-table")]).toEqual([true, true]);
+  await app.press("lookup-choose-0");
+  expect(lit("load-read")).toBe(true);
+});
+
+test("同一张图换一种用法，答对后才出现下一段，重试时收起", async () => {
+  const app = await start("linked");
+  // The source below holds the same words, so only the scene is read.
+  const next = "linked-scene >> 所以快表命中得越多，平均就越接近只访问一次内存。这一段在你答对以后才出现。";
+  // The walk above is at the page table. The question must not show it.
+  await app.press("lookup-steps-next");
+  expect(app.accessibility("lookup-path-table")?.name).toContain("正看到这里");
+  expect(app.accessibility("where-path-table")?.name).not.toContain("正看到这里");
+  await app.press("where-path-table");
+  await app.press("where-check");
+  expect(app.shows(next)).toBe(false);
+  await app.press("where-check");
+  await app.press("where-path-data");
+  await app.press("where-check");
+  await app.waitFor(next);
+  await app.press("where-check");
+  await app.waitFor(next, { state: "gone" });
+});
+
+test("选错时说的是选错的那一处，几处都错时说最先点的", async () => {
+  const app = await start("ready");
+  const notes = taskOf("load-mark").notes!;
+  await app.press("question-code-keep");
+  await app.press("question-code-find");
+  await app.press("question-check");
+  expect(app.texts("question-status")).toEqual([notes.keep]);
+  await app.press("question-check");
+  await app.press("question-code-keep");
+  await app.press("question-check");
+  expect(app.texts("question-status")).toEqual([notes.find]);
+  await app.press("question-check");
+  await app.press("question-code-find");
+  await app.press("question-code-2");
+  await app.press("question-check");
+  expect(app.texts("question-status")).toEqual([taskOf("load-mark").wrong]);
+});
+
+test("自写的圆盘直接用现成的点选和步进", async () => {
+  const app = await start("own", 320);
+  expect(app.shows("walk")).toBe(false);
+  await app.press("guess-7");
+  await app.press("guess-check");
+  await app.waitFor("walk-steps-next");
+  await app.waitFor("walk >> label:指针指着第 3 页");
+  await app.press("walk-steps-next");
+  await app.press("walk-steps-next");
+  await app.waitFor("walk >> label:指针指着第 7 页");
+  expect(app.enabled("walk-steps-next")).toBe(false);
+});
+
+
+for (const width of [1120, 320])
+  test(`${width} 宽时画出来的图能一步步走，点线作答`, async () => {
+    const app = await start("drawn", width);
+    const name = (id: string) => app.accessibility("cut-graph-" + id)?.name ?? "";
+    await app.press("walk-steps-next");
+    expect(app.accessibility("walk-graph-ab")?.name).toBe("A 到 B，代价 4，正看到这里");
+    expect(name("ab")).toBe("A 到 B，代价 4");
+    expect(right(app.layout("cut-graph-sheet")!)).toBeLessThanOrEqual(width);
+    // The points themselves are not part of the question.
+    expect(app.accessibility("cut-graph-a")).toBe(null);
+    // A press beside a line, away from its middle, still counts for that line.
+    const sheet = app.layout("cut-graph-sheet")!;
+    const k = sheet.width / 340;
+    await app.press("cut-graph-sheet", { position: { x: 80 * k, y: 71 * k + 5 } });
+    expect(name("ab")).toContain("已标记");
+    await app.press("cut-graph-sheet", { position: { x: 300 * k, y: 20 * k } });
+    await app.press("cut-graph-bc");
+    await app.press("cut-check");
+    expect([name("ab"), name("bc"), name("bd")].map((n) => n.split("，").pop())).toEqual(["正确", "不对", "漏了"]);
+    expect(app.texts("cut-status")).toEqual(["这条路已经断了。"]);
+    await app.press("cut-check");
+    await app.press("cut-graph-bc");
+    await app.press("cut-graph-bd");
+    await app.press("cut-check");
+    await app.waitFor("drawn-scene >> 断了一条路，最短路从 4 变成 5。图变了就要重新算，原来定下的距离不能照用。");
+  });
+
+test("滑块改一个数，教具跟着变，读屏读到同样的话", async () => {
+  const app = await open("./Playground.tsx", { width: 1120, height: 3400, platform: "linux" });
+  await app.waitFor("playground");
+  await app.press("nav-own");
+  await app.waitFor("split-slider");
+  await app.waitFor("12388 ÷ 4096 = 3，余 100。页号是 3，页内偏移是 100。");
+  await app.drag("label:每页多大，4 KB", { x: 400, y: 0 });
+  await app.waitFor("12388 ÷ 16384 = 0，余 12388。页号是 0，页内偏移是 12388。");
+  expect(app.accessibility("label:每页多大，16 KB")?.role).toBe("adjustable");
+});
+
+test("讲义停不下来时应用照常，保留最后的画面，可以重新开始", async () => {
+  const app = await open("./Broken.fixture.tsx", { width: 800, height: 600 });
+  await app.press("加一");
+  await app.waitFor("数到 1");
+  await app.press("停不下来");
+  await app.waitFor("stuck-broken");
+  await app.waitFor("数到 1");
+  await app.press("加一");
+  await app.waitFor("数到 1");
+  await app.press("stuck-restart");
+  await app.waitFor("数到 0");
+  await app.press("加一");
+  await app.waitFor("数到 1");
+});

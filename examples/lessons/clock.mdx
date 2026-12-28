@@ -1,0 +1,35 @@
+import { Board, Feedback, Pick, Right, Show, Step, Steps, Wrong, signal, solved } from "lectio";
+import { Clock } from "./clock.tsx";
+
+export const pages = [3, 1, 7, 5, 2, 8];
+export const used = [3, 1, 5, 8];
+export const hand = signal("0");
+
+# 时钟算法会换出谁？
+
+**时钟算法**把页框排成一圈。要换出一页时，指针挨个看过去：最近用过的，抹掉记号先放过。没用过的，就换出它。
+
+<Pick name="guess" answer="7">
+  指针现在指着第 3 页，顺时针走。会换出哪一页？
+
+  <Clock pages={pages} used={used} />
+
+  <Right>对，第 7 页是走过去遇到的第一个没用过的。</Right>
+  <Wrong>从指针指着的那一页开始，顺时针找第一个没用过的。</Wrong>
+  <Feedback for="2">它也没用过，但指针还没走到它，就已经找到了。</Feedback>
+  <Feedback for="3">指针确实先看它，但它最近用过，这次先放过。</Feedback>
+</Pick>
+
+<Show when={solved("guess")}>
+  <Board name="walk">
+    跟着指针走一遍。
+
+    <Clock pages={pages} used={used} hand={Number(hand.value)} />
+
+    <Steps value={hand} handout={["0", "2"]}>
+      <Step id="0">第 3 页用过，先放过它</Step>
+      <Step id="1">第 1 页也用过，再放过它</Step>
+      <Step id="2" highlight={["7"]}>第 7 页没用过，就换出它</Step>
+    </Steps>
+  </Board>
+</Show>

@@ -1,0 +1,68 @@
+import { Board, Drawing, Feedback, Mark, Right, Show, Step, Steps, Wrong, solved } from "lectio";
+
+export const points = { a: [36, 92], b: [170, 28], c: [170, 156], d: [304, 92] };
+export const roads = [
+  { id: "ab", from: "a", to: "b", cost: 4, at: [94, 50] },
+  { id: "ac", from: "a", to: "c", cost: 1, at: [94, 146] },
+  { id: "bc", from: "b", to: "c", cost: 2, at: [184, 97] },
+  { id: "bd", from: "b", to: "d", cost: 1, at: [246, 50] },
+  { id: "cd", from: "c", to: "d", cost: 5, at: [246, 146] },
+];
+
+export function Graph() {
+  return (
+    <Drawing id="graph" alt="四个点 A、B、C、D。A 到 B 是 4，A 到 C 是 1，B 到 C 是 2，B 到 D 是 1，C 到 D 是 5">
+      <svg viewBox="0 0 340 184">
+        {roads.map(({ id, from, to, cost, at }) => (
+          <g id={id}>
+            <title>{from.toUpperCase()} 到 {to.toUpperCase()}，代价 {cost}</title>
+            <line x1={points[from][0]} y1={points[from][1]} x2={points[to][0]} y2={points[to][1]} />
+            <text x={at[0]} y={at[1]} textAnchor="middle">{cost}</text>
+          </g>
+        ))}
+        {Object.entries(points).map(([id, [x, y]]) => (
+          <g id={id}>
+            <circle cx={x} cy={y} r={20} />
+            <text x={x} y={y} textAnchor="middle" dominantBaseline="central">{id.toUpperCase()}</text>
+          </g>
+        ))}
+      </svg>
+    </Drawing>
+  );
+}
+
+# 一步步走最短路
+
+**最短路**要一个点一个点地定。每次在还没定的点里挑最近的一个，它的距离就不会再变了。线旁边的数是走这条路的代价。
+
+<Board name="walk">
+  从 A 出发，一步一步找到 D。
+
+  <Graph />
+
+  <Steps handout={["look", "take-b", "take-d"]}>
+    <Step id="start" highlight={{ graph: ["a"] }}>从 A 出发，A 的距离是 0</Step>
+    <Step id="look" highlight={{ graph: ["a", "ab", "ac"] }}>从 A 看出去，B 是 4，C 是 1</Step>
+    <Step id="take-c" highlight={{ graph: ["a", "ac", "c"] }}>C 最近，先定下它，距离 1</Step>
+    <Step id="via-c" highlight={{ graph: ["c", "bc", "cd"] }}>经过 C，B 变成 1 + 2 = 3，D 是 1 + 5 = 6</Step>
+    <Step id="take-b" highlight={{ graph: ["a", "ac", "c", "bc", "b"] }}>B 最近，定下它，距离 3</Step>
+    <Step id="via-b" highlight={{ graph: ["b", "bd"] }}>经过 B，D 变成 3 + 1 = 4，比 6 近</Step>
+    <Step id="take-d" highlight={{ graph: ["a", "ac", "c", "bc", "b", "bd", "d"] }}>最后定下 D，最短路的代价是 4</Step>
+  </Steps>
+</Board>
+
+<Mark name="cut" among={["ab", "ac", "bc", "bd", "cd"]} answer={["ab", "bd"]}>
+  如果 B 和 C 之间的路断了，从 A 到 D 的最短路经过哪几条线？
+
+  <Graph />
+
+  <Right>对，4 + 1 = 5。另一条要 1 + 5 = 6。</Right>
+  <Wrong>还剩两条走法，把每条的代价加起来比一比。</Wrong>
+  <Feedback for="bc">这条路已经断了。</Feedback>
+  <Feedback for="ac">A 到 C 虽然近，但从 C 到 D 要 5，加起来是 6。</Feedback>
+  <Feedback for="cd">走这条线要先到 C，加起来是 1 + 5 = 6。</Feedback>
+</Mark>
+
+<Show when={solved("cut")}>
+  断了一条路，最短路从 4 变成 5。图变了就要重新算，原来定下的距离不能照用。
+</Show>

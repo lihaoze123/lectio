@@ -1,0 +1,69 @@
+import { Board, Choose, Code, Diagram, Feedback, Link, Mark, Option, Right, Screen, Show, Step, Steps, Use, Wrong, signal, solved } from "lectio";
+
+export const way = signal("miss");
+export const at = signal("find");
+
+# 快表没有命中，要多走哪一步？
+
+同一次读取，代码在走，图上也在走。快表<Link onPress={() => { way.value = "hit"; at.value = "read"; }}>命中</Link>时直接去读数据，<Link onPress={() => { way.value = "miss"; at.value = "walk"; }}>没有命中</Link>就要绕一趟页表。
+
+<Board name="lookup" handout={[() => { way.value = "hit"; }, () => { way.value = "miss"; }]}>
+  看看命中和没有命中各走哪几步。
+
+  <Screen>一步一步往下走，也可以直接点一行代码或图里的一格。</Screen>
+
+  <Choose label="快表命中了吗" value={way}>
+    <Option id="hit">快表命中</Option>
+    <Option id="miss">没有命中</Option>
+  </Choose>
+
+  <Diagram id="path" alt="地址先查快表，没有命中再查页表，最后读数据">
+  ```mermaid
+  flowchart LR
+    address[虚拟地址] ask@--> tlb[快表<br/>处理器]
+    tlb hit@-->|命中| data[数据<br/>内存]
+    tlb miss@-->|没有命中| table[页表<br/>内存]
+    table then@--> data
+  ```
+  </Diagram>
+
+  <Code id="load">
+  ```c
+  int load(int addr) {
+    int page = addr / PAGE_SIZE;
+    int offset = addr % PAGE_SIZE;
+    int frame = tlb_find(page);  // [!mark find]
+    if (frame < 0) {
+      frame = page_table[page];  // [!mark walk]
+      tlb_add(page, frame);
+    }
+    return memory[frame * PAGE_SIZE + offset];  // [!mark read]
+  }
+  ```
+  </Code>
+
+  <Steps value={at}>
+    <Step id="find" highlight={{ load: ["find"], path: ["ask", "tlb"] }}>先查快表，1 纳秒</Step>
+    <Step id="walk" when={way.value === "miss"} highlight={{ load: ["walk"], path: ["miss", "table"] }}>去内存里读页表，100 纳秒</Step>
+    <Step id="read" highlight={{ load: ["read"], path: [way.value === "hit" ? "hit" : "then", "data"] }}>去内存里读数据，100 纳秒</Step>
+  </Steps>
+</Board>
+
+<Show when={at.value === "read"}>
+  走到了终点，一共 {way.value === "hit" ? 1 + 100 : 1 + 100 + 100} 纳秒{way.value === "hit" ? "。" : "，比命中多了一次读页表。"}
+</Show>
+
+<Mark name="where" answer={["table", "data"]}>
+  没有命中时，哪几处要访问内存？
+
+  <Use id="path" />
+
+  <Right>对，一共两次。</Right>
+  <Wrong>看看每一格下面写着它在哪里。</Wrong>
+  <Feedback for="tlb">快表在处理器里，查它不用访问内存。</Feedback>
+  <Feedback for="address">这是要查的地址，还没有开始访问内存。</Feedback>
+</Mark>
+
+<Show when={solved("where")}>
+  所以快表命中得越多，平均就越接近只访问一次内存。<Screen>这一段在你答对以后才出现。</Screen>
+</Show>

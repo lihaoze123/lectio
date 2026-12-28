@@ -1,0 +1,23 @@
+import { Pick, Right, Wrong, Feedback } from "lectio";
+
+<Pick answer="page">
+  哪一行把虚拟地址里的页号算了出来？
+
+  ```c
+  int load(int addr) {
+    int page = addr / PAGE_SIZE;  // [!mark page]
+    int offset = addr % PAGE_SIZE;  // [!mark offset]
+    int frame = tlb_find(page);  // [!mark find]
+    if (frame < 0) {
+      frame = page_table[page];
+      tlb_add(page, frame);
+    }
+    return memory[frame * PAGE_SIZE + offset];
+  }
+  ```
+
+  <Right>对。除以页大小，取整数部分。</Right>
+  <Wrong>页号是地址里有几个整页。</Wrong>
+  <Feedback for="offset">这一行取的是余数，算出来的是页内的位置。</Feedback>
+  <Feedback for="find">这一行已经在用页号了，它是在前面算出来的。</Feedback>
+</Pick>

@@ -24,3 +24,17 @@ test("焦点环空出间隙并保留选中边，选中不改变字重", async ()
   expect(app.enabled("press-reset")).toBe(false);
   expect(app.viewStyle("press-reset")!.effectiveOpacity).toBe(1);
 });
+
+test("讲义里的滑块能用键盘改", async () => {
+  const app = await open("./Playground.tsx", { width: 1120, height: 3400, platform: "linux" });
+  await app.press("nav-own");
+  await app.waitFor("split-slider");
+  await app.press("guess-7");
+  const ringed = () => app.viewStyle("label:每页多大，4 KB")!.boxShadow?.some((layer) => layer.spread === 4);
+  for (let i = 0; i < 90 && !ringed(); i++) await app.keyboard.press("tab");
+  expect(ringed()).toBe(true);
+  await app.keyboard.press("home");
+  await app.waitFor("12388 ÷ 1024 = 12，余 100。页号是 12，页内偏移是 100。");
+  await app.keyboard.press("right");
+  await app.waitFor("12388 ÷ 2048 = 6，余 100。页号是 6，页内偏移是 100。");
+});

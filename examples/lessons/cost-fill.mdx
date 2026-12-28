@@ -1,0 +1,15 @@
+import { Fill, Blank, Right, Wrong } from "lectio";
+
+<Fill>
+  算出两种情况的合计。
+
+  | 步骤（纳秒） | 命中 | 没有命中 |
+  | --- | --: | --: |
+  | 查快表 | 1 | 1 |
+  | 读页表 | 0 | 100 |
+  | 读数据 | 100 | 100 |
+  | 合计 | <Blank answer="101" /> | <Blank answer="201" /> |
+
+  <Right>对，差的正好是一次访问内存。</Right>
+  <Wrong>把同一列的三个数加起来。</Wrong>
+</Fill>

@@ -11,6 +11,9 @@
   "dependencies": {
     "reader-native": {
       "path": "ext/reader-native"
+    },
+    "lesson-native": {
+      "path": "ext/lesson-native"
     }
   }
 }

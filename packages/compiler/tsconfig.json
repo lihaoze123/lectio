@@ -2,7 +2,8 @@
   "compilerOptions": {
     "module": "NodeNext", "target": "ES2023", "strict": true,
     "allowImportingTsExtensions": true, "noEmit": true, "skipLibCheck": true,
-    "erasableSyntaxOnly": true
+    "erasableSyntaxOnly": true, "jsx": "react-jsx", "jsxImportSource": "preact",
+    "paths": { "lectio": ["./sdk/index.ts"], "preact/*": ["./node_modules/preact/*"] }
   },
-  "include": ["src", "test"]
+  "include": ["src", "test", "sdk", "../../examples/lessons"]
 }

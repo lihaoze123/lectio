@@ -1,0 +1,9 @@
+import { Reveal, Sequence, Right } from "lectio";
+
+<Reveal parts={[{ position: 4 }, { position: 5 }, { position: 6 }]}>
+  依次访问地址 0、4096、8192、100、12288、5000，每页 4096 字节。最后三次各是第几页？
+
+  <Sequence items={["0", "1", "2", "0", "3", "1"]} />
+
+  <Right>地址除以 4096，取整数部分。</Right>
+</Reveal>

@@ -1,0 +1,29 @@
+import { Mark, Right, Wrong } from "lectio";
+
+<Mark
+  among={[
+    { row: "查快表", column: "命中" },
+    { row: "查快表", column: "没有命中" },
+    { row: "读页表", column: "命中" },
+    { row: "读页表", column: "没有命中" },
+    { row: "读数据", column: "命中" },
+    { row: "读数据", column: "没有命中" },
+  ]}
+  answer={[
+    { row: "读页表", column: "没有命中" },
+    { row: "读数据", column: "命中" },
+    { row: "读数据", column: "没有命中" },
+  ]}
+>
+  标出所有花在访问内存上的时间。
+
+  | 步骤（纳秒） | 命中 | 没有命中 |
+  | --- | --: | --: |
+  | 查快表 | 1 | 1 |
+  | 读页表 | 0 | 100 |
+  | 读数据 | 100 | 100 |
+  | 合计 | 101 | 201 |
+
+  <Right>对。命中时一次，没有命中时两次。</Right>
+  <Wrong>访问一次内存要 100 纳秒。</Wrong>
+</Mark>

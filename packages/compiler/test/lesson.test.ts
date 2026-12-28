@@ -1,0 +1,153 @@
+// Needs target/debug/lectio-lesson-vm: cargo build -p lectio-lesson-vm.
+import test, { after } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { flow } from "../src/flow.ts";
+import { buildLesson, buildSdk, LessonError } from "../src/lesson.ts";
+import { tryOut } from "../src/trial.ts";
+
+const dir = mkdtempSync(join(tmpdir(), "lectio-lesson-"));
+after(() => rmSync(dir, { recursive: true }));
+let count = 0;
+const build = (source: string) => {
+  const path = join(dir, "l" + ++count + ".mdx");
+  writeFileSync(path, source);
+  return buildLesson(path);
+};
+const lines = async (source: string) => {
+  try {
+    await build(source);
+  } catch (error) {
+    if (error instanceof LessonError) return error.problems.map((p) => p.line + " " + p.message);
+    throw error;
+  }
+  return [];
+};
+const says = async (source: string, line: number, words: RegExp) => {
+  const got = await lines(source);
+  assert.ok(got.some((x) => x.startsWith(line + " ") && words.test(x)), source + "\n" + JSON.stringify(got));
+};
+type Tree = { type: string; props: any; children: Tree }[];
+const first = async (source: string): Promise<Tree> => (await tryOut(await buildSdk(), (await build(source)).program, [])).trees[0] as unknown as Tree;
+const find = (tree: Tree, type: string): any => {
+  for (const n of tree) {
+    const got = n.type === type ? n.props : find(n.children, type);
+    if (got) return got;
+  }
+};
+const all = 'import { Pick, Mark, Fill, Blank, Reveal, Right, Wrong, Feedback, Code, Drawing, Diagram, Board, Step, Steps, Show, Box, Part, Text, useState } from "lectio";\n\n';
+const top = 2;
+const code = (body: string, open = 'answer="a"', more = "") => all + `<Pick ${open}>\n  哪一行？\n\n  \`\`\`c\n${body.replace(/^/gm, "  ")}\n  \`\`\`\n${more}\n</Pick>`;
+const draw = (inside: string) => all + `<Mark answer="a">\n  哪一处？\n\n  <Drawing alt="图">\n    <svg viewBox="0 0 100 100">\n      ${inside}\n    </svg>\n  </Drawing>\n</Mark>`;
+
+test("记号连同注释符号一起去掉，别的注释和代码不动", async () => {
+  const { lines } = find(await first(code("lock();  // [!mark a]\nlock();  // [!mark b]\nx = 1; [!mark c]\ny(); // @ts-ignore\nz(); // \\[!mark a]")), "Code");
+  assert.deepEqual(lines.map((l: any) => l.id), ["a", "b", "c", "4", "5"]);
+  assert.deepEqual(lines.map((l: any) => l.text), ["lock();", "lock();", "x = 1;", "y(); // @ts-ignore", "z(); // [!mark a]"]);
+});
+test("记号写错时指出是代码里的哪一行", async () => {
+  await says(code("x();  // [!mark a]\nx();  // [!mark a]"), top + 6, /重复/);
+  await says(code("x();  // [!mark a]\ny [!mark b] ();"), top + 6, /行尾/);
+  await says(code("x();  // [!mark b]"), top + 1, /找不到 “a”.*b/);
+});
+test("题目的答案要写死，讲义的其余部分是普通程序", async () => {
+  assert.deepEqual(await lines(code("x(); // [!mark a]", 'among={["a"]} answer={"a"}')), []);
+  for (const value of ["f()", "a", "1 + 1", "[...a]", "() => 1"]) await says(code("x(); // [!mark a]", "answer={" + value + "}"), top + 1, /写死/);
+  assert.equal(find(await first("export const n = 3;\n\n一共 {[1, 2, n].reduce((a, b) => a + b)} 次。"), "Prose").markdown, "一共 6 次。");
+});
+test("答案不进程序，只在清单里", async () => {
+  const built = await build(all + '<Fill>\n  填空\n\n  | 步骤 | 次数 |\n  | --- | --: |\n  | 查 | <Blank answer="7391" /> |\n\n  <Right>右边七</Right>\n  <Wrong>左边八</Wrong>\n</Fill>');
+  for (const secret of ["7391", "右边七", "左边八"]) assert.ok(!built.program.includes(secret), secret);
+  assert.deepEqual([built.manifest.questions[0].blanks, built.manifest.questions[0].right], [[{ part: "1-2", answer: "7391" }], "右边七"]);
+  const pick = await build(code("x(); // [!mark a]\ny(); // [!mark b]", 'answer="b"', '  <Feedback for="a">差一行</Feedback>'));
+  assert.ok(!/answer|差一行/.test(pick.program));
+});
+test("代码填空的答案在那一行必须只出现一次", async () => {
+  const fill = (answer: string) => code("a(a, b);  // [!mark x]", "", `\n  <Blank for="x" answer="${answer}" />`).replace(/<(\/?)Pick/g, "<$1Fill");
+  assert.deepEqual(await lines(fill("b")), []);
+  await says(fill("a"), top + 8, /出现了 2 次/);
+  await says(fill("c"), top + 8, /没有 “c”/);
+});
+test("忘了引入、引入别的东西、拼错属性时说清楚", async () => {
+  await says("<Board>\n  说明\n</Board>", 1, /没有引入 <Board>/);
+  for (const from of ["fs", "https://x/y.js", "../x.ts", "lodash"]) assert.ok((await lines(`import x from "${from}";\n\n{x}`)).length, from);
+  await says(all + '<Board>\n  说明\n\n  <Box gapp={2}><Text>甲</Text></Box>\n</Board>', top + 4, /gapp.*gap/);
+  await says(all + '<Board>\n  说明\n\n  <Box gap="2" tone="red"><Text>甲</Text></Box>\n</Board>', top + 4, /gap 要写一个数/);
+});
+test("步骤指向不存在的东西时报错，走到后面才出现的错也查得到", async () => {
+  const steps = (to: string) => all + '<Board>\n  说明\n\n  <Code id="c">\n  ```c\n  x(); // [!mark a]\n  ```\n  </Code>\n\n  <Steps>\n    <Step id="x">甲</Step>\n    <Step id="y" highlight={' + to + "}>乙</Step>\n  </Steps>\n</Board>";
+  assert.deepEqual(await lines(steps('{ c: ["a"] }')), []);
+  assert.match((await lines(steps('{ c: ["z"] }'))).join(), /没有 “z”/);
+  assert.match((await lines(steps('{ d: ["a"] }'))).join(), /没有 id 为 “d”/);
+});
+test("讲义里的死循环和出错停在编译时", async () => {
+  assert.match((await lines("export const n = (() => { for (;;); })();\n\n{n}")).join(), /试运行到这附近时出错/);
+  await says("一句\n\nexport const f = () => {\n  null.x;\n};\n\n{f()}", 4, /试运行到这附近时出错/);
+  await says("一句\n\n{fetch('https://x')}", 3, /fetch/);
+});
+
+test("流程图照 Mermaid 写法，另排一份竖的，文字不压格子和线", () => {
+  const made = flow("flowchart LR\n  a[甲] --> b[乙<br/>注]\n  b hit@-->|命中| d[丁]\n  b miss@-->|没有命中| c[丙]\n  c --> d", () => assert.fail())!;
+  assert.ok(made.wide.width > made.wide.height && made.tall.height > made.tall.width);
+  assert.equal(made.wide.nodes[1].note, "注");
+  for (const plan of [made.wide, made.tall])
+    for (const { label, labelAt } of plan.edges) {
+      if (!label) continue;
+      const [x, y] = labelAt!;
+      const half = label.length * 6;
+      assert.ok(x - half >= 0 && x + half <= plan.width && y - 10 >= 0 && y + 10 <= plan.height, label);
+      for (const n of plan.nodes) assert.ok(x + half <= n.x || x - half >= n.x + 96 || y + 10 <= n.y || y - 10 >= n.y + 56, label + " 压住 " + n.text);
+      for (const e of plan.edges)
+        for (let i = 1; i < e.points.length; i++) {
+          const [[x1, y1], [x2, y2]] = [e.points[i - 1], e.points[i]];
+          assert.ok(Math.max(x1, x2) <= x - half || Math.min(x1, x2) >= x + half || Math.max(y1, y2) <= y - 10 || Math.min(y1, y2) >= y + 10, label + " 压住线 " + e.id);
+        }
+    }
+});
+test("流程图写错或写了还不支持的东西时指出哪一行", () => {
+  const says = (source: string) => {
+    const got: string[] = [];
+    flow(source, (line, message) => got.push(line + " " + message));
+    return got.join();
+  };
+  assert.match(says("flowchart LR\n  a --> "), /写得不对/);
+  assert.match(says("flowchart LR\n  a --> b\n  style a fill:#f00"), /3 .*颜色/);
+  assert.match(says("flowchart LR\n  subgraph x\n  a --> b\n  end"), /subgraph/);
+  assert.match(says("flowchart LR\n  a --> a"), /自己/);
+});
+
+const paths = async (inside: string) => find(await first(draw('<g id="a"><title>甲</title>' + inside + "</g>")), "Drawing").shapes.map((s: any) => s.path);
+test("SVG 的形状都变成绝对路径，变换算进坐标", async () => {
+  assert.deepEqual(await paths('<line x1="1" y1="2" x2="3" y2="4" />'), ["M1 2L3 4"]);
+  assert.deepEqual(await paths('<path d="M1 1l2 0v3h-1z" />'), ["M1 1L3 1L3 4L2 4Z"]);
+  assert.deepEqual(await paths('<path d="m1 1 2 0 0 2" />'), ["M1 1L3 1L3 3"]);
+  assert.deepEqual(await paths('<g transform="translate(10,20) scale(2)"><line x1="1" y1="1" x2="2" y2="2" /></g>'), ["M12 22L14 24"]);
+  assert.deepEqual(await paths('<line x1="0" y1="0" x2="10" y2="0" transform="rotate(90)" />'), ["M0 0L0 10"]);
+  // Quarter circles, written with and without gaps between the flags, end where they should.
+  for (const d of ["M0 10A10 10 0 0 1 10 0", "M0 10a10 10 0 0110-10"]) assert.match((await paths(`<path d="${d}" />`))[0], /^M0 10C0 4\.48 4\.48 0 10 0$/);
+  assert.match((await paths('<path d="M0 0Q5 10 10 0T20 0" />'))[0], /^M0 0C3\.33 6\.67 6\.67 6\.67 10 0C13\.33 -6\.67 16\.67 -6\.67 20 0$/);
+  await says(draw('<path id="a" d="M0 0 L5" />'), top + 6, /形状写得不对/);
+});
+test("箭头认标准的 marker，驼峰属性也认", async () => {
+  const { shapes } = find(await first(draw('<defs><marker id="tip"><path d="M0 0L5 5" /></marker></defs><path id="a" d="M0 0L9 9" strokeWidth={3} markerEnd="url(#tip)"><title>甲</title></path>')), "Drawing");
+  assert.deepEqual([shapes[0].tip, shapes[0].width], ["end", 3]);
+  await says(draw('<line id="a" x1="0" y1="0" x2="9" y2="9" marker-end="url(#no)"><title>甲</title></line>'), top + 6, /marker 不存在/);
+});
+test("SVG 里会联网、会看不清和读不出的都拒绝", async () => {
+  const ok = '<circle id="a" cx="5" cy="5" r="4"><title>甲</title></circle>';
+  assert.deepEqual(await lines(draw(ok)), []);
+  await Promise.all(
+    ([
+      ["<foreignObject />", /foreignObject/],
+      ['<image href="https://x" />', /image/],
+      ['<use href="#a" />', /use/],
+      ['<rect width="1" height="1" onClick={() => 1} />', /on-?click/i],
+      ['<rect width="1" height="1" style={{ fill: "red" }} />', /style/],
+      ['<rect width="1" height="1" fill="#f00" />', /深色模式/],
+      ['<rect id="b" width="1" height="1" />', /读屏/],
+      ['<g id="b"><title>乙</title><g id="c"><title>丙</title><rect width="1" height="1" /></g></g>', /里面/],
+    ] as const).map(([inside, words]) => says(draw(ok + inside), top + 6, words)),
+  );
+});

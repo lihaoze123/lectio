@@ -1,0 +1,10 @@
+import { Fill, Sequence, Blank, Right, Wrong } from "lectio";
+
+<Fill>
+  依次访问地址 0、4096、8192、100、12288、5000，每页 4096 字节。补上最后两次的页号。
+
+  <Sequence items={["0", "1", "2", "0", <Blank answer="3" />, <Blank answer="1" />]} />
+
+  <Right>对。地址除以 4096，取整数部分。</Right>
+  <Wrong>用地址除以 4096，取整数部分。</Wrong>
+</Fill>

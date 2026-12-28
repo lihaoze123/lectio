@@ -1,0 +1,23 @@
+import { Mark, Right, Wrong, Feedback } from "lectio";
+
+<Mark answer={["walk", "read"]}>
+  快表没有命中时，哪几行要访问内存？都标出来。
+
+  ```c
+  int load(int addr) {
+    int page = addr / PAGE_SIZE;
+    int offset = addr % PAGE_SIZE;
+    int frame = tlb_find(page);  // [!mark find]
+    if (frame < 0) {
+      frame = page_table[page];  // [!mark walk]
+      tlb_add(page, frame);  // [!mark keep]
+    }
+    return memory[frame * PAGE_SIZE + offset];  // [!mark read]
+  }
+  ```
+
+  <Right>对。先读页表，再读数据，一共两次。</Right>
+  <Wrong>快表在处理器里，查它和往里记都不用访问内存。</Wrong>
+  <Feedback for="find">这一行查的是快表。快表在处理器里，不用访问内存。</Feedback>
+  <Feedback for="keep">这一行往快表里记。快表在处理器里，不用访问内存。</Feedback>
+</Mark>

@@ -1,0 +1,35 @@
+import { Board, Box, Slider, Text, signal } from "lectio";
+
+export const address = 12388;
+export const power = signal(12);
+
+export function Split() {
+  const cut = power.value;
+  const size = 2 ** cut;
+  const bits = address.toString(2).padStart(16, "0").split("");
+  const page = Math.floor(address / size);
+
+  return (
+    <Box gap={16}>
+      <Box direction="row" label={`地址的二进制是 ${bits.join("")}，前 ${16 - cut} 位是页号`}>
+        {bits.map((bit, i) => (
+          <Box key={i} grow align="center" padding={4} tone={i < 16 - cut ? "selected" : "tile"}>
+            <Text>{bit}</Text>
+          </Box>
+        ))}
+      </Box>
+      <Text live>{address} ÷ {size} = {page}，余 {address - page * size}。页号是 {page}，页内偏移是 {address - page * size}。</Text>
+      <Slider label="每页多大" min={10} max={14} value={cut} onChange={(n) => { power.value = n; }} text={`${size / 1024} KB`} />
+    </Box>
+  );
+}
+
+## 每页变大，地址怎么拆？
+
+地址 {address} 没有变，变的是从哪里切开。前面的几位是**页号**，后面的是**页内偏移**。
+
+<Board name="split" handout={[() => { power.value = 12; }, () => { power.value = 13; }]}>
+  看切口随着每页的大小往哪边移。
+
+  <Split />
+</Board>

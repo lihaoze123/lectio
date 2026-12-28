@@ -1,0 +1,24 @@
+import { Fill, Blank, Right, Wrong } from "lectio";
+
+<Fill>
+  补上两处变量名。
+
+  ```c
+  int load(int addr) {
+    int page = addr / PAGE_SIZE;
+    int offset = addr % PAGE_SIZE;
+    int frame = tlb_find(page);  // [!mark find]
+    if (frame < 0) {
+      frame = page_table[page];
+      tlb_add(page, frame);
+    }
+    return memory[frame * PAGE_SIZE + offset];  // [!mark read]
+  }
+  ```
+
+  <Blank for="find" answer="page" />
+  <Blank for="read" answer="offset" />
+
+  <Right>对。查表用页号，偏移照抄。</Right>
+  <Wrong>查表要用页号，最后还得加上页内的位置。</Wrong>
+</Fill>

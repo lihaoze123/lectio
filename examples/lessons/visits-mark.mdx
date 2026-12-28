@@ -1,0 +1,12 @@
+import { Mark, Sequence, Right, Wrong, Feedback } from "lectio";
+
+<Mark answer={[{ position: 1 }, { position: 2 }, { position: 3 }, { position: 5 }]}>
+  三个页框，一开始是空的，按先进先出换页。标出每一次缺页。
+
+  <Sequence items={["0", "1", "2", "0", "3", "1"]} />
+
+  <Right>对。第 4 次和第 6 次要的页都还在内存里。</Right>
+  <Wrong>前三次装满页框，之后看要的页还在不在。</Wrong>
+  <Feedback for={{ position: 4 }}>第 4 次要的是第 0 页，它第 1 次就装进来了，还没有被换走。</Feedback>
+  <Feedback for={{ position: 6 }}>第 6 次要的是第 1 页，它第 2 次就装进来了，还没有被换走。</Feedback>
+</Mark>

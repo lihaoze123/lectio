@@ -1,0 +1,26 @@
+import { Pick, Right, Wrong, Feedback } from "lectio";
+
+<Pick
+  among={[
+    { row: "查快表", column: "命中" },
+    { row: "查快表", column: "没有命中" },
+    { row: "读页表", column: "命中" },
+    { row: "读页表", column: "没有命中" },
+    { row: "读数据", column: "命中" },
+    { row: "读数据", column: "没有命中" },
+  ]}
+  answer={{ row: "读页表", column: "没有命中" }}
+>
+  没有命中比命中慢，慢在哪一格？
+
+  | 步骤（纳秒） | 命中 | 没有命中 |
+  | --- | --: | --: |
+  | 查快表 | 1 | 1 |
+  | 读页表 | 0 | 100 |
+  | 读数据 | 100 | 100 |
+  | 合计 | 101 | 201 |
+
+  <Right>对，慢在多读了一次页表。</Right>
+  <Wrong>一行一行比，看哪一步两边不一样。</Wrong>
+  <Feedback for={{ row: "读数据", column: "没有命中" }}>两种情况都要读这一次数据，所以差别不在这里。</Feedback>
+</Pick>

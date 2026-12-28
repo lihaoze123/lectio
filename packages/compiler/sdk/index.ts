@@ -1,0 +1,235 @@
+// What a lesson imports from "lectio". Everything here runs inside the sandbox,
+// next to the author's own components, and is written the same way.
+import { Fragment, createContext, h, isValidElement, toChildArray, type ComponentChildren, type FunctionComponent, type VNode } from "preact";
+import { useContext, useLayoutEffect, useMemo, useState } from "preact/hooks";
+import { Signal, signal } from "@preact/signals";
+import { say, type Light } from "./tree.ts";
+
+export { Fragment };
+export { useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useReducer, useRef, useState } from "preact/hooks";
+export { createContext } from "preact";
+export { computed, signal } from "@preact/signals";
+
+type Children = { children?: ComponentChildren };
+type At = { __at?: string };
+const host = (kind: string, props: object, children?: ComponentChildren) => h("x-lectio" as never, { p: { kind, ...props } } as never, children);
+const numbers = new Set("width height left top gap padding rotate min max step value".split(" "));
+const tones = ["plain", "tile", "muted", "action", "selected", "line"];
+const choices: Record<string, string[]> = {
+  tone: tones,
+  direction: ["row", "column"],
+  align: ["start", "center", "end", "stretch"],
+  justify: ["start", "center", "end", "between"],
+  round: ["small", "control", "full"],
+  size: ["title", "body", "small"],
+};
+// Wrong names and values are told apart here, where the line is still known.
+function kit<P extends object>(name: string, takes: string, draw: (props: P & At) => unknown): FunctionComponent<P> {
+  const known = takes.split(" ");
+  const made = (props: P & At) => {
+    const { __at, ...rest } = props;
+    const strange = Object.keys(rest).filter((k) => k !== "children" && !known.includes(k));
+    if (strange.length) say(__at, "<" + name + "> 不认识属性 " + strange.join("、") + "，可用的有：" + (takes ? known.join("、") : "（无）"));
+    const right = { ...props } as Record<string, unknown>;
+    for (const k of strange) delete right[k];
+    for (const [k, value] of Object.entries(rest)) {
+      const wants = k === "value" && name !== "Slider" ? undefined : numbers.has(k) ? "一个数" : choices[k]?.join("、");
+      if (value === undefined || !wants) continue;
+      if (numbers.has(k) ? typeof value === "number" && Number.isFinite(value) : choices[k].includes(value as string)) continue;
+      say(__at, "<" + name + "> 的 " + k + " 要写" + (numbers.has(k) ? "" : "成：") + wants + "，现在是 " + (JSON.stringify(value) ?? String(value)));
+      delete right[k];
+    }
+    return draw(right as P & At);
+  };
+  return Object.assign(made, { displayName: name, kit: true }) as never;
+}
+const flat = (children: ComponentChildren): string =>
+  toChildArray(children)
+    .map((c) => (typeof c === "object" ? flat((c.props as Children).children) : String(c)))
+    .join("")
+    .replace(/\s*\n\s*/g, "")
+    .trim();
+
+// Steps and choices of one board tell its contents which parts to light.
+type Lamp = { light?: Light; all: Light[]; leads: { light: Light; go: () => void }[] };
+const Here = createContext<Signal<Record<number, Lamp>> | null>(null);
+const named = (light: Light | undefined, id: string): string[] => (!light ? [] : Array.isArray(light.highlight) ? light.highlight : (light.highlight[id] ?? []));
+function useSpots(id: string) {
+  const lamps = Object.values(useContext(Here)?.value ?? {});
+  const leads = lamps.flatMap((lamp) => lamp.leads);
+  const lit = lamps.flatMap((lamp) => named(lamp.light, id));
+  if (!lit.length && !leads.some((l) => named(l.light, id).length)) return undefined;
+  return {
+    lit,
+    leads: [...new Set(leads.flatMap((l) => named(l.light, id)))],
+    onPart: (part: string) => leads.find((l) => named(l.light, id).includes(part))?.go(),
+  };
+}
+
+/** On while the printed version is being made. */
+export const printing = signal(false);
+export const Handout = kit<Children>("Handout", "", (p) => (printing.value ? h(Fragment, null, p.children) : null) as never);
+export const Screen = kit<Children>("Screen", "", (p) => (printing.value ? null : h(Fragment, null, p.children)) as never);
+
+/** `handout` sets the board up for print, once for every picture wanted. */
+export const Board = kit<{ name?: string; handout?: (() => void)[] } & Children>("Board", "name handout", (p) => {
+  const ways = p.handout;
+  if (ways !== undefined && !(Array.isArray(ways) && ways.length && ways.every((f) => typeof f === "function"))) say(p.__at, "<Board> 的 handout 要写成一组函数，每个函数摆好一幅图，例如 [() => { way.value = \"hit\"; }]");
+  const prints = printing.value && Array.isArray(ways) ? ways.filter((f) => typeof f === "function") : undefined;
+  const lamps = useMemo(() => signal<Record<number, Lamp>>({}), []);
+  const lights = Object.values(lamps.value).flatMap((lamp) => lamp.all);
+  return h(Here.Provider, { value: lamps }, host("Board", { name: p.name ?? "board", at: p.__at, lights, ...(prints?.length && { prints }) }, p.children));
+});
+// The compiler puts this where a question was written. The answer is not here.
+export const Question = kit<{ name: string } & Children>("Question", "name", (p) => h(Here.Provider, { value: null }, host("Question", { name: p.name, at: p.__at }, p.children)));
+const misplaced = (name: string) =>
+  kit<Children & Record<string, unknown>>(name, "name among answer parts for id", (p) => {
+    say(p.__at, "<" + name + "> 要直接写在讲义正文里，不能放进组件、{…} 或循环，否则没法提前核对答案");
+    return null;
+  });
+export const Mark = misplaced("Mark");
+export const Pick = misplaced("Pick");
+export const Fill = misplaced("Fill");
+export const Reveal = misplaced("Reveal");
+export const Right = misplaced("Right");
+export const Wrong = misplaced("Wrong");
+export const Feedback = misplaced("Feedback");
+export const Blank = misplaced("Blank");
+
+export const results = signal<Record<string, boolean>>({});
+export const asked = new Set<string>();
+/** Whether the reader has solved the question with this name. */
+export function solved(name: string) {
+  asked.add(name);
+  return !!results.value[name];
+}
+export const Show = kit<{ when: unknown } & Children>("Show", "when", (p) => host("Show", { open: !!p.when, at: p.__at }, p.children));
+export const Link = kit<{ onPress: () => void } & Children>("Link", "onPress", (p) => host("Link", { onPress: p.onPress, at: p.__at }, p.children));
+
+// One of several, by id. Works with a signal, with value and onChange, or alone.
+type One = { id: string; when?: unknown; highlight?: Light["highlight"] } & Children;
+type Several = { name?: string; value?: string | Signal<string>; onChange?: (id: string) => void } & Children;
+export const Step = kit<One>("Step", "id when highlight", () => null);
+export const Option = kit<One>("Option", "id when highlight", () => null);
+let lamp = 0;
+function useOne(p: Several & At, of: FunctionComponent<One>, name: string) {
+  const alone = useState<string | undefined>(undefined);
+  const key = useMemo(() => ++lamp, []);
+  const all = toChildArray(p.children).flatMap((c) => {
+    if (!isValidElement(c)) return [];
+    if (c.type !== of) return (say(p.__at, "这里只能放 <" + name + ">"), []);
+    const one = c.props as One & At;
+    if (!one.id) say(one.__at, "<" + name + "> 缺少 id");
+    return [{ id: String(one.id), open: one.when === undefined || !!one.when, text: flat(one.children), light: one.highlight && { at: one.__at, highlight: one.highlight } }];
+  });
+  if (all.length < 2) say(p.__at, "这里至少要有两个 <" + name + ">");
+  const value = p.value instanceof Signal ? p.value.value : p.value === undefined ? alone[0] : p.value;
+  const set = (id: string) => (p.value instanceof Signal ? void (p.value.value = id) : p.value === undefined ? alone[1](id) : p.onChange?.(id));
+  if (value !== undefined && !all.some((o) => o.id === value)) say(p.__at, "没有 “" + value + "” 这一项，可用的有：" + [...new Set(all.map((o) => o.id))].join("、"));
+  const left = all.filter((o) => o.open);
+  // When the current one goes away, the next one that is left takes its place.
+  const now = left.find((o) => o.id === value) ?? all.slice(Math.max(0, all.findIndex((o) => o.id === value))).find((o) => o.open) ?? left[left.length - 1];
+  const lamps = useContext(Here);
+  useLayoutEffect(() => {
+    if (now && value !== undefined && now.id !== value) set(now.id);
+    const leads = left.flatMap((o) => (o.light ? [{ light: o.light, go: () => set(o.id) }] : []));
+    const next: Lamp = { light: now?.light, all: all.flatMap((o) => o.light ?? []), leads };
+    const plain = (l?: Lamp) => JSON.stringify([l?.light, l?.leads]);
+    if (lamps && plain(lamps.peek()[key]) !== plain(next)) lamps.value = { ...lamps.peek(), [key]: next };
+  });
+  return { all, left, at: now ? left.indexOf(now) : 0, set };
+}
+/** `handout` names the steps to print a picture of. Left out: the last one. */
+export const Steps = kit<Several & { handout?: string[] }>("Steps", "name value onChange handout", (p) => {
+  const { all, left, at, set } = useOne(p, Step, "Step");
+  const wanted = p.handout;
+  if (wanted !== undefined && !(Array.isArray(wanted) && wanted.length)) say(p.__at, "<Steps> 的 handout 要写成一组步骤的 id");
+  for (const id of Array.isArray(wanted) ? wanted : []) if (!all.some((o) => o.id === id)) say(p.__at, "handout 里没有 “" + id + "” 这一步，可用的有：" + [...new Set(all.map((o) => o.id))].join("、"));
+  if (!left.length) return null;
+  const paper = printing.value && {
+    texts: left.map((o) => o.text),
+    now: at,
+    ...(Array.isArray(wanted) && { prints: wanted.filter((id) => left.some((o) => o.id === id)).map((id) => () => set(id)) }),
+  };
+  const go = (by: number) => () => left[at + by] && set(left[at + by].id);
+  return host("Steps", { name: p.name ?? "steps", text: left[at].text, first: at === 0, last: at === left.length - 1, onPrevious: go(-1), onNext: go(1), at: p.__at, ...paper });
+});
+export const Choose = kit<Several & { label: string }>("Choose", "name label value onChange", (p) => {
+  const { left, at, set } = useOne(p, Option, "Option");
+  if (!left.length) return null;
+  return host("Choose", { name: p.name ?? "choose", label: p.label, labels: left.map((o) => o.text), value: at, onChange: (i: number) => left[i] && set(left[i].id), at: p.__at });
+});
+
+// Content written once can be shown again by its id.
+const made = new Map<string, () => VNode>();
+function content<P extends { id?: string }>(name: string, takes: string, draw: (props: P & At, id: string, spots: ReturnType<typeof useSpots>) => VNode | null) {
+  const own: FunctionComponent<P> = kit<P>(name, "id " + takes, (p) => {
+    const id = p.id ?? name.toLowerCase();
+    const spots = useSpots(id);
+    made.set(id, () => h(own as never, p as never));
+    return draw(p, id, spots);
+  });
+  return own;
+}
+export const Use = kit<{ id: string }>("Use", "id", (p) => {
+  const it = made.get(p.id);
+  if (!it) say(p.__at, "前面没有 id 为 “" + p.id + "” 的内容，可用的有：" + ([...made.keys()].join("、") || "（无）"));
+  return it?.() ?? null;
+});
+// `data` comes from the compiler, which reads the fence.
+export const Code = content<{ id?: string; language?: string; data?: string } & Children>("Code", "language data", (p, id, spots) => {
+  const { language = p.language ?? "", lines = flat2(p.children) } = p.data ? JSON.parse(p.data) : {};
+  return host("Code", { id, language, lines, spots, at: p.__at });
+});
+const flat2 = (children: ComponentChildren) => toChildArray(children).join("").replace(/^\n|\n\s*$/g, "").split("\n").map((text, i) => ({ id: String(i + 1), text }));
+export const Diagram = content<{ id?: string; alt?: string; data?: string }>("Diagram", "alt data", (p, id, spots) => {
+  if (!p.data) return (say(p.__at, "<Diagram> 里要放一个 ```mermaid 代码块，写 flowchart"), null);
+  const { label, ...plan } = JSON.parse(p.data);
+  if (!p.alt && !label) say(p.__at, "流程图要有一句说明给读屏，写 <Diagram alt=\"…\"> 或在图里写 accDescr: …");
+  return host("Diagram", { id, label: p.alt ?? label ?? "", ...plan, spots, at: p.__at });
+});
+export const Table = content<{ id?: string; label?: string; use?: "lookup" | "compare" } & Children>("Table", "label use", (p, id, spots) => host("Table", { id, label: p.label, use: p.use, spots, at: p.__at }, p.children));
+export const Drawing = content<{ id?: string; alt: string } & Children>("Drawing", "alt", (p, id, spots) => {
+  if (!p.alt) say(p.__at, "<Drawing> 缺少 alt，读屏读不出这张图画了什么");
+  return host("Drawing", { id, label: p.alt ?? "", spots, at: p.__at }, p.children);
+});
+export const Sequence = content<{ id?: string; items: readonly (string | number)[] }>("Sequence", "items", (p, id, spots) =>
+  host("Sequence", { id, items: p.items.map((x, i) => ({ id: String(i + 1), text: String(x) })), spots, at: p.__at }),
+);
+
+// For tools of one's own. Lengths are at the normal text size and grow with it.
+/** Something the reader can point at, mark or pick. `name` is what a screen reader says. */
+export const Part = kit<{ id: string | number; name: string; note?: string; width?: number; height?: number; onPress?: () => void } & Children>("Part", "id name note width height onPress", (p) => {
+  const spots = useSpots("");
+  const id = String(p.id);
+  const leads = spots?.leads.includes(id);
+  const { __at, children, id: _, onPress, ...rest } = p;
+  return host("Part", { ...rest, part: id, lit: !!spots?.lit.includes(id), onPress: onPress ?? (leads ? () => spots!.onPart(id) : undefined), at: __at }, children);
+});
+type Tone = "plain" | "tile" | "muted" | "action" | "selected" | "line";
+export type BoxProps = {
+  direction?: "row" | "column";
+  gap?: number;
+  align?: "start" | "center" | "end" | "stretch";
+  justify?: "start" | "center" | "end" | "between";
+  wrap?: boolean;
+  /** Takes an equal share of the room that is left. */
+  grow?: boolean;
+  /** Stands in the middle of the board. */
+  center?: boolean;
+  width?: number;
+  height?: number;
+  /** With left or top the box is placed inside its parent box. A change is played as a move. */
+  left?: number;
+  top?: number;
+  rotate?: number;
+  padding?: number;
+  tone?: Tone;
+  round?: "small" | "control" | "full";
+  /** What a screen reader says in place of what is inside. */
+  label?: string;
+} & Children;
+export const Box = kit<BoxProps>("Box", "direction gap align justify wrap grow center width height left top rotate padding tone round label", ({ __at, children, ...rest }) => host("Box", { ...rest, at: __at }, children));
+export const Text = kit<{ size?: "title" | "body" | "small"; tone?: Tone; live?: boolean } & Children>("Text", "size tone live", ({ __at, children, ...rest }) => host("Text", { ...rest, text: "", at: __at }, children));
+export const Button = kit<{ onPress: () => void; primary?: boolean; disabled?: boolean } & Children>("Button", "onPress primary disabled", ({ __at, children, ...rest }) => host("Button", { ...rest, label: "", at: __at }, children));
+export const Slider = kit<{ label: string; min: number; max: number; step?: number; value: number; text?: string; onChange: (value: number) => void }>("Slider", "label min max step value text onChange", ({ __at, ...rest }) => host("Slider", { step: 1, ...rest, at: __at }));
