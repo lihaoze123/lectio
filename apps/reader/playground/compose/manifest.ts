@@ -1,7 +1,7 @@
 // What the compiler makes of a lesson. Written by packages/compiler/src/lesson.ts.
 export type Question = {
   name: string;
-  use: "mark" | "pick" | "fill" | "reveal" | "write" | "order" | "sort" | "match" | "connect" | "assemble";
+  use: "mark" | "pick" | "fill" | "reveal" | "write" | "order" | "sort" | "match" | "connect" | "assemble" | "walk";
   label: string;
   // The second-level heading it stands under.
   under?: string;
@@ -19,6 +19,9 @@ export type Question = {
   // What stands before the line of <Assemble>, and every line that is right.
   lead?: string;
   ways?: readonly (readonly string[])[];
+  // One step after another, from the first of these. `to` has the one that comes next.
+  // At the end nothing is right. Nothing is judged behind the first wrong step.
+  path?: readonly { right: readonly string[]; to: readonly number[]; name: string; notes?: Readonly<Record<string, string>> }[];
   // Parts that take part. Left out: all of them.
   among?: readonly string[];
   answer?: readonly string[];

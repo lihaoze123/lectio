@@ -2044,10 +2044,14 @@ export const lessons: Record<string, Built> = {
   "files": [
    {
     "name": "moves.mdx",
-    "source": "import { Assemble, Connect, Match, Order, Point, Right, Sort, Wrong } from \"lectio\";\n\n# 动手摆一摆\n\n<Point id=\"moves\" title=\"动手摆一摆\" goal=\"试试六种要动手的题\" />\n\n## 排先后\n\n<Order name=\"steps\">\n  要读的页不在内存里，按什么顺序处理？\n\n  1. 查页表，发现存在位是 0\n  2. 腾出一个空闲页框\n  3. 把这一页从磁盘读进页框\n  4. 改好页表，重新执行原来的指令\n\n  <Right>页表最后才改，这时页已经装好了。</Right>\n  <Wrong>先想哪一步发现了问题，再想哪一步之后程序才能接着走。</Wrong>\n</Order>\n\n## 分一分\n\n<Sort name=\"who\">\n  由硬件查页表的机器上，这些事由谁来做？\n\n  - 处理器\n    - 查快表\n    - 发出缺页异常\n    - 检查访问权限\n  - 操作系统\n    - 挑选换出的页\n    - 从磁盘装入页\n\n  <Right>处理器发现问题，操作系统来解决。</Right>\n</Sort>\n\n<Sort name=\"queue\" one extra={[2]}>\n  三个页框，按 FIFO 依次读 1、2、3、4、1。现在队列里是谁？\n\n  - 队首\n    - 3\n  - 中间\n    - 4\n  - 队尾\n    - 1\n\n  <Right>第 2 页刚被换出。</Right>\n</Sort>\n\n## 连起来\n\n<Match name=\"fields\">\n  地址和页表项里的这些信息，各自回答什么问题？\n\n  | 信息 | 问题 |\n  | --- | --- |\n  | 页号 | 查页表的哪一行？ |\n  | 页内偏移 | 在页框里走多远？ |\n  | 存在位 | 页在不在内存里？ |\n  | 脏位 | 换出前要不要写回？ |\n\n  <Right>地址管前两问，标志位管后两问。</Right>\n</Match>\n\n<Connect name=\"mapping\">\n  页 0 在页框 2，页 1 在页框 0，页 3 在页框 1，页 2 不在内存。画出映射。\n\n  | 虚拟页 | 页框 |\n  | --- | --- |\n  | 页 0 | 页框 2 |\n  | 页 1 | 页框 0 |\n  | 页 2 | |\n  | 页 3 | 页框 1 |\n\n  <Right>页 2 没有箭头，访问它就会缺页。</Right>\n</Connect>\n\n## 拼一拼\n\n<Assemble name=\"address\" extra={[\"页号\"]}>\n  已经查到页框号，拼出物理地址的算式。有一块用不上。\n\n  - 物理地址 = `页框号` `×` `页大小` `+` `页内偏移`\n  - `页大小` `×` `页框号` `+` `页内偏移`\n  - `页内偏移` `+` `页框号` `×` `页大小`\n  - `页内偏移` `+` `页大小` `×` `页框号`\n\n  <Right>先找到页框的起点，再加上偏移。</Right>\n  <Wrong>偏移之前，要先找到页框的起点。</Wrong>\n</Assemble>"
+    "source": "import { Assemble, Connect, Feedback, Match, Order, Point, Right, Sort, Walk, Wrong, moves } from \"lectio\";\nimport { Frames, fifo, lru } from \"./walk.tsx\";\n\n# 动手摆一摆\n\n<Point id=\"moves\" title=\"动手摆一摆\" goal=\"试试七种要动手的题\" />\n\n## 排先后\n\n<Order name=\"steps\">\n  要读的页不在内存里，按什么顺序处理？\n\n  1. 查页表，发现存在位是 0\n  2. 腾出一个空闲页框\n  3. 把这一页从磁盘读进页框\n  4. 改好页表，重新执行原来的指令\n\n  <Right>页表最后才改，这时页已经装好了。</Right>\n  <Wrong>先想哪一步发现了问题，再想哪一步之后程序才能接着走。</Wrong>\n</Order>\n\n## 分一分\n\n<Sort name=\"who\">\n  由硬件查页表的机器上，这些事由谁来做？\n\n  - 处理器\n    - 查快表\n    - 发出缺页异常\n    - 检查访问权限\n  - 操作系统\n    - 挑选换出的页\n    - 从磁盘装入页\n\n  <Right>处理器发现问题，操作系统来解决。</Right>\n</Sort>\n\n<Sort name=\"queue\" one extra={[2]}>\n  三个页框，按 FIFO 依次读 1、2、3、4、1。现在队列里是谁？\n\n  - 队首\n    - 3\n  - 中间\n    - 4\n  - 队尾\n    - 1\n\n  <Right>第 2 页刚被换出。</Right>\n</Sort>\n\n## 连起来\n\n<Match name=\"fields\">\n  地址和页表项里的这些信息，各自回答什么问题？\n\n  | 信息 | 问题 |\n  | --- | --- |\n  | 页号 | 查页表的哪一行？ |\n  | 页内偏移 | 在页框里走多远？ |\n  | 存在位 | 页在不在内存里？ |\n  | 脏位 | 换出前要不要写回？ |\n\n  <Right>地址管前两问，标志位管后两问。</Right>\n</Match>\n\n<Connect name=\"mapping\">\n  页 0 在页框 2，页 1 在页框 0，页 3 在页框 1，页 2 不在内存。画出映射。\n\n  | 虚拟页 | 页框 |\n  | --- | --- |\n  | 页 0 | 页框 2 |\n  | 页 1 | 页框 0 |\n  | 页 2 | |\n  | 页 3 | 页框 1 |\n\n  <Right>页 2 没有箭头，访问它就会缺页。</Right>\n</Connect>\n\n## 拼一拼\n\n<Assemble name=\"address\" extra={[\"页号\"]}>\n  已经查到页框号，拼出物理地址的算式。有一块用不上。\n\n  - 物理地址 = `页框号` `×` `页大小` `+` `页内偏移`\n  - `页大小` `×` `页框号` `+` `页内偏移`\n  - `页内偏移` `+` `页框号` `×` `页大小`\n  - `页内偏移` `+` `页大小` `×` `页框号`\n\n  <Right>先找到页框的起点，再加上偏移。</Right>\n  <Wrong>偏移之前，要先找到页框的起点。</Wrong>\n</Assemble>\n\n## 走一遍\n\n<Walk name=\"walk\" answer={fifo}>\n  三个页框，用 FIFO 走完这 8 次访问。每次选这一页该在的那个框。\n\n  <Frames moves={moves(\"walk\")} />\n\n  <Right>命中不改变先后，所以 2 重读过，还是最先走。</Right>\n  <Wrong>页在内存里就点它，有空页框就点空的，都满了才换出最早装入的。</Wrong>\n  <Feedback for={lru}>LRU 会这样选。FIFO 只看谁最早装入。</Feedback>\n</Walk>"
+   },
+   {
+    "name": "walk.tsx",
+    "source": "import { Box, Handout, Part, Screen, Text } from \"lectio\";\n\n// 三个页框，依次读这 8 次。moves 是读者每一步点了哪里：一页，或一个空页框。\nexport const visits = [2, 5, 3, 2, 6, 5, 2, 5];\nconst empty = (at: number) => \"空\" + at;\n\n// 走过这几步之后，三个页框里各放着什么。点了哪一框，要读的页就在哪一框。\nfunction after(moves: string[]) {\n  const frames: (number | undefined)[] = [undefined, undefined, undefined];\n  moves.forEach((move, i) => {\n    const at = frames.findIndex((page, k) => move === String(page ?? empty(k)));\n    const old = frames.indexOf(visits[i]);\n    if (old >= 0) frames[old] = undefined;\n    frames[at] = visits[i];\n  });\n  return frames;\n}\n\n// 下一步该点哪里：已经在内存里就点它，有空页框就点空的，都满了就点 since 最早的那一页。\nfunction next(moves: string[], since: (page: number) => number) {\n  const page = visits[moves.length];\n  if (page === undefined) return undefined;\n  const frames = after(moves);\n  if (frames.includes(page)) return page;\n  const free = frames.flatMap((page, at) => (page ? [] : [empty(at)]));\n  return free.length ? free : (frames as number[]).reduce((a, b) => (since(b) < since(a) ? b : a));\n}\n// FIFO 看哪一次装入，LRU 看上一次什么时候用到。\nexport const fifo = (moves: string[]) => next(moves, (page) => moves.findLastIndex((move, i) => visits[i] === page && move !== String(page)));\nexport const lru = (moves: string[]) => next(moves, (page) => visits.slice(0, moves.length).lastIndexOf(page));\n\nexport function Frames({ moves }: { moves: string[] }) {\n  return (\n    <>\n      <Screen>\n        <Box gap={16}>\n          <Box gap={4}>\n            <Text size=\"small\">依次读</Text>\n            <Box direction=\"row\" wrap gap={4}>\n              {visits.map((page, i) => (\n                <Box key={i} width={28} height={32} tone={i === moves.length ? \"selected\" : i < moves.length ? \"plain\" : \"muted\"} round=\"small\" align=\"center\" justify=\"center\">\n                  <Text tone={i < moves.length ? \"muted\" : undefined}>{page}</Text>\n                </Box>\n              ))}\n            </Box>\n          </Box>\n          <Box gap={4}>\n            <Text size=\"small\">页框</Text>\n            <Box direction=\"row\" gap={8}>\n              {after(moves).map((page, at) => (\n                <Part key={at} id={page ?? empty(at)} name={page ? `第 ${page} 页` : \"空页框\"} width={56} height={56}>\n                  <Text size=\"title\">{page ?? \"\"}</Text>\n                </Part>\n              ))}\n            </Box>\n          </Box>\n        </Box>\n      </Screen>\n      <Handout>\n        <Table moves={moves} />\n      </Handout>\n    </>\n  );\n}\n\n// 纸上每读一次填一列，三格是三个页框。\nfunction Table({ moves }: { moves: string[] }) {\n  return (\n    <Box direction=\"row\" gap={6}>\n      {visits.map((page, i) => (\n        <Box key={i} gap={4} width={36} align=\"center\">\n          <Text>{page}</Text>\n          {after(moves.slice(0, i + 1)).map((held, at) => (\n            <Box key={at} width={36} height={32} tone=\"tile\" round=\"small\" align=\"center\" justify=\"center\">\n              <Text>{i < moves.length ? (held ?? \"\") : \"\"}</Text>\n            </Box>\n          ))}\n        </Box>\n      ))}\n    </Box>\n  );\n}"
    }
   ],
-  "program": "var u=Object.create;var c=Object.defineProperty;var d=Object.getOwnPropertyDescriptor;var _=Object.getOwnPropertyNames;var f=Object.getPrototypeOf,p=Object.prototype.hasOwnProperty;var x=(e,n)=>{for(var i in n)c(e,i,{get:n[i],enumerable:!0})},l=(e,n,i,s)=>{if(n&&typeof n==\"object\"||typeof n==\"function\")for(let r of _(n))!p.call(e,r)&&r!==i&&c(e,r,{get:()=>n[r],enumerable:!(s=d(n,r))||s.enumerable});return e};var Q=(e,n,i)=>(i=e!=null?u(f(e)):{},l(n||!e||!e.__esModule?c(i,\"default\",{value:e,enumerable:!0}):i,e)),g=e=>l(c({},\"__esModule\",{value:!0}),e);var j={};x(j,{default:()=>h});module.exports=g(j);var t=require(\"lectio/jsx-runtime\"),o=Q(require(\"lectio\")),w=require(\"lectio\");function m(e){let n={h1:\"h1\",h2:\"h2\",...e.components};return o||a(\"_lectio\",!1),o.Question||a(\"_lectio.Question\",!0),(0,t.jsxs)(t.Fragment,{children:[(0,t.jsx)(n.h1,{children:\"动手摆一摆\"}),`\n`,(0,t.jsx)(n.h2,{children:\"排先后\"}),`\n`,(0,t.jsx)(o.Question,{name:\"steps\"}),`\n`,(0,t.jsx)(n.h2,{children:\"分一分\"}),`\n`,(0,t.jsx)(o.Question,{name:\"who\"}),`\n`,(0,t.jsx)(o.Question,{name:\"queue\"}),`\n`,(0,t.jsx)(n.h2,{children:\"连起来\"}),`\n`,(0,t.jsx)(o.Question,{name:\"fields\"}),`\n`,(0,t.jsx)(o.Question,{name:\"mapping\"}),`\n`,(0,t.jsx)(n.h2,{children:\"拼一拼\"}),`\n`,(0,t.jsx)(o.Question,{name:\"address\"})]})}function h(e={}){let{wrapper:n}=e.components||{};return n?(0,t.jsx)(n,{...e,children:(0,t.jsx)(m,{...e})}):m(e)}function a(e,n){throw new Error(\"Expected \"+(n?\"component\":\"object\")+\" `\"+e+\"` to be defined: you likely forgot to import, pass, or provide it.\")}\n",
+  "program": "var b=Object.create;var a=Object.defineProperty;var k=Object.getOwnPropertyDescriptor;var Q=Object.getOwnPropertyNames;var T=Object.getPrototypeOf,j=Object.prototype.hasOwnProperty;var M=(n,e)=>{for(var i in e)a(n,i,{get:e[i],enumerable:!0})},f=(n,e,i,d)=>{if(e&&typeof e==\"object\"||typeof e==\"function\")for(let c of Q(e))!j.call(n,c)&&c!==i&&a(n,c,{get:()=>e[c],enumerable:!(d=k(e,c))||d.enumerable});return n};var F=(n,e,i)=>(i=n!=null?b(T(n)):{},f(e||!n||!n.__esModule?a(i,\"default\",{value:n,enumerable:!0}):i,n)),S=n=>f(a({},\"__esModule\",{value:!0}),n);var C={};M(C,{default:()=>w});module.exports=S(C);var r=require(\"lectio/jsx-runtime\"),s=F(require(\"lectio\")),_=require(\"lectio\");var o=require(\"lectio\"),t=require(\"lectio/jsx-runtime\"),l=[2,5,3,2,6,5,2,5],m=n=>\"空\"+n;function h(n){let e=[void 0,void 0,void 0];return n.forEach((i,d)=>{let c=e.findIndex((y,B)=>i===String(y??m(B))),u=e.indexOf(l[d]);u>=0&&(e[u]=void 0),e[c]=l[d]}),e}function g({moves:n}){return(0,t.jsxs)(t.Fragment,{children:[(0,t.jsx)(o.Screen,{children:(0,t.jsxs)(o.Box,{gap:16,children:[(0,t.jsxs)(o.Box,{gap:4,children:[(0,t.jsx)(o.Text,{size:\"small\",children:\"依次读\"}),(0,t.jsx)(o.Box,{direction:\"row\",wrap:!0,gap:4,children:l.map((e,i)=>(0,t.jsx)(o.Box,{width:28,height:32,tone:i===n.length?\"selected\":i<n.length?\"plain\":\"muted\",round:\"small\",align:\"center\",justify:\"center\",children:(0,t.jsx)(o.Text,{tone:i<n.length?\"muted\":void 0,children:e})},i))})]}),(0,t.jsxs)(o.Box,{gap:4,children:[(0,t.jsx)(o.Text,{size:\"small\",children:\"页框\"}),(0,t.jsx)(o.Box,{direction:\"row\",gap:8,children:h(n).map((e,i)=>(0,t.jsx)(o.Part,{id:e??m(i),name:e?`第 ${e} 页`:\"空页框\",width:56,height:56,children:(0,t.jsx)(o.Text,{size:\"title\",children:e??\"\"})},i))})]})]})}),(0,t.jsx)(o.Handout,{children:(0,t.jsx)(z,{moves:n})})]})}function z({moves:n}){return(0,t.jsx)(o.Box,{direction:\"row\",gap:6,children:l.map((e,i)=>(0,t.jsxs)(o.Box,{gap:4,width:36,align:\"center\",children:[(0,t.jsx)(o.Text,{children:e}),h(n.slice(0,i+1)).map((d,c)=>(0,t.jsx)(o.Box,{width:36,height:32,tone:\"tile\",round:\"small\",align:\"center\",justify:\"center\",children:(0,t.jsx)(o.Text,{children:i<n.length?d??\"\":\"\"})},c))]},i))})}function x(n){let e={h1:\"h1\",h2:\"h2\",...n.components};return s||p(\"_lectio\",!1),s.Question||p(\"_lectio.Question\",!0),(0,r.jsxs)(r.Fragment,{children:[(0,r.jsx)(e.h1,{children:\"动手摆一摆\"}),`\n`,(0,r.jsx)(e.h2,{children:\"排先后\"}),`\n`,(0,r.jsx)(s.Question,{name:\"steps\"}),`\n`,(0,r.jsx)(e.h2,{children:\"分一分\"}),`\n`,(0,r.jsx)(s.Question,{name:\"who\"}),`\n`,(0,r.jsx)(s.Question,{name:\"queue\"}),`\n`,(0,r.jsx)(e.h2,{children:\"连起来\"}),`\n`,(0,r.jsx)(s.Question,{name:\"fields\"}),`\n`,(0,r.jsx)(s.Question,{name:\"mapping\"}),`\n`,(0,r.jsx)(e.h2,{children:\"拼一拼\"}),`\n`,(0,r.jsx)(s.Question,{name:\"address\"}),`\n`,(0,r.jsx)(e.h2,{children:\"走一遍\"}),`\n`,(0,r.jsx)(s.Question,{name:\"walk\",children:(0,r.jsx)(g,{moves:(0,_.moves)(\"walk\")})})]})}function w(n={}){let{wrapper:e}=n.components||{};return e?(0,r.jsx)(e,{...n,children:(0,r.jsx)(x,{...n})}):x(n)}function p(n,e){throw new Error(\"Expected \"+(e?\"component\":\"object\")+\" `\"+n+\"` to be defined: you likely forgot to import, pass, or provide it.\")}\n",
   "manifest": {
    "sdk": "0.1",
    "title": "动手摆一摆",
@@ -2071,13 +2075,17 @@ export const lessons: Record<string, Built> = {
     {
      "level": 2,
      "text": "拼一拼"
+    },
+    {
+     "level": 2,
+     "text": "走一遍"
     }
    ],
    "points": [
     {
      "id": "moves",
      "title": "动手摆一摆",
-     "goal": "试试六种要动手的题",
+     "goal": "试试七种要动手的题",
      "under": "动手摆一摆"
     }
    ],
@@ -2262,6 +2270,145 @@ export const lessons: Record<string, Built> = {
       "1",
       "4"
      ]
+    },
+    {
+     "use": "walk",
+     "name": "walk",
+     "label": "三个页框，用 FIFO 走完这 8 次访问。每次选这一页该在的那个框。",
+     "under": "走一遍",
+     "right": "命中不改变先后，所以 2 重读过，还是最先走。",
+     "wrong": "页在内存里就点它，有空页框就点空的，都满了才换出最早装入的。",
+     "path": [
+      {
+       "right": [
+        "空0",
+        "空1",
+        "空2"
+       ],
+       "to": [
+        4,
+        2,
+        1
+       ],
+       "name": "空页框"
+      },
+      {
+       "right": [
+        "空0",
+        "空1"
+       ],
+       "to": [
+        5,
+        3
+       ],
+       "name": "空页框"
+      },
+      {
+       "right": [
+        "空0",
+        "空2"
+       ],
+       "to": [
+        6,
+        3
+       ],
+       "name": ""
+      },
+      {
+       "right": [
+        "空0"
+       ],
+       "to": [
+        7
+       ],
+       "name": "空页框"
+      },
+      {
+       "right": [
+        "空1",
+        "空2"
+       ],
+       "to": [
+        6,
+        5
+       ],
+       "name": "空页框"
+      },
+      {
+       "right": [
+        "空1"
+       ],
+       "to": [
+        7
+       ],
+       "name": ""
+      },
+      {
+       "right": [
+        "空2"
+       ],
+       "to": [
+        7
+       ],
+       "name": "空页框"
+      },
+      {
+       "right": [
+        "2"
+       ],
+       "to": [
+        8
+       ],
+       "name": "第 2 页"
+      },
+      {
+       "right": [
+        "2"
+       ],
+       "to": [
+        9
+       ],
+       "name": "第 2 页",
+       "notes": {
+        "5": "LRU 会这样选。FIFO 只看谁最早装入。"
+       }
+      },
+      {
+       "right": [
+        "5"
+       ],
+       "to": [
+        10
+       ],
+       "name": "第 5 页"
+      },
+      {
+       "right": [
+        "5"
+       ],
+       "to": [
+        11
+       ],
+       "name": "第 5 页",
+       "notes": {
+        "3": "LRU 会这样选。FIFO 只看谁最早装入。"
+       }
+      },
+      {
+       "right": [
+        "3"
+       ],
+       "to": [
+        12
+       ],
+       "name": "第 3 页"
+      },
+      {
+       "right": [],
+       "to": [],
+       "name": ""
+      }
+     ]
     }
    ],
    "text": [
@@ -2284,6 +2431,10 @@ export const lessons: Record<string, Built> = {
     {
      "text": "拼一拼",
      "under": "拼一拼"
+    },
+    {
+     "text": "走一遍",
+     "under": "走一遍"
     }
    ],
    "formulas": {}
@@ -4281,7 +4432,7 @@ export const lessons: Record<string, Built> = {
   "files": [
    {
     "name": "replacement.practice.mdx",
-    "source": "import { Blank, Feedback, Fill, Hint, Match, Option, Pick, Right, Write, Wrong } from \"lectio\";\nimport { Clock } from \"./clock.tsx\";\nimport { Memory } from \"./memory.tsx\";\n\n{/* “3.4 页面置换”的练习题。二级标题和讲义里的一样，答错时靠它找到该看的那一段。 */}\n\n## 内存满了，该换出谁？\n\n<Fill name=\"empty\">\n  三个页框一开始是空的，依次读 1、2、1、3。缺页几次？换出几次？\n\n  | 缺页 | 换出 |\n  | --- | --- |\n  | <Blank answer=\"3\" /> 次 | <Blank answer=\"0\" /> 次 |\n\n  <Hint>把缺页和换出分开数。</Hint>\n  <Right>1、2、3 第一次读时各缺页一次，第二次读 1 是命中。三页正好都放得下，一次也不用换出。</Right>\n  <Wrong>页不在内存里就算缺页。没有空页框了，才需要换出。</Wrong>\n</Fill>\n\n## 谁先来，谁先走\n\n<Pick name=\"fifo-hit\" answer=\"2\">\n  现在要装入 6，FIFO 换出哪一页？\n\n  <Memory before={[2, 5, 3, 2]} pages={[5, 2, 3]} />\n\n  <Hint>只看装入的先后。</Hint>\n  <Right>2 最早装入。后来又读了一次，只是命中，它仍然先走。</Right>\n  <Feedback for=\"5\">2 比 5 更早装入。重读 2 不会改变先后。</Feedback>\n  <Feedback for=\"3\">3 是最后装入的。</Feedback>\n</Pick>\n\n<Pick name=\"fifo-victim\" answer=\"4\">\n  页框已经满了，现在要读第 5 页。FIFO 换出哪一页？\n\n  <Memory name=\"从最早装入的开始排\" pages={[4, 1, 2]} />\n\n  <Hint>找最早装入的那一页。</Hint>\n  <Right>换出最早装入的 4，再装入 5。剩下的先后是 1、2、5。</Right>\n  <Feedback for=\"1\">1 比 4 晚装入。</Feedback>\n  <Feedback for=\"2\">2 是最后装入的。</Feedback>\n</Pick>\n\n## 多给一个页框，反而更糟\n\n<Pick name=\"belady-any\" answer=\"either\">\n  换一串访问，仍然用 FIFO，页框从 3 个加到 4 个。缺页次数会怎样？\n\n  <Option id=\"less\">一定变少</Option>\n  <Option id=\"more\">一定变多</Option>\n  <Option id=\"either\">可能变少，也可能变多</Option>\n\n  <Hint>讲义里那串访问变多了。换一串，也一定这样吗？</Hint>\n  <Right>多数访问序列会因为页框变多而少缺页，但 FIFO 不保证这一点。</Right>\n  <Feedback for=\"less\">讲义里那串访问就变多了。</Feedback>\n  <Feedback for=\"more\">多数时候还是会变少，变多是例外。</Feedback>\n</Pick>\n\n## 要是能预知后面\n\n<Pick name=\"opt-last\" answer=\"2\">\n  现在要装入 4，OPT 换出哪一页？\n\n  <Memory pages={[1, 2, 3]} next={[1, 3, 1, 2]} />\n\n  <Hint>往后看，找每一页第一次出现的位置。</Hint>\n  <Right>往后先用到 1，再用到 3，最后才是 2。换出最晚用到的 2。</Right>\n  <Feedback for=\"1\">装入 4 以后，马上就要读 1。</Feedback>\n  <Feedback for=\"3\">3 比 2 更早用到。</Feedback>\n</Pick>\n\n<Pick name=\"future\" answer=\"2\">\n  现在要装入 4，OPT 换出哪一页？\n\n  <Memory pages={[1, 2, 3]} next={[3, 1, 3, 1]} />\n\n  <Hint>有没有哪一页后面再也不出现？</Hint>\n  <Right>后面只用到 3 和 1。2 再也用不到，换出它没有任何代价。</Right>\n  <Feedback for=\"1\">1 后面还会用到。</Feedback>\n  <Feedback for=\"3\">装入 4 以后，马上就要读 3。</Feedback>\n</Pick>\n\n## 用过去猜将来\n\n<Pick name=\"lru-hit\" answer=\"5\">\n  现在要装入 6，LRU 换出哪一页？\n\n  <Memory before={[2, 5, 3, 2]} pages={[5, 2, 3]} />\n\n  <Hint>从最后一次访问往回看，谁最久没出现？</Hint>\n  <Right>按上一次使用排，从早到晚是 5、3、2，所以换出 5。同一串访问，FIFO 换出的是 2。</Right>\n  <Feedback for=\"2\">2 刚刚才用过。这是 FIFO 的选法。</Feedback>\n  <Feedback for=\"3\">3 比 5 更晚用过。</Feedback>\n</Pick>\n\n<Pick name=\"oldest\" answer=\"3\">\n  现在要装入 4，LRU 换出哪一页？\n\n  <Memory before={[1, 2, 3, 1, 2]} pages={[1, 2, 3]} />\n\n  <Hint>从右往左，找每一页最后出现的位置。</Hint>\n  <Right>1 和 2 后来都又用过，只有 3 没有，所以换出 3。</Right>\n  <Feedback for=\"1\">1 在第 4 次又用过。</Feedback>\n  <Feedback for=\"2\">2 刚刚才用过。</Feedback>\n</Pick>\n\n<Write name=\"tell-difference\">\n  不看讲解，用一两句话说说：LRU 和 FIFO 差在哪里？\n\n  <Right>两种算法看的时间不一样。FIFO 看什么时候装入，命中不改变先后。LRU 看上一次什么时候用，每次命中都会让这一页排到最后。</Right>\n</Write>\n\n## 记不起时间，就记一位\n\n<Pick name=\"clock-zero\" answer=\"2\">\n  指针从第 4 页开始，顺时针往下看。时钟算法换出哪一页？\n\n  <Clock pages={[4, 5, 2, 7]} used={[4, 5]} />\n\n  <Hint>指针遇到用过的页做什么？遇到没用过的呢？</Hint>\n  <Right>4 和 5 用过，抹掉记号，先放过。接着遇到 2，它没用过，就换出它。</Right>\n  <Feedback for=\"4\">4 用过，先抹掉记号，放过它。</Feedback>\n  <Feedback for=\"5\">5 也用过，同样先放过。</Feedback>\n  <Feedback for=\"7\">指针还没走到 7，就已经找到了。</Feedback>\n</Pick>\n\n## 放在一起看\n\n<Match name=\"who-leaves\">\n  三种算法，各换出谁？\n\n  | 算法 | 换出 |\n  | --- | --- |\n  | FIFO | 最早装入的 |\n  | LRU | 最久没用过的 |\n  | OPT | 最晚才再用到的 |\n\n  <Hint>有一种要看以后，有一种要看上次用到的时候。</Hint>\n  <Right>FIFO 看装入，LRU 看过去，OPT 看将来。</Right>\n  <Wrong>想想每种算法要记住或预知什么。</Wrong>\n</Match>"
+    "source": "import { Blank, Feedback, Fill, Hint, Match, Option, Pick, Right, Walk, Write, Wrong, moves } from \"lectio\";\nimport { Clock } from \"./clock.tsx\";\nimport { Memory } from \"./memory.tsx\";\nimport { Frames, fifo, lru } from \"./walk.tsx\";\n\n{/* “3.4 页面置换”的练习题。二级标题和讲义里的一样，答错时靠它找到该看的那一段。 */}\n\n## 内存满了，该换出谁？\n\n<Fill name=\"empty\">\n  三个页框一开始是空的，依次读 1、2、1、3。缺页几次？换出几次？\n\n  | 缺页 | 换出 |\n  | --- | --- |\n  | <Blank answer=\"3\" /> 次 | <Blank answer=\"0\" /> 次 |\n\n  <Hint>把缺页和换出分开数。</Hint>\n  <Right>1、2、3 第一次读时各缺页一次，第二次读 1 是命中。三页正好都放得下，一次也不用换出。</Right>\n  <Wrong>页不在内存里就算缺页。没有空页框了，才需要换出。</Wrong>\n</Fill>\n\n## 谁先来，谁先走\n\n<Pick name=\"fifo-hit\" answer=\"2\">\n  现在要装入 6，FIFO 换出哪一页？\n\n  <Memory before={[2, 5, 3, 2]} pages={[5, 2, 3]} />\n\n  <Hint>只看装入的先后。</Hint>\n  <Right>2 最早装入。后来又读了一次，只是命中，它仍然先走。</Right>\n  <Feedback for=\"5\">2 比 5 更早装入。重读 2 不会改变先后。</Feedback>\n  <Feedback for=\"3\">3 是最后装入的。</Feedback>\n</Pick>\n\n<Pick name=\"fifo-victim\" answer=\"4\">\n  页框已经满了，现在要读第 5 页。FIFO 换出哪一页？\n\n  <Memory name=\"从最早装入的开始排\" pages={[4, 1, 2]} />\n\n  <Hint>找最早装入的那一页。</Hint>\n  <Right>换出最早装入的 4，再装入 5。剩下的先后是 1、2、5。</Right>\n  <Feedback for=\"1\">1 比 4 晚装入。</Feedback>\n  <Feedback for=\"2\">2 是最后装入的。</Feedback>\n</Pick>\n\n<Walk name=\"walk-fifo\" answer={fifo}>\n  三个页框，用 FIFO 走完这 8 次访问。每次选这一页该在的那个框。\n\n  <Frames moves={moves(\"walk-fifo\")} />\n\n  <Hint>边走边记下每一页是第几次装入的。</Hint>\n  <Right>命中不改变先后，所以 2 重读过，还是最先走。</Right>\n  <Wrong>页在内存里就点它，有空页框就点空的，都满了才换出最早装入的。</Wrong>\n  <Feedback for={lru}>LRU 会这样选。FIFO 只看谁最早装入。</Feedback>\n</Walk>\n\n## 多给一个页框，反而更糟\n\n<Pick name=\"belady-any\" answer=\"either\">\n  换一串访问，仍然用 FIFO，页框从 3 个加到 4 个。缺页次数会怎样？\n\n  <Option id=\"less\">一定变少</Option>\n  <Option id=\"more\">一定变多</Option>\n  <Option id=\"either\">可能变少，也可能变多</Option>\n\n  <Hint>讲义里那串访问变多了。换一串，也一定这样吗？</Hint>\n  <Right>多数访问序列会因为页框变多而少缺页，但 FIFO 不保证这一点。</Right>\n  <Feedback for=\"less\">讲义里那串访问就变多了。</Feedback>\n  <Feedback for=\"more\">多数时候还是会变少，变多是例外。</Feedback>\n</Pick>\n\n## 要是能预知后面\n\n<Pick name=\"opt-last\" answer=\"2\">\n  现在要装入 4，OPT 换出哪一页？\n\n  <Memory pages={[1, 2, 3]} next={[1, 3, 1, 2]} />\n\n  <Hint>往后看，找每一页第一次出现的位置。</Hint>\n  <Right>往后先用到 1，再用到 3，最后才是 2。换出最晚用到的 2。</Right>\n  <Feedback for=\"1\">装入 4 以后，马上就要读 1。</Feedback>\n  <Feedback for=\"3\">3 比 2 更早用到。</Feedback>\n</Pick>\n\n<Pick name=\"future\" answer=\"2\">\n  现在要装入 4，OPT 换出哪一页？\n\n  <Memory pages={[1, 2, 3]} next={[3, 1, 3, 1]} />\n\n  <Hint>有没有哪一页后面再也不出现？</Hint>\n  <Right>后面只用到 3 和 1。2 再也用不到，换出它没有任何代价。</Right>\n  <Feedback for=\"1\">1 后面还会用到。</Feedback>\n  <Feedback for=\"3\">装入 4 以后，马上就要读 3。</Feedback>\n</Pick>\n\n## 用过去猜将来\n\n<Pick name=\"lru-hit\" answer=\"5\">\n  现在要装入 6，LRU 换出哪一页？\n\n  <Memory before={[2, 5, 3, 2]} pages={[5, 2, 3]} />\n\n  <Hint>从最后一次访问往回看，谁最久没出现？</Hint>\n  <Right>按上一次使用排，从早到晚是 5、3、2，所以换出 5。同一串访问，FIFO 换出的是 2。</Right>\n  <Feedback for=\"2\">2 刚刚才用过。这是 FIFO 的选法。</Feedback>\n  <Feedback for=\"3\">3 比 5 更晚用过。</Feedback>\n</Pick>\n\n<Pick name=\"oldest\" answer=\"3\">\n  现在要装入 4，LRU 换出哪一页？\n\n  <Memory before={[1, 2, 3, 1, 2]} pages={[1, 2, 3]} />\n\n  <Hint>从右往左，找每一页最后出现的位置。</Hint>\n  <Right>1 和 2 后来都又用过，只有 3 没有，所以换出 3。</Right>\n  <Feedback for=\"1\">1 在第 4 次又用过。</Feedback>\n  <Feedback for=\"2\">2 刚刚才用过。</Feedback>\n</Pick>\n\n<Write name=\"tell-difference\">\n  不看讲解，用一两句话说说：LRU 和 FIFO 差在哪里？\n\n  <Right>两种算法看的时间不一样。FIFO 看什么时候装入，命中不改变先后。LRU 看上一次什么时候用，每次命中都会让这一页排到最后。</Right>\n</Write>\n\n## 记不起时间，就记一位\n\n<Pick name=\"clock-zero\" answer=\"2\">\n  指针从第 4 页开始，顺时针往下看。时钟算法换出哪一页？\n\n  <Clock pages={[4, 5, 2, 7]} used={[4, 5]} />\n\n  <Hint>指针遇到用过的页做什么？遇到没用过的呢？</Hint>\n  <Right>4 和 5 用过，抹掉记号，先放过。接着遇到 2，它没用过，就换出它。</Right>\n  <Feedback for=\"4\">4 用过，先抹掉记号，放过它。</Feedback>\n  <Feedback for=\"5\">5 也用过，同样先放过。</Feedback>\n  <Feedback for=\"7\">指针还没走到 7，就已经找到了。</Feedback>\n</Pick>\n\n## 放在一起看\n\n<Match name=\"who-leaves\">\n  三种算法，各换出谁？\n\n  | 算法 | 换出 |\n  | --- | --- |\n  | FIFO | 最早装入的 |\n  | LRU | 最久没用过的 |\n  | OPT | 最晚才再用到的 |\n\n  <Hint>有一种要看以后，有一种要看上次用到的时候。</Hint>\n  <Right>FIFO 看装入，LRU 看过去，OPT 看将来。</Right>\n  <Wrong>想想每种算法要记住或预知什么。</Wrong>\n</Match>"
    },
    {
     "name": "clock.tsx",
@@ -4290,9 +4441,13 @@ export const lessons: Record<string, Built> = {
    {
     "name": "memory.tsx",
     "source": "import { Box, Part, Text } from \"lectio\";\n\n// 一行读过或要读的页，只看不动。\nfunction Visits({ name, pages }: { name: string; pages: number[] }) {\n  return (\n    <Box gap={4} label={`${name}：${pages.join(\"、\")}`}>\n      <Text size=\"small\">{name}</Text>\n      <Box direction=\"row\" wrap gap={4}>\n        {pages.map((page, i) => (\n          <Box key={i} width={32} height={32} tone=\"muted\" round=\"small\" align=\"center\" justify=\"center\">\n            <Text>{page}</Text>\n          </Box>\n        ))}\n      </Box>\n    </Box>\n  );\n}\n\n// 练习用：内存里的页，和它之前、之后的访问。点一页来作答。\nexport function Memory({ name = \"内存里的页\", pages, before, next }: { name?: string; pages: number[]; before?: number[]; next?: number[] }) {\n  return (\n    <Box gap={16}>\n      {before && <Visits name=\"到现在读过的，从左到右\" pages={before} />}\n      <Box gap={4}>\n        <Text size=\"small\">{name}</Text>\n        <Box direction=\"row\" gap={4}>\n          {pages.map((page) => (\n            <Part key={page} id={page} name={`第 ${page} 页`} width={48} height={48}>\n              <Text size=\"title\">{page}</Text>\n            </Part>\n          ))}\n        </Box>\n      </Box>\n      {next && <Visits name=\"接下来要读的，从左到右\" pages={next} />}\n    </Box>\n  );\n}"
+   },
+   {
+    "name": "walk.tsx",
+    "source": "import { Box, Handout, Part, Screen, Text } from \"lectio\";\n\n// 三个页框，依次读这 8 次。moves 是读者每一步点了哪里：一页，或一个空页框。\nexport const visits = [2, 5, 3, 2, 6, 5, 2, 5];\nconst empty = (at: number) => \"空\" + at;\n\n// 走过这几步之后，三个页框里各放着什么。点了哪一框，要读的页就在哪一框。\nfunction after(moves: string[]) {\n  const frames: (number | undefined)[] = [undefined, undefined, undefined];\n  moves.forEach((move, i) => {\n    const at = frames.findIndex((page, k) => move === String(page ?? empty(k)));\n    const old = frames.indexOf(visits[i]);\n    if (old >= 0) frames[old] = undefined;\n    frames[at] = visits[i];\n  });\n  return frames;\n}\n\n// 下一步该点哪里：已经在内存里就点它，有空页框就点空的，都满了就点 since 最早的那一页。\nfunction next(moves: string[], since: (page: number) => number) {\n  const page = visits[moves.length];\n  if (page === undefined) return undefined;\n  const frames = after(moves);\n  if (frames.includes(page)) return page;\n  const free = frames.flatMap((page, at) => (page ? [] : [empty(at)]));\n  return free.length ? free : (frames as number[]).reduce((a, b) => (since(b) < since(a) ? b : a));\n}\n// FIFO 看哪一次装入，LRU 看上一次什么时候用到。\nexport const fifo = (moves: string[]) => next(moves, (page) => moves.findLastIndex((move, i) => visits[i] === page && move !== String(page)));\nexport const lru = (moves: string[]) => next(moves, (page) => visits.slice(0, moves.length).lastIndexOf(page));\n\nexport function Frames({ moves }: { moves: string[] }) {\n  return (\n    <>\n      <Screen>\n        <Box gap={16}>\n          <Box gap={4}>\n            <Text size=\"small\">依次读</Text>\n            <Box direction=\"row\" wrap gap={4}>\n              {visits.map((page, i) => (\n                <Box key={i} width={28} height={32} tone={i === moves.length ? \"selected\" : i < moves.length ? \"plain\" : \"muted\"} round=\"small\" align=\"center\" justify=\"center\">\n                  <Text tone={i < moves.length ? \"muted\" : undefined}>{page}</Text>\n                </Box>\n              ))}\n            </Box>\n          </Box>\n          <Box gap={4}>\n            <Text size=\"small\">页框</Text>\n            <Box direction=\"row\" gap={8}>\n              {after(moves).map((page, at) => (\n                <Part key={at} id={page ?? empty(at)} name={page ? `第 ${page} 页` : \"空页框\"} width={56} height={56}>\n                  <Text size=\"title\">{page ?? \"\"}</Text>\n                </Part>\n              ))}\n            </Box>\n          </Box>\n        </Box>\n      </Screen>\n      <Handout>\n        <Table moves={moves} />\n      </Handout>\n    </>\n  );\n}\n\n// 纸上每读一次填一列，三格是三个页框。\nfunction Table({ moves }: { moves: string[] }) {\n  return (\n    <Box direction=\"row\" gap={6}>\n      {visits.map((page, i) => (\n        <Box key={i} gap={4} width={36} align=\"center\">\n          <Text>{page}</Text>\n          {after(moves.slice(0, i + 1)).map((held, at) => (\n            <Box key={at} width={36} height={32} tone=\"tile\" round=\"small\" align=\"center\" justify=\"center\">\n              <Text>{i < moves.length ? (held ?? \"\") : \"\"}</Text>\n            </Box>\n          ))}\n        </Box>\n      ))}\n    </Box>\n  );\n}"
    }
   ],
-  "program": "var T=Object.create;var u=Object.defineProperty;var k=Object.getOwnPropertyDescriptor;var M=Object.getOwnPropertyNames;var z=Object.getPrototypeOf,P=Object.prototype.hasOwnProperty;var j=(n,t)=>{for(var i in t)u(n,i,{get:t[i],enumerable:!0})},_=(n,t,i,s)=>{if(t&&typeof t==\"object\"||typeof t==\"function\")for(let c of M(t))!P.call(n,c)&&c!==i&&u(n,c,{get:()=>t[c],enumerable:!(s=k(t,c))||s.enumerable});return n};var $=(n,t,i)=>(i=n!=null?T(z(n)):{},_(t||!n||!n.__esModule?u(i,\"default\",{value:n,enumerable:!0}):i,n)),C=n=>_(u({},\"__esModule\",{value:!0}),n);var F={};j(F,{default:()=>B});module.exports=C(F);var e=require(\"lectio/jsx-runtime\"),o=$(require(\"lectio\")),W=require(\"lectio\");var a=require(\"lectio\"),h=require(\"lectio/jsx-runtime\");function y({pages:n,used:t,hand:i=0}){let g=d=>360/n.length*d;return(0,h.jsxs)(a.Box,{width:248,height:248,center:!0,children:[(0,h.jsx)(a.Box,{left:0,top:0,width:248,height:248,rotate:g(i),label:`指针指着第 ${n[i]} 页`,children:(0,h.jsx)(a.Box,{left:248/2-2,top:64,width:4,height:96-56/2-8,tone:\"action\",round:\"full\"})}),(0,h.jsx)(a.Box,{left:248/2-8,top:248/2-8,width:16,height:16,tone:\"action\",round:\"full\"}),n.map((d,p)=>{let x=t.includes(d)&&p>=i,b=g(p)*Math.PI/180;return(0,h.jsx)(a.Box,{left:96+96*Math.sin(b),top:96-96*Math.cos(b),children:(0,h.jsxs)(a.Part,{id:d,name:`第 ${d} 页`,note:x?\"最近用过\":\"没用过\",width:56,height:56,children:[(0,h.jsx)(a.Text,{size:\"title\",children:d}),(0,h.jsx)(a.Text,{size:\"small\",children:x?\"用过\":\"没用\"})]})},d)})]})}var l=require(\"lectio\"),r=require(\"lectio/jsx-runtime\");function w({name:n,pages:t}){return(0,r.jsxs)(l.Box,{gap:4,label:`${n}：${t.join(\"、\")}`,children:[(0,r.jsx)(l.Text,{size:\"small\",children:n}),(0,r.jsx)(l.Box,{direction:\"row\",wrap:!0,gap:4,children:t.map((i,s)=>(0,r.jsx)(l.Box,{width:32,height:32,tone:\"muted\",round:\"small\",align:\"center\",justify:\"center\",children:(0,r.jsx)(l.Text,{children:i})},s))})]})}function m({name:n=\"内存里的页\",pages:t,before:i,next:s}){return(0,r.jsxs)(l.Box,{gap:16,children:[i&&(0,r.jsx)(w,{name:\"到现在读过的，从左到右\",pages:i}),(0,r.jsxs)(l.Box,{gap:4,children:[(0,r.jsx)(l.Text,{size:\"small\",children:n}),(0,r.jsx)(l.Box,{direction:\"row\",gap:4,children:t.map(c=>(0,r.jsx)(l.Part,{id:c,name:`第 ${c} 页`,width:48,height:48,children:(0,r.jsx)(l.Text,{size:\"title\",children:c})},c))})]}),s&&(0,r.jsx)(w,{name:\"接下来要读的，从左到右\",pages:s})]})}function Q(n){let t={h2:\"h2\",table:\"table\",tbody:\"tbody\",td:\"td\",th:\"th\",thead:\"thead\",tr:\"tr\",...n.components};return o||f(\"_lectio\",!1),o.Question||f(\"_lectio.Question\",!0),o.Table||f(\"_lectio.Table\",!0),(0,e.jsxs)(e.Fragment,{children:[`\n`,(0,e.jsx)(t.h2,{children:\"内存满了，该换出谁？\"}),`\n`,(0,e.jsx)(o.Question,{name:\"empty\",children:(0,e.jsx)(o.Table,{children:(0,e.jsxs)(t.table,{children:[(0,e.jsx)(t.thead,{children:(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.th,{children:\"缺页\"}),(0,e.jsx)(t.th,{children:\"换出\"})]})}),(0,e.jsx)(t.tbody,{children:(0,e.jsxs)(t.tr,{children:[(0,e.jsxs)(t.td,{children:[\"\",\" 次\"]}),(0,e.jsxs)(t.td,{children:[\"\",\" 次\"]})]})})]})})}),`\n`,(0,e.jsx)(t.h2,{children:\"谁先来，谁先走\"}),`\n`,(0,e.jsx)(o.Question,{name:\"fifo-hit\",children:(0,e.jsx)(m,{before:[2,5,3,2],pages:[5,2,3]})}),`\n`,(0,e.jsx)(o.Question,{name:\"fifo-victim\",children:(0,e.jsx)(m,{name:\"从最早装入的开始排\",pages:[4,1,2]})}),`\n`,(0,e.jsx)(t.h2,{children:\"多给一个页框，反而更糟\"}),`\n`,(0,e.jsx)(o.Question,{name:\"belady-any\"}),`\n`,(0,e.jsx)(t.h2,{children:\"要是能预知后面\"}),`\n`,(0,e.jsx)(o.Question,{name:\"opt-last\",children:(0,e.jsx)(m,{pages:[1,2,3],next:[1,3,1,2]})}),`\n`,(0,e.jsx)(o.Question,{name:\"future\",children:(0,e.jsx)(m,{pages:[1,2,3],next:[3,1,3,1]})}),`\n`,(0,e.jsx)(t.h2,{children:\"用过去猜将来\"}),`\n`,(0,e.jsx)(o.Question,{name:\"lru-hit\",children:(0,e.jsx)(m,{before:[2,5,3,2],pages:[5,2,3]})}),`\n`,(0,e.jsx)(o.Question,{name:\"oldest\",children:(0,e.jsx)(m,{before:[1,2,3,1,2],pages:[1,2,3]})}),`\n`,(0,e.jsx)(o.Question,{name:\"tell-difference\"}),`\n`,(0,e.jsx)(t.h2,{children:\"记不起时间，就记一位\"}),`\n`,(0,e.jsx)(o.Question,{name:\"clock-zero\",children:(0,e.jsx)(y,{pages:[4,5,2,7],used:[4,5]})}),`\n`,(0,e.jsx)(t.h2,{children:\"放在一起看\"}),`\n`,(0,e.jsx)(o.Question,{name:\"who-leaves\"})]})}function B(n={}){let{wrapper:t}=n.components||{};return t?(0,e.jsx)(t,{...n,children:(0,e.jsx)(Q,{...n})}):Q(n)}function f(n,t){throw new Error(\"Expected \"+(t?\"component\":\"object\")+\" `\"+n+\"` to be defined: you likely forgot to import, pass, or provide it.\")}\n",
+  "program": "var C=Object.create;var x=Object.defineProperty;var I=Object.getOwnPropertyDescriptor;var S=Object.getOwnPropertyNames;var E=Object.getPrototypeOf,H=Object.prototype.hasOwnProperty;var O=(t,e)=>{for(var i in e)x(t,i,{get:e[i],enumerable:!0})},T=(t,e,i,s)=>{if(e&&typeof e==\"object\"||typeof e==\"function\")for(let d of S(e))!H.call(t,d)&&d!==i&&x(t,d,{get:()=>e[d],enumerable:!(s=I(e,d))||s.enumerable});return t};var W=(t,e,i)=>(i=t!=null?C(E(t)):{},T(e||!t||!t.__esModule?x(i,\"default\",{value:t,enumerable:!0}):i,t)),D=t=>T(x({},\"__esModule\",{value:!0}),t);var R={};O(R,{default:()=>$});module.exports=D(R);var n=require(\"lectio/jsx-runtime\"),l=W(require(\"lectio\")),F=require(\"lectio\");var h=require(\"lectio\"),u=require(\"lectio/jsx-runtime\");function k({pages:t,used:e,hand:i=0}){let g=m=>360/t.length*m;return(0,u.jsxs)(h.Box,{width:248,height:248,center:!0,children:[(0,u.jsx)(h.Box,{left:0,top:0,width:248,height:248,rotate:g(i),label:`指针指着第 ${t[i]} 页`,children:(0,u.jsx)(h.Box,{left:248/2-2,top:64,width:4,height:96-56/2-8,tone:\"action\",round:\"full\"})}),(0,u.jsx)(h.Box,{left:248/2-8,top:248/2-8,width:16,height:16,tone:\"action\",round:\"full\"}),t.map((m,w)=>{let y=e.includes(m)&&w>=i,B=g(w)*Math.PI/180;return(0,u.jsx)(h.Box,{left:96+96*Math.sin(B),top:96-96*Math.cos(B),children:(0,u.jsxs)(h.Part,{id:m,name:`第 ${m} 页`,note:y?\"最近用过\":\"没用过\",width:56,height:56,children:[(0,u.jsx)(h.Text,{size:\"title\",children:m}),(0,u.jsx)(h.Text,{size:\"small\",children:y?\"用过\":\"没用\"})]})},m)})]})}var a=require(\"lectio\"),c=require(\"lectio/jsx-runtime\");function Q({name:t,pages:e}){return(0,c.jsxs)(a.Box,{gap:4,label:`${t}：${e.join(\"、\")}`,children:[(0,c.jsx)(a.Text,{size:\"small\",children:t}),(0,c.jsx)(a.Box,{direction:\"row\",wrap:!0,gap:4,children:e.map((i,s)=>(0,c.jsx)(a.Box,{width:32,height:32,tone:\"muted\",round:\"small\",align:\"center\",justify:\"center\",children:(0,c.jsx)(a.Text,{children:i})},s))})]})}function f({name:t=\"内存里的页\",pages:e,before:i,next:s}){return(0,c.jsxs)(a.Box,{gap:16,children:[i&&(0,c.jsx)(Q,{name:\"到现在读过的，从左到右\",pages:i}),(0,c.jsxs)(a.Box,{gap:4,children:[(0,c.jsx)(a.Text,{size:\"small\",children:t}),(0,c.jsx)(a.Box,{direction:\"row\",gap:4,children:e.map(d=>(0,c.jsx)(a.Part,{id:d,name:`第 ${d} 页`,width:48,height:48,children:(0,c.jsx)(a.Text,{size:\"title\",children:d})},d))})]}),s&&(0,c.jsx)(Q,{name:\"接下来要读的，从左到右\",pages:s})]})}var r=require(\"lectio\"),o=require(\"lectio/jsx-runtime\"),p=[2,5,3,2,6,5,2,5],M=t=>\"空\"+t;function z(t){let e=[void 0,void 0,void 0];return t.forEach((i,s)=>{let d=e.findIndex((g,m)=>i===String(g??M(m))),b=e.indexOf(p[s]);b>=0&&(e[b]=void 0),e[d]=p[s]}),e}function P({moves:t}){return(0,o.jsxs)(o.Fragment,{children:[(0,o.jsx)(r.Screen,{children:(0,o.jsxs)(r.Box,{gap:16,children:[(0,o.jsxs)(r.Box,{gap:4,children:[(0,o.jsx)(r.Text,{size:\"small\",children:\"依次读\"}),(0,o.jsx)(r.Box,{direction:\"row\",wrap:!0,gap:4,children:p.map((e,i)=>(0,o.jsx)(r.Box,{width:28,height:32,tone:i===t.length?\"selected\":i<t.length?\"plain\":\"muted\",round:\"small\",align:\"center\",justify:\"center\",children:(0,o.jsx)(r.Text,{tone:i<t.length?\"muted\":void 0,children:e})},i))})]}),(0,o.jsxs)(r.Box,{gap:4,children:[(0,o.jsx)(r.Text,{size:\"small\",children:\"页框\"}),(0,o.jsx)(r.Box,{direction:\"row\",gap:8,children:z(t).map((e,i)=>(0,o.jsx)(r.Part,{id:e??M(i),name:e?`第 ${e} 页`:\"空页框\",width:56,height:56,children:(0,o.jsx)(r.Text,{size:\"title\",children:e??\"\"})},i))})]})]})}),(0,o.jsx)(r.Handout,{children:(0,o.jsx)(L,{moves:t})})]})}function L({moves:t}){return(0,o.jsx)(r.Box,{direction:\"row\",gap:6,children:p.map((e,i)=>(0,o.jsxs)(r.Box,{gap:4,width:36,align:\"center\",children:[(0,o.jsx)(r.Text,{children:e}),z(t.slice(0,i+1)).map((s,d)=>(0,o.jsx)(r.Box,{width:36,height:32,tone:\"tile\",round:\"small\",align:\"center\",justify:\"center\",children:(0,o.jsx)(r.Text,{children:i<t.length?s??\"\":\"\"})},d))]},i))})}function j(t){let e={h2:\"h2\",table:\"table\",tbody:\"tbody\",td:\"td\",th:\"th\",thead:\"thead\",tr:\"tr\",...t.components};return l||_(\"_lectio\",!1),l.Question||_(\"_lectio.Question\",!0),l.Table||_(\"_lectio.Table\",!0),(0,n.jsxs)(n.Fragment,{children:[`\n`,(0,n.jsx)(e.h2,{children:\"内存满了，该换出谁？\"}),`\n`,(0,n.jsx)(l.Question,{name:\"empty\",children:(0,n.jsx)(l.Table,{children:(0,n.jsxs)(e.table,{children:[(0,n.jsx)(e.thead,{children:(0,n.jsxs)(e.tr,{children:[(0,n.jsx)(e.th,{children:\"缺页\"}),(0,n.jsx)(e.th,{children:\"换出\"})]})}),(0,n.jsx)(e.tbody,{children:(0,n.jsxs)(e.tr,{children:[(0,n.jsxs)(e.td,{children:[\"\",\" 次\"]}),(0,n.jsxs)(e.td,{children:[\"\",\" 次\"]})]})})]})})}),`\n`,(0,n.jsx)(e.h2,{children:\"谁先来，谁先走\"}),`\n`,(0,n.jsx)(l.Question,{name:\"fifo-hit\",children:(0,n.jsx)(f,{before:[2,5,3,2],pages:[5,2,3]})}),`\n`,(0,n.jsx)(l.Question,{name:\"fifo-victim\",children:(0,n.jsx)(f,{name:\"从最早装入的开始排\",pages:[4,1,2]})}),`\n`,(0,n.jsx)(l.Question,{name:\"walk-fifo\",children:(0,n.jsx)(P,{moves:(0,F.moves)(\"walk-fifo\")})}),`\n`,(0,n.jsx)(e.h2,{children:\"多给一个页框，反而更糟\"}),`\n`,(0,n.jsx)(l.Question,{name:\"belady-any\"}),`\n`,(0,n.jsx)(e.h2,{children:\"要是能预知后面\"}),`\n`,(0,n.jsx)(l.Question,{name:\"opt-last\",children:(0,n.jsx)(f,{pages:[1,2,3],next:[1,3,1,2]})}),`\n`,(0,n.jsx)(l.Question,{name:\"future\",children:(0,n.jsx)(f,{pages:[1,2,3],next:[3,1,3,1]})}),`\n`,(0,n.jsx)(e.h2,{children:\"用过去猜将来\"}),`\n`,(0,n.jsx)(l.Question,{name:\"lru-hit\",children:(0,n.jsx)(f,{before:[2,5,3,2],pages:[5,2,3]})}),`\n`,(0,n.jsx)(l.Question,{name:\"oldest\",children:(0,n.jsx)(f,{before:[1,2,3,1,2],pages:[1,2,3]})}),`\n`,(0,n.jsx)(l.Question,{name:\"tell-difference\"}),`\n`,(0,n.jsx)(e.h2,{children:\"记不起时间，就记一位\"}),`\n`,(0,n.jsx)(l.Question,{name:\"clock-zero\",children:(0,n.jsx)(k,{pages:[4,5,2,7],used:[4,5]})}),`\n`,(0,n.jsx)(e.h2,{children:\"放在一起看\"}),`\n`,(0,n.jsx)(l.Question,{name:\"who-leaves\"})]})}function $(t={}){let{wrapper:e}=t.components||{};return e?(0,n.jsx)(e,{...t,children:(0,n.jsx)(j,{...t})}):j(t)}function _(t,e){throw new Error(\"Expected \"+(e?\"component\":\"object\")+\" `\"+t+\"` to be defined: you likely forgot to import, pass, or provide it.\")}\n",
   "manifest": {
    "sdk": "0.1",
    "headings": [
@@ -4375,6 +4530,146 @@ export const lessons: Record<string, Built> = {
       "1": "1 比 4 晚装入。",
       "2": "2 是最后装入的。"
      }
+    },
+    {
+     "use": "walk",
+     "name": "walk-fifo",
+     "label": "三个页框，用 FIFO 走完这 8 次访问。每次选这一页该在的那个框。",
+     "under": "谁先来，谁先走",
+     "hint": "边走边记下每一页是第几次装入的。",
+     "right": "命中不改变先后，所以 2 重读过，还是最先走。",
+     "wrong": "页在内存里就点它，有空页框就点空的，都满了才换出最早装入的。",
+     "path": [
+      {
+       "right": [
+        "空0",
+        "空1",
+        "空2"
+       ],
+       "to": [
+        4,
+        2,
+        1
+       ],
+       "name": "空页框"
+      },
+      {
+       "right": [
+        "空0",
+        "空1"
+       ],
+       "to": [
+        5,
+        3
+       ],
+       "name": "空页框"
+      },
+      {
+       "right": [
+        "空0",
+        "空2"
+       ],
+       "to": [
+        6,
+        3
+       ],
+       "name": ""
+      },
+      {
+       "right": [
+        "空0"
+       ],
+       "to": [
+        7
+       ],
+       "name": "空页框"
+      },
+      {
+       "right": [
+        "空1",
+        "空2"
+       ],
+       "to": [
+        6,
+        5
+       ],
+       "name": "空页框"
+      },
+      {
+       "right": [
+        "空1"
+       ],
+       "to": [
+        7
+       ],
+       "name": ""
+      },
+      {
+       "right": [
+        "空2"
+       ],
+       "to": [
+        7
+       ],
+       "name": "空页框"
+      },
+      {
+       "right": [
+        "2"
+       ],
+       "to": [
+        8
+       ],
+       "name": "第 2 页"
+      },
+      {
+       "right": [
+        "2"
+       ],
+       "to": [
+        9
+       ],
+       "name": "第 2 页",
+       "notes": {
+        "5": "LRU 会这样选。FIFO 只看谁最早装入。"
+       }
+      },
+      {
+       "right": [
+        "5"
+       ],
+       "to": [
+        10
+       ],
+       "name": "第 5 页"
+      },
+      {
+       "right": [
+        "5"
+       ],
+       "to": [
+        11
+       ],
+       "name": "第 5 页",
+       "notes": {
+        "3": "LRU 会这样选。FIFO 只看谁最早装入。"
+       }
+      },
+      {
+       "right": [
+        "3"
+       ],
+       "to": [
+        12
+       ],
+       "name": "第 3 页"
+      },
+      {
+       "right": [],
+       "to": [],
+       "name": ""
+      }
+     ]
     },
     {
      "use": "pick",

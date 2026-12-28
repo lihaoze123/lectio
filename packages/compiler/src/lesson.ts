@@ -14,7 +14,7 @@ import { arrowsOf, contents, madeParts, partsOf, walk, type Node as Drawn } from
 import { flow } from "./flow.ts";
 import { typeset, type Plan } from "./formula.ts";
 import { print, type Paper } from "./handout.ts";
-import { tryOut } from "./trial.ts";
+import { goAlong, tryOut } from "./trial.ts";
 
 export const SDK_VERSION = "0.1";
 export type Problem = { file: string; line: number; column: number; message: string };
@@ -27,7 +27,7 @@ export class LessonError extends Error {
 }
 export type Question = {
   name: string;
-  use: "mark" | "pick" | "fill" | "reveal" | "write" | "order" | "sort" | "match" | "connect" | "assemble";
+  use: "mark" | "pick" | "fill" | "reveal" | "write" | "order" | "sort" | "match" | "connect" | "assemble" | "walk";
   label: string;
   // The second-level heading it stands under. It says what the question is about.
   under?: string;
@@ -45,6 +45,10 @@ export type Question = {
   // What stands before the line of <Assemble>, and every line that is right.
   lead?: string;
   ways?: string[][];
+  // One step after another, from the first of these: what is right there, which of them
+  // comes next, how the first right one is called, and what to say about a wrong one.
+  // At the end nothing is right. Nothing is judged behind the first wrong step.
+  path?: { right: string[]; to: number[]; name: string; notes?: Record<string, string> }[];
   among?: string[];
   answer?: string[];
   blanks?: { part: string; answer: string; code?: boolean }[];
@@ -103,13 +107,15 @@ type Node = {
   data?: { estree?: Tree };
 };
 type Ref = string | { row: string; column: string } | { position: number };
-type Asked = Omit<Question, "among" | "answer" | "blanks" | "notes"> & {
+type Asked = Omit<Question, "among" | "answer" | "blanks" | "notes" | "path"> & {
   line: number;
   among?: Ref[];
   answer?: Ref[];
   blanks: { answer: string; hole: string; code?: boolean; line: number }[];
   notes: { ref: Ref; text: string; line: number }[];
   slots?: string[];
+  // What is said when another rule would have gone that way.
+  rules?: { text: string; line: number }[];
 };
 
 const word = z.string().regex(/^[A-Za-z][\w-]*$/, "名字要以字母开头，只含字母、数字、横线和下划线");
@@ -129,6 +135,7 @@ export const shapes: Record<string, z.ZodObject> = {
   Match: z.strictObject({ name: word.optional() }),
   Connect: z.strictObject({ name: word.optional() }),
   Assemble: z.strictObject({ name: word.optional(), extra: extras.optional() }),
+  Walk: z.strictObject({ name: word }),
   Option: z.strictObject({ id: word }),
   Hint: z.strictObject({}),
   Right: z.strictObject({}),
@@ -137,7 +144,7 @@ export const shapes: Record<string, z.ZodObject> = {
   Blank: z.strictObject({ for: z.string().optional(), answer: z.union([z.string().min(1), z.number()]).transform(String) }),
 };
 const moved = ["Order", "Sort", "Match", "Connect", "Assemble"];
-const questions = ["Mark", "Pick", "Fill", "Reveal", "Write", ...moved];
+const questions = ["Mark", "Pick", "Fill", "Reveal", "Write", "Walk", ...moved];
 const inQuestion = [...questions, "Right", "Wrong", "Hint", "Feedback", "Blank"];
 
 // Only values written out. An answer that has to be worked out cannot be checked here.
@@ -206,8 +213,11 @@ class Reader {
   private board?: string;
   private holes = 0;
   file: string;
-  constructor(file: string) {
+  // The rules of a walk go into the trial only.
+  private trial: boolean;
+  constructor(file: string, trial: boolean) {
     this.file = file;
+    this.trial = trial;
   }
   say(node: unknown, message: string, down = 0) {
     const start = (node as Node | undefined)?.position?.start;
@@ -575,8 +585,24 @@ class Reader {
     }
   }
 
+  // A rule is a function of the author's. It is taken out of the tag and run while compiling.
+  private rule(n: Node, name: string): Tree | undefined {
+    const a = n.attributes?.find((x) => x.name === name);
+    n.attributes = n.attributes?.filter((x) => x !== a);
+    const made = (a?.value as { data?: { estree?: { body: { expression: Tree }[] } } } | null | undefined)?.data?.estree?.body[0]?.expression;
+    if (!made) this.say(n, "<" + n.name + "> 的 " + name + " 要写一个函数，例如 " + name + "={fifo}。它收到已经走过的几步，返回下一步该点哪里");
+    return made;
+  }
+  private worked = (name: string, expression: Tree): Attribute => ({
+    type: "mdxJsxAttribute",
+    name,
+    value: { type: "mdxJsxAttributeValueExpression", value: "", data: { estree: { type: "Program", sourceType: "module", comments: [], body: [{ type: "ExpressionStatement", expression }] } } },
+  });
+
   private question(n: Node): Node {
     const use = n.name!.toLowerCase() as Question["use"];
+    const answer = use === "walk" ? this.rule(n, "answer") : undefined;
+    const rules: Tree[] = [];
     const p = this.take<{ name?: string; among?: Ref[]; answer?: Ref[]; parts?: Ref[]; one?: true; extra?: string[] }>(n, this.attrs(n));
     let name = p?.name ?? "question";
     for (let i = 2; !p?.name && this.asked.some((a) => a.name === name); i++) name = "question-" + i;
@@ -608,6 +634,10 @@ class Reader {
         if (use !== "pick") this.say(c, "<Option> 只能放在 <Pick> 里");
         if (o && options.some((x) => x.id === o.id)) this.say(c, "两个选项都叫 “" + o.id + "”");
         if (o) options.push({ id: o.id, text: this.words(c) });
+      } else if (c.name === "Feedback" && use === "walk") {
+        const rule = this.rule(c, "for");
+        if (rule) rules.push(rule);
+        (q.rules ??= []).push({ text: this.words(c), line: c.position!.start.line });
       } else if (c.name === "Feedback") {
         const f = this.take<{ for: Ref }>(c, this.attrs(c));
         if (use === "reveal" || use === "write") this.say(c, "<" + n.name + "> 不判对错，不能写 <Feedback>");
@@ -646,7 +676,8 @@ class Reader {
     if (fill && !q.blanks.length) this.say(n, "<Fill> 里没有 <Blank>");
     if (!fill && gaps.length) this.say(gaps[0].node, "<Blank> 要放在 <Fill> 里");
     this.asked.push(q);
-    return this.tag("Question", n, [this.attribute("name", name)], children);
+    const kept = this.trial && answer ? [this.worked("answer", answer), this.worked("others", { type: "ArrayExpression", elements: rules })] : [];
+    return this.tag("Question", n, [this.attribute("name", name), ...kept], children);
   }
   // <Sequence items={["0", <Blank answer="1" />]} />
   private inlineBlanks(a: Attribute, blanks: Asked["blanks"] | undefined) {
@@ -669,7 +700,7 @@ class Reader {
 
 async function bundle(file: string, development: boolean) {
   const home = dirname(file);
-  const reader = new Reader(basename(file));
+  const reader = new Reader(basename(file), development);
   const own: Plugin = {
     name: "lesson",
     setup(b) {
@@ -753,7 +784,9 @@ export async function buildLesson(path: string): Promise<Built> {
   const [trial, release, kit] = await Promise.all([bundle(file, true), bundle(file, false), buildSdk()]);
   const { reader } = trial;
   const sorted = () => new LessonError(reader.problems.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.column - b.column));
-  const say = (line: number, message: string) => reader.problems.push({ file: reader.file, line, column: 1, message });
+  const say = (line: number, message: string) => {
+    if (!reader.problems.some((p) => p.line === line && p.message === message)) reader.problems.push({ file: reader.file, line, column: 1, message });
+  };
   if (reader.problems.length) throw sorted();
 
   // The headings of the practice say which part of the lesson a question is about.
@@ -790,13 +823,58 @@ export async function buildLesson(path: string): Promise<Built> {
   });
   if (reader.problems.length) throw sorted();
 
+  // Every right step has to be there to press when its turn comes.
+  const paths: Record<string, Question["path"]> = {};
+  for (const q of reader.asked.filter((q) => q.use === "walk")) {
+    let node: Drawn | undefined;
+    walk(run.trees[0], (n) => n.type === "Question" && n.props.name === q.name && (node = n));
+    const route = node?.props.route as { right: string[]; to: number[]; others: string[] }[] | undefined;
+    if (!route) {
+      say(q.line, node ? "<Walk> 没有写 answer" : "<Walk> 要一开始就在页面上，不能放进 <Show>");
+      continue;
+    }
+    const names = route.map(() => "");
+    // Along the first of the right ones, and along the last.
+    for (const pick of [0, -1]) {
+      const [turnings, moves] = [[0], [] as string[]];
+      for (let at = 0; route[at].right.length; turnings.push(at)) {
+        moves.push(route[at].right.at(pick)!);
+        at = route[at].to.at(pick)!;
+      }
+      const gone = await goAlong(kit, trial.program, q.name, moves);
+      report(gone, "试走时");
+      if (gone.trees.length < turnings.length) break;
+      moves.forEach((_, i) => {
+        let here: Drawn | undefined;
+        walk(gone.trees[i], (n) => n.type === "Question" && n.props.name === q.name && (here = n));
+        const content = here?.children.find((n) => contents.includes(n.type));
+        const parts = here ? (content ? partsOf(content) : madeParts(here)) : [];
+        const { right } = route[turnings[i]];
+        for (const id of right) if (!parts.some((x) => x.id === id)) say(q.line, "第 " + (i + 1) + " 步该点 “" + id + "”，可是这时画面里没有它。可用的有：" + list(parts.map((x) => x.id)));
+        names[turnings[i]] = parts.find((x) => x.id === right[0])?.text ?? "";
+      });
+      if (gone.trees.every((tree) => JSON.stringify(tree) === JSON.stringify(gone.trees[0]))) say(q.line, "走了几步，画面一直没变。画图时要读 moves(\"" + q.name + "\")");
+      if (route.every((r) => r.right.length < 2)) break;
+    }
+    paths[q.name] = route.map(({ right, to, others }, i) => {
+      const notes: Record<string, string> = {};
+      others.forEach((id, k) => id && !right.includes(id) && (notes[id] ??= q.rules![k].text));
+      return { right, to, name: names[i], ...(Object.keys(notes).length && { notes }) };
+    });
+    q.rules?.forEach((rule, k) => {
+      if (route.every((r) => !r.others[k] || r.right.includes(r.others[k]))) say(rule.line, "这种走法每一步都和 answer 一样，读者不会看到这句 <Feedback>");
+    });
+  }
+  if (reader.problems.length) throw sorted();
+
   const made = reader.asked.map((q): Question => {
     let node: Drawn | undefined;
     for (const tree of run.trees) walk(tree, (n) => n.type === "Question" && n.props.name === q.name && (node ??= n));
-    const { line, blanks, notes, use, among: _a, answer: _b, slots, ...more } = q;
+    const { line, blanks, notes, use, among: _a, answer: _b, slots, rules: _c, ...more } = q;
     const rest = { use, ...more };
     if (!node) return (say(line, "试运行时没有出现这道题，没法核对答案"), rest);
     if (slots) return { ...rest, answer: slots };
+    if (use === "walk") return { ...rest, path: paths[q.name] };
     const content = node.children.find((n) => contents.includes(n.type));
     const parts = content ? partsOf(content) : madeParts(node);
     const { options } = q;

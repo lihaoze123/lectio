@@ -73,11 +73,12 @@ export function Part(props: {
   style?: ViewStyle;
   children: JSX.Element;
 }) {
-  const { link, part } = props;
-  const look = () => link.look(part);
+  const { link } = props;
+  // Another thing may come to lie in the same place.
+  const look = () => link.look(props.part);
   const label = () =>
     props.name + (look() === "covered" ? "" : "，" + props.text) + words[look()];
-  const live = () => !!link.press && (link.takes?.(part) ?? true);
+  const live = () => !!link.press && (link.takes?.(props.part) ?? true);
   const surface = (): ViewStyle => ({
     borderRadius: props.corner ?? t.radius.small,
     borderCurve: "continuous",
@@ -118,7 +119,7 @@ export function Part(props: {
       accessibilityLabel={label()}
       selected={look() === "marked" || look() === "picked" || look() === "lit"}
       disabled={!!link.locked?.()}
-      onPress={() => link.press!(part)}
+      onPress={() => link.press!(props.part)}
       class="flex-row items-center"
       hitSlop={link.loose ? (hit(t.space[24]) - t.space[24]) / 2 : 0}
       style={{ minHeight: link.loose ? t.space[24] : hit(t.space[24]), ...surface() }}

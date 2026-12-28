@@ -39,6 +39,7 @@ description: 用标准 MDX 写一节带教具、插图、公式和练习的 Lect
 | 比几种情况 | `<Board>` 加 `<Choose>` | 情况可以并排写进一张表时 |
 | 调一个量看结果 | `<Board>` 加 `<Slider>`、`<Button>` | 只是为了让页面能动 |
 | 问一句 | `<Pick>`、`<Mark>`、`<Fill>`、`<Reveal>`、`<Write>` | 问正文里刚写过的原话 |
+| 让读者自己把一段过程走完 | `<Walk>` | 只有一两步，或者每一步都不用想时 |
 | 排先后、归类、配对、拼算式 | `<Order>`、`<Sort>`、`<Match>`、`<Connect>`、`<Assemble>` | 点一下就能答的，用 `<Pick>` |
 
 ## 正文
@@ -372,6 +373,47 @@ export function Split() {
 - `<Connect>`　从左往右画箭头。也是一张两列的表，没有去处的，右边那格留空。
 - `<Assemble>`　把词块拼成一行。写一个列表，每项是一种正确的拼法，词块写成行内代码。多出来的词块写进 `extra`。
 
+`<Walk>` 让读者自己走完一段过程，**走完才判**，然后停在第一步错的地方，从那里重做。中途不提示，所以画面里不要泄露对错。
+
+- `answer` 是一条规则，写成函数。它收到已经走过的几步 `moves`，返回下一步该点的 `<Part>` 的 id。几处都对就返回一组，走完了返回 `undefined`。
+- 图用 `moves("名字")` 画出走过这几步以后的样子。读者走错了，图也照他的走法往下变，所以画图的函数要接得住错的走法。
+- `<Feedback for={另一条规则}>` 说的是另一种走法。读者第一步错的地方正好和它一样，才显示那一句。同样的操作可能出自不同的想法，所以只说“LRU 会这样选”，不说“你把它当成了 LRU”。
+- 先挑一段能分出对错的过程：常见的错法要在前几步就和正确的分开。3 到 10 步合适。
+- 纸上点不了，在图的组件里用 `<Screen>` 和 `<Handout>` 分开写，打印时给一张能填的表。答案页会用走完以后的 `moves` 再画一次。
+
+长一点的例子见 `examples/lessons/walk.tsx`。
+
+````mdx
+import { Box, Feedback, Part, Right, Text, Walk, Wrong, moves } from "lectio";
+
+export const middle = (moves) => ["b", "a", "c"][moves.length];
+export const first = (moves) => ["a", "b", "c"][moves.length];
+
+export const Tree = ({ done }) => (
+  <Box gap={8} align="center">
+    {[["a"], ["b", "c"]].map((row) => (
+      <Box key={row[0]} direction="row" gap={24}>
+        {row.map((id) => (
+          <Part key={id} id={id} name={"结点 " + id} width={48} height={48}>
+            <Text tone={done.includes(id) ? "action" : undefined}>{id}</Text>
+          </Part>
+        ))}
+      </Box>
+    ))}
+  </Box>
+);
+
+<Walk name="in-order" answer={middle}>
+  按中序遍历，依次点这三个结点。
+
+  <Tree done={moves("in-order")} />
+
+  <Right>先左子树，再根，最后右子树。</Right>
+  <Wrong>想想根排在第几个。</Wrong>
+  <Feedback for={first}>先序遍历会先到这里。中序要先走完左子树。</Feedback>
+</Walk>
+````
+
 题目里还可以写：`<Right>` 答对后的解析，`<Wrong>` 答错后的提示（不要直接说出答案），`<Feedback>` 针对某一个错。填空有几个空时，`for` 里的内容填进哪个空，只要在那里是错的，就显示这一句，所以两个答案填反了也能写。`<Hint>` 是答题前能看的提示，只写在练习文件里。
 
 `among` 限定只在哪几处里选。指一处内容，代码写行的记号，图写 `id`，表格写 `{ row: "第一列的字", column: "表头" }`，序列写 `{ position: 3 }`。
@@ -561,6 +603,7 @@ import { Blank, Feedback, Fill, Hint, Right, Wrong } from "lectio";
 <Match> name?: string
 <Connect> name?: string
 <Assemble> name?: string; extra?: string[]
+<Walk> name: string; answer: (moves: string[]) => string | number | (string | number)[] | undefined
 <Hint> 没有属性
 <Right> 没有属性
 <Wrong> 没有属性

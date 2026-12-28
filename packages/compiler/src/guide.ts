@@ -41,6 +41,7 @@ export function parameters() {
       const type = !takes("a") && takes(true) ? "boolean" : takes(["a"]) && !takes({ position: 1 }) ? "string[]" : takes(["a"]) ? "Spot | Spot[]" : takes({ position: 1 }) ? "Spot" : takes(1) ? "string | number" : "string";
       return key + (takes(undefined) ? "?" : "") + ": " + type;
     });
+    if (name === "Walk") said.push("answer: (moves: string[]) => string | number | (string | number)[] | undefined");
     lines.push("<" + name + "> " + (said.join("; ") || "没有属性"));
   }
   return lines.join("\n");

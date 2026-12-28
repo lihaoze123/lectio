@@ -293,7 +293,7 @@
   }))
 }
 
-#let asks = (mark: "把符合的都圈出来", pick: "圈出一处", fill: "填在方框里", reveal: "先想好，再翻到最后看答案", write: "写在空白处，再和最后的参考对照", order: "在前面填上序号", sort: "写进下面的框里", match: "把对应的连起来", connect: "从左往右画箭头，有的可能没有", assemble: "按顺序写在横线上")
+#let asks = (mark: "把符合的都圈出来", pick: "圈出一处", fill: "填在方框里", reveal: "先想好，再翻到最后看答案", write: "写在空白处，再和最后的参考对照", order: "在前面填上序号", sort: "写进下面的框里", match: "把对应的连起来", connect: "从左往右画箭头，有的可能没有", assemble: "按顺序写在横线上", walk: "一步一步填，全部填完再看答案")
 #let slip(body) = box(stroke: .8pt + ink.edge, radius: 5pt, inset: (x: 7pt, y: 5pt), body)
 #let puzzle(p) = if p.use == "order" {
   stack(spacing: 7pt, ..p.pieces.map(x => grid(columns: (22pt, 1fr), column-gutter: 8pt, align: horizon, rect(width: 22pt, height: 18pt, radius: 4pt, stroke: .8pt + ink.edge), x)))

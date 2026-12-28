@@ -5,8 +5,8 @@
 import type { Node } from "../sdk/parts.ts";
 
 export type Turn = { tree: Node[] };
-export type Event = { call: string; args?: unknown[] } | { results: Record<string, boolean> };
-export type Did = { key: string; args?: unknown[] } | { results: Record<string, boolean> };
+export type Event = { call: string; args?: unknown[] } | { results: Record<string, boolean> } | { moves: Record<string, string[]> };
+export type Did = { key: string; args?: unknown[] } | { results: Record<string, boolean> } | { moves: Record<string, string[]> };
 // Done over in two seconds at worst. Whoever did more starts from the beginning.
 export const MOST = 300;
 
@@ -36,7 +36,7 @@ export function names(tree: Node[]) {
 }
 
 export function remember(tree: Node[], event: Event): Did | undefined {
-  if ("results" in event) return event;
+  if (!("call" in event)) return event;
   const key = names(tree).get(event.call);
   return key === undefined ? undefined : { key, ...(event.args?.length && { args: event.args }) };
 }
@@ -47,7 +47,7 @@ export async function redo<T extends Turn>(first: T, log: Did[], send: (event: E
   let turn = first;
   for (const [i, did] of log.entries()) {
     let event: Event;
-    if ("results" in did) event = did;
+    if (!("key" in did)) event = did;
     else {
       const call = [...names(turn.tree)].find(([, key]) => key === did.key)?.[0];
       if (!call) return undefined;
@@ -83,6 +83,7 @@ export function lastly(log: Did[]) {
   const last = log.at(-1);
   if (!last) return "打开时";
   if ("results" in last) return "答完题后";
+  if ("moves" in last) return "走一遍时";
   const [within, type, , what] = last.key.split("/");
   const times = log.filter((did) => "key" in did && did.key === last.key).length;
   const where = within && within !== "board" ? "在“" + within + "”里" : "";

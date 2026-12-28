@@ -3,6 +3,7 @@ import { createFlow } from "../../playground/flow/course";
 import { onward } from "../../playground/flow/drill";
 import { review } from "../../playground/flow/memory";
 import { isTold, quizzes } from "../../playground/flow/quizzes";
+import { astray } from "../../playground/compose/judge";
 import { lessons } from "../../playground/compose/lessons.generated";
 import { named, said } from "../../playground/flow/find";
 import { books, isPoint, sectionsOf, stepsOf, teaches, type Drill, type Point } from "../../playground/flow/outline";
@@ -38,6 +39,16 @@ const answerTo = (id: string): readonly string[] => {
 test("题目的答案与重新推演的结果一致", () => {
   const is = (id: string, ...values: (string | number)[]) => expect(answerTo(id)).toEqual(values.map(String));
   is("fifo-hit", replay("fifo", 3, [2, 5, 3, 2, 6]).left[0]);
+  // Worked out here with a queue of its own, and gone through as a reader would.
+  const visits = [2, 5, 3, 2, 6, 5, 2, 5];
+  const steps = visits.map((page, i) => {
+    const { queue } = replay("fifo", 3, visits.slice(0, i));
+    return queue.includes(page) ? String(page) : queue.length < 3 ? "空" + (2 - i) : String(queue[0]);
+  });
+  const { path } = quizzes["walk-fifo"].task;
+  expect(astray(path!, steps)).toBe(undefined);
+  expect(astray(path!, steps.with(6, "3"))?.at).toBe(6);
+  expect(astray(path!, steps.slice(0, 5))?.at).toBe(5);
   is("lru-hit", replay("lru", 3, [2, 5, 3, 2, 6]).left[0]);
   is("fifo-victim", replay("fifo", 3, [4, 1, 2, 5]).left[0]);
   is("oldest", replay("lru", 3, [1, 2, 3, 1, 2, 4]).left[0]);

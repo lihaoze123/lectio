@@ -11,7 +11,7 @@ import { OrderBoard } from "../primitives/order";
 import { SortBoard } from "../primitives/sorter";
 import check from "../../src/ui/icons/check.svg";
 import cross from "../../src/ui/icons/close.svg";
-import { empty, filled, fits, passed, slip, type Given } from "./judge";
+import { astray, empty, filled, firstWay, fits, passed, slip, type Given } from "./judge";
 import type { Link, Look } from "./link";
 import type { Question } from "./manifest";
 
@@ -32,6 +32,8 @@ export type Run = {
   choice?: { options: readonly string[]; value: () => number | null; pick: (i: number) => void; correct: () => number | undefined };
   // Things to move. They need to know how much room there is.
   board?: (width: () => number) => JSX.Element;
+  // One step after another. The lesson draws how things stand after `moves`.
+  walk?: { moves: () => readonly string[]; said: () => string; back?: () => void };
   // Words of one's own.
   draft?: { text: () => string; set: (text: string) => void };
 };
@@ -323,6 +325,60 @@ const moving: Behaviour = (task, _, id, held = hold()) => {
   };
 };
 
+// The reader goes all the way before anything is said. Then the picture stands
+// before the first wrong step, and from there it can be done again.
+const walk: Behaviour = (task, _, __, held = hold()) => {
+  const path = firstWay(task.path!);
+  const { given, checked } = held;
+  const slipped = () => astray(task.path!, given());
+  const wrong = () => slipped()?.at ?? -1;
+  // Asked for without a try: how it ends.
+  const shown = () => !!held.final && !held.asLeft && checked() && empty(given());
+  const judged = () => checked() && !empty(given());
+  const lost = () => judged() && wrong() >= 0;
+  const all = () => checked() && wrong() < 0;
+  const over = () => given().length === path.length;
+  const back = () => held.set(given().slice(0, -1));
+  return {
+    label: task.label,
+    link: {
+      takes: () => !shown(),
+      locked: () => checked() || over(),
+      press: (id) => held.set([...given(), id]),
+      look: (id) => {
+        if (!lost()) return "plain";
+        if (id === given()[wrong()]) return "wrong";
+        return held.final && id === slipped()!.step.right[0] ? "right" : "plain";
+      },
+    },
+    walk: {
+      moves: () => (shown() ? path.map((step) => step.right[0]) : lost() ? given().slice(0, wrong()) : given()),
+      said: () => (lost() ? (held.final && wrong() ? "前 " + wrong() + " 步都对，停在第 " : "停在第 ") + (wrong() + 1) + " 步" : shown() || over() ? "走完了，共 " + path.length + " 步" : "第 " + (given().length + 1) + " 步，共 " + path.length + " 步"),
+      get back() {
+        return !checked() && given().length ? back : undefined;
+      },
+    },
+    status: () => {
+      if (!checked()) return over() ? "" : "走完再检查";
+      if (all()) return task.right ?? "全对。";
+      return (wrong() ? "前 " + wrong() + " 步都对，第 " + (wrong() + 1) + " 步不对。" : "第 1 步就不对。") + (slip(task, given()) ?? task.wrong ?? "");
+    },
+    ready: over,
+    dirty: () => given().length > 0,
+    checked,
+    passed: all,
+    clear: () => held.set([]),
+    check: () => held.check(true),
+    retry: () => {
+      held.set(lost() ? given().slice(0, wrong()) : []);
+      held.check(false);
+    },
+    get labels() {
+      return ["检查答案", all() ? "再走一遍" : wrong() ? "从这里重做" : "重做"] as const;
+    },
+  };
+};
+
 export const behaviours: Record<Question["use"], Behaviour> = {
   mark: choosing(false),
   pick: choosing(true),
@@ -334,4 +390,5 @@ export const behaviours: Record<Question["use"], Behaviour> = {
   match: moving,
   connect: moving,
   assemble: moving,
+  walk,
 };

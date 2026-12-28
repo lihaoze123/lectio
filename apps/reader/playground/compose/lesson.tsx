@@ -35,6 +35,8 @@ type Room = {
   carry: (call: Call) => void;
   /** The demonstration that goes on by itself. */
   playing: Signal<string | undefined>;
+  /** How far the reader has gone in a walk. The lesson draws it. */
+  walked: (name: string, moves: readonly string[]) => void;
   run: (name: string, parts: () => readonly string[]) => Run;
   /** Only on the page itself, not on a board. */
   first?: () => number | undefined;
@@ -122,6 +124,13 @@ export function read(id: string, lesson: Runs): Reading {
     untracked(report);
   });
 
+  const gone: Record<string, readonly string[]> = {};
+  const walked = (name: string, moves: readonly string[]) => {
+    if (same(gone[name] ?? [], moves)) return;
+    gone[name] = moves;
+    tell({ moves: { [name]: moves } });
+  };
+
   // The changed lesson starts beside the old one and takes over with its first
   // tree, so the page is never empty and keeps its place.
   let coming: typeof vm | undefined;
@@ -151,6 +160,8 @@ export function read(id: string, lesson: Runs): Reading {
           broken.set("");
         });
         report();
+        for (const name of anew) delete gone[name];
+        if (Object.keys(gone).length) tell({ moves: gone });
       },
       (why) => {
         coming = undefined;
@@ -172,6 +183,7 @@ export function read(id: string, lesson: Runs): Reading {
     },
     carry: (call) => tell({ ...call, args: [] }),
     playing,
+    walked,
     run(name, of) {
       parts[name] = of;
       return untracked(runs)[name];
@@ -443,7 +455,7 @@ function Draw(props: { node: Live; room: Room }) {
       );
     }
     case "Part": {
-      const id = untracked(() => p<string>("part"));
+      const id = () => p<string>("part");
       const own: Link = {
         look: () => (p("lit") ? "lit" : "plain"),
         takes: () => !!p("onPress"),
@@ -452,8 +464,8 @@ function Draw(props: { node: Live; room: Room }) {
       };
       return (
         <Part
-          id={room.name + "-" + id}
-          part={id}
+          id={room.name + "-" + id()}
+          part={id()}
           name={p("name")}
           text={p<string | undefined>("note") ?? ""}
           link={room.link ?? own}
@@ -463,7 +475,7 @@ function Draw(props: { node: Live; room: Room }) {
           class="items-center justify-center"
           style={{ width: length("width"), height: length("height") }}
         >
-          {inside({ selected: () => (room.link ?? own).look(id) === "lit" })}
+          {inside({ selected: () => (room.link ?? own).look(id()) === "lit" })}
         </Part>
       );
     }
@@ -582,6 +594,26 @@ function Words(props: { name: string; run: Run }) {
   );
 }
 
+// Where the reader is on the way, and one step back.
+function Going(props: { name: string; task: string; run: Run; room: Room }) {
+  const { walk } = props.run;
+  if (!walk) return <></>;
+  effect(() => {
+    const moves = walk.moves();
+    untracked(() => props.room.walked(props.task, moves));
+  });
+  return (
+    <View class="flex-row items-center justify-between" style={{ gap: t.gap.inline, minHeight: t.hit.touch }}>
+      <Text testID={props.name + "-going"} accessibilityLiveRegion="polite" style={{ ...tool.content, flexShrink: 1, color: ink("title") }}>
+        {walk.said()}
+      </Text>
+      <If when={!!walk.back}>
+        <Action id={props.name + "-back"} label="退回一步" onPress={() => walk.back?.()} />
+      </If>
+    </View>
+  );
+}
+
 /** One question of a lesson by itself, without its words and buttons. The answer is kept by the page. */
 export function QuestionPart(props: { id: string; reading: Reading; task: Question; held: Held }) {
   const { reading, task } = props;
@@ -594,7 +626,12 @@ export function QuestionPart(props: { id: string; reading: Reading; task: Questi
       <Each of={node().filter((n) => n.kids().length)} key={(n) => String(n.id)}>
         {(n) => (
           <Tray id={props.id + "-content"}>
-            {() => <Nodes of={n().kids()} room={{ ...room, name: props.id, link: run.link, first: undefined }} />}
+            {() => (
+              <View style={{ gap: t.gap.paragraph }}>
+                <Nodes of={n().kids()} room={{ ...room, name: props.id, link: run.link, first: undefined }} />
+                <Going name={props.id} task={task.name} run={run} room={room} />
+              </View>
+            )}
           </Tray>
         )}
       </Each>
@@ -637,6 +674,7 @@ function Asked(props: { node: Live; room: Room }) {
           <View style={{ gap: t.gap.paragraph }}>
             {run.board?.(width)}
             <Nodes of={node.kids()} room={{ ...room, name, link: run.link, first: undefined }} />
+            <Going name={name} task={name} run={run} room={room} />
             <Words name={name} run={run} />
           </View>
         )}

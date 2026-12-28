@@ -58,7 +58,10 @@ shapes! {
     Notes { items: Vec<String> }
     /// What only a printed version needs comes last: `prints` and `texts`.
     Board { name: String, label: Option<String>, prints: Option<Vec<Call>> }
-    Question { name: String }
+    /// `route` comes only while a `<Walk>` is compiled: what is right at every
+    /// turning, and which one comes next.
+    Question { name: String, route: Option<Vec<Turning>> }
+    Turning { right: Vec<String>, to: Vec<usize>, others: Vec<String> }
     Choose { name: String, label: String, labels: Vec<String>, value: usize, on_change: Call }
     Steps { name: String, text: String, first: bool, last: bool, on_previous: Call, on_next: Call, #[serde(default)] play: bool, on_first: Option<Call>, texts: Option<Vec<String>>, now: Option<usize>, prints: Option<Vec<Call>> }
     /// Parts that are lit now, and parts that lead somewhere when pressed.

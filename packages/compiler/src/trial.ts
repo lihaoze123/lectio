@@ -24,6 +24,24 @@ export class Trial {
 }
 
 type Call = { call: string };
+/** The tree at every step of a walk, by the moves that are right. */
+export async function goAlong(sdk: string, program: string, name: string, route: string[]) {
+  const trial = new Trial();
+  const trees: Node[][] = [];
+  try {
+    let turn = await trial.send({ sdk, program });
+    for (let i = 0; ; i++) {
+      if ("error" in turn) return { trees, problems: [], error: turn.error };
+      trees.push(turn.tree);
+      if (turn.problems.length && i) return { trees, problems: turn.problems };
+      if (i === route.length) return { trees, problems: [] };
+      turn = await trial.send({ moves: { [name]: route.slice(0, i + 1) } });
+    }
+  } finally {
+    trial.close();
+  }
+}
+
 /** Every tree met while opening the lesson, taking every choice and step, and solving every question. */
 export async function tryOut(sdk: string, program: string, questions: string[]) {
   const trial = new Trial();

@@ -1,8 +1,9 @@
-import { Assemble, Connect, Match, Order, Point, Right, Sort, Wrong } from "lectio";
+import { Assemble, Connect, Feedback, Match, Order, Point, Right, Sort, Walk, Wrong, moves } from "lectio";
+import { Frames, fifo, lru } from "./walk.tsx";
 
 # 动手摆一摆
 
-<Point id="moves" title="动手摆一摆" goal="试试六种要动手的题" />
+<Point id="moves" title="动手摆一摆" goal="试试七种要动手的题" />
 
 ## 排先后
 
@@ -88,3 +89,15 @@ import { Assemble, Connect, Match, Order, Point, Right, Sort, Wrong } from "lect
   <Right>先找到页框的起点，再加上偏移。</Right>
   <Wrong>偏移之前，要先找到页框的起点。</Wrong>
 </Assemble>
+
+## 走一遍
+
+<Walk name="walk" answer={fifo}>
+  三个页框，用 FIFO 走完这 8 次访问。每次选这一页该在的那个框。
+
+  <Frames moves={moves("walk")} />
+
+  <Right>命中不改变先后，所以 2 重读过，还是最先走。</Right>
+  <Wrong>页在内存里就点它，有空页框就点空的，都满了才换出最早装入的。</Wrong>
+  <Feedback for={lru}>LRU 会这样选。FIFO 只看谁最早装入。</Feedback>
+</Walk>

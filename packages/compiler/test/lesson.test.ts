@@ -311,3 +311,22 @@ test("知识点写在标题下面，不出现在讲义里", async () => {
   await says(head + '# 甲\n\n<Point id="a" />\n\n## 甲\n', 5, /两个标题都叫 “甲”/);
   await says('# 甲\n\n<Point id="a" />\n', 3, /没有引入 <Point>/);
 });
+test("走一遍：规则逐步核对，答案只进清单，几处都对时哪种先后都算", async () => {
+  const lesson = (rules: string, props = "answer={right}", more = "", inside = '<Dots moves={moves("w")} />') =>
+    `import { Box, Feedback, Part, Text, Walk, moves } from "lectio";\n\nexport const Dots = ({ moves }) => <Box>{["a", "b", "c"].filter((x) => !moves.includes(x)).map((x) => <Part key={x} id={x} name={"点 " + x}><Text>{x}</Text></Part>)}</Box>;\n${rules}\n\n<Walk name="w" ${props}>\n  先点 a 和 b，再点 c。\n\n  ${inside}\n${more}\n</Walk>`;
+  const good = 'export const right = (moves) => moves.length === 3 ? undefined : ["a", "b"].some((x) => !moves.includes(x)) ? ["a", "b"].filter((x) => !moves.includes(x)) : "c";\nexport const hasty = () => "secret";\nexport const early = (moves) => (moves.includes("c") ? undefined : "c");';
+  const { manifest, program } = await build(lesson(good, "answer={right}", "\n  <Feedback for={early}>c 要最后点。</Feedback>"));
+  const { path } = manifest.questions[0];
+  assert.deepEqual(path!.map((x) => x.right.join("")), ["ab", "a", "b", "c", ""]);
+  assert.deepEqual(path![0], { right: ["a", "b"], to: [2, 1], name: "点 a", notes: { c: "c 要最后点。" } });
+  assert.ok(!program.includes("answer:") && !program.includes("others:"));
+  const bad = async (rule: string, words: RegExp, props?: string, more?: string, inside?: string) => assert.match((await lines(lesson("export const right = " + rule + ";\nexport const early = right;", props, more, inside))).join(), words);
+  await bad('(moves) => ["a", "a"][moves.length]', /第 2 步该点 “a”，可是这时画面里没有它/);
+  await bad('() => "a"', /还没走完/);
+  await bad('(moves) => ["a"][moves.length]', /至少要走两步/);
+  await bad('(moves) => [{}, "a"][moves.length]', /在第 1 步返回了/);
+  await bad('(moves) => ["a", "b"][moves.length]', /要写一个函数/, 'answer="a"');
+  await bad('(moves) => ["a", "b"][moves.length]', /每一步都和 answer 一样/, undefined, "\n  <Feedback for={early}>不对</Feedback>");
+  await bad('(moves) => ["a", "b"][moves.length]', /画面一直没变/, undefined, undefined, "<Dots moves={[]} />");
+  await bad('(moves) => ["a", "b"][moves.length]', /“x” 找不到这道题/, undefined, undefined, '<Dots moves={moves("x")} />');
+});

@@ -53,6 +53,14 @@ const find = (tree: Node[], id: number) => {
   return hit!;
 };
 
+type Path = NonNullable<Question["path"]>;
+/** Every step, each time the first of the right ones. */
+function firstWay(path: Path) {
+  const out: Path = [];
+  for (let at = path[0]; at.right.length; at = path[at.to[0]]) out.push(at);
+  return out;
+}
+
 class Stop extends Error {}
 
 /** The answer of a question that is answered by moving things. */
@@ -177,6 +185,15 @@ export async function print(sdk: string, program: string, questions: Question[],
       later.set(at, [...(later.get(at) ?? []), ...told]);
     }
     for (const n of [...nodes, ...[...later.values()].flat()]) if (n.type === "Question") n.props.after = later.get(n.props.name as string) ?? [];
+    // A walk is printed as it begins, and gone to its end with the answers.
+    for (const { name, path } of questions)
+      if (path)
+        await open([{ moves: { [name]: firstWay(path).map((s) => s.right[0]) } }], async (tree) => {
+          const gone = all(tree, "Question").find((n) => props<{ name: string }>(n).name === name);
+          const asked = nodes.find((n) => n.type === "Question" && n.props.name === name);
+          if (gone && asked) (asked.props.after as Paper[]).unshift(...strip(gone.children));
+          return tree;
+        });
     if (shut.size > seen.size) notices.push("有 " + (shut.size - seen.size) + " 段 <Show> 在打印版里不会出现，需要的话写进 <Handout>");
     return { nodes, problems, notices };
   } catch (error) {
@@ -201,7 +218,7 @@ export async function print(sdk: string, program: string, questions: Question[],
       if (content?.type === "Chart") return partsOf(content).find((x) => x.id === id)!.text;
       return madeParts(node).find((x) => x.id === id)?.text ?? id;
     };
-    const { name, use, label, among, answer, blanks, right, notes, options, pieces, places, heads, one, lead } = q;
+    const { name, use, label, among, answer, blanks, right, notes, options, path, pieces, places, heads, one, lead } = q;
     return {
       type: "Question",
       props: {
@@ -212,7 +229,7 @@ export async function print(sdk: string, program: string, questions: Question[],
         among: among ?? [],
         options: (options ?? []).map((o) => o.text),
         ...(pieces && { pieces, places: places ?? [], heads: heads ?? [], one: !!one, lead: lead ?? "", taken: answer!.filter(Boolean).length }),
-        answers: pieces ? inWords(q) : use === "write" ? ["参考说法"] : blanks ? blanks.map((b) => b.answer) : (use === "reveal" ? (among ?? []) : (answer ?? [])).map(called),
+        answers: path ? firstWay(path).map((s, i) => i + 1 + ". " + s.name) : pieces ? inWords(q) : use === "write" ? ["参考说法"] : blanks ? blanks.map((b) => b.answer) : (use === "reveal" ? (among ?? []) : (answer ?? [])).map(called),
         right: right ?? "",
         notes: Object.entries(notes ?? {}).map(([part, text]) => ({ part: use === "fill" ? part : called(part), text })),
         after: [],

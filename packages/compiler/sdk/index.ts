@@ -82,7 +82,65 @@ export const Board = kit<{ name?: string; handout?: (() => void)[] } & Children>
   return h(Here.Provider, { value: lamps }, host("Board", { name: p.name ?? "board", at: p.__at, lights, ...(prints?.length && { prints }) }, p.children));
 });
 // The compiler puts this where a question was written. The answer is not here.
-export const Question = kit<{ name: string } & Children>("Question", "name", (p) => h(Here.Provider, { value: null }, host("Question", { name: p.name, at: p.__at }, p.children)));
+type Rule = (moves: string[]) => unknown;
+export const Question = kit<{ name: string; answer?: Rule; others?: Rule[] } & Children>("Question", "name answer others", (p) => {
+  // Only while it is compiled. A finished lesson does not hold the rules.
+  const route = useMemo(() => p.answer && follow(p.answer, p.others ?? [], p.__at), []);
+  return h(Here.Provider, { value: null }, host("Question", { name: p.name, at: p.__at, ...(route && { route }) }, p.children));
+});
+const longest = 40;
+/** Walks by the rule to the end, and asks the other rules at every step what they would do there. */
+function follow(rule: Rule, others: Rule[], at: string | undefined) {
+  const wrong = (message: string) => void say(at, "<Walk> 的 " + message);
+  const plain = (x: unknown) => (typeof x === "number" || (typeof x === "string" && x) ? String(x) : undefined);
+  if (typeof rule !== "function") return wrong("answer 要写一个函数，收到已经走过的几步，返回下一步该点哪里，走完了返回 undefined");
+  if (others.some((f) => typeof f !== "function")) return wrong("<Feedback> 的 for 要写一个函数，和 answer 一样，返回另一种走法的下一步");
+  type Turning = { right: string[]; to: number[]; others: string[] };
+  const made: Turning[] = [];
+  const known = new Map<string, number>();
+  let asks = 0;
+  // Where several are right the ways part. They mostly meet again, and are one from there.
+  const walk = (moves: string[]): number | undefined => {
+    if (moves.length > longest) return wrong("answer 走了 " + longest + " 步还没走完。走完时要返回 undefined");
+    if (++asks > 2000) return wrong("answer 几处都对的地方太多，走法数不过来。少走几步，或者只留一处是对的");
+    const next = rule([...moves]);
+    const right = next === undefined ? [] : (Array.isArray(next) ? next : [next]).map(plain);
+    if (next !== undefined && (!right.length || right.some((x) => x === undefined))) return wrong("answer 在第 " + (moves.length + 1) + " 步返回了 " + JSON.stringify(next) + "，要返回那一处的 id，几处都对就返回一组");
+    const to: number[] = [];
+    for (const id of right as string[]) {
+      const at = walk([...moves, id]);
+      if (at === undefined) return undefined;
+      to.push(at);
+    }
+    const turning: Turning = {
+      right: right as string[],
+      to,
+      others: right.length
+        ? others.map((f) => {
+            const other = f([...moves]);
+            return plain(Array.isArray(other) ? other[0] : other) ?? "";
+          })
+        : [],
+    };
+    const key = JSON.stringify(turning);
+    if (!known.has(key)) known.set(key, made.push(turning) - 1);
+    return known.get(key);
+  };
+  if (walk([]) === undefined) return undefined;
+  // The beginning was made last. It comes first.
+  const last = made.length - 1;
+  const route = made.reverse().map((x) => ({ ...x, to: x.to.map((i) => last - i) }));
+  const lengths = route.map(() => 0);
+  let uneven = false;
+  for (let i = last; i >= 0; i--) {
+    const all = route[i].to.map((n) => lengths[n] + 1);
+    uneven ||= new Set(all).size > 1;
+    lengths[i] = all[0] ?? 0;
+  }
+  if (uneven) return wrong("answer 的几种走法步数不一样，读者看不出还剩几步");
+  if (lengths[0] < 2) return wrong("answer 至少要走两步，现在有 " + lengths[0] + " 步。只有一步用 <Pick>");
+  return route;
+}
 const misplaced = (name: string) =>
   kit<Children & Record<string, unknown>>(name, "name among answer parts for id title goal aliases one extra", (p) => {
     say(p.__at, "<" + name + "> 要直接写在讲义正文里，不能放进组件、{…} 或循环，否则没法提前核对答案");
@@ -98,6 +156,7 @@ export const Sort = misplaced("Sort");
 export const Match = misplaced("Match");
 export const Connect = misplaced("Connect");
 export const Assemble = misplaced("Assemble");
+export const Walk = misplaced("Walk");
 export const Point = misplaced("Point");
 export const Hint = misplaced("Hint");
 export const Right = misplaced("Right");
@@ -111,6 +170,12 @@ export const asked = new Set<string>();
 export function solved(name: string) {
   asked.add(name);
   return !!results.value[name];
+}
+export const walked = signal<Record<string, string[]>>({});
+/** What the reader has done so far in the `<Walk>` with this name, one id a step. */
+export function moves(name: string): string[] {
+  asked.add(name);
+  return walked.value[name] ?? [];
 }
 export const Show = kit<{ when: unknown } & Children>("Show", "when", (p) => host("Show", { open: !!p.when, at: p.__at }, p.children));
 export const Link = kit<{ onPress: () => void } & Children>("Link", "onPress", (p) => host("Link", { onPress: p.onPress, at: p.__at }, p.children));
