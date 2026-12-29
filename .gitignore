@@ -7,3 +7,6 @@ dist/
 result
 *.lectio
 /examples/*/sources/
+
+# Codex 存的附件
+.codex-attachments/
