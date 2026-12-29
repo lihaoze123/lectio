@@ -59,7 +59,7 @@ shapes! {
     /// `src` is a name the lesson has for a picture. The app looks it up and opens nothing else.
     Photo { src: String, label: String, caption: Option<String>, width: f64, height: f64 }
     /// What only a printed version needs comes last: `prints` and `texts`.
-    Board { name: String, label: Option<String>, prints: Option<Vec<Call>> }
+    Board { name: String, label: Option<String>, keep: Option<String>, prints: Option<Vec<Call>> }
     /// `route` comes only while a `<Walk>` is compiled: what is right at every
     /// turning, and which one comes next.
     Question { name: String, route: Option<Vec<Turning>> }

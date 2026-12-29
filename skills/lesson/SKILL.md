@@ -265,6 +265,8 @@ import { Board, Pitfall } from "lectio";
 
 `<Board>`　放教具的底板。开头写一句话，告诉读者看什么，例如“看 6 每次和谁换”。这一句也会印在纸上，所以不写“点一下”“拖动”，也不放进 `<Screen>`。
 
+手机上放不下时，应用会自己收：按钮贴在屏幕底部，长的序列缩成一行，长代码只露当前几行，再不行就让几样东西轮流显示。这些都不用管。哪一样必须一直完整露着，就写 `<Board keep="它的 id">`，只写一样。
+
 `<Steps>` 和 `<Step>`　一步步走。每步写一句话，`highlight` 写明这一步点亮哪份内容的哪几处。代码用行的记号，表格用 `行号-列号`，序列用第几个（从 1 数），图用图形的 `id`，自己写的组件用 `<Part>` 的 `id`。
 
 - 加上 `play`，读者可以让它自己往下走，也能调速。每步停多久由应用按字数算。连起来看才明白的过程才加，每步都要停下来想的不加。播放时应用先换字、点亮，约 1 秒后动图，动完再停一会儿，所以一步只做一件事，一句不超过 15 个字，一段演示不超过六步，再长就拆成两段。
@@ -639,7 +641,7 @@ import { Blank, Feedback, Fill, Hint, Right, Wrong } from "lectio";
 ```text
 <Handout> 没有属性
 <Screen> 没有属性
-<Board> name?: string; handout?: (() => void)[]
+<Board> name?: string; keep?: string; handout?: (() => void)[]
 <Show> when: unknown
 <Link> onPress: () => void
 <Step> id?: string; when?: unknown; highlight?: string[] | Record<string, string[]>; show?: string | number | bigint | boolean | object | ComponentChild[] | VNode<any> | readonly ComponentChildren[] | ((k: number) => ComponentChildren); time?: number; wait?: number
@@ -709,7 +711,7 @@ npx lectio-look 书目录/clock.mdx --board walk
 - 每一步和它的说明对不对得上，答错时说的话对不对得上错的那一处。
 - 打印版离开屏幕还能不能看懂。
 
-最后几行如果写着“量出 … 处要改”，是量出来的压字、出界和被屏幕切掉的内容，照行号改好再跑。没有量出来不等于好看，图还是要看。要有 Chrome。打印版另外要用 `LECTIO_PRINT_FONTS` 指明字体文件夹，没有就不截。
+最后几行如果写着“量出 … 处要改”，是量出来的压字、出界、被屏幕切掉的内容和比手机一屏还高的教具，照行号改好再跑。没有量出来不等于好看，图还是要看。要有 Chrome。打印版另外要用 `LECTIO_PRINT_FONTS` 指明字体文件夹，没有就不截。
 
 截图看不出讲得对不对。再逐项看：
 

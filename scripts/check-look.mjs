@@ -21,7 +21,7 @@ const see = async (path, only) => {
   return { said, odd, files };
 };
 const size = (png) => [readFileSync(png).readUInt32BE(16), readFileSync(png).readUInt32BE(20)];
-const lesson = `import { Board, Box, Drawing, Step, Steps, Text } from "lectio";
+const lesson = `import { Board, Box, Button, Drawing, Step, Steps, Text } from "lectio";
 
 # 故意有错
 
@@ -52,6 +52,14 @@ const lesson = `import { Board, Box, Drawing, Step, Steps, Text } from "lectio";
     <Step show={<Drawing id="turn" alt="会变的图"><svg viewBox="0 0 300 40"><text x="20" y="20">甲乙</text><text x="30" y="20">丙丁</text></svg></Drawing>}>坏的</Step>
   </Steps>
 </Board>
+
+<Board name="high">
+  点一样看看。
+
+  <Box height={900}><Text>很高的一格</Text></Box>
+
+  <Button onPress={() => {}}>按一下</Button>
+</Board>
 `;
 try {
   const bad = join(home, "bad.mdx");
@@ -63,7 +71,8 @@ try {
       check("缩小后压在一起的字，指到那一行", has(/^bad\.mdx:7:1 .*“装入内存” 和 “换出磁盘” 压在一起（宽 390、320 时）/), odd.join("\n"));
       check("写到图外面的字", has(/^bad\.mdx:14:1 .*“写到图的外面” 超出了图的边（宽 1120、390、320 时）/), odd.join("\n"));
       check("比屏幕宽的", has(/^bad\.mdx:18:1 .*伸出了屏幕（宽 390、320 时）/), odd.join("\n"));
-      check("没有多报", odd.length === 3, odd.join("\n"));
+      check("比手机一屏高的教具", has(/^bad\.mdx:\d+:1 教具在手机上比一屏高 \d+/), odd.join("\n"));
+      check("没有多报", odd.length === 4, odd.join("\n"));
     }),
     see(bad, ["later"]).then(({ odd, files }) => {
       check("后面的步骤也量", odd.some((o) => /“甲乙” 和 “丙丁” 压在一起/.test(o)), odd.join("\n"));
@@ -72,7 +81,7 @@ try {
     see(join(samples, "replacement.practice.mdx")).then(({ odd, said }) => check("练习也能看，没有打印版，也没有误报", !odd.length && said.length >= 3 && !said.some((s) => s.startsWith("打印")), odd.join("\n"))),
     look(bad, ["none"], () => {}).then(
       () => check("没有的题板要说清楚", false),
-      (e) => check("没有的题板要说清楚", /可用的有：wide、later/.test(e.message), e.message),
+      (e) => check("没有的题板要说清楚", /可用的有：wide、later、high/.test(e.message), e.message),
     ),
   ]);
 } finally {

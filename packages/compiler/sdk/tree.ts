@@ -197,6 +197,8 @@ function board(node: Node, from: string | undefined, lights: Light[]) {
     }
   };
   see(node.children);
+  const keep = node.props.keep as string | undefined;
+  if (keep !== undefined && !mine[keep]) say(from, "keep 里没有 id 为 “" + keep + "” 的内容，可用的有：" + list(Object.keys(mine)));
   const made = madeParts(node).map((p) => p.id);
   if (new Set(made).size < made.length) say(from, "这里有两个 <Part> 的 id 相同，指不清是哪一个");
   const all = [...made, ...Object.values(mine).flat()];

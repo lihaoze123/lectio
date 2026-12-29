@@ -73,14 +73,14 @@ export const printing = signal(false);
 export const Handout = kit<Children>("Handout", "", (p) => (printing.value ? h(Fragment, null, p.children) : null) as never);
 export const Screen = kit<Children>("Screen", "", (p) => (printing.value ? null : h(Fragment, null, p.children)) as never);
 
-/** `handout` sets the board up for print, once for every picture wanted. */
-export const Board = kit<{ name?: string; handout?: (() => void)[] } & Children>("Board", "name handout", (p) => {
+/** `handout` sets the board up for print, once for every picture wanted. `keep` is what is never folded on a small screen. */
+export const Board = kit<{ name?: string; keep?: string; handout?: (() => void)[] } & Children>("Board", "name keep handout", (p) => {
   const ways = p.handout;
   if (ways !== undefined && !(Array.isArray(ways) && ways.length && ways.every((f) => typeof f === "function"))) say(p.__at, "<Board> 的 handout 要写成一组函数，每个函数摆好一幅图，例如 [() => { way.value = \"hit\"; }]");
   const prints = printing.value && Array.isArray(ways) ? ways.filter((f) => typeof f === "function") : undefined;
   const lamps = useMemo(() => signal<Record<number, Lamp>>({}), []);
   const lights = Object.values(lamps.value).flatMap((lamp) => lamp.all);
-  return h(Here.Provider, { value: lamps }, host("Board", { name: p.name ?? "board", at: p.__at, lights, ...(prints?.length && { prints }) }, p.children));
+  return h(Here.Provider, { value: lamps }, host("Board", { name: p.name ?? "board", at: p.__at, lights, ...(p.keep !== undefined && { keep: p.keep }), ...(prints?.length && { prints }) }, p.children));
 });
 // The compiler puts this where a question was written. The answer is not here.
 type Rule = (moves: string[]) => unknown;

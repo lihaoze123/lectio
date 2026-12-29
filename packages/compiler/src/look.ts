@@ -25,6 +25,8 @@ type Screen = (typeof SCREENS)[number];
 const WIDE = 1560;
 const TALL = 1200;
 const GAP = 16;
+// What a phone shows between the bars of its browser.
+const PHONE = 700;
 // What the paper is set in. The package does not bring it along: it is large.
 const fonts = process.env.LECTIO_PRINT_FONTS;
 
@@ -134,6 +136,18 @@ function measure(root: string) {
   for (const e of all(page, '[data-testid$="-broken"]')) say(e, "讲义停下了：" + e.textContent);
   return odd;
 }
+// A board that is worked with has to be seen whole. What it says on top may be scrolled away.
+function high() {
+  const by = (id: string) => document.querySelector('[data-testid="' + CSS.escape(id) + '"]');
+  return [...document.querySelectorAll('[data-testid$="-task"]')].flatMap((task) => {
+    const board = task.getAttribute("data-testid")!.slice(0, -5);
+    const tray = by(board);
+    if (!tray?.querySelector('[data-testid$="-next"], [role="radio"], [role="slider"], [data-testid*="-button-"]')) return [];
+    const top = (by(board + "-lead") ?? task).getBoundingClientRect().bottom;
+    const over = Math.round(tray.getBoundingClientRect().bottom - top - innerHeight);
+    return over > 0 ? [{ board, over }] : [];
+  });
+}
 // The tops and ends of what stands in one column, for cutting between two of them.
 function blocks(root: string) {
   const page = document.querySelector('[data-testid="' + root + '"]')!;
@@ -237,6 +251,19 @@ async function whole(look: Look, screen: Screen) {
   }
   tiles.forEach((x, i) => (x.say = screen.say + " " + (i + 1) + " / " + tiles.length));
   return { tab, tiles, odd };
+}
+
+/** The boards that are higher than a phone, after all that could be folded is folded. */
+async function tooHigh(look: Look, boards: string[]): Promise<Odd[]> {
+  const screen = SCREENS[1];
+  // With everything answered nothing waits to be shown.
+  const tab = await look.tabs("right", screen);
+  await ready(look, tab);
+  await tab.send("Emulation.setDeviceMetricsOverride", { width: screen.width, height: PHONE, deviceScaleFactor: 1, mobile: true });
+  await wait(300);
+  const all = await run(tab, high);
+  await tab.close();
+  return all.filter((x) => boards.includes(x.board)).map(({ board, over }) => ({ board, message: "教具在手机上比一屏高 " + over + "，操作时看不全。拆成两个，或者少放一样" }));
 }
 
 /** Everything one board can show, or one question before and after it is answered. */
@@ -435,6 +462,7 @@ export async function look(path: string, only: string[] | undefined, say: (line:
       wrong: Object.keys(answers.wrong),
       tabs: (name, screen) => chrome.open(pathToFileURL(at(name)).href, { width: screen.width, height: 900, dark: screen.dark, still: true }),
     };
+    note(await tooHigh(it, wanted ?? boards), SCREENS[1]);
     if (wanted) {
       const seen: Awaited<ReturnType<typeof states>>[][] = [];
       const line = wanted.entries();

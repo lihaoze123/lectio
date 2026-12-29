@@ -232,6 +232,11 @@ test("红和黑是图里的意思，字记下自己压在什么颜色上，别�
   await says(draw('<circle id="a" cx="1" cy="1" r="1" fill="blue"><title>甲</title></circle>'), top + 6, /red 和 black/);
   await says(draw('<circle id="a" cx="1" cy="1" r="1" stroke="red"><title>甲</title></circle>'), top + 6, /不能写死颜色/);
 });
+test("keep 写错名字时报出可用的", async () => {
+  const board = (keep: string) => 'import { Board, Sequence, Step, Steps } from "lectio";\n\n<Board keep="' + keep + '">\n  说明\n\n  <Sequence id="visits" items={[1, 2]} />\n\n  <Steps>\n    <Step>甲</Step>\n    <Step>乙</Step>\n  </Steps>\n</Board>';
+  await build(board("visits"));
+  await says(board("visit"), 3, /keep 里没有 id 为 “visit” 的内容，可用的有：visits/);
+});
 test("讲义里的死循环和出错停在编译时", async () => {
   assert.match((await lines("export const n = (() => { for (;;); })();\n\n{n}")).join(), /试运行到这附近时出错/);
   await says("一句\n\nexport const f = () => {\n  null.x;\n};\n\n{f()}", 4, /试运行到这附近时出错/);
