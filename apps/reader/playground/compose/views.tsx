@@ -6,6 +6,7 @@ import { Code, codeHeight, type CodeLine } from "../content/code";
 import { Table, type Column, type Line } from "../content/table";
 import { Captioned } from "../content/prose";
 import { Part, pieces, type Link } from "./link";
+import { Strip } from "./strip";
 import type { Reel } from "./flight";
 import type { Clock } from "./timeline";
 
@@ -32,6 +33,8 @@ export type Kind<T extends Thing = Thing> = {
   name?: string;
   /** How high it will be, for a kind that can tell, and when it shows only so many rows. */
   high?: (thing: T, width: number, rows?: number) => number;
+  /** Low enough to stay when the others take turns. */
+  strip?: boolean;
   /** Takes a changed thing in place, to play the change. The others are drawn anew. */
   stays?: boolean;
 };
@@ -59,16 +62,27 @@ register<TableThing>("table", {
 export type SequenceThing = Thing & { kind: "sequence"; items: readonly { id: string; text: string }[]; /** The one being read, from 1. Those before it are over. */ reading?: number };
 register<SequenceThing>("sequence", {
   name: "序列",
+  strip: true,
+  high: (thing, width, rows) => {
+    const [each, tall] = [scaled(t.space[48]) + t.space[4], scaled(t.space[48]) + t.space[4] + scaled(t.type.caption.lineHeight)];
+    const lines = rows ? 1 : Math.ceil(thing.items.length / Math.max(1, Math.floor((width + t.space[4]) / each)));
+    return lines * (tall + t.space[4]) - t.space[4];
+  },
   parts: (thing) => thing.items.map((item) => item.id),
   stays: true,
   View: (props) => {
     const reading = () => props.thing.reading ?? 0;
     const past = (i: number) => i + 1 < reading();
+    // Several may be lit at once. Then the middle of them is what to look at.
+    const middle = () => {
+      const lit = props.thing.items.flatMap((item, i) => (link.look(item.id) === "lit" ? [i] : []));
+      return lit.length ? (lit[0] + lit[lit.length - 1]) / 2 : reading() - 1;
+    };
     const link: Link = { ...props.link, look: (id) => (props.link.look(id) === "plain" && Number(id) === reading() ? "lit" : props.link.look(id)) };
     return (
     <Each of={[JSON.stringify(props.thing.items)]} key={String}>
     {() => (
-    <View testID={props.id} class="flex-row flex-wrap" style={{ gap: t.space[4] }}>
+    <Strip id={props.id} one={!!props.rows?.()} at={middle()} count={props.thing.items.length}>
       {props.thing.items.map((item, i) => {
         const blank = props.link.blank?.(item.id);
         const all = pieces(item.text, blank);
@@ -108,7 +122,7 @@ register<SequenceThing>("sequence", {
           </View>
         );
       })}
-    </View>
+    </Strip>
     )}
     </Each>
     );

@@ -2,7 +2,7 @@
 import { Row } from "../../src/ui/design/row";
 import { IconTap } from "../../src/ui/design/tap";
 import type { Passage } from "../compose/manifest";
-import { Scroll, View, safeArea, batch, effect, signal, windowSize, type ScrollRef } from "nsh";
+import { Scroll, View, safeArea, batch, effect, signal, untracked, windowSize, type ScrollRef } from "nsh";
 import { Action } from "../../src/ui/design/button";
 import { ink, t } from "../../src/ui/design/theme";
 import { Heading } from "../../src/ui/design/type";
@@ -11,7 +11,7 @@ import { sectionsOf, written, type Point } from "./outline";
 import { Paper } from "./paper";
 import { RailFrame, Spot, Tools, tide } from "./dock";
 import { Arrive, Bar, Caption, Column, Keys, Main, Panel, Side, dockHeight, inset, nav, lift, panelPad, tail, top } from "./parts";
-import { Sight } from "../compose/fit";
+import { Sight, type Page } from "../compose/fit";
 import { Looks } from "./settings";
 
 // What lies around this page: the points of the same section, never the whole book.
@@ -81,6 +81,15 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
   // The tools step aside for the one who reads on. At the end they are there with the way on.
   const away = signal(false);
   const reading = tide(away, (v) => away.set(v));
+  // Where a board keeps its own buttons at the foot of the screen, they have the place.
+  const busy = signal<readonly string[]>([]);
+  const lies: Page["lies"] = (board, at) => {
+    const now = untracked(busy);
+    const foot = windowSize().height - dockHeight() - lift();
+    const on = !!at && at.top < foot && at.bottom > foot;
+    if (on !== now.includes(board)) busy.set(on ? [...now, board] : now.filter((x) => x !== board));
+  };
+  const show = () => batch(() => { busy.set([]); reading.show(); });
   const ended = () => length() > 0 && y() + height() >= length() - t.space[48];
   const list = () => near.set(true);
   const style = () => looks.set(true);
@@ -155,7 +164,7 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
               <Column top={top()} bottom={nav() === "dock" ? tail(dockHeight()) - t.space[24] : t.space[48] + safeArea().bottom}>
                 <Heading label={section.number + " " + section.title + "　" + point.title} title={point.part.split(/(?<=，)/)} />
                 <View style={{ marginTop: t.gap.paragraph }}>
-                  <Sight.Provider value={{ height: () => height() || windowSize().height, foot: () => (nav() === "dock" ? dockHeight() + lift() : 0) }}>
+                  <Sight.Provider value={{ height: () => height() || windowSize().height, y, lies, foot: () => (nav() === "dock" ? dockHeight() + lift() : 0) }}>
                     <Paper point={point} seek={seek} />
                   </Sight.Provider>
                 </View>
@@ -176,7 +185,7 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
           </Scroll>
         </Arrive>
         <If when={nav() === "dock"}>
-          <Tools away={away()} show={reading.show} main={{ label: onward, last: ended(), onPress: leaf }}>
+          <Tools away={away() || busy().length > 0} show={show} main={{ label: onward, last: ended(), onPress: leaf }}>
             <Spot id="point-contents" icon="stack" title="目录" label="这一小节的内容" popup onPress={list} />
           </Tools>
         </If>

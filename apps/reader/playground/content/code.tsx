@@ -172,8 +172,8 @@ export function Code(props: { id: string; title?: string; lines: readonly CodeLi
           );
         })}
       </View>
-      <If when={shut() && from() > 0}><Fade /></If>
-      <If when={shut() && from() < whole() - few() * tall()}><Fade up inside /></If>
+      <If when={shut() && from() > 0}><Fade side="top" /></If>
+      <If when={shut() && from() < whole() - few() * tall()}><Fade side="bottom" /></If>
       </View>
       <If when={long()}>
         <View class="self-start" style={{ marginTop: t.space[4], marginLeft: -t.space[8] }}>

@@ -16,7 +16,7 @@ import { behaviours, hold, type Held, type Run } from "./behaviours";
 import "./blocks";
 import "./chart";
 import "./drawing";
-import { Held as Foot, Turns, fit, type Fit } from "./fit";
+import { Held as Foot, InRow, Turns, fit, foots, lies, type Fit } from "./fit";
 import { Part, type Link } from "./link";
 import { Timeline, Told, clock, inView, type Clock } from "./timeline";
 import { Photo, Photos, type Source } from "./photo";
@@ -429,7 +429,7 @@ function Draw(props: { node: Live; room: Room }) {
         return all?.props().play || acts(node.kids()) ? all : undefined;
       });
       if (steps) return <Course {...props} name={name} steps={steps} />;
-      if (untracked(() => node.kids().at(-1)?.type === "Steps")) return <Stepped {...props} name={name} />;
+      if (untracked(() => node.kids().at(-1)?.type === "Steps")) return <Stepped {...props} name={name} foot={foots.row} />;
       return (
         <View style={{ paddingVertical: free.tool }}>
           <Tray id={name} task={p<string | undefined>("label") ?? ""}>
@@ -454,11 +454,28 @@ function Draw(props: { node: Live; room: Room }) {
       );
     case "Steps": {
       const id = room.name + "-" + untracked(() => p<string>("name"));
-      if (room.clock) return <Timeline id={id} clock={room.clock} bar={untracked(() => !!p("play"))} words={(i) => p<string[]>("texts")[i] ?? ""} />;
+      if (room.clock) {
+        const { clock } = room;
+        const texts = () => p<string[]>("texts");
+        const bar = untracked(() => !!p("play"));
+        const line = (tight = false) => <Timeline id={id} clock={clock} bar={bar} tight={tight} words={(i) => texts()[i] ?? ""} />;
+        return (
+          <If when={!room.fit?.held()} else={
+            <Foot id={id} fit={room.fit!}>
+              <If when={bar} else={<InRow id={id} fit={room.fit!} text={texts()[clock.now()] ?? ""} first={clock.now() === 0} last={clock.over()} previous={() => clock.go(clock.now() - 1)} next={clock.next} />}>
+                <Told id={id} texts={texts()} now={clock.now()} />
+                {line(room.fit!.width() < t.container.sequence)}
+              </If>
+            </Foot>
+          }>
+            {line()}
+          </If>
+        );
+      }
       return (
         <If
           when={!room.fit?.held()}
-          else={<Foot id={id} fit={room.fit!} text={p("text")} first={p("first")} last={p("last")} previous={() => room.send(p("onPrevious"))} next={() => room.send(p("onNext"))} />}
+          else={<Foot id={id} fit={room.fit!}><InRow id={id} fit={room.fit!} text={p("text")} first={p("first")} last={p("last")} previous={() => room.send(p("onPrevious"))} next={() => room.send(p("onNext"))} /></Foot>}
         >
         <View class="flex-row flex-wrap items-center justify-between" style={{ gap: t.gap.inline }}>
           <Text testID={id + "-label"} accessibilityLiveRegion="polite" style={{ ...tool.content, flexShrink: 1, color: ink("title") }}>
@@ -763,39 +780,55 @@ function Shown(props: { node: Live; room: Room }) {
   );
 }
 
-// A board with steps that has to be seen as a whole.
-function Stepped(props: { node: Live; room: Room; name: string }) {
-  const { node, room, name } = props;
+// Words and controls. All the rest on a board is something to look at.
+const besides = ["Prose", "Text", "Choose", "Slider", "Button", "Steps", "Show"];
+const within = (n: Live, id: unknown): boolean => id !== undefined && (n.props().id === id || n.kids().some((x) => within(x, id)));
+const whole = (n: Live): unknown => [n.props(), n.kids().map(whole)];
+
+// A board with steps that has to be seen as a whole. `clock` when they are acted out.
+function Stepped(props: { node: Live; room: Room; name: string; foot: number; clock?: Clock; told?: () => JSX.Element }) {
+  const { node, room, name, clock } = props;
   const drawn = (n: Live) => !!kinds[n.type.toLowerCase()];
-  const first = () => node.kids().findIndex(drawn);
-  const things = computed(() => node.kids().filter(drawn).map((n) => ({ node: n, thing: thingOf(n) })));
+  const looked = (n: Live) => !besides.includes(n.type);
+  const called = (n: Live) => (drawn(n) ? thingOf(n).id : "node-" + n.id);
+  const first = () => {
+    const at = node.kids().findIndex(looked);
+    return at < 0 ? node.kids().length - 1 : at;
+  };
+  const pictures = computed(() =>
+    node.kids().filter(looked).map((n) =>
+      drawn(n)
+        ? { id: called(n), thing: thingOf(n), now: JSON.stringify([(n.props().spots as { lit: string[] } | undefined)?.lit, n.props().now]) }
+        : { id: called(n), now: clock ? String(clock.now()) : JSON.stringify(whole(n)) },
+    ),
+  );
+  let view: ViewRef | null = null;
+  let look = (_: number) => {};
   return (
-    <View style={{ paddingVertical: free.tool }}>
+    <View ref={(v) => { view = v; }} onLayout={(e) => look(e.bounds.size.height - 2 * free.tool)} style={{ paddingVertical: free.tool }}>
       <Tray id={name} task={(node.props().label as string | undefined) ?? ""}>
         {(width, inset) => {
-          const it = fit({
-            width,
-            inset,
-            things: () => things().map((x) => x.thing),
-            lit: (thing) => JSON.stringify((things().find((x) => x.thing.id === thing.id)?.node.props().spots as { lit: string[] } | undefined)?.lit),
-          });
-          const own = { ...room, name, first: undefined, fit: it };
+          const it = fit({ width, inset, foot: props.foot, keep: () => { const at = node.kids().find((n) => within(n, node.props().keep)); return at && called(at); }, pictures });
+          const lie = lies(name, it, () => view);
+          look = (height) => { it.stands(height); lie(); };
+          const own: Room = { ...room, name, first: undefined, fit: it };
           return (
             <View style={{ gap: t.gap.block }}>
+              <If when={!!props.told && !it.held()}>{props.told?.()}</If>
               <If when={first() > 0}>
-                <View onLayout={(e) => it.measure("", e.bounds.size.height + t.gap.block)} style={{ gap: t.gap.block }}>
+                <View testID={name + "-lead"} onLayout={(e) => it.measure("", e.bounds.size.height + t.gap.block)} style={{ gap: t.gap.block }}>
                   <Nodes of={node.kids().slice(0, first())} room={own} />
                 </View>
               </If>
               <Turns id={name} fit={it} />
-              <Each of={node.kids().slice(Math.max(0, first()))} key={(n) => String(n.id)}>
+              <Each of={node.kids().slice(first())} key={(n) => String(n.id)}>
                 {(n) => {
                   const kid = untracked(n);
-                  const id = () => thingOf(kid).id;
-                  if (!drawn(kid)) return <Draw node={kid} room={own} />;
+                  if (!looked(kid)) return <Draw node={kid} room={own} />;
+                  const id = () => called(kid);
                   return (
                     <If when={it.shown(id())}>
-                      <View style={{ minHeight: it.least() }}>
+                      <View style={{ minHeight: it.least(id()) }}>
                         <View onLayout={(e) => it.measure(id(), e.bounds.size.height)}>
                           <Draw node={kid} room={own} />
                         </View>
@@ -841,16 +874,11 @@ function Course(props: { node: Live; room: Room; name: string; steps: Live }) {
     if (known >= 0) told = told.slice(known + 1);
     else if (now !== untracked(it.now)) untracked(() => it.go(now));
   });
+  const own: Room = { ...room, clock: it, wait: () => (it.on() ? lead(p().texts[it.now()] ?? "") : 0) };
+  const bar = untracked(() => !!steps.props().play);
   return (
-    <View ref={(v) => { view = v; }} style={{ paddingVertical: free.tool }}>
-      <Tray id={name} task={(node.props().label as string | undefined) ?? ""}>
-        {() => (
-          <View style={{ gap: t.gap.block }}>
-            <Told id={id} texts={p().texts} now={it.now()} />
-            <Nodes of={node.kids()} room={{ ...room, name, first: undefined, clock: it, wait: () => (it.on() ? lead(p().texts[it.now()] ?? "") : 0) }} />
-          </View>
-        )}
-      </Tray>
+    <View ref={(v) => { view = v; }}>
+      <Stepped node={node} room={own} name={name} clock={it} foot={bar ? foots.bar : foots.row} told={() => <Told id={id} texts={p().texts} now={it.now()} />} />
     </View>
   );
 }

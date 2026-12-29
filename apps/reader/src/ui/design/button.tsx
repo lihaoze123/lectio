@@ -209,16 +209,19 @@ export function Action(props: Props) {
 // All step controls use one spatial order. Reset is separate from traversal.
 export function StepActions(props: {
   id: string;
+  /** The way back is told by its arrow alone. */
+  tight?: boolean;
   first: boolean;
   last: boolean;
   previous: () => void;
   next: () => void;
 }) {
   return (
-    <View class="flex-row items-center justify-center flex-wrap" style={{ gap: t.gap.inline }}>
+    <View class="flex-row items-center justify-center flex-wrap" style={{ gap: props.tight ? t.space[4] : t.gap.inline }}>
       <Action
         id={props.id + "-prev"}
         icon="back"
+        iconOnly={props.tight}
         label="上一步"
         size="large"
         variant={props.last ? "secondary" : "quiet"}

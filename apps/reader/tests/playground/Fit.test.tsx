@@ -1,10 +1,10 @@
 import { expect, open, test, type App } from "nsh/test";
 
-const start = async (width: number, height: number) => {
+const start = async (width: number, height: number, page = "linked", first = "lookup-steps-next") => {
   const app = await open("../../Playground.tsx", { width, height, reducedMotion: true });
   if (width < 1000) await app.press("nav-open");
-  await app.press("nav-linked");
-  await app.waitFor("lookup-steps-next");
+  await app.press("nav-" + page);
+  await app.waitFor(first);
   await app.wait(100);
   return app;
 };
@@ -65,4 +65,53 @@ test("更小的屏幕上图和代码轮流看，换着看时下面不动", async
 test("放得下时什么都不收", async () => {
   const app = await start(820, 1180);
   for (const id of ["lookup-steps-held", "lookup-turn-0", "lookup-load-whole"]) expect(app.count(id)).toBe(0);
+});
+
+test("能播放的教具：序列缩成一行，说明、进度条和按钮一直看得到", async () => {
+  const app = await start(360, 640, "whole", "belady-steps-next");
+  await to(app, "belady");
+  const y = app.layout("belady")!.y;
+  for (let step = 6; step <= 9; step++) {
+    for (const id of ["belady-visits-" + step, "belady-steps-label", "belady-steps-play", "belady-steps-next"]) expect(id + seen(app, 640, id)).toBe(id + true);
+    // The cell being read is brought near the middle.
+    const cell = app.layout("belady-visits-" + step)!;
+    expect(Math.abs(cell.x + cell.width / 2 - 180)).toBeLessThan(30);
+    await tap(app, "belady-steps-next");
+    await app.wait(100);
+  }
+  expect(app.layout("belady")!.y).toBe(y);
+  expect(app.layout("belady-visits-1")!.y).toBe(app.layout("belady-visits-12")!.y);
+});
+
+test("题目说明占了两行时，序列也会缩，方块还看得到", async () => {
+  const app = await start(360, 640, "whole", "fifo-steps-next");
+  await to(app, "fifo");
+  expect(app.count("fifo-visits-strip")).toBe(1);
+  expect(app.layout("fifo-steps-held")!.y).toBeGreaterThan(app.layout("fifo-visits")!.y + 150);
+});
+
+test("作者说要一直露着的那一样不缩", async () => {
+  const app = await open("./Fit.fixture.tsx", { width: 360, height: 640 });
+  expect(app.texts("all").join()).toBe("5,5 true");
+  expect(app.texts("kept").join()).toBe("5,整个 true");
+});
+
+test("教具自己的按钮贴底时，讲义底栏让开，过去了再回来", async () => {
+  const app = await open("../../playground/Handheld.tsx", { width: 360, height: 640, reducedMotion: true });
+  await app.waitFor("path");
+  await app.scroll("path", app.layout("step-fifo")!.y - 250);
+  await app.press("step-fifo");
+  await app.press("bubble-start");
+  await app.waitFor("paper");
+  await app.wait(100);
+  // A little back up is what brings the bar out anywhere else.
+  const back = async (y: number) => {
+    await app.scroll("reading", app.layout("fifo")!.y - y + 40);
+    await app.scroll("reading", -40);
+    await app.wait(100);
+  };
+  await back(200);
+  expect([app.layout("fifo")!.y, app.count("tools-away")].join()).toBe("200,1");
+  await back(-600);
+  expect(app.count("tools-here")).toBe(1);
 });

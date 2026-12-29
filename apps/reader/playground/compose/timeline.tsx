@@ -239,10 +239,10 @@ export function clock(props: {
 }
 
 /** `bar` is for a course worth going through. Two or three pictures need only the two buttons. */
-export function Timeline(props: { id: string; clock: Clock; bar: boolean; words: (step: number) => string }) {
+export function Timeline(props: { id: string; clock: Clock; bar: boolean; /** All buttons have to fit in one row of a phone. */ tight?: boolean; words: (step: number) => string }) {
   const { clock: it } = props;
   return (
-    <View style={{ gap: t.gap.inline }}>
+    <View style={{ gap: props.tight ? t.space[4] : t.gap.inline }}>
       <If when={props.bar}>
         <Bar id={props.id + "-bar"} clock={it} words={props.words} />
       </If>
@@ -262,7 +262,7 @@ export function Timeline(props: { id: string; clock: Clock; bar: boolean; words:
           </View>
         </If>
         <View class="ml-auto">
-          <StepActions id={props.id} first={it.now() === 0} last={it.over()} previous={() => it.go(it.now() - 1)} next={it.next} />
+          <StepActions id={props.id} tight={props.tight} first={it.now() === 0} last={it.over()} previous={() => it.go(it.now() - 1)} next={it.next} />
         </View>
       </View>
     </View>
