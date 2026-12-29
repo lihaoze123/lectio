@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run inside nix develop. Puts the two npm packages together in target/sdk, publishes nothing.
+# Run inside nix develop. Puts the npm packages together in target/sdk, publishes nothing.
 # Needs scripts/build-page.sh and npm ci in packages/compiler first.
 set -euo pipefail
 cd "$(dirname "$0")/.."

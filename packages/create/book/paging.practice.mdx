@@ -1,0 +1,15 @@
+import { Blank, Feedback, Fill, Hint, Right, Wrong } from "lectio";
+
+## 一个地址在哪一页？
+
+<Fill name="split">
+  一页 4096 字节，地址 12300 的页号和页内偏移各是多少？
+
+  | 页号 | 页内偏移 |
+  | --- | --- |
+  | <Blank answer="3" /> | <Blank answer="12" /> |
+
+  <Hint>12300 里有几个 4096？</Hint>
+  <Right>12300 = 3 × 4096 + 12。</Right>
+  <Wrong>先除以 4096 取商，再看余下多少。</Wrong>
+</Fill>

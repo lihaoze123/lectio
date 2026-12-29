@@ -7,24 +7,31 @@ cd "$(dirname "$0")/.."
 root=$PWD
 trial=$(mktemp -d)
 trap 'rm -rf -- "$trial"' EXIT
-mkdir "$trial"/{app,home,pkg}
-for name in sdk sdk-linux-x64; do (cd "target/sdk/$name" && npm pack --silent --pack-destination "$trial/pkg" >/dev/null); done
+mkdir "$trial"/{home,pkg}
+for name in sdk sdk-linux-x64 create; do (cd "target/sdk/$name" && npm pack --silent --pack-destination "$trial/pkg" >/dev/null); done
 version=$(node -p 'require("./target/sdk/sdk/package.json").version')
 path=$(dirname "$(readlink -f "$(command -v env)")"):$(dirname "$(readlink -f "$(command -v bash)")"):$(dirname "$(command -v npm)")
 clean() { env -i HOME="$trial/home" PATH="$trial/app/node_modules/.bin:$path" "$@"; }
-cd "$trial/app"
-cat > package.json <<JSON
-{ "private": true, "type": "module",
-  "devDependencies": { "@lectio/sdk": "file:../pkg/lectio-sdk-$version.tgz", "vite": "^8.4.6", "typescript": "^5.9.0" },
-  "overrides": { "@lectio/sdk-linux-x64": "file:../pkg/lectio-sdk-linux-x64-$version.tgz" } }
-JSON
-cat > vite.config.ts <<'TS'
-import { lectio } from "@lectio/sdk/vite";
-export default { plugins: [lectio()] };
-TS
+cd "$trial"
+create() { clean npm exec --yes --package="$trial/pkg/lectio-create-$version.tgz" -- create "$1" </dev/null >/dev/null; }
+create app
+cd app
+# Not the published ones, the ones just built.
+node - "$version" <<'JS'
+const { readFileSync, writeFileSync } = require("node:fs");
+const p = JSON.parse(readFileSync("package.json", "utf8")), v = process.argv[2];
+if (p.devDependencies["@lectio/sdk"] !== v) throw Error("新项目要用同一版的 @lectio/sdk");
+Object.assign(p.devDependencies, { "@lectio/sdk": `file:../pkg/lectio-sdk-${v}.tgz`, typescript: "^5.9.0" });
+p.overrides = { "@lectio/sdk-linux-x64": `file:../pkg/lectio-sdk-linux-x64-${v}.tgz` };
+writeFileSync("package.json", JSON.stringify(p));
+JS
 # The editor's settings are there while the lessons are built.
-echo '{ "extends": "@lectio/sdk/tsconfig.json", "include": ["book/*.tsx"] }' > tsconfig.json
 clean npm install --no-audit --no-fund --silent
+clean npm run --silent build
+# A second book in the same project brings no project of its own.
+create second
+[[ ! -e second/package.json ]]
+clean vite build --config vite.config.ts second
 cp -r node_modules/@lectio/sdk/examples/lessons book
 echo '{ "extends": "../tsconfig.json" }' > book/tsconfig.json
 clean tsc
@@ -38,4 +45,4 @@ short = lambda x: re.sub(rb"-?\d+\.\d{7,}", lambda m: b"%.6f" % float(m[0]), x)
 other = set(a.namelist()) ^ set(b.namelist()) or [n for n in a.namelist() if short(a.read(n)) != short(b.read(n))]
 if other: sys.exit("和仓库里打出来的不一样：" + "、".join(other))
 PY
-echo "装好的包能用，打出来的样张和仓库里的一样"
+echo "新建的项目和装好的包都能用，打出来的样张和仓库里的一样"

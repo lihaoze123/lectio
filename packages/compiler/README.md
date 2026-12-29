@@ -16,7 +16,7 @@ npm ci --prefix examples/lessons --ignore-scripts
 
 **看效果**　`npm run look -- ../../examples/lessons/clock.mdx` 把一节截成图，给开不了窗口的模型看，用法见[写讲义 Skill](../../skills/lesson/SKILL.md#核对)。准备和上面一样，另外要有 Chrome，不在默认位置时用环境变量 `CHROME` 指明。图片放在系统的临时目录。量的是网页：图里的字互相压住、超出图的边，或者内容伸出屏幕又滑不过去。
 
-**发布**　作者从 npm 装 `@lectio/sdk`，见[包内说明](publish/README.md)。本目录标着 `private`，不能直接发布。`scripts/build-sdk.sh` 在 `target/sdk` 组出两个包：编译好的 JavaScript、类型、网页壳、写法说明和样张，以及 `@lectio/sdk-linux-x64` 里静态链接的三个原生程序。`scripts/check-sdk.sh` 在空文件夹里试装。都通过后，先发原生的，再发 `@lectio/sdk`，版本号两边一样，只改 `package.json` 里那一处。发布要用户同意。
+**发布**　作者从 npm 装 `@lectio/sdk`，见[包内说明](publish/README.md)。本目录标着 `private`，不能直接发布。`scripts/build-sdk.sh` 在 `target/sdk` 组出三个包：编译好的 JavaScript、类型、网页壳、写法说明和样张，以及 `@lectio/sdk-linux-x64` 里静态链接的三个原生程序，还有 `npm create @lectio@beta` 用的 `@lectio/create`，源码在 [packages/create](../create/index.js)。`scripts/check-sdk.sh` 在空文件夹里试装。都通过后，先发原生的，再发 `@lectio/sdk`，最后发 `@lectio/create`，版本号都一样，只改 `package.json` 里那一处。发布要用户同意。
 
 | 文件 | 做什么 |
 | --- | --- |

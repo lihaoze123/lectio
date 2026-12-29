@@ -30,6 +30,10 @@ write(join(sdk, "package.json"), {
 });
 write(join(native, "package.json"), { name: name + "-linux-x64", description: name + " 在 Linux x64 上用的程序", ...about, os: ["linux"], cpu: ["x64"], files: ["bin", "THIRD-PARTY.txt"] });
 write(join(native, "README.md"), "[" + name + "](https://www.npmjs.com/package/" + name + ") 在 Linux x64 上用的程序，会随它自动安装。\n");
+const maker = join(root, "packages/create");
+cpSync(maker, join(out, "create"), { recursive: true });
+const { private: _, ...create } = json(join(maker, "package.json"));
+write(join(out, "create/package.json"), { ...create, ...about });
 for (const file of ["README.md", "tsconfig.json"]) cpSync(join(from, "publish", file), join(sdk, file));
 cpSync(join(root, "target/press/page.html"), join(sdk, "page.html"));
 cpSync(join(root, "skills/lesson/SKILL.md"), join(sdk, "skills/lesson/SKILL.md"));
@@ -69,4 +73,4 @@ const look = (folder) => {
 look(out);
 // The page is packed. Before that it lay here.
 look(join(root, "target/press/site"));
-console.log("做好了：target/sdk/sdk 和 target/sdk/sdk-linux-x64，" + version);
+console.log("做好了：target/sdk 里的 sdk、sdk-linux-x64 和 create，" + version);

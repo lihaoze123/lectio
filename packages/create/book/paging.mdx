@@ -1,0 +1,27 @@
+import { Feedback, Option, Pick, Point, Right } from "lectio";
+
+# 一个地址在哪一页？
+
+<Point id="page-number" />
+
+内存按固定大小切成一块一块，每块叫一**页**。常见的一页是 4096 字节。
+
+拿地址除以 4096，商是页号，余数是它在这一页里的位置，叫**页内偏移**：
+
+$$
+8205 = 2 \times 4096 + 13
+$$
+
+所以地址 8205 在第 2 页，偏移是 13。
+
+<Pick answer="one">
+  一页 4096 字节，地址 5000 在第几页？
+
+  <Option id="zero">第 0 页</Option>
+  <Option id="one">第 1 页</Option>
+  <Option id="two">第 2 页</Option>
+
+  <Right>5000 = 1 × 4096 + 904，在第 1 页，偏移是 904。</Right>
+  <Feedback for="zero">第 0 页到 4095 就结束了。</Feedback>
+  <Feedback for="two">第 2 页从 8192 开始，5000 还没到。</Feedback>
+</Pick>
