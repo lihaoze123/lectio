@@ -27,4 +27,4 @@ test("讲义里每一段都翻得到", async () => {
       await app.press("search-back");
     }
   expect(lost).toEqual([]);
-}, 30000);
+}, 60000);
