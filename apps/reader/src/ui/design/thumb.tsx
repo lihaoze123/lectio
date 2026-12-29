@@ -28,8 +28,8 @@ export function slidingThumb(active: () => number) {
         x.set(box.x);
         y.set(box.y);
       } else {
-        glide(x, box.x);
-        glide(y, box.y);
+        void glide(x, box.x);
+        void glide(y, box.y);
       }
       shown = active();
     });

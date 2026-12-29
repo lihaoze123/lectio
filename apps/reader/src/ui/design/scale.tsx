@@ -27,7 +27,7 @@ export function Scale(props: { id: string; label: string; levels: readonly strin
       // The first choice appears in place. Later ones travel.
       if (last < 0 || step !== measured || reduced()) at.set(v * step);
       // No spring: it would carry the thumb out of the groove.
-      else glide(at, v * step);
+      else void glide(at, v * step);
     }
     last = v;
     measured = step;

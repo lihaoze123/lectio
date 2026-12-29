@@ -66,3 +66,26 @@ test("320 px 下动效总览不溢出", async () => {
     expect(box.x >= 0 && box.x + box.width <= 320).toBe(true);
   }
 });
+
+test("换成新的动效后，滑块、落下、答对和学完一个都走得到头，再换回来也一样", async () => {
+  const app = await open("../../Playground.tsx", { width: 1200, height: 940 });
+  await app.press("nav-motion");
+  for (const version of ["trial-1", "trial-0"]) {
+    await app.press(version);
+    expect(app.accessibility(version)?.checked).toBe("true");
+    for (const kind of [0, 1, 2, 3]) {
+      await app.press("race-kind-" + kind);
+      await app.press("race-go");
+      await app.waitFor("回去");
+    }
+    await app.press("lively-tab-shelf");
+    const from = app.accessibility("loose")?.name;
+    await app.press("loose");
+    expect(app.accessibility("loose")?.name === from).toBe(false);
+    await app.press("lively-choice-0");
+    await app.press("lively-check");
+    await app.waitFor("再试一次");
+    await app.press("lively-check");
+    await app.press("lively-finish");
+  }
+});

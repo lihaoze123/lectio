@@ -77,8 +77,8 @@ export function Piece(props: PieceProps) {
         void settle(x, box.x);
         void settle(y, box.y);
       } else {
-        glide(x, box.x);
-        glide(y, box.y);
+        void glide(x, box.x, "medium");
+        void glide(y, box.y, "medium");
       }
     }
     suppress = false;

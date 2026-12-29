@@ -211,7 +211,7 @@ export function Tools(props: { away: boolean; show: () => void; main: { label: s
   const y = createAnimatedValue(0);
   effect(() => {
     const to = props.away ? down() : 0;
-    untracked(() => glide(y, to));
+    untracked(() => void glide(y, to, "large"));
   });
   return (
     <View testID={props.away ? "tools-away" : "tools-here"} class="absolute left-0 right-0 bottom-0" style={{ transform: [{ translateY: y }], pointerEvents: props.away ? "none" : "box-none" }} onFocusIn={props.show}>

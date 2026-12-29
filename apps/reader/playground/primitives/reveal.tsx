@@ -22,7 +22,7 @@ export function Reveal() {
   const stopAt = (n: number) => {
     shown.set(n);
     // The sheet has a top and a bottom edge to stop at. A spring would run past them.
-    glide(y, n * row());
+    void glide(y, n * row(), "medium");
   };
   const clamp = (v: number) => Math.max(0, Math.min(lines.length * row(), v));
   let travelled = 0;

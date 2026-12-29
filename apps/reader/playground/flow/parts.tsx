@@ -190,7 +190,7 @@ export function Progress(props: { filled: number; total: number; label: string; 
     const to = -width() * (1 - props.filled / props.total);
     // A resize goes straight to place. Only an answer moves the bar.
     if (shown !== width()) x.set(to);
-    else glide(x, to);
+    else void glide(x, to);
     shown = width();
   });
   return (

@@ -10,7 +10,7 @@ import {
   type ViewRef,
 } from "nsh";
 import { Tap, type Edge } from "../../src/ui/design/tap";
-import { travel, settle, wave } from "../../src/ui/design/motion";
+import { glide, settle, wave } from "../../src/ui/design/motion";
 import { ink, reduced, t, tint, tool, scaled } from "../../src/ui/design/theme";
 import { Mark } from "../../src/ui/design/choice";
 import { Bench, inside, pigmentInk, pigments, useTask } from "./kit";
@@ -108,7 +108,7 @@ export function LinkBoard(props: {
     Promise.all(
       dropped
         ? [settle(tipX, end.x), settle(tipY, end.y)]
-        : [tipX.timing(end.x, travel()), tipY.timing(end.y, travel())],
+        : [glide(tipX, end.x, "medium"), glide(tipY, end.y, "medium")],
     );
   function land(from: number, to: number, drop?: { x: number; y: number }) {
     const start = port(leftBox(from), "right");

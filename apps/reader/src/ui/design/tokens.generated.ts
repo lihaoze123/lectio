@@ -440,6 +440,26 @@ export const tokens = {
         "soft": 0.15,
         "lively": 0.25
       },
+      "trial": {
+        "small": {
+          "stiffness": 1400,
+          "ratio": 0.9
+        },
+        "medium": {
+          "stiffness": 700,
+          "ratio": 0.85
+        },
+        "large": {
+          "stiffness": 380,
+          "ratio": 0.9
+        },
+        "land": {
+          "stiffness": 600,
+          "ratio": 0.6
+        },
+        "soft": 0.25,
+        "lively": 0.4
+      },
       "settle": {
         "stiffness": 520,
         "damping": 32

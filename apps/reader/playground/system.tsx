@@ -1,9 +1,11 @@
 // The motion system: one section for each reason a motion exists, each to be tried and
 // played again. These are the controls of the app itself, not pictures of them.
-import { Text, View, signal } from "nsh";
+import { Text, View, createAnimatedValue, signal } from "nsh";
 import { Action } from "../src/ui/design/button";
 import { ChoiceList } from "../src/ui/design/choice";
-import { depth, ink, t, tool, scaled } from "../src/ui/design/theme";
+import { depth, ink, t, tint, tool, scaled } from "../src/ui/design/theme";
+import { race, springy } from "../src/ui/design/motion";
+import { Segmented } from "../src/ui/design/segmented";
 import { slidingThumb } from "../src/ui/design/thumb";
 import { Heading, Paragraph, Section } from "../src/ui/design/type";
 import { Touched } from "./compose/blocks";
@@ -24,7 +26,11 @@ export function MotionSystem() {
   return (
     <>
       <Heading title="动效" label="交互组件" />
-      <Pace says="先按正常速度试手感，想看清先后再放慢。" />
+      <Pace trial says={springy() ? "新的动效正在试用，其他样例页也一起换了。" : "先按正常速度试手感，想看清先后再放慢。"} />
+      <Section title="新旧并排">
+        <Paragraph markdown="两条同时出发，上面是原来的，下面是新的。走到一半再按一次，看它怎么折回来。" />
+        <Race />
+      </Section>
       <Section title="三条规则">
         <Paragraph markdown="**一次操作只有一样东西在动**，其余只换颜色。" />
         <Paragraph markdown="**越常按的越安静**。底栏天天点，滑到位就停。答对了，才跳一下。" />
@@ -63,6 +69,64 @@ export function MotionSystem() {
         <Comings />
       </Section>
     </>
+  );
+}
+
+const lanes = [
+  { title: "滑块", size: "small", width: 48 },
+  { title: "卡片", size: "medium", width: 48 },
+  { title: "面板", size: "large", width: 96 },
+  { title: "松手落下", size: "land", width: 48 },
+] as const;
+
+/** The same way at the same time, once as it was and once as it could be. */
+function Race() {
+  const kind = signal(0);
+  const there = signal(false);
+  const [was, now] = [createAnimatedValue(0), createAnimatedValue(0)];
+  const lane = () => lanes[kind()];
+  const thing = () => t.space[48] * (lane().width / 48);
+  const reset = (i: number) => {
+    kind.set(i);
+    there.set(false);
+    was.set(0);
+    now.set(0);
+  };
+  return (
+    <Panel id="race">
+      {(width) => {
+        const go = () => {
+          there.set(!there());
+          race(was, now, there() ? width() - thing() : 0, lane().size);
+        };
+        return (
+          <>
+            <Segmented id="race-kind" label="比哪一种" labels={lanes.map((l) => l.title)} value={kind()} choose={reset} />
+            {([["原来的", was], ["新的", now]] as const).map(([name, x]) => (
+              <View style={{ gap: t.gap.label }}>
+                <Text style={{ ...t.type.caption, color: ink("secondary") }}>{name}</Text>
+                <View style={{ height: t.space[48], borderRadius: t.radius.control, borderCurve: "continuous", backgroundColor: tint("well") }}>
+                  <View
+                    style={{
+                      width: thing(),
+                      height: t.space[48],
+                      borderRadius: t.radius.control,
+                      borderCurve: "continuous",
+                      backgroundColor: tint("tile"),
+                      boxShadow: depth("rest"),
+                      transform: [{ translateX: x }],
+                    }}
+                  />
+                </View>
+              </View>
+            ))}
+            <View class="flex-row">
+              <Action id="race-go" size="large" variant="secondary" icon="play" label={there() ? "回去" : "出发"} onPress={go} />
+            </View>
+          </>
+        );
+      }}
+    </Panel>
   );
 }
 
