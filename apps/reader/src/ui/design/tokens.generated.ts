@@ -232,7 +232,8 @@ export const tokens = {
     "small": 4,
     "control": 8,
     "panel": 12,
-    "experiment": 16
+    "experiment": 16,
+    "dock": 20
   },
   "shadow": {
     "light": {
@@ -351,6 +352,7 @@ export const tokens = {
   "pilot": {
     "color": {
       "light": {
+        "frosted": "#FFFFFFCC",
         "sidebar": "#F9F9F9",
         "experiment": "#F5F5F4",
         "title": "#1C1C1E",
@@ -383,6 +385,7 @@ export const tokens = {
       "dark": {
         "canvas": "#161617",
         "floating": "#2C2C2F",
+        "frosted": "#2C2C2FDB",
         "sidebar": "#1D1D1F",
         "experiment": "#242426",
         "title": "#F5F5F6",
@@ -475,6 +478,9 @@ export const tokens = {
         "compact": 16
       },
       "end": 64
+    },
+    "frost": {
+      "blur": 20
     },
     "stage": {
       "inset": 24,

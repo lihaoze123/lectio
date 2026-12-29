@@ -1,11 +1,11 @@
 // The way around the app where there is no side bar: a dock that floats under the thumb,
 // or a narrow rail on a tablet held wide. A lesson puts its own tools in the same place.
-import { Text, View, createAnimatedValue, effect, safeArea, signal, untracked, type JSX } from "nsh";
+import { Text, View, createAnimatedValue, effect, platform, safeArea, signal, untracked, type JSX } from "nsh";
 import { Button } from "nsh/base";
 import { Action } from "../../src/ui/design/button";
 import { glide, press, pressing, rearrange } from "../../src/ui/design/motion";
 import { SymbolIcon, type SymbolName } from "../../src/ui/design/symbols";
-import { Ground, depth, ink, ring, t } from "../../src/ui/design/theme";
+import { Ground, depth, ink, ring, t, tint } from "../../src/ui/design/theme";
 import type { Flow, Tab } from "./course";
 import { dockHeight, lift, nav, railWidth, spot } from "./parts";
 
@@ -53,6 +53,7 @@ export function Spot(props: {
   onPress: () => void;
 }) {
   const tap = pressing();
+  const lit = () => !!props.here && !props.bare;
   return (
     <Button
       testID={props.id}
@@ -67,13 +68,13 @@ export function Spot(props: {
         minWidth: spot(),
         paddingHorizontal: t.space[4],
         gap: t.space[4],
-        borderRadius: t.radius.control,
+        borderRadius: nav() === "rail" ? t.radius.control : t.radius.experiment,
         borderCurve: "continuous",
-        backgroundColor: tap.down() ? ink("pressed") : "transparent",
+        backgroundColor: tap.down() ? ink("pressed") : lit() ? ink("selected") : "transparent",
         transitionProperty: "background-color",
         transitionDuration: press(tap.down()),
       }}
-      hoverStyle={{ backgroundColor: ink("hover") }}
+      hoverStyle={{ backgroundColor: ink(lit() ? "selected" : "hover") }}
       activeStyle={{ backgroundColor: ink("pressed") }}
       focusVisibleStyle={{ boxShadow: ring() }}
     >
@@ -85,15 +86,19 @@ export function Spot(props: {
   );
 }
 
+// The page shows through, out of focus. Android blurs from 12 on; without it the
+// words of the page would lie among those of the dock.
+const frosts = platform.os === "ios" || (platform.os === "android" && Number(platform.version) >= 31);
 const card = () => ({
   padding: t.space[4],
-  borderRadius: t.radius.panel,
+  borderRadius: t.radius.dock,
   borderCurve: "continuous" as const,
-  backgroundColor: ink("floating"),
+  backgroundColor: frosts ? tint("frosted") : ink("floating"),
+  backdropFilter: frosts ? "blur(" + t.pilot.frost.blur + "px)" : undefined,
   boxShadow: depth("float"),
 });
 
-// Everything that floats at the bottom. The page thins out behind it.
+// Everything that floats at the bottom. Unless it is frosted, the page thins out behind it.
 function Afloat(props: { height: number; children: JSX.Element }) {
   // In the flow of what holds it: a finger only reaches what lies inside its parent.
   return (
@@ -104,7 +109,7 @@ function Afloat(props: { height: number; children: JSX.Element }) {
         style={{
           height: lift() + props.height + t.space[24],
           pointerEvents: "none",
-          backgroundImage: "linear-gradient(180deg, " + ink("canvas") + "00, " + ink("canvas") + " 72%)",
+          backgroundImage: frosts ? undefined : "linear-gradient(180deg, " + ink("canvas") + "00, " + ink("canvas") + " 72%)",
         }}
       />
       {props.children}
@@ -139,9 +144,10 @@ export function Dock(props: { flow: Flow; small: boolean; expand: () => void; ne
         }}
       >
         <If when={!!props.next}>
-          <View style={{ ...(small() ? { flex: 1 } : {}), borderRadius: t.component.primary.corner, borderCurve: "continuous", backgroundColor: ink("floating"), boxShadow: depth("float") }}>
+          <View style={{ ...(small() ? { flex: 1 } : {}), borderRadius: t.radius.experiment, borderCurve: "continuous", backgroundColor: ink("floating"), boxShadow: depth("float") }}>
             <Action
               id="continue"
+              afloat
               variant={props.next?.quiet ? "secondary" : "primary"}
               truncate
               disabled={props.next?.off}
@@ -150,7 +156,7 @@ export function Dock(props: { flow: Flow; small: boolean; expand: () => void; ne
             />
           </View>
         </If>
-        <View class="flex-row" style={{ ...card(), padding: small() ? 0 : t.space[4], gap: t.space[4] }}>
+        <View class="flex-row" style={{ ...card(), ...(small() ? { padding: 0, borderRadius: t.radius.experiment } : {}), gap: t.space[4] }}>
           <If
             when={small()}
             else={tabs().map((tab) => (
@@ -218,7 +224,7 @@ export function Tools(props: { away: boolean; show: () => void; main: { label: s
         <View testID="tools" class="flex-row items-center w-full" style={{ ...card(), maxWidth: t.window.short, gap: t.space[4] }}>
           {props.children}
           <View class="flex-1" style={{ marginLeft: t.space[4] }}>
-            <Action id="proceed" variant={props.main.last ? "primary" : "secondary"} swapLabel truncate label={props.main.label} onPress={props.main.onPress} />
+            <Action id="proceed" afloat variant={props.main.last ? "primary" : "secondary"} swapLabel truncate label={props.main.label} onPress={props.main.onPress} />
           </View>
         </View>
       </Afloat>

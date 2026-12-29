@@ -12,6 +12,8 @@ type Props = {
   shell?: boolean;
   truncate?: boolean;
   size?: "regular" | "large";
+  // It floats in or above the dock, and takes the corner that belongs there.
+  afloat?: boolean;
   // Words on the line of the text: the wash around them still keeps off the edge of a phone.
   snug?: boolean;
   hint?: string;
@@ -155,7 +157,7 @@ export function Action(props: Props) {
         paddingVertical: t.space[4],
         backgroundColor: surface(),
         backgroundImage: raised() ? finish() : undefined,
-        borderRadius: filled() ? t.component.primary.corner : t.radius.control,
+        borderRadius: props.afloat ? t.radius.experiment : filled() ? t.component.primary.corner : t.radius.control,
         borderCurve: "continuous",
         boxShadow: raised() ? bevel() : undefined,
         transitionProperty: "background-color, box-shadow",

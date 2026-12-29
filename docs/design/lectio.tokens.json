@@ -167,7 +167,8 @@
     "small": {"$type": "dimension", "$value": {"value": 4, "unit": "px"}},
     "control": {"$type": "dimension", "$value": {"value": 8, "unit": "px"}},
     "panel": {"$type": "dimension", "$value": {"value": 12, "unit": "px"}},
-    "experiment": {"$type": "dimension", "$value": {"value": 16, "unit": "px"}}
+    "experiment": {"$type": "dimension", "$value": {"value": 16, "unit": "px"}},
+    "dock": {"$type": "dimension", "$value": {"value": 20, "unit": "px"}, "$description": "悬浮底栏。里面和旁边的按钮内缩 4，用 16。"}
   },
   "shadow": {
     "light": {
@@ -287,6 +288,7 @@
     "$description": "2026-12-27 定稿值，同名时优先于外层。目前只有 Design Playground 读取，正式阅读器重构时整体换用。",
     "color": {
       "light": {
+        "frosted": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [1.0, 1.0, 1.0], "hex": "#FFFFFF", "alpha": 0.8}, "$description": "底栏的磨砂底。主按钮从后面滚过时，标签仍有 4.5 的对比。"},
         "sidebar": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.976471, 0.976471, 0.976471], "hex": "#F9F9F9", "alpha": 1}},
         "experiment": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.960784, 0.960784, 0.956863], "hex": "#F5F5F4", "alpha": 1}},
         "title": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.109804, 0.109804, 0.117647], "hex": "#1C1C1E", "alpha": 1}},
@@ -319,6 +321,7 @@
       "dark": {
         "canvas": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.086275, 0.086275, 0.090196], "hex": "#161617", "alpha": 1}},
         "floating": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.172549, 0.172549, 0.184314], "hex": "#2C2C2F", "alpha": 1}},
+        "frosted": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.172549, 0.172549, 0.184314], "hex": "#2C2C2F", "alpha": 0.86}, "$description": "底栏的磨砂底。主按钮从后面滚过时，标签仍有 4.5 的对比。"},
         "sidebar": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.113725, 0.113725, 0.121569], "hex": "#1D1D1F", "alpha": 1}},
         "experiment": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.141176, 0.141176, 0.14902], "hex": "#242426", "alpha": 1}},
         "title": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.960784, 0.960784, 0.964706], "hex": "#F5F5F6", "alpha": 1}},
@@ -380,6 +383,7 @@
       },
       "end": {"$type": "dimension", "$value": "{pilot.gap.section}"}
     },
+    "frost": {"blur": {"$type": "dimension", "$value": {"value": 20, "unit": "px"}}},
     "stage": {
       "$description": "教具底板。正文列够宽时左右各伸出一个内边距，里面的内容与正文对齐。",
       "inset": {"$type": "dimension", "$value": "{space.24}"},
