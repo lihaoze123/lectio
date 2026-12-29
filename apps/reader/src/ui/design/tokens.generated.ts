@@ -437,11 +437,15 @@ export const tokens = {
       },
       "place": 180,
       "bounce": {
-        "soft": 0.15,
-        "lively": 0.25
+        "soft": 0.25,
+        "lively": 0.4
       },
-      "trial": {
+      "spring": {
         "over": 8,
+        "release": {
+          "stiffness": 520,
+          "ratio": 0.7
+        },
         "small": {
           "stiffness": 1400,
           "ratio": 0.9
@@ -457,13 +461,7 @@ export const tokens = {
         "land": {
           "stiffness": 600,
           "ratio": 0.6
-        },
-        "soft": 0.25,
-        "lively": 0.4
-      },
-      "settle": {
-        "stiffness": 520,
-        "damping": 32
+        }
       },
       "teach": {
         "single": 180,

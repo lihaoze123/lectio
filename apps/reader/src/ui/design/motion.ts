@@ -14,24 +14,22 @@ const slowdown = 5;
 const pace = () => (slowMotion() ? slowdown : 1);
 const ms = (duration: number) => (reduced() ? 0 : duration * pace());
 
-// On trial: what moves springs, quick to start and slow to stop, instead of running for
-// a fixed time. The playground can change between the two. Never saved.
-export const springy = signal(false);
+// What moves springs: quick to start, slow to stop, and turned round halfway it keeps its
+// speed. The reader itself still runs for a fixed time, until it is rebuilt.
 /** A spring goes too far by a share of the way it came. Over a long one that is a lot, so it is damped more. */
 function tamed(ratio: number, far: number) {
-  const least = Math.log(Math.max(1, Math.abs(far) / m.trial.over));
+  const least = Math.log(Math.max(1, Math.abs(far) / m.spring.over));
   return Math.max(ratio, least / Math.hypot(Math.PI, least));
 }
-type Kind = "small" | "medium" | "large" | "land";
+type Kind = "release" | "small" | "medium" | "large" | "land";
 /** Time stretched by n divides stiffness by n² and damping by n, keeping the shape. */
 const physics = (kind: Kind, far = 0) => {
-  const { stiffness } = m.trial[kind];
-  const ratio = tamed(m.trial[kind].ratio, far);
+  const { stiffness } = m.spring[kind];
+  const ratio = tamed(m.spring[kind].ratio, far);
   return { stiffness: stiffness / pace() ** 2, damping: (2 * ratio * Math.sqrt(stiffness)) / pace() };
 };
-const bounce = (kind: "soft" | "lively") => (springy() ? m.trial : m.bounce)[kind];
 /** For what fades in or out, or draws a line: most of it is there at once. */
-const swift = (): "easeOut" | Curve => (springy() ? [0.2, 0, 0, 1] : easing);
+const swift = (): "easeOut" | Curve => (pilot() ? [0.2, 0, 0, 1] : easing);
 type Curve = [number, number, number, number];
 
 // 回应: a hover, a press, a chosen color. Nothing travels.
@@ -83,7 +81,7 @@ function push(value: AnimatedValue, down: boolean, depth: number) {
   else if (down) void value.timing(depth, { duration: press(true), easing });
   else if (depth) void value.timing(-depth / 2, { duration: press(false), easing }).then(({ finished }) => {
     // A pixel or two needs the tight spring: the soft ones would trail for most of a second.
-    if (finished) void value.spring(0, { stiffness: m.settle.stiffness, damping: m.settle.damping });
+    if (finished) void value.spring(0, physics("release"));
   });
 }
 
@@ -92,41 +90,28 @@ export const place = () => ms(m.place);
 export const travel = () => ({ duration: place(), easing });
 /** The smaller it is, the quicker it gets there. */
 export async function glide(value: AnimatedValue, to: number, size: "small" | "medium" | "large" = "small") {
-  if (!reduced()) return springy() ? value.spring(to, physics(size)) : value.timing(to, travel());
+  if (!reduced()) return pilot() ? value.spring(to, physics(size)) : value.timing(to, travel());
   value.set(to);
   return { finished: true };
-}
-
-/** For the playground: how it was and how it could be, side by side. */
-export function race(was: AnimatedValue, now: AnimatedValue, to: number, far: number, kind: Kind) {
-  if (reduced()) return [was, now].forEach((value) => value.set(to));
-  void now.spring(to, physics(kind, far));
-  if (kind !== "land") return void was.timing(to, travel());
-  void was.spring(to, { stiffness: m.settle.stiffness / pace() ** 2, damping: m.settle.damping / pace() });
 }
 
 // The same, for a part that changes its size as well. Call it right before the change.
 export function rearrange() {
   if (reduced()) return;
   const fade = { type: "easeOut", property: "opacity" } as const;
-  if (springy()) LayoutAnimation.configureNext({ duration: place(), create: fade, update: { type: "spring", ...physics("large") }, delete: fade });
-  else LayoutAnimation.configureNext(LayoutAnimation.create(place(), "easeOut", "opacity"));
+  LayoutAnimation.configureNext({ duration: place(), create: fade, update: { type: "spring", ...physics("large") }, delete: fade });
 }
 
 // 落定: what the reader did has come to its result. Dragged and let go, it overshoots a little.
 /** `far` is how far away it was let go. */
 export function settle(value: AnimatedValue, to: number, far: number) {
-  if (springy()) return value.spring(to, physics("land", far));
-  return value.spring(to, {
-    stiffness: m.settle.stiffness / pace() ** 2,
-    damping: m.settle.damping / pace(),
-  });
+  return value.spring(to, physics("land", far));
 }
 
 // What the reader did turned out right. It jumps once, on the spot.
 const spring = () => {
   const w = (2 * Math.PI) / (m.teach.hop * pace());
-  return { stiffness: w * w * 1e6, damping: 2 * (1 - bounce("lively")) * w * 1e3 };
+  return { stiffness: w * w * 1e6, damping: 2 * (1 - m.bounce.lively) * w * 1e3 };
 };
 /** Thrown `by` this far once. All the rest is the fall. */
 function toss(value: AnimatedValue, home: number, by: number) {
@@ -139,11 +124,7 @@ function toss(value: AnimatedValue, home: number, by: number) {
 /** One small jump, for what turned out right. */
 function hop(value: AnimatedValue, height: number, delay = 0) {
   if (reduced()) return;
-  if (springy()) return void setTimeout(() => toss(value, 0, -height), delay);
-  const up = m.teach.hop * 0.4 * pace();
-  setTimeout(() => void value.timing(-height, { duration: up, easing }).then(({ finished }) => {
-    if (finished) void value.spring(0, spring());
-  }), delay);
+  setTimeout(() => toss(value, 0, -height), delay);
 }
 /** Jumps once when it turns out right, and not when it is opened again. Several go in `turn`. */
 export function rejoice(right: () => boolean, height: number, turn: () => number = () => 0) {
@@ -175,9 +156,11 @@ export const tempo = signal(1);
 export const explain = () => teach() / tempo();
 // A picture becomes the next one. The reader has to see who went where, so it
 // takes longer, unless the next change is already here.
-export const morph = (rapid: boolean, delay = 0) => ({ delay, duration: ms(rapid ? m.teach.rapid : m.teach.morph) / tempo(), easing: turning() });
+export const morph = (rapid: boolean, delay = 0) => ({ delay, duration: ms(rapid ? m.teach.rapid : m.teach.morph) / tempo(), easing: turning });
 // Off quickly and in slowly, but not so quickly that the eye loses it.
-const turning = (): Curve => (springy() ? [0.4, 0, 0.1, 1] : [0.42, 0, 0.58, 1]);
+const turning: Curve = [0.4, 0, 0.1, 1];
+// One that goes on for seconds can be dragged through: halfway along the bar is halfway there.
+const flowing: Curve = [0.42, 0, 0.58, 1];
 // The same curve, to know how far it has come.
 const bent = (s: number, a: number, b: number) => 3 * a * s * (1 - s) ** 2 + 3 * b * s * s * (1 - s) + s ** 3;
 function solve(share: number, by: readonly [number, number], to: readonly [number, number]) {
@@ -189,9 +172,9 @@ function solve(share: number, by: readonly [number, number], to: readonly [numbe
   }
   return share <= 0 ? 0 : share >= 1 ? 1 : bent(low, ...to);
 }
-export const along = (share: number) => solve(share, [turning()[0], turning()[2]], [0, 1]);
-/** The other way round: after what share of the time it has come this far. */
-export const reached = (far: number) => solve(far, [0, 1], [turning()[0], turning()[2]]);
+export const along = (share: number) => solve(share, [turning[0], turning[2]], [0, 1]);
+/** For one that flows, the other way round: after what share of the time it has come this far. */
+export const reached = (far: number) => solve(far, [0, 1], [flowing[0], flowing[2]]);
 // Eyes are in one place at a time. While a demonstration goes on by itself, the
 // words come first, then the picture moves, then it rests.
 export const reading = (words: string) => (400 + [...words].length * 120) / tempo();
@@ -255,7 +238,7 @@ export const menuSurface = (origin: string) => ({
         transformOrigin: origin,
         transitionProperty: "opacity, transform",
         transitionDuration: ms(m.enter.menu),
-        transitionTimingFunction: springy() ? menuSpring() : ("ease-out" as const),
+        transitionTimingFunction: menuSpring(),
       }
     : {}),
 });
@@ -265,11 +248,11 @@ export const menuSurface = (origin: string) => ({
 export const act = { come: m.teach.come, push: m.teach.push, hop: m.teach.hop, stagger: m.teach.stagger, turn: m.teach.morph, between: m.teach.between, flow: m.teach.flow };
 /** From 0 to 1 while the clock goes from one place to another. `even`: the curve is in the places already. */
 export const span = (clock: AnimatedValue, begins: number, ends: number, even = false) =>
-  clock.interpolate({ inputRange: [begins, ends], outputRange: [0, 1], ...(even ? {} : { easing: turning() }) });
+  clock.interpolate({ inputRange: [begins, ends], outputRange: [0, 1], ...(even ? {} : { easing: turning }) });
 /** How far a spring has come after `time`, when it takes about `lasts` to get there. `far` is the whole way. */
 export function sprung(time: number, lasts: number, how: "soft" | "lively", far = 0) {
   if (time <= 0) return 0;
-  const damp = springy() ? tamed(1 - bounce(how), far) : 1 - bounce(how);
+  const damp = tamed(1 - m.bounce[how], far);
   const [w, k] = [(2 * Math.PI) / lasts, Math.sqrt(1 - damp * damp)];
   return 1 - Math.exp(-damp * w * time) * (Math.cos(k * w * time) + (damp / k) * Math.sin(k * w * time));
 }
@@ -286,14 +269,11 @@ export const pause = (seconds?: number | null) => (seconds === undefined || seco
 /** Swells for a moment, `delay` after the page is there. */
 export function pop(value: AnimatedValue, by: number, delay = 0) {
   if (reduced()) return;
-  if (springy()) return void setTimeout(() => toss(value, 1, by), delay * pace());
-  setTimeout(() => void value.timing(1 + by, { duration: teach(), easing }).then(({ finished }) => {
-    if (finished) void value.spring(1, spring());
-  }), delay * pace());
+  setTimeout(() => toss(value, 1, by), delay * pace());
 }
 /** What the reader finished answers first, then the way grows on from it, then the next one. */
 export const onward = { done: m.teach.come, way: 2 * m.teach.come, lasts: m.teach.push, next: 2 * m.teach.come + m.teach.push };
-export const grow = () => ({ duration: ms(onward.lasts), delay: ms(onward.way), easing: turning() });
+export const grow = () => ({ duration: ms(onward.lasts), delay: ms(onward.way), easing: turning });
 /** Comes up out of nothing, in its turn. */
 export function sprout(value: AnimatedValue, delay = 0) {
   if (reduced()) value.set(1);

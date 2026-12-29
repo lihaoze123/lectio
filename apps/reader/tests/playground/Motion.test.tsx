@@ -1,5 +1,5 @@
 import { expect, open, test } from "nsh/test";
-import { hurried, replacement, slowMotion, springy, sprung, teaching, wave } from "../../src/ui/design/motion";
+import { hurried, replacement, slowMotion, sprung, teaching, wave } from "../../src/ui/design/motion";
 import { installDesign } from "../../src/ui/design/theme";
 
 test("换页三拍在 300 ms 内收完，连点压到 100 ms，正式阅读器保持原时长", () => {
@@ -67,37 +67,25 @@ test("320 px 下动效总览不溢出", async () => {
   }
 });
 
-test("换成新的动效后，滑块、落下、答对和学完一个都走得到头，再换回来也一样", async () => {
+test("连着换滑块、放下、答对和学完一个，都走得到头", async () => {
   const app = await open("../../Playground.tsx", { width: 1200, height: 940 });
   await app.press("nav-motion");
-  for (const version of ["trial-1", "trial-0"]) {
-    await app.press(version);
-    expect(app.accessibility(version)?.checked).toBe("true");
-    for (const kind of [0, 1, 2, 3]) {
-      await app.press("race-kind-" + kind);
-      await app.press("race-go");
-      await app.waitFor("回去");
-    }
-    await app.press("lively-tab-shelf");
-    const from = app.accessibility("loose")?.name;
-    await app.press("loose");
-    expect(app.accessibility("loose")?.name === from).toBe(false);
-    await app.press("lively-choice-0");
-    await app.press("lively-check");
-    await app.waitFor("再试一次");
-    await app.press("lively-check");
-    await app.press("lively-finish");
-  }
+  await app.press("lively-tab-shelf");
+  const from = app.accessibility("loose")?.name;
+  await app.press("loose");
+  expect(app.accessibility("loose")?.name === from).toBe(false);
+  await app.press("lively-choice-0");
+  await app.press("lively-check");
+  await app.waitFor("再试一次");
+  await app.press("lively-finish");
 });
 
 test("弹簧从多远的地方来，冲过头都不超过 8", () => {
   installDesign({ pilot: true });
-  springy.set(true);
   for (const far of [40, 160, 640, 1600]) {
     let most = 0;
     for (let time = 0; time < 1200; time += 4) most = Math.max(most, (sprung(time, 460, "lively", far) - 1) * far);
     expect(most > 1 && most <= 8.01).toBe(true);
   }
-  springy.set(false);
   installDesign();
 });

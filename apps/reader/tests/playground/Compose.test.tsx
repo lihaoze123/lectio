@@ -370,7 +370,8 @@ test("图变的时候，认得出哪根线是哪根，线头一直搭在它连�
   expect(hold(one, back, where, 0.5).at).toEqual([[60, 30], [0, 30]]);
   // An arrow keeps off the shape it points at.
   expect(strung({ ends: ["x", "y"], at: [[0, 0], [100, 0]], gap: [0, 20] }).at).toEqual([0, 0, 80, 0]);
-  expect([along(0), along(1), Math.round(along(0.5) * 100)]).toEqual([0, 1, 50]);
+  // Quick to start and slow to stop: most of the way is done by half the time.
+  expect([along(0), along(1), Math.round(along(0.5) * 100)]).toEqual([0, 1, 82]);
 });
 
 test("滑块改一个数，教具跟着变，读屏读到同样的话", async () => {
