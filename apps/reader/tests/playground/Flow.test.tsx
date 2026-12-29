@@ -1041,9 +1041,21 @@ test("快快点一下也看得见按下去", async () => {
   await app.scroll("reading", 200);
   await seen("label:下一步", "label:下一步");
 });
+test("学完一节回到地图，走过的那一段变蓝，只演一次", () => {
+  const f = createFlow("midway");
+  f.finish("why");
+  expect(f.fresh()).toBe("why");
+  f.fresh.set(undefined);
+  // Read again, it is nothing new.
+  f.finish("why");
+  expect(f.fresh()).toBe(undefined);
+});
 test("底栏标出现在这一页", async () => {
   const app = await held(390, 844);
-  const lit = () => ["learn", "practice", "shelf"].filter((x) => app.viewStyle("tab-" + x)!.backgroundColor);
+  const lit = () => ["learn", "practice", "shelf"].filter((x) => app.accessibility("tab-" + x)?.selected);
+  // One blue ground lies under all three, and slides to where the reader is.
+  await app.waitFor("here");
+  expect(app.count("here")).toBe(1);
   await app.waitUntil(() => lit().join() === "learn");
   await app.press("tab-practice");
   await app.waitUntil(() => lit().join() === "practice");

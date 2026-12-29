@@ -487,11 +487,20 @@ export const tokens = {
       },
       "end": 64
     },
+    "raise": {
+      "edge": 3,
+      "travel": 2
+    },
     "block": {
       "edge": 4,
       "sink": 3,
       "hop": 12,
       "light": {
+        "quiet": {
+          "face": "#F5F5F3",
+          "edge": "#D6D6D3",
+          "ink": "#1C1C1E"
+        },
         "plain": {
           "face": "#FFFFFF",
           "edge": "#D6D6D3",
@@ -524,6 +533,11 @@ export const tokens = {
         }
       },
       "dark": {
+        "quiet": {
+          "face": "#343438",
+          "edge": "#222225",
+          "ink": "#F5F5F6"
+        },
         "plain": {
           "face": "#48484C",
           "edge": "#2F2F33",

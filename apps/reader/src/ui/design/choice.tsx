@@ -11,8 +11,8 @@ import {
 import { Radio, RadioGroup } from "nsh/base";
 import check from "../icons/check.svg";
 import cross from "../icons/close.svg";
-import { finale, respond, teach, teaching } from "./motion";
-import { ink, over, pilot, reduced, ring, t, tint, tool } from "./theme";
+import { finale, press, pressing, rejoice, respond, teach, teaching } from "./motion";
+import { ink, over, pilot, raise, reduced, ring, solid, t, tint, tool } from "./theme";
 
 type Props = {
   id: string;
@@ -120,10 +120,16 @@ export function ChoiceList(props: Props) {
   const edge = (i: number) => {
     const line = (width: number, color: string) => "inset 0 0 0 " + width + "px " + color;
     if (!pilot()) return undefined;
-    if (!selected(i)) return line(t.optical.step, tint("divider"));
+    if (!selected(i)) return line(t.optical.step, solid("plain").edge);
     if (graded()) return line(t.optical.step, ink(right(i) ? "success" : "error"));
     return line(t.component.focus.width, ink("action"));
   };
+  // It can be pressed, so it shows a thin side, in the color of its line.
+  const under = (i: number, down: boolean) =>
+    !pilot()
+      ? undefined
+      : edge(i) + ", inset 0 -" + (raise().edge - (down && !graded() ? raise().travel : 0)) + "px 0 " +
+        (!selected(i) ? solid("plain").edge : graded() ? ink(right(i) ? "success" : "error") : ink("action"));
   const fill = (i: number) => {
     if (pilot()) return selected(i) && graded() && right(i) ? ink("correctSurface") : tint("tile");
     if (!selected(i)) return "transparent";
@@ -132,8 +138,12 @@ export function ChoiceList(props: Props) {
   };
   return (
     <RadioGroup axis="vertical" accessibilityLabel={props.prompt} style={{ gap: pilot() ? t.space[8] : t.space[4] }}>
-      {props.options.map((label, i) => (
+      {props.options.map((label, i) => {
+        const tap = pressing(() => (pilot() && !graded() ? raise().travel : 0));
+        const up = rejoice(() => pilot() && !props.silent && graded() && right(i) && selected(i), t.space[4]);
+        return (
         <Radio
+          {...tap.on}
           ref={(node) => {
             nodes[i] = node;
             props.optionRef?.(i, node);
@@ -180,15 +190,17 @@ export function ChoiceList(props: Props) {
           style={{
             minHeight: t.component.option.height,
             paddingHorizontal: t.space[12],
-            paddingVertical: t.space[8],
+            paddingTop: t.space[8],
+            paddingBottom: t.space[8] + (pilot() ? raise().edge : 0),
+            transform: [{ translateY: tap.sink }, { translateY: up }],
             gap: t.space[12],
             borderRadius: t.component.option.corner,
             borderCurve: "continuous",
             backgroundColor: fill(i),
-            boxShadow: edge(i),
+            boxShadow: under(i, tap.down()),
             transitionProperty: pilot() ? "background-color, box-shadow" : "background-color",
             transitionDuration:
-              graded() ? (pilot() && right(i) && !props.silent ? teach() : 0) : props.value === null ? 0 : respond(),
+              graded() ? (pilot() && right(i) && !props.silent ? teach() : 0) : tap.down() ? press(true) : props.value === null ? 0 : respond(),
           }}
           hoverStyle={{
             backgroundColor: pilot()
@@ -200,7 +212,7 @@ export function ChoiceList(props: Props) {
                 : ink("hover"),
           }}
           activeStyle={{ backgroundColor: pilot() ? (graded() ? fill(i) : over("tile", "pressed")) : ink("pressed") }}
-          focusVisibleStyle={{ boxShadow: ring(edge(i)) }}
+          focusVisibleStyle={{ boxShadow: ring(under(i, false)) }}
         >
           <View
             class="items-center justify-center"
@@ -252,7 +264,8 @@ export function ChoiceList(props: Props) {
             </Text>
           </If>
         </Radio>
-      ))}
+        );
+      })}
     </RadioGroup>
   );
 }

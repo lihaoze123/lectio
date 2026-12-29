@@ -1,11 +1,12 @@
-import { Canvas, Scroll, Text, View, effect, fontScale, inputModality, signal, windowSize, type JSX, type ScrollRef } from "nsh";
+import { Canvas, Scroll, Text, View, createAnimatedValue, effect, fontScale, inputModality, signal, untracked, windowSize, type JSX, type ScrollRef } from "nsh";
 import { Button, Popover } from "nsh/base";
 import { Action } from "../../src/ui/design/button";
 import { Disclosure } from "../../src/ui/design/disclosure";
-import { menuMotion, menuSurface, press, pressing } from "../../src/ui/design/motion";
+import { grow, menuMotion, menuSurface, onward, pop, press, pressing } from "../../src/ui/design/motion";
 import { SymbolIcon } from "../../src/ui/design/symbols";
-import { compact, depth, ink, over, reduced, ring, t, tint, tool, type } from "../../src/ui/design/theme";
+import { compact, depth, ink, mix, over, reduced, ring, solid, t, tint, tool, type } from "../../src/ui/design/theme";
 import { sentence } from "../../src/ui/design/type";
+import { side } from "./blocks";
 import { covered } from "./dock";
 import { Caption, Column, Panel, Row, beside, inset, lift, nav, panelPad, wide } from "./parts";
 import { PickBook, importer } from "./shelf";
@@ -60,11 +61,47 @@ function Bubble(props: { flow: Flow; step: Step }) {
   );
 }
 
+// The way from one node to the next. Once it was gone, it is blue.
+function Link(props: { index: number; gone: boolean; fresh: boolean }) {
+  const height = row() - size;
+  // A window moves down over the line, and the line stays where it is.
+  const edge = createAnimatedValue(props.fresh && !reduced() ? -height : 0);
+  if (props.fresh && !reduced()) void edge.timing(0, grow());
+  const line = (color: () => string) => (
+    <Canvas
+      accessible={false}
+      class="absolute left-0 top-0 w-full"
+      style={{ height, pointerEvents: "none" }}
+      draw={(c, { width }) => {
+        const from = width / 2 + swing(props.index - 1);
+        const to = width / 2 + swing(props.index);
+        c.lineWidth = t.space[4];
+        c.strokeStyle = color();
+        c.beginPath();
+        c.moveTo(from, 0);
+        c.bezierCurveTo(from, height / 2, to, height / 2, to, height);
+        c.stroke();
+      }}
+    />
+  );
+  return (
+    <View accessible={false} class="absolute left-0 w-full" style={{ top: -(row() - size) / 2, height, pointerEvents: "none" }}>
+      {line(() => tint("divider"))}
+      <If when={props.gone}>
+        <View class="absolute left-0 top-0 w-full" style={{ height, overflow: "hidden", transform: [{ translateY: edge }] }}>
+          <View class="w-full" style={{ height, transform: [{ translateY: edge.mul(-1) }] }}>{line(() => solid(1).edge)}</View>
+        </View>
+      </If>
+    </View>
+  );
+}
+
 function Node(props: {
   flow: Flow;
   step: Step;
   index: number;
-  first: boolean;
+  // The step before it in its section.
+  before?: Step;
   current: boolean;
   open: () => void;
 }) {
@@ -77,43 +114,31 @@ function Node(props: {
     const owed = done() ? flow.owed(step).length : 0;
     return owed ? owed + " 题不会" : "";
   };
+  const learnt = () => done() && (!note() || flow.again(step) === "reread");
   // The words stand on the side the path bends away from, where there is room.
   const left = () => swing(index) > 0;
   const margin = () => across() / 2 - Math.abs(swing(index)) - size / 2 - t.space[8];
   const hovered = signal(false);
-  const { down, on } = pressing();
+  const { down, on, sink } = pressing(() => t.pilot.block.sink);
   const focused = signal(false);
+  // Back from a step just finished: it answers, the way grows on, and the next one is ready.
+  const fresh = untracked(flow.fresh);
+  const goes = !!fresh && props.before?.id === fresh;
+  const scale = createAnimatedValue(1);
+  if (fresh === step.id) pop(scale, 0.16, onward.done);
+  else if (goes && untracked(() => props.current)) pop(scale, 0.1, onward.next);
   // The title is part of the target, but only the node answers. A row of gray
   // would turn the path into a list.
   const fill = () => {
     if (props.current) return ink(down() ? "actionPressed" : hovered() ? "actionTop" : "action");
-    const rest = done() && (!note() || flow.again(step) === "reread") ? "selected" : "experiment";
-    return down() ? over(rest, "pressed") : hovered() ? over(rest, "hover") : ink(rest);
+    const rest = learnt() ? solid(1).face : solid("quiet").face;
+    return down() ? mix(rest, tint("pressed")) : hovered() ? mix(rest, tint("hover")) : rest;
   };
-  const travel = () => (down() && !reduced() ? t.component.primary.travel : 0);
-  const edge = () =>
-    "inset 0 -" +
-    (t.component.primary.edge - travel()) +
-    "px 0 " +
-    (props.current ? ink("actionEdge") : tint("divider"));
+  const edge = () => side(props.current ? ink("actionEdge") : solid(learnt() ? 1 : "quiet").edge, down());
   return (
     <View class="justify-center" style={{ minHeight: row() }}>
-      <If when={!props.first}>
-        <Canvas
-          accessible={false}
-          class="absolute left-0 w-full"
-          style={{ top: -(row() - size) / 2, height: row() - size, pointerEvents: "none" }}
-          draw={(c, { width, height }) => {
-            const from = width / 2 + swing(index - 1);
-            const to = width / 2 + swing(index);
-            c.lineWidth = t.space[4];
-            c.strokeStyle = tint("divider");
-            c.beginPath();
-            c.moveTo(from, 0);
-            c.bezierCurveTo(from, height / 2, to, height / 2, to, height);
-            c.stroke();
-          }}
-        />
+      <If when={!!props.before}>
+        <Link index={index} gone={flow.isDone(props.before!) && (done() || props.current)} fresh={goes} />
       </If>
       <Popover
         style={{
@@ -174,8 +199,8 @@ function Node(props: {
                 borderCurve: "continuous",
                 backgroundColor: fill(),
                 boxShadow: focused() && inputModality() === "keyboard" ? ring(edge()) : edge(),
-                transform: [{ translateY: travel() }],
-                transitionProperty: "background-color, box-shadow, transform",
+                transform: [{ translateY: sink }, { scale }],
+                transitionProperty: "background-color, box-shadow",
                 transitionDuration: press(down()),
               }}
             >
@@ -502,11 +527,8 @@ const cover = () => (nav() === "dock" ? covered(true) + lift() : 0);
 
 // A tile of the path that points to the current one: same corner, same edge, in its color.
 function Recall(props: { up: boolean; right: number; above: number; onPress: () => void }) {
-  const { down, on } = pressing();
-  const travel = () => (down() && !reduced() ? t.component.primary.travel : 0);
-  const edge = () =>
-    "inset 0 0 0 " + t.optical.step + "px " + tint("divider") +
-    ", inset 0 -" + (t.component.primary.edge + t.optical.step - travel()) + "px 0 " + tint("divider");
+  const { down, on, sink } = pressing(() => t.pilot.block.sink);
+  const edge = () => "inset 0 0 0 " + t.optical.step + "px " + solid("plain").edge + ", " + side(solid("plain").edge, down());
   return (
     <Button
       testID="recall"
@@ -523,8 +545,8 @@ function Recall(props: { up: boolean; right: number; above: number; onPress: () 
         borderCurve: "continuous",
         backgroundColor: ink("floating"),
         boxShadow: edge(),
-        transform: [{ translateY: travel() }],
-        transitionProperty: "background-color, box-shadow, transform",
+        transform: [{ translateY: sink }],
+        transitionProperty: "background-color, box-shadow",
         transitionDuration: press(down()),
       }}
       hoverStyle={{ backgroundColor: over("floating", "hover") }}
@@ -587,6 +609,8 @@ function Path(props: {
     const top = at.y + room <= start(at.s) + height() ? start(at.s) : at.y - height() / 2;
     scroll?.scrollTo({ y: Math.max(0, top), animated });
   }
+  // Once shown it is over. Nothing plays again when the map is only looked at.
+  requestAnimationFrame(() => flow.fresh.set(undefined));
   let arrived = false;
   effect(() => {
     // Which place to open at: a section asked for, the step just finished, or the current one.
@@ -660,7 +684,7 @@ function Path(props: {
                 flow={flow}
                 step={step}
                 index={++index}
-                first={i === 0}
+                before={section.steps[i - 1]}
                 current={flow.next()?.id === step.id}
                 open={() => {
                   // The page moves only when the bubble would not fit under the node.

@@ -384,12 +384,18 @@
       },
       "end": {"$type": "dimension", "$value": "{pilot.gap.section}"}
     },
+    "raise": {
+      "$description": "能按下的按钮和选项露出的侧面，比方块薄。",
+      "edge": {"$type": "dimension", "$value": {"value": 3, "unit": "px"}},
+      "travel": {"$type": "dimension", "$value": {"value": 2, "unit": "px"}}
+    },
     "block": {
-      "$description": "能动的方块：正面平视，底下一条厚边，空位是凹槽。默认白色，要认出同一个对象时才用 1 到 5 号色。",
+      "$description": "能动的方块：正面平视，底下一条厚边，空位是凹槽。默认白色，要认出同一个对象时才用 1 到 5 号色。quiet 直接放在页面底色上。",
       "edge": {"$type": "dimension", "$value": {"value": 4, "unit": "px"}},
       "sink": {"$type": "dimension", "$value": {"value": 3, "unit": "px"}},
       "hop": {"$type": "dimension", "$value": {"value": 12, "unit": "px"}},
       "light": {
+        "quiet": {"face": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.960784, 0.960784, 0.952941], "hex": "#F5F5F3", "alpha": 1}}, "edge": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.839216, 0.839216, 0.827451], "hex": "#D6D6D3", "alpha": 1}}, "ink": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.109804, 0.109804, 0.117647], "hex": "#1C1C1E", "alpha": 1}}},
         "plain": {"face": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [1.0, 1.0, 1.0], "hex": "#FFFFFF", "alpha": 1}}, "edge": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.839216, 0.839216, 0.827451], "hex": "#D6D6D3", "alpha": 1}}, "ink": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.109804, 0.109804, 0.117647], "hex": "#1C1C1E", "alpha": 1}}},
         "1": {"face": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.796078, 0.866667, 0.980392], "hex": "#CBDDFA", "alpha": 1}}, "edge": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.603922, 0.729412, 0.92549], "hex": "#9ABAEC", "alpha": 1}}, "ink": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.137255, 0.290196, 0.509804], "hex": "#234A82", "alpha": 1}}},
         "2": {"face": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.894118, 0.839216, 0.968627], "hex": "#E4D6F7", "alpha": 1}}, "edge": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.756863, 0.658824, 0.890196], "hex": "#C1A8E3", "alpha": 1}}, "ink": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.341176, 0.235294, 0.486275], "hex": "#573C7C", "alpha": 1}}},
@@ -398,6 +404,7 @@
         "5": {"face": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.980392, 0.827451, 0.815686], "hex": "#FAD3D0", "alpha": 1}}, "edge": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.901961, 0.647059, 0.631373], "hex": "#E6A5A1", "alpha": 1}}, "ink": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.521569, 0.196078, 0.239216], "hex": "#85323D", "alpha": 1}}}
       },
       "dark": {
+        "quiet": {"face": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.203922, 0.203922, 0.219608], "hex": "#343438", "alpha": 1}}, "edge": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.133333, 0.133333, 0.145098], "hex": "#222225", "alpha": 1}}, "ink": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.960784, 0.960784, 0.964706], "hex": "#F5F5F6", "alpha": 1}}},
         "plain": {"face": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.282353, 0.282353, 0.298039], "hex": "#48484C", "alpha": 1}}, "edge": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.184314, 0.184314, 0.2], "hex": "#2F2F33", "alpha": 1}}, "ink": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.960784, 0.960784, 0.964706], "hex": "#F5F5F6", "alpha": 1}}},
         "1": {"face": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.203922, 0.313725, 0.486275], "hex": "#34507C", "alpha": 1}}, "edge": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.121569, 0.2, 0.321569], "hex": "#1F3352", "alpha": 1}}, "ink": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.827451, 0.886275, 1.0], "hex": "#D3E2FF", "alpha": 1}}},
         "2": {"face": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.321569, 0.247059, 0.419608], "hex": "#523F6B", "alpha": 1}}, "edge": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.207843, 0.156863, 0.27451], "hex": "#352846", "alpha": 1}}, "ink": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.901961, 0.835294, 0.984314], "hex": "#E6D5FB", "alpha": 1}}},

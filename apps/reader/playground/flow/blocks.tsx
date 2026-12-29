@@ -3,9 +3,9 @@
 // Read again since, it turns blue, and still waits for its check.
 import { Text, View, createAnimatedValue, inputModality, signal, type JSX } from "nsh";
 import { Button } from "nsh/base";
-import { press, pressing, teaching, wave } from "../../src/ui/design/motion";
+import { press, pressing, sprout, wave } from "../../src/ui/design/motion";
 import { SymbolIcon, type SymbolName } from "../../src/ui/design/symbols";
-import { compact, ink, over, reduced, ring, t, tint, tool } from "../../src/ui/design/theme";
+import { compact, ink, mix, ring, solid, t, tint, tool } from "../../src/ui/design/theme";
 import { sentence } from "../../src/ui/design/type";
 import type { Flow, Mark } from "./course";
 import type { Point } from "./outline";
@@ -13,9 +13,12 @@ import { Caption } from "./parts";
 
 const node = t.hit.touch + t.space[8];
 const glyph: Record<Mark, SymbolName> = { known: "check", missed: "reset", reread: "book", new: "book" };
-const fill = (mark: Mark) => (mark === "known" || mark === "reread" ? "selected" : "experiment");
+const learnt = (mark: Mark) => mark === "known" || mark === "reread";
+const fill = (mark: Mark) => (learnt(mark) ? solid(1).face : solid("quiet").face);
 const spoken: Record<Mark, string> = { known: "会", missed: "还不会", reread: "还不会", new: "没做过" };
-const edge = (travel = 0) => "inset 0 -" + (t.component.primary.edge - travel) + "px 0 " + tint("divider");
+/** The side of a block that has one color all over. */
+export const side = (color: string, down = false) => "inset 0 -" + (t.pilot.block.edge - (down ? t.pilot.block.sink : 0)) + "px 0 " + color;
+const edge = (mark: Mark, down = false) => side(learnt(mark) ? solid(1).edge : solid("quiet").edge, down);
 const face = (size: number) => ({
   width: size,
   height: size,
@@ -25,8 +28,8 @@ const face = (size: number) => ({
 
 // Laid over what was there before, one after the other in reading order.
 export function Turn(props: { index: number; count: number; still?: boolean; alone?: boolean; children: JSX.Element }) {
-  const shown = createAnimatedValue(props.still || reduced() ? 1 : 0);
-  if (!props.still && !reduced()) void shown.timing(1, teaching(wave(props.index, props.count)));
+  const shown = createAnimatedValue(props.still ? 1 : 0);
+  if (!props.still) sprout(shown, wave(props.index, props.count));
   return (
     <View class={props.alone ? undefined : "absolute left-0 top-0"} style={{ opacity: shown, transform: [{ scale: shown }] }}>
       {props.children}
@@ -34,15 +37,14 @@ export function Turn(props: { index: number; count: number; still?: boolean; alo
   );
 }
 
-// `raised` lies on a tray of its own gray.
-export function Block(props: { mark: Mark; size?: number; raised?: boolean }) {
+// Only what can be pressed shows a side. This one lies flat, on the page or on a gray `tray`.
+export function Block(props: { mark: Mark; size?: number; tray?: boolean }) {
   return (
     <View
       class="items-center justify-center"
       style={{
         ...face(props.size ?? node),
-        backgroundColor: props.raised && fill(props.mark) === "experiment" ? tint("tile") : ink(fill(props.mark)),
-        boxShadow: edge(),
+        backgroundColor: props.tray && !learnt(props.mark) ? tint("tile") : fill(props.mark),
       }}
     >
       <SymbolIcon name={glyph[props.mark]} active={props.mark !== "new"} />
@@ -108,10 +110,9 @@ export function Tile(props: { flow: Flow; point: Point; turn?: Turned; onPress: 
   const note = () =>
     !point.lesson && mark() === "missed" ? "样张没写讲义" : flow.own().said[point.id] === "reread" ? "看过了" : "";
   const hovered = signal(false);
-  const { down, on } = pressing();
+  const { down, on, sink } = pressing(() => t.pilot.block.sink);
   const focused = signal(false);
   const rest = () => fill(mark());
-  const travel = () => (down() && !reduced() ? t.component.primary.travel : 0);
   return (
     <Button
       testID={"learn-" + point.id}
@@ -129,10 +130,10 @@ export function Tile(props: { flow: Flow; point: Point; turn?: Turned; onPress: 
         class="items-center justify-center"
         style={{
           ...face(node),
-          backgroundColor: down() ? over(rest(), "pressed") : hovered() ? over(rest(), "hover") : ink(rest()),
-          boxShadow: focused() && inputModality() === "keyboard" ? ring(edge(travel())) : edge(travel()),
-          transform: [{ translateY: travel() }],
-          transitionProperty: "background-color, box-shadow, transform",
+          backgroundColor: down() ? mix(rest(), tint("pressed")) : hovered() ? mix(rest(), tint("hover")) : rest(),
+          boxShadow: focused() && inputModality() === "keyboard" ? ring(edge(mark(), down())) : edge(mark(), down()),
+          transform: [{ translateY: sink }],
+          transitionProperty: "background-color, box-shadow",
           transitionDuration: press(down()),
         }}
       >
@@ -157,12 +158,11 @@ export function Tiles(props: { children: JSX.Element }) {
 }
 
 // Named, but not to be pressed: what a review is about to ask, or what is known already.
-export function Named(props: { mark: Mark; title: string; small?: boolean }) {
-  const size = props.small ? t.space[32] : t.hit.touch;
+export function Named(props: { mark: Mark; title: string; tray?: boolean }) {
   return (
-    <View class="flex-row items-center" style={{ gap: props.small ? t.space[8] : t.space[12] }}>
-      <Block mark={props.mark} size={size} raised={!props.small} />
-      <Text style={{ ...(props.small ? t.type.nav : tool.content), color: ink("title"), flexShrink: 1 }}>{sentence(props.title)}</Text>
+    <View class="flex-row items-center" style={{ gap: t.space[8] }}>
+      <Block mark={props.mark} size={t.space[32]} tray={props.tray} />
+      <Text style={{ ...t.type.nav, color: ink("title"), flexShrink: 1 }}>{sentence(props.title)}</Text>
     </View>
   );
 }

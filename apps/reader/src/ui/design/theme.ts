@@ -30,6 +30,10 @@ export function mix(below: string, above: string) {
   return "#" + both.map((n) => n.toString(16).padStart(2, "0").toUpperCase()).join("");
 }
 export const quietMotion = signal(false);
+/** The side a button shows, and how much of it a press takes. */
+export const raise = () => (trial ? t.pilot.raise : t.component.primary);
+/** A color a thing is made of: its face, and the side under it. */
+export const solid = (hue: keyof typeof t.pilot.block.light) => t.pilot.block[colorScheme()][hue];
 export const reduced = () => reduceMotion() || quietMotion();
 export const narrowPreview = signal(false);
 export const isSmall = () => windowSize().width < t.window.medium;

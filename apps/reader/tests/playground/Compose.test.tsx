@@ -221,6 +221,9 @@ for (const width of [1120, 390])
     await rest(2800);
     expect(said()).toContain("挂到 5 下面");
     // Out of sight it stops where it stands.
+    // At twice the speed the next step could come before the page has scrolled away.
+    await app.press("insert-steps-tempo");
+    await app.press("insert-steps-tempo-1");
     await app.press("insert-steps-play");
     await until("4 和 5 都是红的");
     await app.scroll("specimen-scroll", -5000);

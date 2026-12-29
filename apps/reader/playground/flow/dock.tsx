@@ -3,9 +3,10 @@
 import { Text, View, createAnimatedValue, effect, platform, safeArea, signal, untracked, type JSX } from "nsh";
 import { Button } from "nsh/base";
 import { Action } from "../../src/ui/design/button";
-import { glide, press, pressing, rearrange } from "../../src/ui/design/motion";
+import { glide, hop, press, pressing, rearrange } from "../../src/ui/design/motion";
 import { SymbolIcon, type SymbolName } from "../../src/ui/design/symbols";
 import { Ground, depth, ink, ring, t, tint } from "../../src/ui/design/theme";
+import { slidingThumb } from "../../src/ui/design/thumb";
 import type { Flow, Tab } from "./course";
 import { dockHeight, lift, nav, railWidth, spot } from "./parts";
 
@@ -52,8 +53,18 @@ export function Spot(props: {
   bare?: boolean;
   onPress: () => void;
 }) {
-  const tap = pressing();
+  const tap = pressing(() => t.optical.limit);
   const lit = () => !!props.here && !props.bare;
+  // The icon of the place one goes to makes a small jump.
+  const up = createAnimatedValue(0);
+  let was = untracked(lit);
+  effect(() => {
+    const now = lit();
+    untracked(() => {
+      if (now && !was) hop(up, t.space[4]);
+      was = now;
+    });
+  });
   return (
     <Button
       testID={props.id}
@@ -70,15 +81,17 @@ export function Spot(props: {
         gap: t.space[4],
         borderRadius: nav() === "rail" ? t.radius.control : t.radius.experiment,
         borderCurve: "continuous",
-        backgroundColor: tap.down() ? ink("pressed") : lit() ? ink("selected") : "transparent",
+        backgroundColor: tap.down() && !lit() ? ink("pressed") : "transparent",
         transitionProperty: "background-color",
         transitionDuration: press(tap.down()),
       }}
-      hoverStyle={{ backgroundColor: ink(lit() ? "selected" : "hover") }}
-      activeStyle={{ backgroundColor: ink("pressed") }}
+      hoverStyle={{ backgroundColor: lit() ? "transparent" : ink("hover") }}
+      activeStyle={{ backgroundColor: lit() ? "transparent" : ink("pressed") }}
       focusVisibleStyle={{ boxShadow: ring() }}
     >
-      <SymbolIcon name={props.icon} active={props.here} />
+      <View style={{ transform: [{ translateY: up }, { translateY: tap.sink }] }}>
+        <SymbolIcon name={props.icon} active={props.here} />
+      </View>
       <If when={!props.bare}>
         <Text style={{ ...t.type.caption, color: ink(props.here ? "onSelected" : "secondary"), numberOfLines: 1 }}>{props.title}</Text>
       </If>
@@ -129,6 +142,7 @@ export function Dock(props: { flow: Flow; small: boolean; expand: () => void; ne
     });
   });
   const here = () => tabs().find((tab) => tab.id === flow.route().page);
+  const { Thumb, measure } = slidingThumb(() => tabs().findIndex((tab) => tab.id === flow.route().page));
   return (
     <View class="absolute left-0 right-0 bottom-0" style={{ pointerEvents: "box-none" }}>
     <Afloat height={covered(!!props.next && !small())}>
@@ -159,11 +173,14 @@ export function Dock(props: { flow: Flow; small: boolean; expand: () => void; ne
         <View class="flex-row" style={{ ...card(), ...(small() ? { padding: 0, borderRadius: t.radius.experiment } : {}), gap: t.space[4] }}>
           <If
             when={small()}
-            else={tabs().map((tab) => (
-              <View class="flex-1">
+            else={<>
+              <Thumb lit corner={t.radius.experiment} />
+              {tabs().map((tab, i) => (
+              <View class="flex-1" onLayout={measure(i)}>
                 <Spot id={"tab-" + tab.id} icon={tab.icon} title={tab.title} here={here()?.id === tab.id} onPress={() => flow.go(tab.id)} />
               </View>
-            ))}
+              ))}
+            </>}
           >
             <Spot id="tabs-open" icon={here()?.icon ?? "path"} title="展开导航" bare here onPress={props.expand} />
           </If>
@@ -199,10 +216,12 @@ export function RailFrame(props: { top?: JSX.Element; bottom?: JSX.Element; chil
 }
 export function Rail(props: { flow: Flow }) {
   const { flow } = props;
+  const { Thumb, measure } = slidingThumb(() => tabs().findIndex((tab) => tab.id === flow.route().page));
   return (
     <RailFrame>
-      {tabs().map((tab) => (
-        <View>
+      <Thumb lit />
+      {tabs().map((tab, i) => (
+        <View onLayout={measure(i)}>
           <Spot id={"tab-" + tab.id} icon={tab.icon} title={tab.title} here={flow.route().page === tab.id} onPress={() => flow.go(tab.id)} />
         </View>
       ))}

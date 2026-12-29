@@ -81,9 +81,13 @@ function First(props: { id: string; title: string; flow: Flow; points: Point[]; 
             gap: t.gap.block,
           }}
         >
-          <View testID={props.id + "-names"} class="flex-row flex-wrap" style={{ columnGap: t.space[32], rowGap: t.space[12] }}>
+          <View testID={props.id + "-names"} class="flex-row flex-wrap" style={{ rowGap: t.space[12] }}>
             <Each of={props.points.slice(0, shown)} key={(p) => p.id}>
-              {(p) => <Block mark={props.flow.mark(p().id)} title={p().title} />}
+              {(p) => (
+                <View style={{ width: compact() ? "50%" : "25%", paddingRight: t.space[8] }}>
+                  <Block tray mark={props.flow.mark(p().id)} title={p().title} />
+                </View>
+              )}
             </Each>
           </View>
           <If when={props.points.length > shown}>

@@ -385,7 +385,7 @@ function Known(props: { flow: Flow }) {
                           </View>
                         }
                       >
-                        <Named small mark="known" title={point.title} />
+                        <Named mark="known" title={point.title} />
                       </If>
                     </Turn>
                   </View>

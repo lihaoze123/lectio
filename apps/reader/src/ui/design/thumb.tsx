@@ -1,6 +1,6 @@
 import { View, createAnimatedValue, effect, signal } from "nsh";
-import { glide } from "./motion";
-import { depth, reduced, t, tint } from "./theme";
+import { glide, leap } from "./motion";
+import { depth, ink, reduced, t, tint } from "./theme";
 
 type Bounds = { x: number; y: number; width: number; height: number };
 
@@ -15,35 +15,43 @@ export function slidingThumb(active: () => number) {
     if (old && old.x === next.x && old.y === next.y && old.width === next.width && old.height === next.height) return;
     bounds.set({ ...bounds(), [index]: next });
   };
-  function Thumb(props: { inset?: number }) {
+  // `lit` is the blue ground of where one is, which leaps. The white one only slides.
+  function Thumb(props: { inset?: number; lit?: boolean; corner?: number }) {
+    const go = props.lit ? leap : glide;
     const inset = props.inset ?? 0;
-    const x = createAnimatedValue();
+    const [x, y] = [createAnimatedValue(), createAnimatedValue()];
     let shown: number | undefined;
     effect(() => {
       const box = bounds()[active()];
       if (!box) return;
       // A resize goes straight to place. Only a new choice travels.
-      if (shown === undefined || shown === active() || reduced()) x.set(box.x);
-      else glide(x, box.x);
+      if (shown === undefined || shown === active() || reduced()) {
+        x.set(box.x);
+        y.set(box.y);
+      } else {
+        go(x, box.x);
+        go(y, box.y);
+      }
       shown = active();
     });
     const box = () => bounds()[active()];
     return (
       <If when={!!box()}>
         <View
+          testID={props.lit ? "here" : undefined}
           accessible={false}
           class="absolute"
           style={{
             pointerEvents: "none",
             left: inset,
-            top: (box()?.y ?? 0) + inset,
+            top: inset,
             width: Math.max(0, (box()?.width ?? 0) - 2 * inset),
             height: Math.max(0, (box()?.height ?? 0) - 2 * inset),
-            transform: [{ translateX: x }],
-            borderRadius: Math.max(0, t.radius.control - inset),
+            transform: [{ translateX: x }, { translateY: y }],
+            borderRadius: props.corner ?? Math.max(0, t.radius.control - inset),
             borderCurve: "continuous",
-            backgroundColor: tint("thumb"),
-            boxShadow: depth("rest"),
+            backgroundColor: props.lit ? ink("selected") : tint("thumb"),
+            boxShadow: props.lit ? undefined : depth("rest"),
           }}
         />
       </If>

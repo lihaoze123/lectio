@@ -87,7 +87,7 @@ export type Route =
 
 // A long absence must not end in an endless round. What is left is offered again.
 export const reviewSize = 10;
-const fresh = (): Progress => ({ done: [], skipped: [], visits: {}, memory: {}, said: {}, knew: {}, order: [], rounds: {}, results: {} });
+const blank = (): Progress => ({ done: [], skipped: [], visits: {}, memory: {}, said: {}, knew: {}, order: [], rounds: {}, results: {} });
 
 // The specimen opens in the middle of the book, where a real reader would be:
 // everything before page replacement is finished, some days ago, and one question
@@ -97,7 +97,7 @@ function midway(today: number): Progress {
   const at = steps.findIndex((s) => s.id === "why");
   const done = steps.slice(0, at).map((s) => s.id);
   return {
-    ...fresh(),
+    ...blank(),
     done,
     last: done.at(-1),
     memory: Object.fromEntries(done.map((id) => [id, review(undefined, true, today - 3)])),
@@ -124,13 +124,15 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
   const query = signal("");
   // The step whose bubble the map should already show.
   const offered = signal<string | undefined>(undefined);
+  // What was just finished. The map shows it once, and forgets it.
+  const fresh = signal<string | undefined>(undefined);
   // The chapter on the map, and a section or a step to bring into view.
   const chapter = signal(0);
   const target = signal<string | undefined>(undefined);
   const book = () => books[active()];
   const steps = () => stepsOf(book());
   const step = (id: string) => steps().find((s) => s.id === id);
-  const own = () => progress()[book().id] ?? fresh();
+  const own = () => progress()[book().id] ?? blank();
   const change = (values: Partial<Progress>) => progress.set({ ...progress(), [book().id]: { ...own(), ...values } });
 
   // Questions answered anywhere count here too: a set is done when each of its
@@ -190,6 +192,7 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
   function finish(id: string) {
     if (own().said[id] === "unknown") change({ said: { ...own().said, [id]: "reread" } });
     if (own().done.includes(id)) return;
+    fresh.set(id);
     change({ done: [...own().done, id], memory: { ...own().memory, [id]: own().memory[id] ?? review(undefined, true, today()) } });
   }
   function skip(s: Step) {
@@ -414,6 +417,7 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
         const id = now.id.slice("set-".length);
         change({ results: { ...own().results, [id]: { right: right.filter(Boolean).length, total: right.length } } });
       }
+      if (now.kind === "step") fresh.set(now.id);
       patch({ finished: true });
     });
   }
@@ -486,6 +490,7 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
     files,
     lookUp,
     offered,
+    fresh,
     chapter,
     target,
     next,

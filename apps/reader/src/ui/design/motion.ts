@@ -1,7 +1,7 @@
 // Every duration, curve and spring of the design lives here. A component names
 // the reason something moves, and gets the timing that belongs to it.
 // scripts/check-motion.py keeps the numbers from growing back elsewhere.
-import { LayoutAnimation, cleanup, signal, type AnimatedValue } from "nsh";
+import { LayoutAnimation, cleanup, createAnimatedValue, effect, signal, untracked, type AnimatedValue } from "nsh";
 import { pilot, reduced, t } from "./theme";
 
 const m = t.pilot.motion;
@@ -20,14 +20,28 @@ export const press = (down: boolean) => ms(down ? m.respond.press : m.respond.re
 // A finger on a page that scrolls is reported only once it is clear that it does not
 // scroll. A quick tap goes down and up in the same instant, so being down lasts long
 // enough to be seen. Color and depth are no travel: reduced motion keeps them.
-export function pressing() {
+// `depth` is how far the face goes in. On the way back it comes up a little too far.
+export function pressing(depth: () => number = () => 0) {
   const down = signal(false);
+  const sink = createAnimatedValue(0);
+  let was = false;
+  let deep = 0;
+  effect(() => {
+    const now = down();
+    untracked(() => {
+      // It comes back as far as it went in, though it may be switched off by now.
+      if (now && !was) deep = reduced() ? 0 : depth();
+      if (now !== was && deep) push(sink, now, deep);
+      was = now;
+    });
+  });
   let since = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const stop = () => clearTimeout(timer);
   cleanup(stop);
   return {
     down,
+    sink,
     on: {
       onPressDown: () => {
         stop();
@@ -182,7 +196,43 @@ export const spring = (bounce: "soft" | "lively") => {
 export function push(value: AnimatedValue, down: boolean, depth: number) {
   if (reduced()) value.set(down ? depth : 0);
   else if (down) void value.timing(depth, { duration: press(true), easing });
-  else void value.spring(0, spring("lively"));
+  else if (depth) void value.timing(-depth / 2, { duration: press(false), easing }).then(({ finished }) => {
+    // A pixel or two needs the tight spring: the soft ones would trail for most of a second.
+    if (finished) void value.spring(0, { stiffness: m.settle.stiffness, damping: m.settle.damping });
+  });
+}
+/** Jumps once when it turns out right, and not when it is opened again. */
+export function rejoice(right: () => boolean, height: number) {
+  const up = createAnimatedValue(0);
+  let was = untracked(right);
+  effect(() => {
+    const now = right();
+    untracked(() => {
+      if (now && !was) hop(up, height);
+      was = now;
+    });
+  });
+  return up;
+}
+/** Goes to a new place inside its bounds, and leans into it. */
+export function leap(value: AnimatedValue, to: number) {
+  if (reduced()) value.set(to);
+  else void value.spring(to, spring("soft"));
+}
+/** Swells for a moment, `delay` after the page is there. */
+export function pop(value: AnimatedValue, by: number, delay = 0) {
+  if (reduced()) return;
+  setTimeout(() => void value.timing(1 + by, { duration: teach(), easing }).then(({ finished }) => {
+    if (finished) void value.spring(1, spring("lively"));
+  }), delay * pace());
+}
+/** What the reader finished answers first, then the way grows on from it, then the next one. */
+export const onward = { done: m.teach.come, way: 2 * m.teach.come, lasts: m.teach.push, next: 2 * m.teach.come + m.teach.push };
+export const grow = () => ({ duration: ms(onward.lasts), delay: ms(onward.way), easing: "easeInOut" as const });
+/** Comes up out of nothing, in its turn. */
+export function sprout(value: AnimatedValue, delay = 0) {
+  if (reduced()) value.set(1);
+  else setTimeout(() => void value.spring(1, spring("lively")), delay);
 }
 /** One small jump, for what turned out right. */
 export function hop(value: AnimatedValue, height: number, delay = 0) {

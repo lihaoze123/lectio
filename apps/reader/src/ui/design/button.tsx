@@ -2,7 +2,7 @@ import { signal, Text, View, type ViewRef } from "nsh";
 import { Button, Tooltip } from "nsh/base";
 import { Icon, type Glyph } from "../icons";
 import { press, pressing, tipMotion } from "./motion";
-import { compact, hit, ink, isSmall, pilot, reduced, ring, type Ink, type Shown, type Tint, t, tint } from "./theme";
+import { compact, hit, ink, isSmall, pilot, raise, reduced, ring, type Ink, type Shown, type Tint, t, tint } from "./theme";
 
 type Props = {
   id: string;
@@ -42,7 +42,7 @@ type Props = {
 
 // Pressing moves the face inside the hit area. Only the native button may commit.
 export function Action(props: Props) {
-  const { down, on } = pressing();
+  const { down, on, sink } = pressing(() => (props.disabled || !pilot() ? 0 : primary() ? raise().travel : t.optical.step));
   const held = () => (down() || props.show === "active") && !props.disabled;
   const off = () => pilot() && !!props.disabled;
   const primary = () => props.variant === "primary";
@@ -63,7 +63,7 @@ export function Action(props: Props) {
   const label = () =>
     raised() ? "onAction" : secondary() ? "onSelected" : props.disabled && filled() ? "secondary" : "title";
   const trailing = () => props.icon === "next" && !props.iconOnly;
-  const travel = () => (held() && !reduced() ? t.component.primary.travel : 0);
+  const travel = () => (held() && !reduced() ? raise().travel : 0);
   const small = () => (props.shell ? isSmall() : compact());
   const height = () => hit(large() ? t.component.primary.height : t.component.button.height, small());
   const pressed = () => (primary() ? tone("Pressed") : ink("pressed"));
@@ -73,7 +73,7 @@ export function Action(props: Props) {
     if (raised()) return tone("");
     return ink(secondary() ? "selected" : "hover");
   };
-  const edge = () => t.component.primary.edge - travel();
+  const edge = () => raise().edge - travel();
   // The translucent finish leaves the actual fill free to respond to hover/press.
   const finish = () =>
     held()
@@ -171,9 +171,10 @@ export function Action(props: Props) {
         style={{
           maxWidth: "100%",
           gap: t.component.button.gap,
-          transform: [{ translateY: primary() ? travel() : 0 }],
-          transitionProperty: "transform",
-          transitionDuration: press(held()),
+          transform: [{ translateY: props.show || !pilot() ? (primary() ? travel() : 0) : sink }],
+          ...(pilot() ? {} : { transitionProperty: "transform", transitionDuration: press(held()) }),
+          // The side is no part of the face, so the words stand in the middle of what is above it.
+          paddingBottom: primary() && pilot() ? raise().edge - t.optical.step : 0,
         }}
       >
         <If when={props.icon && !trailing()}>

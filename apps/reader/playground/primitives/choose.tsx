@@ -10,8 +10,8 @@ import {
 import { Checkbox, Radio, RadioGroup } from "nsh/base";
 import tick from "../../src/ui/icons/check.svg";
 import { Mark } from "../../src/ui/design/choice";
-import { respond, settle, teach } from "../../src/ui/design/motion";
-import { compact, depth, ink, over, reduced, ring, type Shown, t, tint, tool } from "../../src/ui/design/theme";
+import { press, pressing, rejoice, respond, settle, teach } from "../../src/ui/design/motion";
+import { compact, depth, ink, over, raise, reduced, ring, type Shown, solid, t, tint, tool } from "../../src/ui/design/theme";
 import { Bench, scaled, useTask, type Verdict } from "./kit";
 
 type TileProps = {
@@ -33,35 +33,44 @@ type TileProps = {
   onChange: (on: boolean) => void;
 };
 
-// An option stays where it is, so it lies flat: a hairline, never the shadow of
-// a piece that can be picked up. The chosen one has the blue edge of a held piece.
+// An option can be pressed and stays where it is: it shows a thin side, never the
+// shadow of a piece that can be picked up. The chosen one has the blue edge of a held piece.
 export function Tile(props: TileProps) {
-  const edge = () => {
+  const tap = pressing(() => (props.locked || props.plain ? 0 : raise().travel));
+  const thick = () => raise().edge - (tap.down() && !props.locked ? raise().travel : 0);
+  const up = rejoice(() => props.verdict === "right" && props.on, t.space[4]);
+  const edge = () => (props.plain ? line() : line() + ", inset 0 -" + thick() + "px 0 " + under());
+  const under = () =>
+    props.verdict && props.on ? ink(props.verdict === "right" ? "success" : "error") : props.aimed || (props.on && !props.locked) ? ink("action") : solid("plain").edge;
+  const line = () => {
     if (props.verdict && props.on)
       return "inset 0 0 0 " + t.optical.step + "px " + ink(props.verdict === "right" ? "success" : "error");
     if (props.aimed || (props.on && !props.locked))
       return "inset 0 0 0 " + t.component.focus.width + "px " + ink("action");
-    return "inset 0 0 0 " + t.optical.step + "px " + (props.plain ? "transparent" : tint("divider"));
+    return "inset 0 0 0 " + t.optical.step + "px " + (props.plain ? "transparent" : solid("plain").edge);
   };
   const won = () => props.verdict === "right" && props.on;
   const speed = () => respond();
   const shared = {
     class: "flex-row items-center",
     focusable: props.show ? false : undefined,
+    ...tap.on,
   };
   const style = () => ({
     minHeight: scaled(48),
     gap: t.space[12],
     justifyContent: props.centered ? ("center" as const) : ("flex-start" as const),
     paddingHorizontal: t.space[12],
-    paddingVertical: t.space[8],
+    paddingTop: t.space[8],
+    paddingBottom: t.space[8] + (props.plain ? 0 : raise().edge),
     borderRadius: t.radius.control,
     borderCurve: "continuous" as const,
+    transform: [{ translateY: tap.sink }, { translateY: up }],
     cursor: props.locked ? ("default" as const) : ("pointer" as const),
     backgroundColor: won() ? ink("correctSurface") : props.plain ? "transparent" : tint("tile"),
     boxShadow: edge(),
     transitionProperty: "background-color, box-shadow",
-    transitionDuration: won() ? teach() : speed(),
+    transitionDuration: won() ? teach() : tap.down() ? press(true) : speed(),
     ...(props.show ? { hover: hover(), active: active(), focus: focused() }[props.show] : {}),
   });
   const focused = () => ({ boxShadow: ring(edge()) });

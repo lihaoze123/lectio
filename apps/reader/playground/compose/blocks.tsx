@@ -1,10 +1,9 @@
 // Blocks in their slots, and how one row becomes the next: who comes, who has to
 // go, who moves up. Each is a course in time, worked out before anything moves.
-import { View, computed, createAnimatedValue, effect, platform, signal, untracked, type AnimatedNode, type ViewStyle } from "nsh";
+import { View, computed, signal, type AnimatedNode, type ViewStyle } from "nsh";
 import { Button } from "nsh/base";
-import { Haptics } from "nsh/mobile";
 import { Block, Slot, blockHeight, coloring } from "../../src/ui/design/block";
-import { act, hop, push, pressing, rests, sprung } from "../../src/ui/design/motion";
+import { act, pressing, rejoice, rests, sprung } from "../../src/ui/design/motion";
 import { ink, ring, t, tint } from "../../src/ui/design/theme";
 import { scaled } from "../primitives/kit";
 import { Sign, words, type Link } from "./link";
@@ -166,23 +165,8 @@ function Touched(props: { id: string; item: Item; link: Link; size: number; hue:
   const look = () => link.look(item.id);
   const live = () => !!link.press && (link.takes?.(item.id) ?? true);
   const locked = () => !!link.locked?.();
-  const sink = createAnimatedValue(0);
-  const up = createAnimatedValue(0);
-  const tap = pressing();
-  effect(() => {
-    const down = tap.down() && !locked();
-    untracked(() => push(sink, down, t.pilot.block.sink));
-  });
-  // It rejoices once, when it turns out to be right, and not when the page is opened again.
-  let was = untracked(look);
-  effect(() => {
-    const now = look();
-    if (now === "right" && was !== "right") {
-      hop(up, t.pilot.block.hop);
-      if (!platform.desktop) Haptics.notification("success");
-    }
-    was = now;
-  });
+  const tap = pressing(() => (locked() ? 0 : t.pilot.block.sink));
+  const up = rejoice(() => look() === "right", t.pilot.block.hop);
   const line = () => (look() === "picked" || look() === "lit" ? ink("action") : look() === "wrong" ? ink("error") : look() === "right" ? ink("success") : look() === "missed" ? ink("outline") : undefined);
   const block = () => (
     <View style={{ transform: [{ translateY: up }] }}>
@@ -193,7 +177,7 @@ function Touched(props: { id: string; item: Item; link: Link; size: number; hue:
         face={look() === "right" ? ink("correctSurface") : look() === "marked" ? tint("marker") : undefined}
         edge={look() === "right" ? ink("success") : undefined}
         line={line()}
-        sink={sink}
+        sink={tap.sink}
       >
         <Sign look={look()} at="corner" />
       </Block>

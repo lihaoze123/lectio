@@ -593,10 +593,10 @@ test("主操作在原地按入，移出立即复位，减少动态仅改变颜�
   const depth = () => app.viewStyle(id)!.boxShadow?.find((layer) => layer.inset && layer.y < 0)?.y;
   const start = app.texts("press-result");
   const rest = app.viewStyle(id)!.backgroundColor;
-  expect(depth()).toBe(-2);
+  expect(depth()).toBe(-3);
   await app.dragAndHold(id, { x: 160, y: 0 });
   expect(app.texts("press-result")).toEqual(start);
-  expect(depth()).toBe(-2);
+  expect(depth()).toBe(-3);
   await app.drop();
   expect(app.texts("press-result")).toEqual(start);
   await app.dragAndHold(id, { x: 1, y: 0 });
@@ -606,11 +606,11 @@ test("主操作在原地按入，移出立即复位，减少动态仅改变颜�
   const pressed = app.viewStyle(id)!.backgroundColor;
   expect(pressed === rest).toBe(false);
   await app.drop();
-  expect(depth()).toBe(-2);
+  expect(depth()).toBe(-3);
   expect(app.texts("press-result")).toEqual(["第 2 步，访问页面 2。"]);
   await app.press("motion-1");
   await app.dragAndHold(id, { x: 1, y: 0 });
-  expect(depth()).toBe(-2);
+  expect(depth()).toBe(-3);
   expect(app.viewStyle(id)!.backgroundColor).toBe(pressed);
   expect(app.layout(id)).toEqual(bounds);
   await app.drop();

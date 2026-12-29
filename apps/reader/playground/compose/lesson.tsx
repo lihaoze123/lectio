@@ -1,7 +1,8 @@
 // Draws what a lesson in its sandbox asks for. The lesson sends a tree of known
 // components and gets back presses. Answers and verdicts never leave this side.
-import { Text, View, batch, computed, effect, cleanup, inputModality, signal, untracked, type JSX, type Signal, type ViewRef, type ViewStyle } from "nsh";
+import { Text, View, batch, computed, effect, cleanup, inputModality, platform, signal, untracked, type JSX, type Signal, type ViewRef, type ViewStyle } from "nsh";
 import { Slider } from "nsh/base";
+import { Haptics } from "nsh/mobile";
 import { Action, StepActions } from "../../src/ui/design/button";
 import { Disclosure } from "../../src/ui/design/disclosure";
 import { explain, reading, respond } from "../../src/ui/design/motion";
@@ -645,6 +646,7 @@ export function QuestionPart(props: { id: string; reading: Reading; task: Questi
   const { room, roots, broken } = reading;
   const node = () => roots().filter((n) => n.type === "Question" && nameOf(n) === task.name);
   const run = behaviours[task.use](task, () => partsIn(node()), props.id, props.held);
+  felt(run);
   return (
     <Photos.Provider value={room.picture}>
     <Formulas.Provider value={inText(room)}>
@@ -681,6 +683,7 @@ function Asked(props: { node: Live; room: Room }) {
   const name = nameOf(node);
   const run = room.run(name, () => partsIn(node.kids()));
   if (!run) return <></>;
+  felt(run);
   return (
     <View style={{ paddingVertical: free.tool }}>
       <Tray
@@ -708,6 +711,17 @@ function Asked(props: { node: Live; room: Room }) {
       </Tray>
     </View>
   );
+}
+
+// A right answer is felt as well, once, when it is checked.
+function felt(run: { checked: () => boolean; passed: () => boolean }) {
+  let was = untracked(run.checked);
+  effect(() => {
+    const now = run.checked();
+    const right = run.passed();
+    if (now && !was && right && !platform.desktop) Haptics.notification("success");
+    was = now;
+  });
 }
 
 const thingOf = (node: Live): Thing => {
