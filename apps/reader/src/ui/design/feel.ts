@@ -8,6 +8,11 @@ export function landed() {
   if (!platform.desktop) Haptics.impact("light");
 }
 
+/** A finger that slides along some choices has come to the next one. */
+export function stepped() {
+  if (!platform.desktop) Haptics.selection();
+}
+
 /**
  * An answer is felt once, when it is checked: a right one and a wrong one are not the
  * same. `passed` is left open where there is neither, `tried` is false where the answer

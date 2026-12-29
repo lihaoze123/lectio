@@ -2,6 +2,7 @@
 // follows a drag and settles in the nearest step.
 import { PanResponder, Text, View, createAnimatedValue, effect, signal, type Signal } from "nsh";
 import { Radio, RadioGroup } from "nsh/base";
+import { stepped } from "./feel";
 import { glide, respond } from "./motion";
 import { compact, depth, ink, reduced, ring, scaled, t, tint } from "./theme";
 
@@ -37,7 +38,9 @@ export function Scale(props: { id: string; label: string; levels: readonly strin
   const follow = (d: number) => {
     const p = Math.max(0, Math.min((levels.length - 1) * size(), from + d));
     at.set(p);
-    props.value.set(Math.round(p / size()));
+    const to = Math.round(p / size());
+    if (to !== props.value()) stepped();
+    props.value.set(to);
   };
   let before = -1;
   const pan = PanResponder.create({

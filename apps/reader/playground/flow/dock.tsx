@@ -1,6 +1,6 @@
 // The way around the app where there is no side bar: a dock that floats under the thumb,
 // or a narrow rail on a tablet held wide. A lesson puts its own tools in the same place.
-import { Text, View, createAnimatedValue, effect, platform, safeArea, signal, untracked, type JSX } from "nsh";
+import { Text, View, createAnimatedValue, effect, platform, safeArea, signal, untracked, type JSX, type TouchProps } from "nsh";
 import { Action } from "../../src/ui/design/button";
 import { glide, rearrange } from "../../src/ui/design/motion";
 import { SymbolIcon, type SymbolName } from "../../src/ui/design/symbols";
@@ -118,7 +118,7 @@ export function Dock(props: { flow: Flow; small: boolean; expand: () => void; ne
     });
   });
   const here = () => tabs().find((tab) => tab.id === flow.route().page);
-  const { Thumb, measure } = slidingThumb(() => tabs().findIndex((tab) => tab.id === flow.route().page));
+  const { Thumb, over, track, stop } = slidingThumb(() => tabs().findIndex((tab) => tab.id === flow.route().page), (i) => flow.go(tabs()[i].id), small);
   return (
     <View class="absolute left-0 right-0 bottom-0" style={{ pointerEvents: "box-none" }}>
     <Afloat height={covered(!!props.next && !small())}>
@@ -146,14 +146,14 @@ export function Dock(props: { flow: Flow; small: boolean; expand: () => void; ne
             />
           </View>
         </If>
-        <View class="flex-row" style={{ ...card(), ...(small() ? { padding: 0, borderRadius: t.radius.experiment } : {}), gap: t.space[4] }}>
+        <View {...track} testID="dock" class="flex-row" style={{ ...card(), ...(small() ? { padding: 0, borderRadius: t.radius.experiment } : {}), gap: t.space[4] }}>
           <If
             when={small()}
             else={<>
               <Thumb lit corner={t.radius.experiment} />
               {tabs().map((tab, i) => (
-              <View class="flex-1" onLayout={measure(i)}>
-                <Spot id={"tab-" + tab.id} icon={tab.icon} title={tab.title} here={here()?.id === tab.id} onPress={() => flow.go(tab.id)} />
+              <View class="flex-1" {...stop(i)}>
+                <Spot id={"tab-" + tab.id} icon={tab.icon} title={tab.title} here={over() === i} onPress={() => flow.go(tab.id)} />
               </View>
               ))}
             </>}
@@ -170,7 +170,7 @@ export function Dock(props: { flow: Flow; small: boolean; expand: () => void; ne
 export const covered = (next = false) => (nav() === "dock" ? dockHeight() + (next ? spot() + t.space[8] : 0) : 0);
 
 // In the middle, where the thumb rests when a tablet is held by its sides.
-export function RailFrame(props: { top?: JSX.Element; bottom?: JSX.Element; children: JSX.Element }) {
+export function RailFrame(props: { track?: TouchProps; top?: JSX.Element; bottom?: JSX.Element; children: JSX.Element }) {
   return (
     <Ground.Provider value="sidebar">
       <View
@@ -184,7 +184,7 @@ export function RailFrame(props: { top?: JSX.Element; bottom?: JSX.Element; chil
         }}
       >
         <View class="absolute" style={{ top: safeArea().top + t.space[8], left: t.space[12], right: t.space[12] }}>{props.top}</View>
-        <View class="flex-1 justify-center" style={{ gap: t.space[8], pointerEvents: "box-none" }}>{props.children}</View>
+        <View {...props.track} class="flex-1 justify-center" style={{ gap: t.space[8], pointerEvents: "box-none" }}>{props.children}</View>
         <View class="absolute" style={{ bottom: Math.max(t.space[8], safeArea().bottom), left: t.space[12], right: t.space[12] }}>{props.bottom}</View>
       </View>
     </Ground.Provider>
@@ -192,13 +192,13 @@ export function RailFrame(props: { top?: JSX.Element; bottom?: JSX.Element; chil
 }
 export function Rail(props: { flow: Flow }) {
   const { flow } = props;
-  const { Thumb, measure } = slidingThumb(() => tabs().findIndex((tab) => tab.id === flow.route().page));
+  const { Thumb, over, track, stop } = slidingThumb(() => tabs().findIndex((tab) => tab.id === flow.route().page), (i) => flow.go(tabs()[i].id));
   return (
-    <RailFrame>
+    <RailFrame track={track}>
       <Thumb lit />
       {tabs().map((tab, i) => (
-        <View onLayout={measure(i)}>
-          <Spot id={"tab-" + tab.id} icon={tab.icon} title={tab.title} here={flow.route().page === tab.id} onPress={() => flow.go(tab.id)} />
+        <View {...stop(i)}>
+          <Spot id={"tab-" + tab.id} icon={tab.icon} title={tab.title} here={over() === i} onPress={() => flow.go(tab.id)} />
         </View>
       ))}
     </RailFrame>

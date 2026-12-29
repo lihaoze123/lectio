@@ -87,11 +87,13 @@ function Presses() {
 
 function Places() {
   const at = signal(0);
-  const { Thumb, measure } = slidingThumb(at);
+  const { Thumb, over, track, stop } = slidingThumb(at, at.set);
   return (
     <Panel id="lively-tabs">
       {() => (
         <View
+          {...track}
+          testID="lively-dock"
           class="flex-row w-full self-center"
           style={{
             maxWidth: t.container.sequence,
@@ -105,8 +107,8 @@ function Places() {
         >
           <Thumb lit corner={t.radius.experiment} />
           {tabs().map((tab, i) => (
-            <View class="flex-1" onLayout={measure(i)}>
-              <Spot id={"lively-tab-" + tab.id} icon={tab.icon} title={tab.title} here={at() === i} onPress={() => at.set(i)} />
+            <View class="flex-1" {...stop(i)}>
+              <Spot id={"lively-tab-" + tab.id} icon={tab.icon} title={tab.title} here={over() === i} onPress={() => at.set(i)} />
             </View>
           ))}
         </View>
