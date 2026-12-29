@@ -76,10 +76,10 @@ shapes! {
     Column { id: String, name: String, #[serde(default)] number: bool }
     Row { id: String, cells: Vec<String> }
     Table { id: String, label: String, r#use: Use, columns: Vec<Column>, rows: Vec<Row>, spots: Option<Spots> }
-    Sequence { id: String, items: Vec<Line>, spots: Option<Spots>, edit: Option<Vec<String>>, first: Option<Vec<String>>, on_edit: Option<Call> }
+    Sequence { id: String, items: Vec<Line>, reading: Option<usize>, spots: Option<Spots>, edit: Option<Vec<String>>, first: Option<Vec<String>>, on_edit: Option<Call> }
     /// `items` is the row as it stands. With `steps` the app has every row and plays the change.
     Block { id: String, text: String, name: String }
-    Blocks { id: String, slots: usize, #[serde(default)] slotted: bool, items: Vec<Block>, #[serde(default)] colored: bool, now: Option<usize>, steps: Option<Vec<Vec<Block>>>, about: Option<Vec<String>>, spots: Option<Spots> }
+    Blocks { id: String, slots: usize, #[serde(default)] slotted: bool, items: Vec<Block>, #[serde(default)] colored: bool, now: Option<usize>, steps: Option<Vec<Vec<Block>>>, about: Option<Vec<String>>, label: Option<String>, notes: Option<Vec<String>>, note: Option<String>, spots: Option<Spots> }
     Vertex { id: String, x: f64, y: f64, text: String, note: Option<String> }
     Edge { id: String, points: Vec<[f64; 2]>, label: Option<String>, label_at: Option<[f64; 2]>, #[serde(default)] dashed: bool, #[serde(default)] plain: bool }
     Plan { width: f64, height: f64, nodes: Vec<Vertex>, edges: Vec<Edge> }
@@ -218,6 +218,7 @@ impl Seen {
                 if (1..=12).contains(&b.slots)
                     && rows.iter().chain([&b.items]).all(|r| r.len() <= b.slots)
                     && (rows.is_empty() || now < rows.len())
+                    && b.notes.is_none_or(|n| n.len() == rows.len())
                 {
                     Ok(false)
                 } else {

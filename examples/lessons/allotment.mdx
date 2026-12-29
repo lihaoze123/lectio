@@ -1,4 +1,4 @@
-import { Blank, Blocks, Board, Box, Drawing, Feedback, Fill, Option, Pick, Pitfall, Point, Right, Sequence, Step, Steps, Text, Wrong, signal } from "lectio";
+import { Blank, Blocks, Board, Drawing, Feedback, Fill, Option, Pick, Pitfall, Point, Right, Sequence, Step, Steps, Wrong, signal } from "lectio";
 import { Queues, recent, replay } from "./frames.tsx";
 
 export const cycle = [1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4];
@@ -20,9 +20,9 @@ export const sets = [5, 6, 7, 8, 9, 10].map((n) => recent(reads, n, 5));
 <Board name="cycle">
   从第一圈读完的时候往下走，看两边差在哪里。
 
-  <Sequence id="visits" items={cycle} />
+  <Sequence id="visits" items={cycle} reading={Number(at.value)} />
 
-  <Queues of={[three.slice(3, 8), four.slice(3, 8)]} now={Number(at.value) - 4} />
+  <Queues of={[three.slice(3, 8), four.slice(3, 8)]} />
 
   <Steps value={at} play handout={["5"]}>
     <Step id="4" highlight={{ visits: ["4"] }}>第一圈读完，两边都缺页 4 次</Step>
@@ -60,12 +60,9 @@ export const sets = [5, 6, 7, 8, 9, 10].map((n) => recent(reads, n, 5));
 <Board name="window">
   往下走，看工作集怎么跟着变。点亮的是窗口。
 
-  <Sequence id="reads" items={reads} />
+  <Sequence id="reads" items={reads} reading={Number(now.value) - 4} />
 
-  <Box gap={8}>
-    <Text>工作集，{sets[Number(now.value) - 5].length} 页</Text>
-    <Blocks id="set" steps={sets} about={reads.slice(4)} colored name={(page) => `第 ${page} 页`} />
-  </Box>
+  <Blocks id="set" label="工作集" steps={sets} notes={sets.map((pages) => `${pages.length} 页`)} colored name={(page) => `第 ${page} 页`} />
 
   <Steps value={now} play handout={["5", "7", "10"]}>
     <Step id="5" highlight={{ reads: ["1", "2", "3", "4", "5"] }}>一直在翻目录，工作集是 1、2、3</Step>

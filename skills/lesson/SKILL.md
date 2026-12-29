@@ -185,9 +185,9 @@ export const runs = [1, 2, 3, 4].map((n) => ({ 遍数: n, 比较次数: n * 3 })
 <Chart id="runs" type="bar" data={runs} />
 ````
 
-`<Sequence>`　按顺序排的一串数或词，例如每次访问的页号。下面会标出第几个，从 1 数。下标从 0 开始的数组不要用它，用表格，或自己画。
+`<Sequence>`　按顺序排的一串数或词，例如每次访问的页号。下面会标出第几个，从 1 数。下标从 0 开始的数组不要用它，用表格，或自己画。`reading` 写读到第几个，那一个点亮，前面的变淡。
 
-`<Blocks>`　立在格子里的一排方块，一排里不能有重复的。`items` 是不动的一排，可以放进题目里点选。放在 `<Board>` 里写 `steps`，每一步给一排，和 `<Step>` 一样多，怎么从这一排变到下一排由应用演，不用写动画。`about` 写每一步说到哪一块。地方有限、空位也要看见时写 `slots`，格子会画出来。读者要认出谁是谁时加 `colored`。
+`<Blocks>`　立在格子里的一排方块，一排里不能有重复的。`items` 是不动的一排，可以放进题目里点选。放在 `<Board>` 里写 `steps`，每一步给一排，和 `<Step>` 一样多，怎么从这一排变到下一排由应用演，不用写动画。`about` 写每一步说到哪一块。地方有限、空位也要看见时写 `slots`，格子会画出来。读者要认出谁是谁时加 `colored`。`label` 是这一排叫什么。`notes` 每一步写一句结果，如 `缺页，共缺 5 次`，演到了才换上，所以跟着变的次数写在这里，不另放 `<Text>`。两排并着放时，应用先演没变的那排，再演有进出的。
 
 题目里的一排要跟着读者的选择变时，写 `slots` 和 `items`，不写 `steps`。`items` 一变，应用就演过去。这时方块只看不点，读者选错放重了也照样画。
 
@@ -267,7 +267,7 @@ import { Board, Pitfall } from "lectio";
 
 `<Steps>` 和 `<Step>`　一步步走。每步写一句话，`highlight` 写明这一步点亮哪份内容的哪几处。代码用行的记号，表格用 `行号-列号`，序列用第几个（从 1 数），图用图形的 `id`，自己写的组件用 `<Part>` 的 `id`。
 
-- 加上 `play`，读者可以让它自己往下走，也能调速。每步停多久由应用按字数算。连起来看才明白的过程才加，每步都要停下来想的不加。播放时应用先换字、点亮，等读者读完再动图，所以一步只做一件事，一句不超过 15 个字，一段演示不超过六步，再长就拆成两段。
+- 加上 `play`，读者可以让它自己往下走，也能调速。每步停多久由应用按字数算。连起来看才明白的过程才加，每步都要停下来想的不加。播放时应用先换字、点亮，约 1 秒后动图，动完再停一会儿，所以一步只做一件事，一句不超过 15 个字，一段演示不超过六步，再长就拆成两段。
 - `<Step show={…}>` 写这一步的图，不写就沿用上一步的。步骤不写 `id` 时，叫第几步，从 1 数，`handout` 里也这样写。
 - 几步的 `show` 用同一个组件画，应用会补出中间的过程，移动、变色、出现和消失都有。你只画每一步的样子。用 `map` 画的图形写 `key`，同一个东西每一步用同一个 `key`。`viewBox` 每一步要一样。
 - 图的一步里才出现的部位，只能在那一步点亮。
@@ -652,8 +652,8 @@ import { Blank, Feedback, Fill, Hint, Right, Wrong } from "lectio";
 <Table> id?: string; label?: string; use?: "lookup" | "compare"
 <Chart> id?: string; type?: "line" | "bar"; y?: string; caption?: string; data?: readonly Record<string, string | number>[]
 <Drawing> id?: string; alt: string; caption?: string
-<Sequence> id?: string; items: Signal<Word[]> | readonly Word[]; edit?: readonly Word[]; onChange?: (items: Word[]) => void
-<Blocks> id?: string; items?: readonly Word[]; steps?: readonly (readonly Word[])[]; about?: readonly Word[]; slots?: number; colored?: boolean; name?: (item: Word) => string
+<Sequence> id?: string; items: Signal<Word[]> | readonly Word[]; reading?: number; edit?: readonly Word[]; onChange?: (items: Word[]) => void
+<Blocks> id?: string; items?: readonly Word[]; steps?: readonly (readonly Word[])[]; about?: readonly Word[]; slots?: number; colored?: boolean; label?: string; notes?: readonly string[]; name?: (item: Word) => string
 <Pitfall> 没有属性
 <Example> 没有属性
 <Part> id: string | number; name: string; note?: string; width?: number; height?: number; onPress?: () => void

@@ -28,17 +28,27 @@ export const recent = (visits: number[], at: number, size: number) =>
 
 type Read = ReturnType<typeof replay>[number];
 
-// 同一串访问放进大小不同的页框，并排着看。每一步读一次，now 是第几步。
-export function Queues({ of, now }: { of: Read[][]; now: number }) {
+// 每读一次的结果。
+export const tally = ({ hit, faults }: Read) => `${hit ? "命中" : "缺页"}，共缺 ${faults} 次`;
+
+// 同一串访问放进大小不同的页框，并排着看。每一步读一次。
+export function Queues({ of }: { of: Read[][] }) {
   return (
     <Box direction="row" wrap gap={32}>
       {of.map((reads) => {
         const size = Math.max(...reads.map(({ queue }) => queue.length));
         return (
-          <Box key={size} gap={8} align="center">
-            <Text>{size} 个页框，缺页 {reads[now].faults} 次</Text>
-            <Blocks id={`frames${size}`} slots={size} steps={reads.map(({ queue }) => queue)} about={reads.map(({ page }) => page)} colored name={(page) => `第 ${page} 页`} />
-          </Box>
+          <Blocks
+            key={size}
+            id={`frames${size}`}
+            label={`${size} 个页框`}
+            slots={size}
+            steps={reads.map(({ queue }) => queue)}
+            about={reads.map(({ page }) => page)}
+            notes={reads.map(tally)}
+            colored
+            name={(page) => `第 ${page} 页`}
+          />
         );
       })}
     </Box>

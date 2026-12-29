@@ -112,7 +112,7 @@ export async function print(sdk: string, program: string, questions: Question[],
         if (type === "Example") return { type, props: { question: told(given.question), steps: (given.steps as string[]).map(told), result: told(given.result) }, children: [] };
         if (type === "Notes") return { type, props: { items: (given.items as string[]).map(told) }, children: [] };
         // Paper shows the row as it stands.
-        if (type === "Blocks") given = Object.fromEntries(Object.entries(given).filter(([name]) => !["steps", "about"].includes(name))) as typeof given;
+        if (type === "Blocks") given = Object.fromEntries(Object.entries(given).filter(([name]) => !["steps", "about", "notes"].includes(name))) as typeof given;
         const { spots, onPress: _, ...rest } = given as { spots?: { lit: string[] }; onPress?: unknown };
         return { type, props: { ...rest, ...(spots && { lit: spots.lit }) }, children: strip(children) };
       });

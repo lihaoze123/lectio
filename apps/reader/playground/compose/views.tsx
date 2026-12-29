@@ -48,10 +48,17 @@ register<TableThing>("table", {
   View: (props) => <Table {...props.thing} id={props.id} link={props.link} />,
 });
 
-export type SequenceThing = Thing & { kind: "sequence"; items: readonly { id: string; text: string }[] };
+export type SequenceThing = Thing & { kind: "sequence"; items: readonly { id: string; text: string }[]; /** The one being read, from 1. Those before it are over. */ reading?: number };
 register<SequenceThing>("sequence", {
   parts: (thing) => thing.items.map((item) => item.id),
-  View: (props) => (
+  stays: true,
+  View: (props) => {
+    const reading = () => props.thing.reading ?? 0;
+    const past = (i: number) => i + 1 < reading();
+    const link: Link = { ...props.link, look: (id) => (props.link.look(id) === "plain" && Number(id) === reading() ? "lit" : props.link.look(id)) };
+    return (
+    <Each of={[JSON.stringify(props.thing.items)]} key={String}>
+    {() => (
     <View testID={props.id} class="flex-row flex-wrap" style={{ gap: t.space[4] }}>
       {props.thing.items.map((item, i) => {
         const blank = props.link.blank?.(item.id);
@@ -67,16 +74,16 @@ register<SequenceThing>("sequence", {
                   part={item.id}
                   name={"第 " + (i + 1) + " 次"}
                   text={item.text}
-                  link={props.link}
+                  link={link}
                   sign="corner"
                   corner={t.radius.control}
-                  rest={props.loose ? ink("experiment") : tint("tile")}
+                  rest={past(i) ? undefined : props.loose ? ink("experiment") : tint("tile")}
                   class="flex-row items-center justify-center"
                   style={{ ...(blank ? { minWidth: cell, paddingHorizontal: t.space[8] } : { width: cell }), height: cell }}
                 >
                   {all.map((piece) =>
                     typeof piece === "string" ? (
-                      <Text style={{ ...tool.prompt, fontVariant: "tabular-nums", color: ink("title") }}>{piece}</Text>
+                      <Text style={{ ...tool.prompt, fontVariant: "tabular-nums", color: ink(past(i) ? "secondary" : "title") }}>{piece}</Text>
                     ) : (
                       piece.node()
                     ),
@@ -93,7 +100,10 @@ register<SequenceThing>("sequence", {
         );
       })}
     </View>
-  ),
+    )}
+    </Each>
+    );
+  },
 });
 
 // The compiler laid it out twice: the way it was written, and top to bottom for a phone.

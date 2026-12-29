@@ -76,7 +76,7 @@ export function checker(shapeText: string, wordText: string) {
     Film: (p) => (p.beats.length && p.beats.every((b: { frames: number[] }) => b.frames.every((i) => i < p.frames.length)) ? undefined : "步骤和画面对不上"),
     Blocks: (p) => {
       const rows: unknown[][] = p.steps ?? [];
-      return p.slots >= 1 && p.slots <= 12 && [...rows, p.items].every((row) => row.length <= p.slots) && (!rows.length || (p.now ?? 0) < rows.length) ? undefined : "格数和方块对不上";
+      return p.slots >= 1 && p.slots <= 12 && [...rows, p.items].every((row) => row.length <= p.slots) && (!rows.length || (p.now ?? 0) < rows.length) && (!p.notes || p.notes.length === rows.length) ? undefined : "格数和方块对不上";
     },
     Table: (p) => (p.rows.every((r: { cells: unknown[] }) => r.cells.length === p.columns.length) ? undefined : "每行的格数要和表头一样"),
     Chart: (p) => {

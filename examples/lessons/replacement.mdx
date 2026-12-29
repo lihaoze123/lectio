@@ -1,6 +1,6 @@
-import { Blocks, Board, Box, Chart, Feedback, Mark, Pick, Point, Right, Sequence, Step, Steps, Text, Wrong, signal } from "lectio";
+import { Blocks, Board, Chart, Feedback, Mark, Pick, Point, Right, Sequence, Step, Steps, Text, Wrong, signal } from "lectio";
 import { Clock } from "./clock.tsx";
-import { Full, Queues, faults, replay, worse } from "./frames.tsx";
+import { Full, Queues, faults, replay, tally, worse } from "./frames.tsx";
 
 export const visits = [1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5];
 export const three = replay(visits, 3);
@@ -37,13 +37,9 @@ export const mine = signal(visits);
 <Board name="fifo">
   往下走，看每次换出的是谁。最左边的那一页最早装入。
 
-  <Sequence id="visits" items={visits} />
+  <Sequence id="visits" items={visits} reading={Number(at.value)} />
 
-  <Blocks slots={3} steps={three.map(({ queue }) => queue)} about={visits} colored name={(page) => `第 ${page} 页`} />
-
-  <Box center>
-    <Text>缺页 {three[Number(at.value) - 1].faults} 次</Text>
-  </Box>
+  <Blocks slots={3} steps={three.map(({ queue }) => queue)} about={visits} notes={three.map(tally)} colored name={(page) => `第 ${page} 页`} />
 
   <Steps value={at} play handout={["8"]}>
     {three.map(({ page, hit, out }, i) => (
@@ -93,18 +89,18 @@ export const mine = signal(visits);
 <Board name="belady">
   从第 6 次往下走，看领先是怎么丢掉的。
 
-  <Sequence id="visits" items={visits} />
+  <Sequence id="visits" items={visits} reading={Number(both.value)} />
 
-  <Queues of={[three.slice(5), four.slice(5)]} now={Number(both.value) - 6} />
+  <Queues of={[three.slice(5), four.slice(5)]} />
 
   <Steps value={both} play handout={["9"]}>
     <Step id="6" highlight={{ visits: ["6"] }}>读完第 6 次，4 个页框少缺页两次</Step>
     <Step id="7" highlight={{ visits: ["7"] }}>读 5，3 个页框换出 4，4 个页框换出 1</Step>
-    <Step id="8" highlight={{ visits: ["8"] }}>读 1，3 个页框命中，4 个页框缺页，又换出 2</Step>
-    <Step id="9" highlight={{ visits: ["9"] }}>读 2，3 个页框命中，4 个页框又缺页，两边打平</Step>
+    <Step id="8" highlight={{ visits: ["8"] }}>读 1，3 个页框命中，4 个页框换出 2</Step>
+    <Step id="9" highlight={{ visits: ["9"] }}>读 2，又是这样，两边打平</Step>
     <Step id="10" highlight={{ visits: ["10"] }}>读 3，两边都缺页</Step>
     <Step id="11" highlight={{ visits: ["11"] }}>读 4，两边又都缺页</Step>
-    <Step id="12" highlight={{ visits: ["12"] }}>读 5，3 个页框命中，4 个页框再缺一次</Step>
+    <Step id="12" highlight={{ visits: ["12"] }}>读 5，3 个页框命中，4 个页框换出 1</Step>
   </Steps>
 </Board>
 

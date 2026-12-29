@@ -1,4 +1,4 @@
-import { Blocks, Box, Handout, Part, Screen, Text } from "lectio";
+import { Blocks, Box, Handout, Part, Screen, Sequence, Text } from "lectio";
 
 // 三个页框，依次读这 8 次。每读一次选一个动作，队伍照着变。
 export const visits = [2, 5, 3, 2, 6, 5, 2, 5];
@@ -41,20 +41,8 @@ export function Queueing({ moves }: { moves: string[] }) {
     <>
       <Screen>
         <Box gap={16}>
-          <Box gap={4} align="center">
-            <Text size="small">依次读</Text>
-            <Box direction="row" wrap gap={4}>
-              {visits.map((page, i) => (
-                <Box key={i} width={28} height={32} tone={i === moves.length ? "selected" : i < moves.length ? "plain" : "muted"} round="small" align="center" justify="center">
-                  <Text tone={i < moves.length ? "muted" : undefined}>{page}</Text>
-                </Box>
-              ))}
-            </Box>
-          </Box>
-          <Box gap={4} align="center">
-            <Text size="small">内存里的页，最左边的先走</Text>
-            <Blocks id="queue" slots={size} items={after(moves)} about={[visits[moves.length - 1] ?? ""]} name={(page) => `第 ${page} 页`} />
-          </Box>
+          <Sequence id="reads" items={visits} reading={moves.length + 1} />
+          <Blocks id="queue" label="内存里的页，左边先走" slots={size} items={after(moves)} about={[visits[moves.length - 1] ?? ""]} colored name={(page) => `第 ${page} 页`} />
           <Box gap={8}>
             {actions.map((row, i) => (
               <Box key={i} direction="row" gap={8}>

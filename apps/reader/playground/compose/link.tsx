@@ -3,8 +3,8 @@
 // never sees an answer.
 import { Image, Text, View, type JSX, type ViewStyle } from "nsh";
 import { Button } from "nsh/base";
-import { respond } from "../../src/ui/design/motion";
-import { hit, ink, mix, ring, t, tint } from "../../src/ui/design/theme";
+import { press, pressing, respond } from "../../src/ui/design/motion";
+import { hit, ink, mix, raise, ring, solid, t, tint } from "../../src/ui/design/theme";
 import check from "../../src/ui/icons/check.svg";
 import cross from "../../src/ui/icons/close.svg";
 
@@ -68,6 +68,8 @@ export function Part(props: {
   sign?: "left" | "right" | "corner";
   class?: string;
   corner?: number;
+  /** Something to act with, and not a place in what is read. It shows a side when it can be pressed. */
+  raised?: boolean;
   // What the part rests on when nothing is said about it.
   rest?: string;
   style?: ViewStyle;
@@ -79,14 +81,23 @@ export function Part(props: {
   const label = () =>
     props.name + (look() === "covered" ? "" : "，" + props.text) + words[look()];
   const live = () => !!link.press && (link.takes?.(props.part) ?? true);
+  const thick = () => !!props.raised && live();
+  const tap = pressing(() => (thick() && !link.locked?.() ? raise().travel : 0));
+  const side = () => {
+    const now = look();
+    const color = now === "picked" ? ink("action") : now === "wrong" ? ink("error") : now === "right" ? ink("success") : solid("plain").edge;
+    return (dress(now).edge ?? "inset 0 0 0 " + t.optical.step + "px " + color) + ", inset 0 -" + (raise().edge - (tap.down() ? raise().travel : 0)) + "px 0 " + color;
+  };
+  const line = () => (thick() ? side() : dress(look()).edge);
   const surface = (): ViewStyle => ({
     borderRadius: props.corner ?? t.radius.small,
     borderCurve: "continuous",
     ...props.style,
     backgroundColor: dress(look()).ground === "transparent" ? (props.rest ?? "transparent") : dress(look()).ground,
-    boxShadow: dress(look()).edge ?? "none",
+    boxShadow: line() ?? "none",
+    ...(thick() ? { paddingBottom: raise().edge, transform: [{ translateY: tap.sink }] } : {}),
     transitionProperty: "background-color, box-shadow",
-    transitionDuration: respond(),
+    transitionDuration: thick() && tap.down() ? press(true) : respond(),
   });
   // A covered part keeps its room, so nothing below moves when it opens.
   const body = () => (
@@ -119,6 +130,7 @@ export function Part(props: {
       accessibilityLabel={label()}
       selected={look() === "marked" || look() === "picked" || look() === "lit"}
       disabled={!!link.locked?.()}
+      {...tap.on}
       onPress={() => link.press!(props.part)}
       class="flex-row items-center"
       hitSlop={link.loose ? (hit(t.space[24]) - t.space[24]) / 2 : 0}
@@ -126,7 +138,7 @@ export function Part(props: {
       hoverStyle={{
         backgroundColor: look() === "plain" && !link.locked?.() ? (props.rest ? mix(props.rest, tint("hover")) : tint("hover")) : (surface().backgroundColor as string),
       }}
-      focusVisibleStyle={{ boxShadow: ring(dress(look()).edge) }}
+      focusVisibleStyle={{ boxShadow: ring(line()) }}
     >
       {body()}
     </Button>

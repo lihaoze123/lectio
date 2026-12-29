@@ -77,9 +77,9 @@ export const swapped = flip(straight, 7, 11);
   <Steps play handout={["3", "5"]}>
     <Step show={<Tree of={painted} />} highlight={["n7", "n2"]}>7 和 2 都是红的</Step>
     <Step highlight={["n14"]}>看叔叔 14，是黑的</Step>
-    <Step show={<Tree of={straight} />} highlight={["n2", "n7"]}>以 2 为轴左旋</Step>
+    <Step show={[<Tree of={painted} moved={5} to={2} />, <Tree of={straight} />]} highlight={["n5"]}>以 2 为轴左旋，5 改挂到 2 下面</Step>
     <Step show={<Tree of={swapped} />} highlight={["n7", "n11"]}>7 变黑，11 变红</Step>
-    <Step show={<Tree of={turnRight(swapped, 11)} />} highlight={["n7", "n11"]}>以 11 为轴右旋，修好了</Step>
+    <Step show={[<Tree of={swapped} moved={8} to={11} />, <Tree of={turnRight(swapped, 11)} />]} highlight={["n8"]}>以 11 为轴右旋，8 改挂到 11 下面</Step>
   </Steps>
 </Board>
 

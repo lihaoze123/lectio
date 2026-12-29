@@ -150,6 +150,8 @@ export const reached = (far: number) => solve(far, [0, 1], [0.42, 0.58]);
 // Eyes are in one place at a time. While a demonstration goes on by itself, the
 // words come first, then the picture moves, then it rests.
 export const reading = (words: string) => (400 + [...words].length * 120) / tempo();
+/** They do not have to be read to the end before anything moves. What is left is made up for afterwards. */
+export const lead = (words: string) => Math.min(reading(words), 1000 / tempo());
 // A whole set that is right lights up in reading order, within the longest beat.
 export function wave(index: number, count: number) {
   if (count < 2) return 0;

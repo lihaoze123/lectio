@@ -169,6 +169,10 @@ test("一排方块每一步给一排，写错时说清楚", async () => {
   const row = find(await first(lesson("slots={3} items={[2, 5, 2]} about={[2]}")), "Blocks");
   assert.deepEqual([row.slotted, row.items.map((x: any) => x.id), row.items.map((x: any) => x.text)], [true, ["2", "5", "2·2"], ["2", "5", "2"]]);
   assert.equal(find(await first(lesson("items={[1, 2]}")), "Blocks").slotted, undefined);
+  const told = find(await first(lesson('steps={[[1], [1, 2]]} label="队伍" notes={["一", "二"]}')), "Blocks");
+  assert.deepEqual([told.label, told.notes, told.note], ["队伍", ["一", "二"], "一"]);
+  await says(lesson('steps={[[1], [2]]} notes={["一"]}'), 6, /notes 要和 steps 一样多/);
+  await says(lesson('items={[1]} notes={["一"]}'), 6, /notes 要和 steps 一起写/);
   await says(lesson("items={[1, 1]}"), 6, /不能有两块一样的/);
   await says(lesson("steps={[[1]]}"), 6, /有 1 排，这块题板有 2 步/);
   await says(lesson("slots={1} steps={[[1], [1, 2]]}"), 6, /第 2 排有 2 块，slots 只有 1 格/);

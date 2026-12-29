@@ -5,7 +5,7 @@ import { Slider } from "nsh/base";
 import { Haptics } from "nsh/mobile";
 import { Action, StepActions } from "../../src/ui/design/button";
 import { Disclosure } from "../../src/ui/design/disclosure";
-import { explain, reading, respond, span } from "../../src/ui/design/motion";
+import { explain, lead, respond, span } from "../../src/ui/design/motion";
 import { Modes } from "../../src/ui/design/samples";
 import { Formulas, Heading, Section } from "../../src/ui/design/type";
 import { depth, ink, ring, t, tint, tool, type Ink } from "../../src/ui/design/theme";
@@ -47,6 +47,8 @@ type Room = {
   // Inside a question every part belongs to it.
   link?: Link;
   selected?: () => boolean;
+  /** Inside a box. */
+  deep?: boolean;
   /** The steps of the board on one clock, for what can be acted out. */
   clock?: Clock;
   /** Inside what the steps show: how a thing was in the picture before, and what is lit in it. */
@@ -485,6 +487,7 @@ function Draw(props: { node: Live; room: Room }) {
           text={p<string | undefined>("note") ?? ""}
           link={room.link ?? own}
           sign="corner"
+          raised={!!room.link}
           corner={t.radius.control}
           rest={tint("tile")}
           class="items-center justify-center"
@@ -532,7 +535,7 @@ function Draw(props: { node: Live; room: Room }) {
             backgroundColor: grounds[p<string>("tone") ?? "plain"](),
           }}
         >
-          {inside(p("tone") === "selected" || room.selected ? { selected: () => p("tone") === "selected" || (!p("tone") && !!room.selected?.()) } : {})}
+          {inside({ deep: true, ...(p("tone") === "selected" || room.selected ? { selected: () => p("tone") === "selected" || (!p("tone") && !!room.selected?.()) } : {}) })}
         </View>
       );
     }
@@ -633,7 +636,7 @@ function Going(props: { name: string; task: string; run: Run; room: Room }) {
         {walk.said()}
       </Text>
       <If when={!!walk.back}>
-        <Action id={props.name + "-back"} label="退回一步" onPress={() => walk.back?.()} />
+        <Action id={props.name + "-back"} label="上一步" onPress={() => walk.back?.()} />
       </If>
     </View>
   );
@@ -732,7 +735,8 @@ const thingOf = (node: Live) => thingFrom(node.type, node.props());
 function Shown(props: { node: Live; room: Room }) {
   const { node, room } = props;
   const spots = () => ((room.film?.lit(node.raw) ?? node.props()) as { spots?: { lit: string[]; leads: string[]; onPart: Call } }).spots;
-  const link: Link = room.link ?? {
+  // Deep inside what an author made, only the parts made there are answered with.
+  const link: Link = room.link && room.deep ? { look: () => "plain", blank: room.link.blank } : room.link ?? {
     look: (part) => (spots()?.lit.includes(part) ? "lit" : "plain"),
     takes: (part) => !!spots()?.leads.includes(part),
     press: (part) => room.send(spots()!.onPart, part),
@@ -793,7 +797,7 @@ function Course(props: { node: Live; room: Room; name: string; steps: Live }) {
         {() => (
           <View style={{ gap: t.gap.block }}>
             <Told id={id} texts={p().texts} now={it.now()} />
-            <Nodes of={node.kids()} room={{ ...room, name, first: undefined, clock: it, wait: () => (it.on() ? reading(p().texts[it.now()] ?? "") : 0) }} />
+            <Nodes of={node.kids()} room={{ ...room, name, first: undefined, clock: it, wait: () => (it.on() ? lead(p().texts[it.now()] ?? "") : 0) }} />
           </View>
         )}
       </Tray>

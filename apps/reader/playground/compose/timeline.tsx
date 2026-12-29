@@ -5,7 +5,7 @@ import { Slider, type SliderRef } from "nsh/base";
 import { Text, View, cleanup, createAnimatedValue, effect, inputModality, platform, signal, untracked, windowSize, type AnimatedValue, type Signal, type ViewRef } from "nsh";
 import { Haptics } from "nsh/mobile";
 import { Action, StepActions } from "../../src/ui/design/button";
-import { pause, reading, run as even, wind } from "../../src/ui/design/motion";
+import { lead, pause, reading, run as even, wind } from "../../src/ui/design/motion";
 import { compact, ink, reduced, ring, t, tint, tool } from "../../src/ui/design/theme";
 import { Tempo } from "./tempo";
 
@@ -17,7 +17,9 @@ export type Clock = {
   now: () => number;
   count: () => number;
   /** Every picture says how long it needs. The slowest one sets the pace. */
-  join: (name: string, acts: () => readonly Act[]) => void;
+  join: (name: string, acts: () => readonly Act[], hits?: () => readonly number[]) => void;
+  /** How long something only answers at this step, somewhere on the board. Whatever changes places comes after it. */
+  hits: (step: number) => number;
   lasts: (step: number) => number;
   /** How much slower than it would by itself, when the author said how long a step takes. */
   slower: (step: number) => number;
@@ -53,6 +55,7 @@ export function clock(props: {
   const now = signal(props.from);
   const acts = signal<Record<string, () => readonly Act[]>>({});
   const most = (step: number, of: (act: Act) => number) => Math.max(0, ...Object.values(acts()).map((all) => of(all()[step] ?? { lasts: 0 })));
+  const answers = signal<Record<string, () => readonly number[]>>({});
   const own = (step: number) => most(step, (act) => act.lasts);
   const lasts = (step: number) => (own(step) && props.times?.(step) ? props.times(step)! * 1000 : own(step));
   const slower = (step: number) => (own(step) ? lasts(step) / own(step) : 1);
@@ -179,11 +182,16 @@ export function clock(props: {
       if (!alive()) return;
       show(to);
       // Eyes are in one place at a time: the words first. In the middle of a step they have been read.
-      if (at <= to - 1 + 1e-3) await rest(untracked(() => reading(props.words(to))));
+      const fresh = at <= to - 1 + 1e-3;
+      if (fresh) await rest(untracked(() => lead(props.words(to))));
       if (!alive()) return;
       await act(to, mine);
       if (!alive()) return;
-      if (to < untracked(last)) await rest(untracked(() => pause(props.waits?.(to))));
+      if (to < untracked(last)) await rest(untracked(() => {
+        const left = fresh ? reading(props.words(to)) - lead(props.words(to)) : 0;
+        const said = props.waits?.(to);
+        return typeof said === "number" ? Math.max(pause(said), left) : pause() + left;
+      }));
       if (!alive()) return;
       at = to;
     }
@@ -203,7 +211,11 @@ export function clock(props: {
     value,
     now,
     count: props.count,
-    join: (name, of) => acts.update((all) => ({ ...all, [name]: of })),
+    join(name, of, hits) {
+      acts.update((all) => ({ ...all, [name]: of }));
+      if (hits) answers.update((all) => ({ ...all, [name]: hits }));
+    },
+    hits: (step) => Math.max(0, ...Object.values(answers()).map((of) => of()[step] ?? 0)),
     lasts,
     slower,
     here,

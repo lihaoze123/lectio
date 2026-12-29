@@ -1,17 +1,17 @@
 // Blocks in their slots, and how one row becomes the next: who comes, who has to
 // go, who moves up. Each is a course in time, worked out before anything moves.
-import { View, computed, createAnimatedValue, effect, signal, untracked, type AnimatedNode, type ViewStyle } from "nsh";
+import { Text, View, computed, createAnimatedValue, effect, signal, untracked, type AnimatedNode, type ViewStyle } from "nsh";
 import { Button } from "nsh/base";
 import { Block, Slot, blockHeight, coloring } from "../../src/ui/design/block";
 import { act, pressing, rejoice, rests, run, sprung } from "../../src/ui/design/motion";
-import { ink, reduced, ring, t, tint } from "../../src/ui/design/theme";
+import { ink, reduced, ring, t, tint, tool } from "../../src/ui/design/theme";
 import { scaled } from "../primitives/kit";
 import { Sign, words, type Link } from "./link";
 import type { Act } from "./timeline";
 import { register, type Thing } from "./views";
 
 type Item = { id: string; text: string; name: string };
-export type BlocksThing = Thing & { kind: "blocks"; slots: number; /** The places are drawn, and `items` may change. */ slotted?: boolean; items: readonly Item[]; colored?: boolean; now?: number; steps?: readonly (readonly Item[])[]; about?: readonly string[] };
+export type BlocksThing = Thing & { kind: "blocks"; slots: number; /** The places are drawn, and `items` may change. */ slotted?: boolean; items: readonly Item[]; colored?: boolean; now?: number; steps?: readonly (readonly Item[])[]; about?: readonly string[]; label?: string; /** What came of each step, told when it has come. */ notes?: readonly string[] };
 
 /** Where a block is. `x` counts slots, and `side` is 1 at the place beside them. `up` is in heights of a block. */
 type Pose = { x: number; side: number; up: number; seen: number; faded: number };
@@ -57,7 +57,9 @@ export function course(before: readonly string[], after: readonly string[], abou
     if (id === about && !comes.length) return { ...at(i), up: (t.pilot.block.hop / t.space[48]) * arc(part(time, 0, act.hop)) };
     return at(i);
   };
-  return { lasts, lands: comes.length ? lands : undefined, pose };
+  // It only answers: nothing comes, goes or moves.
+  const hit = !comes.length && !goes.length && !moved.length && lasts > 0;
+  return { lasts, lands: comes.length ? lands : undefined, tells: comes.length ? lands : lasts / 2, hit, pose };
 }
 
 type Point = [number, number];
@@ -114,15 +116,29 @@ register<BlocksThing>("blocks", {
     const row = () => props.thing.slots * pitch() - gap;
     // Without places to stand in it begins at the left, as the words do.
     const start = () => (props.thing.slotted ? Math.min((width() - row()) / 2, width() - row() - beside - pitch()) : 0);
+    const stands = () => (width() ? Math.max(0, start()) : 0);
     const all = computed(() => [...new Map(rows().flat().map((item) => [item.id, item])).values()]);
     // Whoever has been here keeps its color.
     const met = new Set<string>();
     const hue = () => {
-      for (const { id } of all()) met.add(id);
+      for (const { text } of all()) met.add(text);
       return props.thing.colored ? coloring([...met], !props.thing.steps && !!props.thing.slotted) : () => "plain" as const;
     };
-    const acts = computed(() => rows().map((row, i) => (i ? course(rows()[i - 1].map((x) => x.id), row.map((x) => x.id), about()[i], !!props.thing.slotted) : { lasts: 0, pose: () => away })));
-    if (props.clock && props.thing.steps) props.clock.join(props.id, () => acts() as readonly Act[]);
+    const courses = computed(() => rows().map((row, i) => (i ? course(rows()[i - 1].map((x) => x.id), row.map((x) => x.id), about()[i], !!props.thing.slotted) : { lasts: 0, lands: undefined, tells: 0, hit: false, pose: () => away })));
+    // Side by side, one row may answer while another changes. Eyes are in one place at a time.
+    const acts = computed(() => courses().map((it, i) => {
+      const late = it.hit || !it.lasts || !props.thing.steps ? 0 : (props.clock?.hits(i) ?? 0);
+      return late ? { ...it, lasts: it.lasts + late, lands: it.lands && it.lands + late, tells: it.tells + late, pose: (id: string, time: number) => it.pose(id, time - late) } : it;
+    }));
+    if (props.clock && props.thing.steps) props.clock.join(props.id, () => acts() as readonly Act[], () => courses().map((it) => (it.hit ? it.lasts : 0)));
+    /** What has come of it by now. */
+    const note = computed(() => {
+      const { notes } = props.thing;
+      const { clock } = props;
+      if (!notes || !clock) return undefined;
+      const at = acts().findLastIndex(({ lasts, tells }, i) => !i || clock.here() >= i - 1 + (lasts ? (clock.slower(i) * tells) / clock.lasts(i) : 1) - 1e-6);
+      return notes[Math.max(0, at)];
+    });
     /** What the clock makes of one block. */
     const follow = (id: string) => {
       const steps = acts();
@@ -151,9 +167,13 @@ register<BlocksThing>("blocks", {
         faded: node((p) => p.faded * 0.7),
       };
     };
-    const spoken = () => (props.thing.items.length ? "从左到右：" + props.thing.items.map((item) => item.name).join("、") : "都空着") + (props.thing.items.length < props.thing.slots ? "，空 " + (props.thing.slots - props.thing.items.length) + " 格" : "");
+    const spoken = () => (props.thing.label ? props.thing.label + "，" : "") + (props.thing.items.length ? "从左到右：" + props.thing.items.map((item) => item.name).join("、") : "都空着") + (props.thing.items.length < props.thing.slots ? "，空 " + (props.thing.slots - props.thing.items.length) + " 格" : "") + (note() ? "。" + note() : "");
     return (
-      <View onLayout={(e) => width.set(e.bounds.size.width)} accessible={plays()} accessibilityLabel={plays() ? spoken() : undefined} testID={props.id} style={{ width: whole(), maxWidth: "100%", ...(props.thing.slotted ? { alignSelf: "center" } : {}), height: blockHeight(size()) }}>
+      <View onLayout={(e) => width.set(e.bounds.size.width)} accessible={plays()} accessibilityLabel={plays() ? spoken() : undefined} testID={props.id} style={{ width: whole(), maxWidth: "100%", ...(props.thing.slotted ? { alignSelf: "center" } : {}), gap: t.gap.caption }}>
+        <If when={!!props.thing.label}>
+          <Text accessible={false} style={{ ...tool.content, marginLeft: stands(), color: ink("title") }}>{props.thing.label ?? ""}</Text>
+        </If>
+        <View accessible={false} style={{ height: blockHeight(size()) }}>
         <If when={width() > 0}>
           <If when={!!props.thing.slotted}>
             {Array.from({ length: props.thing.slots }, (_, i) => (
@@ -166,20 +186,24 @@ register<BlocksThing>("blocks", {
             {(item) => (
               <If when={plays()} else={
                 <View style={{ position: "absolute", top: 0, left: props.thing.items.findIndex((x) => x.id === item().id) * pitch() }}>
-                  <Touched id={props.id} item={item()} link={props.link} size={size()} hue={hue()(item().id)} />
+                  <Touched id={props.id} item={item()} link={props.link} size={size()} hue={hue()(item().text)} />
                 </View>
               }>
                 {() => {
                   const way = computed(() => follow(item().id));
                   return (
                     <View testID={props.id + "-" + item().id} accessible={false} style={{ position: "absolute", top: 0, left: 0, opacity: way().seen, transform: [{ translateX: way().x }, { translateY: way().y }] }}>
-                      <Block text={item().text} size={size()} hue={hue()(item().id)} faded={way().faded} />
+                      <Block text={item().text} size={size()} hue={hue()(item().text)} faded={way().faded} />
                     </View>
                   );
                 }}
               </If>
             )}
           </Each>
+        </If>
+        </View>
+        <If when={note() !== undefined}>
+          <Text accessible={false} testID={props.id + "-note"} style={{ ...tool.content, fontVariant: "tabular-nums", marginLeft: stands(), color: ink("title") }}>{note() ?? ""}</Text>
         </If>
       </View>
     );

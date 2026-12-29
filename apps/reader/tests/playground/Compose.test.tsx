@@ -407,14 +407,15 @@ for (const width of [1120, 320])
     expect(name("whole-sequence-4")).not.toContain("点");
     for (let i = 0; i < 9; i++) await app.press("fifo-steps-next");
     await app.waitFor("读 5，已经在内存里，先后不变");
-    await app.waitFor("缺页 9 次");
+    const note = (id: string) => app.texts(id + "-note").join("");
+    await app.waitUntil(() => note("fifo-blocks") === "命中，共缺 9 次");
     await app.press("fifo-visits-4");
     await app.waitFor("读 4，缺页，换出最早装入的 1");
     for (let i = 0; i < 3; i++) await app.press("belady-steps-next");
-    await app.waitFor("4 个页框，缺页 7 次");
+    await app.waitUntil(() => note("belady-frames4") === "缺页，共缺 7 次");
     for (let i = 0; i < 3; i++) await app.press("belady-steps-next");
-    await app.waitFor("4 个页框，缺页 10 次");
-    await app.waitFor("3 个页框，缺页 9 次");
+    await app.waitUntil(() => note("belady-frames4") === "缺页，共缺 10 次");
+    expect(note("belady-frames3")).toBe("命中，共缺 9 次");
     for (const id of ["belady-frames3", "belady-frames4"]) expect(right(app.layout(id)!)).toBeLessThanOrEqual(width);
     for (const task of lessons.replacement.manifest.questions) {
       const kind = task.name === "victim" ? "blocks-" : task.name === "next" ? "sequence-" : "table-";
@@ -450,6 +451,19 @@ test("一排方块怎么变成下一排：先来的等着，最左边的被挤�
   expect(course(["1", "2"], ["1"]).pose("2", 300).up).toBeGreaterThan(0);
 });
 
+test("两排并着时先演命中的，缺页的次数等新块落位才加", async () => {
+  const app = await start("whole");
+  const notes = () => ["belady-frames3-note", "belady-frames4-note"].map((id) => app.texts(id).join(""));
+  const bar = app.layout("belady-steps-bar-scrub")!;
+  const to = (u: number) => app.drag("belady-steps-bar-scrub", { x: ((u - 3) * (bar.width - 24)) / 6, y: 0 });
+  await to(1.08);
+  expect(notes()).toEqual(["缺页，共缺 7 次", "缺页，共缺 5 次"]);
+  await to(1.4);
+  expect(notes()).toEqual(["命中，共缺 7 次", "缺页，共缺 5 次"]);
+  await to(1.95);
+  expect(notes()).toEqual(["命中，共缺 7 次", "缺页，共缺 6 次"]);
+});
+
 test("进度条能停在一步的半路，再按下一步先把这一步走完，播放从这里接着走", async () => {
   const app = await start("whole");
   const told = () => app.texts("fifo-steps-label")[0];
@@ -465,7 +479,7 @@ test("进度条能停在一步的半路，再按下一步先把这一步走完�
   await app.press("fifo-steps-prev");
   expect(told()).toBe("读 4，缺页，换出最早装入的 1");
   for (let i = 0; i < 4; i++) await app.press("fifo-steps-next");
-  await app.waitFor("缺页 7 次");
+  await app.waitUntil(() => app.texts("fifo-blocks-note").join("") === "命中，共缺 7 次");
   expect(told()).toBe("读 1，已经在内存里，先后不变");
   await app.press("fifo-steps-play");
   await app.waitFor("读 2，已经在内存里，先后不变");

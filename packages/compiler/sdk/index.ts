@@ -14,7 +14,7 @@ export { computed, signal } from "@preact/signals";
 type Children = { children?: ComponentChildren };
 type At = { __at?: string };
 const host = (kind: string, props: object, children?: ComponentChildren) => h("x-lectio" as never, { p: { kind, ...props } } as never, children);
-const numbers = new Set("slots width height left top gap padding rotate min max step value time wait".split(" "));
+const numbers = new Set("slots reading width height left top gap padding rotate min max step value time wait".split(" "));
 const tones = ["plain", "tile", "muted", "action", "selected", "line"];
 const choices: Record<string, string[]> = {
   tone: tones,
@@ -300,8 +300,8 @@ export const Drawing = content<{ id?: string; alt: string; caption?: string } & 
   return host("Drawing", { id, label: p.alt ?? "", caption: p.caption, spots, at: p.__at }, p.children);
 });
 type Word = string | number;
-/** With `edit` the reader may put any of these in any place. `items` is then a signal, or comes with `onChange`. */
-export const Sequence = content<{ id?: string; items: readonly Word[] | Signal<Word[]>; edit?: readonly Word[]; onChange?: (items: Word[]) => void }>("Sequence", "items edit onChange", (p, id, spots) => {
+/** `reading` says which one is being read, from 1: it is lit, and those before it are over. With `edit` the reader may put any of these in any place. `items` is then a signal, or comes with `onChange`. */
+export const Sequence = content<{ id?: string; items: readonly Word[] | Signal<Word[]>; reading?: number; edit?: readonly Word[]; onChange?: (items: Word[]) => void }>("Sequence", "items reading edit onChange", (p, id, spots) => {
   const { items: given, edit } = p;
   const items = given instanceof Signal ? given.value : given;
   const first = useMemo(() => items.map(String), []);
@@ -320,7 +320,7 @@ export const Sequence = content<{ id?: string; items: readonly Word[] | Signal<W
     };
     return { edit: edit.map(String), first, onEdit: change };
   };
-  return host("Sequence", { id, items: items.map((x, i) => ({ id: String(i + 1), text: String(x) })), spots, ...more(), at: p.__at });
+  return host("Sequence", { id, items: items.map((x, i) => ({ id: String(i + 1), text: String(x) })), ...(p.reading !== undefined && { reading: p.reading }), spots, ...more(), at: p.__at });
 });
 
 /**
@@ -328,17 +328,19 @@ export const Sequence = content<{ id?: string; items: readonly Word[] | Signal<W
  * With `steps` there is a row for every `<Step>` of the board, and the app plays how one becomes the next:
  * who comes, who has to go and who moves up. `about` names the block each step speaks of.
  * With `slots` the places are drawn too, and `items` may change by themselves: the app plays that as well.
+ * `label` stands above the row. `notes` says under it what came of each step, and changes only when that has happened.
  * With `colored` every block keeps a color of its own, up to five of them.
  */
-export const Blocks = content<{ id?: string; items?: readonly Word[]; steps?: readonly (readonly Word[])[]; about?: readonly Word[]; slots?: number; colored?: boolean; name?: (item: Word) => string }>("Blocks", "items steps about slots colored name", (p, id, spots) => {
+export const Blocks = content<{ id?: string; items?: readonly Word[]; steps?: readonly (readonly Word[])[]; about?: readonly Word[]; slots?: number; colored?: boolean; label?: string; notes?: readonly string[]; name?: (item: Word) => string }>("Blocks", "items steps about slots colored label notes name", (p, id, spots) => {
   const step = Object.values(useContext(Here)?.value ?? {}).find((lamp) => lamp.step)?.step;
-  const { steps, about } = p;
+  const { steps, about, notes } = p;
   const wrong = (message: string) => (say(p.__at, "<Blocks> " + message), null);
   const rows = steps ?? (p.items && [p.items]);
   if (!Array.isArray(rows) || !rows.length || !rows.every(Array.isArray)) return wrong("要写 items={[1, 2, 3]}，或者写 steps，每一步一排，例如 steps={[[1], [1, 2]]}");
   if (steps && p.items) return wrong("的 items 和 steps 只写一个");
   if (steps && step && step.count !== steps.length) return wrong("的 steps 有 " + steps.length + " 排，这块题板有 " + step.count + " 步，要一样多");
   if (about && about.length !== rows.length) return wrong("的 about 要和 steps 一样多，现在是 " + about.length + " 和 " + rows.length);
+  if (notes && notes.length !== steps?.length) return wrong(steps ? "的 notes 要和 steps 一样多，现在是 " + notes.length + " 和 " + steps.length : "的 notes 要和 steps 一起写，每一步一句");
   const slots = p.slots ?? Math.max(1, ...rows.map((row) => row.length));
   const over = rows.findIndex((row) => row.length > slots);
   if (over >= 0) return wrong("第 " + (over + 1) + " 排有 " + rows[over].length + " 块，slots 只有 " + slots + " 格");
@@ -351,7 +353,7 @@ export const Blocks = content<{ id?: string; items?: readonly Word[]; steps?: re
     const before = row.slice(0, i).filter((y) => String(y) === String(x)).length;
     return { id: String(x) + (before ? "·" + (before + 1) : ""), text: String(x), name: p.name?.(x) ?? String(x) };
   };
-  return host("Blocks", { id, slots, ...(slotted && { slotted }), items: rows[now].map(called), ...(steps && { now, steps: rows.map((row) => row.map(called)) }), ...((steps || about) && { about: (about ?? []).map(String) }), ...(p.colored && { colored: true }), spots, at: p.__at });
+  return host("Blocks", { id, slots, ...(slotted && { slotted }), items: rows[now].map(called), ...(steps && { now, steps: rows.map((row) => row.map(called)) }), ...((steps || about) && { about: (about ?? []).map(String) }), ...(p.colored && { colored: true }), ...(p.label && { label: p.label }), ...(notes && { notes: notes.map(String), note: String(notes[now]) }), spots, at: p.__at });
 });
 
 /** The mistake readers make here, and why it is one. */
