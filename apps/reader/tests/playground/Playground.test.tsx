@@ -215,7 +215,8 @@ test("顶栏外观归焦后方向键不改选答案，点击正文恢复练习�
   await app.waitFor("theme-light");
   await app.keyboard.press("escape");
   await app.waitUntil(() => !app.shows("theme-light"));
-  expect(app.viewStyle("appearance")?.boxShadow?.some((s) => !s.inset)).toBe(true);
+  // The focus comes back a moment after the menu is gone.
+  await app.waitUntil(() => !!app.viewStyle("appearance")?.boxShadow?.some((s) => !s.inset));
   await app.keyboard.press("down");
   expect(app.enabled("answer-commit")).toBe(false);
   if (app.shows("theme-light")) {

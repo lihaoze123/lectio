@@ -1,5 +1,6 @@
 // A chart. The compiler laid it out twice, for a page and for a phone.
 import { Canvas, Text, View, signal, type AnimatedNode, type CanvasRenderingContext2D, type ViewRef } from "nsh";
+import { refuse } from "../../src/ui/design/motion";
 import { Tap } from "../../src/ui/design/tap";
 import { depth, hit, ink, ring, t, tint, tool, scaled } from "../../src/ui/design/theme";
 import { Captioned } from "../content/prose";
@@ -235,6 +236,7 @@ function Sheet(props: Shown<ChartThing>) {
       return { left: x * k() - w / 2, top: (bar ? (y + base) / 2 : y) * k() - h / 2, width: w, height: h };
     };
     const now = () => look(own.s, own.i);
+    const no = refuse(() => now() === "wrong");
     const name = () => (thing().series.length > 1 ? thing().series[own.s] + "，" : "") + thing().x + " " + thing().rows[own.i].id;
     return (
       <>
@@ -254,7 +256,7 @@ function Sheet(props: Shown<ChartThing>) {
             accessible={false}
             class="absolute items-center justify-center"
             // Across from the value, which it must not cover.
-            style={{ left: plot().dots[own.s][own.i].x * k() - t.space[12], top: plot().dots[own.s][own.i].y * k() + (plot().dots[own.s][own.i].below ? -t.space[32] - t.space[4] : t.space[12]), width: t.space[24], height: t.space[24], borderRadius: t.space[12], backgroundColor: tint("tile"), pointerEvents: "none" }}
+            style={{ left: plot().dots[own.s][own.i].x * k() - t.space[12], top: plot().dots[own.s][own.i].y * k() + (plot().dots[own.s][own.i].below ? -t.space[32] - t.space[4] : t.space[12]), width: t.space[24], height: t.space[24], borderRadius: t.space[12], backgroundColor: tint("tile"), pointerEvents: "none", transform: [{ translateX: no }] }}
           >
             <Sign look={now()} at="middle" />
           </View>

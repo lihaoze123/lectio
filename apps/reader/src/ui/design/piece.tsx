@@ -3,7 +3,7 @@ import { PanResponder, Text, View, createAnimatedValue, effect, keymap, signal, 
 import { Button } from "nsh/base";
 import type { Hue } from "./block";
 import { Mark } from "./choice";
-import { glide, press, pressing, rejoice, respond, settle, teach } from "./motion";
+import { glide, press, pressing, refuse, rejoice, respond, settle, teach } from "./motion";
 import type { Verdict } from "./option";
 import { depth, digit, ink, mix, reduced, ring, scaled, type Shown, solid, t, tint, tool } from "./theme";
 
@@ -129,6 +129,7 @@ export function Piece(props: PieceProps) {
     props.centered ? t.pilot.block.hop : t.space[4],
     () => props.turn?.() ?? 0,
   );
+  const no = refuse(() => verdict() === "wrong");
   const color = () => solid(props.hue ?? "plain");
   const face = () => (won() && !props.hue ? ink("correctSurface") : color().face);
   const rim = () => (verdict() ? ink(won() ? "success" : "error") : props.held() ? ink("action") : undefined);
@@ -151,7 +152,7 @@ export function Piece(props: PieceProps) {
         width: props.box().w,
         height: props.box().h,
         zIndex: up() ? 2 : 1,
-        transform: [{ translateX: x }, { translateY: y }, { translateY: tap.sink }, { translateY: jump }],
+        transform: [{ translateX: x }, { translateY: y }, { translateY: tap.sink }, { translateY: jump }, { translateX: no }],
       }}
     >
       <Button

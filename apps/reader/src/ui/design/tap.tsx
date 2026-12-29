@@ -3,7 +3,7 @@
 // decided here, once. Whoever uses it gives it a place, a size and what lies in it.
 import { inputModality, signal, type AnimatedNode, type JSX, type ViewRef, type ViewStyle } from "nsh";
 import { Button } from "nsh/base";
-import { press, pressing } from "./motion";
+import { press, pressing, refuse } from "./motion";
 import { SymbolIcon, type SymbolName } from "./symbols";
 import { hit, mix, raise, ring, solid, t, tint } from "./theme";
 
@@ -37,6 +37,8 @@ export type TapProps = {
   label: string;
   onPress?: () => void;
   selected?: boolean;
+  /** It turned out to be the wrong one, and says so once. */
+  wrong?: boolean;
   /** One of several to choose from, in a group that moves among them by the arrow keys itself. */
   checked?: boolean;
   expanded?: boolean;
@@ -70,6 +72,7 @@ export function Tap(props: TapProps) {
   const raised = props.raised;
   const still = () => !!props.disabled;
   const { down, on, sink } = pressing(() => (still() || !raised ? 0 : dip(raised)));
+  const no = refuse(() => !!props.wrong);
   const hovered = signal(false);
   const focused = signal(false);
   const held = () => down() && !still();
@@ -119,7 +122,7 @@ export function Tap(props: TapProps) {
           : {
               backgroundColor: held() && answers() ? washed(props.rest, "pressed") : (props.rest ?? "transparent"),
               boxShadow: line() ?? "none",
-              ...(raised ? { transform: [{ translateY: sink }] } : {}),
+              ...(raised || props.wrong !== undefined ? { transform: [{ translateY: sink }, { translateX: no }] } : {}),
               ...(raised === "card" ? { paddingBottom: thickness(raised) } : {}),
               transitionProperty: "background-color, box-shadow",
               transitionDuration: press(held()),

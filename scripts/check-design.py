@@ -23,6 +23,7 @@ RULES = [
 # 页面和教具不碰底层控件，也不自己决定悬停和按下的样子。只有排版用的 TextView 例外。
 PLAIN = {"TextView"}
 OWN = [
+    (r"\bHaptics\b", "自写震动，请用 feel.ts"),
     (r"\b(?:hoverStyle|activeStyle)=", "自定悬停或按下的样子"),
     (r"(?<![\w-])(?:hover|active):[a-z]", "用类名自定悬停或按下的样子"),
     (r"role=[\"{'\s]*(?:button|checkbox|switch|slider|tab|menuitem)\b", "用普通视图拼控件"),
@@ -90,7 +91,7 @@ for name, bad in [
     assert problems(name, bad), bad
 for name, good in [("piece.tsx", "void settle(x, 0)"), ("a.tsx", "transitionDuration: respond()"), ("a.tsx", "glide(x, 0)")]:
     assert not problems(name, good), good
-for bad in ['import { Button, TextView } from "nsh/base";', "<View hoverStyle={{}} />", '<View role="button" />', 'class="p-2 hover:bg-muted"']:
+for bad in ['Haptics.impact("light")', 'import { Button, TextView } from "nsh/base";', "<View hoverStyle={{}} />", '<View role="button" />', 'class="p-2 hover:bg-muted"']:
     assert controls(bad), bad
 for good in ['import { TextView, type InputRef } from "nsh/base";', '<View role="image" />', "const hover = () => 1;"]:
     assert not controls(good), good

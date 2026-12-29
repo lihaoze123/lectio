@@ -126,6 +126,7 @@ export function Part(props: {
       id={props.id}
       label={label()}
       selected={look() === "marked" || look() === "picked" || look() === "lit"}
+      wrong={look() === "wrong"}
       disabled={!!link.locked?.()}
       onPress={() => link.press!(props.part)}
       wash={look() === "plain"}

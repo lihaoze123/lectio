@@ -1,6 +1,7 @@
 // Where the reader writes: a blank in a sentence, or a sheet for a few lines.
 import { signal, type InputRef, type TextStyle } from "nsh";
 import { Input } from "nsh/base";
+import { refuse } from "./motion";
 import { outline } from "./tap";
 import { depth, ink, scaled, t, tint, tool } from "./theme";
 
@@ -25,6 +26,7 @@ export function Blank(props: {
   nodeRef?: (node: InputRef) => void;
 }) {
   const focused = signal(false);
+  const no = refuse(() => props.verdict === "wrong");
   const line = () => {
     const color = props.verdict ? ink(props.verdict === "right" ? "success" : "error") : focused() ? ink("action") : tint("divider");
     return outline(color, focused() ? t.component.focus.width : t.optical.step);
@@ -56,6 +58,7 @@ export function Blank(props: {
         borderRadius: props.corner ?? t.radius.control,
         borderCurve: "continuous",
         boxShadow: line(),
+        transform: [{ translateX: no }],
       }}
     />
   );

@@ -1,6 +1,7 @@
 // A picture an author drew as SVG. The compiler turned it into plain paths, and
 // every shape with an id became a part. Colors are ours, so states keep meaning.
 import { Canvas, Scroll, Text, View, colorScheme, signal, untracked, type AnimatedNode, type CanvasRenderingContext2D } from "nsh";
+import { refuse } from "../../src/ui/design/motion";
 import { Tap } from "../../src/ui/design/tap";
 import { hit, ink, t, tint, tool, type Ink, type Tint, scaled } from "../../src/ui/design/theme";
 import { Action } from "../../src/ui/design/button";
@@ -332,6 +333,7 @@ function Sheet(props: Shown<DrawingThing>) {
       const small = Math.min(w, h) * k() < 2 * chip;
       return small ? [x + w / 2 + t.optical.limit / k(), y - h / 2 - t.optical.limit / k()] : [x + w * 0.4, y - h * 0.4];
     };
+    const no = refuse(() => look(id) === "wrong");
     return (
       <>
         <If when={takes(id)}>
@@ -362,6 +364,7 @@ function Sheet(props: Shown<DrawingThing>) {
               borderRadius: chip / 2,
               backgroundColor: tint("tile"),
               pointerEvents: "none",
+              transform: [{ translateX: no }],
             }}
           >
             <Sign look={look(id)} at="middle" />

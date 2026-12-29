@@ -100,6 +100,7 @@ export function MarkText() {
                   text + (on() ? "已标记" : "未标记") + (missed() ? "，漏标" : wrong() ? "，不该标" : "")
                 }
                 selected={on()}
+                wrong={wrong()}
                 disabled={checked()}
                 onPress={() => paint(i, !on())}
                 wash={!on()}

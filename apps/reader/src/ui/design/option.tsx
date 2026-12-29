@@ -3,7 +3,7 @@ import { Image, Text, View, type JSX } from "nsh";
 import { Checkbox, Radio, RadioGroup } from "nsh/base";
 import tick from "../icons/check.svg";
 import { Mark } from "./choice";
-import { press, pressing, rejoice, respond, teach } from "./motion";
+import { press, pressing, refuse, rejoice, respond, teach } from "./motion";
 import { ink, over, raise, ring, scaled, type Shown, solid, t, tint, tool } from "./theme";
 
 export type Verdict = "right" | "wrong" | undefined;
@@ -32,6 +32,7 @@ export function Option(props: OptionProps) {
   const tap = pressing(() => (props.locked || props.plain ? 0 : raise().travel));
   const thick = () => raise().edge - (tap.down() && !props.locked ? raise().travel : 0);
   const up = rejoice(() => props.verdict === "right" && props.on, t.space[4]);
+  const no = refuse(() => props.verdict === "wrong" && props.on);
   const edge = () => (props.plain ? line() : line() + ", inset 0 -" + thick() + "px 0 " + under());
   const under = () =>
     props.verdict && props.on ? ink(props.verdict === "right" ? "success" : "error") : props.aimed || (props.on && !props.locked) ? ink("action") : solid("plain").edge;
@@ -58,7 +59,7 @@ export function Option(props: OptionProps) {
     paddingBottom: t.space[8] + (props.plain ? 0 : raise().edge),
     borderRadius: t.radius.control,
     borderCurve: "continuous" as const,
-    transform: [{ translateY: tap.sink }, { translateY: up }],
+    transform: [{ translateY: tap.sink }, { translateY: up }, { translateX: no }],
     cursor: props.locked ? ("default" as const) : ("pointer" as const),
     backgroundColor: won() ? ink("correctSurface") : props.plain ? "transparent" : tint("tile"),
     boxShadow: edge(),

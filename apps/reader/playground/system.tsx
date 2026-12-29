@@ -7,7 +7,7 @@ import { depth, ink, t, tool, scaled } from "../src/ui/design/theme";
 import { slidingThumb } from "../src/ui/design/thumb";
 import { Heading, Paragraph, Section } from "../src/ui/design/type";
 import { Touched } from "./compose/blocks";
-import { felt } from "./compose/lesson";
+import { felt } from "../src/ui/design/feel";
 import type { Look } from "./compose/link";
 import { Tile, Tiles } from "./flow/blocks";
 import { createFlow } from "./flow/course";
@@ -42,7 +42,7 @@ export function MotionSystem() {
       <Section title="落定">
         <Paragraph markdown="读者做的事有了结果，只有这一样轻弹一次。拖动后松手，它落进框里。" />
         <Loose />
-        <Paragraph markdown="答对时，选中的那一个跳一下，手机轻震一次。答错时不动。" />
+        <Paragraph markdown="答对时，选中的那一个跳一下。答错时，它左右晃两下，晃完才说为什么。手机上两种震动不一样。" />
         <Option />
         <Cube />
       </Section>

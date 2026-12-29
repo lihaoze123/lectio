@@ -1,7 +1,7 @@
 // Draws what a lesson in its sandbox asks for. The lesson sends a tree of known
 // components and gets back presses. Answers and verdicts never leave this side.
-import { Text, View, batch, computed, effect, cleanup, platform, signal, untracked, type AnimatedNode, type JSX, type Signal, type ViewRef, type ViewStyle } from "nsh";
-import { Haptics } from "nsh/mobile";
+import { Text, View, batch, computed, effect, cleanup, signal, untracked, type AnimatedNode, type JSX, type Signal, type ViewRef, type ViewStyle } from "nsh";
+import { felt } from "../../src/ui/design/feel";
 import { Range } from "../../src/ui/design/range";
 import { Action, StepActions } from "../../src/ui/design/button";
 import { Disclosure } from "../../src/ui/design/disclosure";
@@ -642,13 +642,16 @@ function Going(props: { name: string; task: string; run: Run; room: Room }) {
   );
 }
 
+// Words of one's own are neither right nor wrong.
+const outcome = (run: Run) => ({ checked: run.checked, passed: () => (run.draft ? undefined : run.passed()), tried: run.ready });
+
 /** One question of a lesson by itself, without its words and buttons. The answer is kept by the page. */
 export function QuestionPart(props: { id: string; reading: Reading; task: Question; held: Held }) {
   const { reading, task } = props;
   const { room, roots, broken } = reading;
   const node = () => roots().filter((n) => n.type === "Question" && nameOf(n) === task.name);
   const run = behaviours[task.use](task, () => partsIn(node()), props.id, props.held);
-  felt(run);
+  felt(outcome(run));
   return (
     <Photos.Provider value={room.picture}>
     <Formulas.Provider value={inText(room)}>
@@ -685,7 +688,7 @@ function Asked(props: { node: Live; room: Room }) {
   const name = nameOf(node);
   const run = room.run(name, () => partsIn(node.kids()));
   if (!run) return <></>;
-  felt(run);
+  felt(outcome(run));
   return (
     <View style={{ paddingVertical: free.tool }}>
       <Tray
@@ -694,7 +697,7 @@ function Asked(props: { node: Live; room: Room }) {
         status={run.status()}
         ready={run.ready()}
         checked={run.checked()}
-        passed={run.passed()}
+        passed={outcome(run).passed()}
         dirty={run.dirty()}
         labels={run.labels}
         icons={run.icons}
@@ -713,17 +716,6 @@ function Asked(props: { node: Live; room: Room }) {
       </Tray>
     </View>
   );
-}
-
-// A right answer is felt as well, once, when it is checked.
-export function felt(run: { checked: () => boolean; passed: () => boolean }) {
-  let was = untracked(run.checked);
-  effect(() => {
-    const now = run.checked();
-    const right = run.passed();
-    if (now && !was && right && !platform.desktop) Haptics.notification("success");
-    was = now;
-  });
 }
 
 const thingFrom = (type: string, props: Props): Thing => {

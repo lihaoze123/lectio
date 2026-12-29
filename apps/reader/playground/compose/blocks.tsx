@@ -3,7 +3,7 @@
 import { Text, View, computed, createAnimatedValue, effect, signal, untracked, type AnimatedNode } from "nsh";
 import { Tap } from "../../src/ui/design/tap";
 import { Block, Slot, blockHeight, coloring } from "../../src/ui/design/block";
-import { act, rejoice, rests, run, sprung } from "../../src/ui/design/motion";
+import { act, refuse, rejoice, rests, run, sprung } from "../../src/ui/design/motion";
 import { ink, reduced, t, tint, tool, scaled } from "../../src/ui/design/theme";
 import { Sign, words, type Link } from "./link";
 import type { Act } from "./timeline";
@@ -216,9 +216,10 @@ export function Touched(props: { id: string; item: Item; link: Link; size: numbe
   const live = () => !!link.press && (link.takes?.(item.id) ?? true);
   const locked = () => !!link.locked?.();
   const up = rejoice(() => look() === "right", t.pilot.block.hop);
+  const no = refuse(() => look() === "wrong");
   const line = () => (look() === "picked" || look() === "lit" ? ink("action") : look() === "wrong" ? ink("error") : look() === "right" ? ink("success") : look() === "missed" ? ink("outline") : undefined);
   const block = (sink?: AnimatedNode) => (
-    <View style={{ transform: [{ translateY: up }] }}>
+    <View style={{ transform: [{ translateY: up }, { translateX: no }] }}>
       <Block
         text={look() === "covered" ? "" : item.text}
         size={props.size}

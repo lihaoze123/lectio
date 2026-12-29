@@ -1,8 +1,8 @@
 // The steps of a board on one clock. The clock counts steps: at 2 the third step has
 // been acted out, at 1.5 it is half way there. Whatever is drawn follows it on the
 // native side, so the reader can hold it anywhere and run it backwards.
-import { Text, View, cleanup, createAnimatedValue, effect, inputModality, platform, signal, untracked, windowSize, type AnimatedValue, type Signal, type ViewRef } from "nsh";
-import { Haptics } from "nsh/mobile";
+import { Text, View, cleanup, createAnimatedValue, effect, inputModality, signal, untracked, windowSize, type AnimatedValue, type Signal, type ViewRef } from "nsh";
+import { landed } from "../../src/ui/design/feel";
 import { KeyRange, rangeThumb, type SliderRef } from "../../src/ui/design/range";
 import { Action, StepActions } from "../../src/ui/design/button";
 import { lead, pause, reading, run as even, wind } from "../../src/ui/design/motion";
@@ -138,7 +138,7 @@ export function clock(props: {
     const lands = untracked(() => slower(to) * most(to, (a) => a.lands ?? 0));
     const way = untracked(() => even((back ? whole / 2 : whole) * share));
     let buzz: ReturnType<typeof setTimeout> | undefined;
-    if (!back && lands && share === 1 && !platform.desktop) buzz = setTimeout(() => Haptics.impact("light"), (way.duration * lands) / whole);
+    if (!back && lands && share === 1) buzz = setTimeout(landed, (way.duration * lands) / whole);
     const start = Math.min(Math.max(at, to - 1), to + 1);
     const finished = await run(back ? Math.min(start, from) : Math.max(start, from), to, way);
     if (!finished) clearTimeout(buzz);

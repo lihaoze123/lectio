@@ -436,6 +436,12 @@ export const tokens = {
         "rest": 100
       },
       "place": 180,
+      "refuse": {
+        "shift": 4,
+        "swing": 140,
+        "ratio": 0.15,
+        "after": 240
+      },
       "bounce": {
         "soft": 0.25,
         "lively": 0.4

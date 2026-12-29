@@ -11,7 +11,7 @@ import {
 import { Radio, RadioGroup } from "nsh/base";
 import check from "../icons/check.svg";
 import cross from "../icons/close.svg";
-import { finale, press, pressing, rejoice, respond, teach, teaching } from "./motion";
+import { finale, press, pressing, refuse, rejoice, respond, teach, teaching } from "./motion";
 import { ink, over, pilot, raise, reduced, ring, solid, t, tint, tool } from "./theme";
 
 type Props = {
@@ -141,6 +141,7 @@ export function ChoiceList(props: Props) {
       {props.options.map((label, i) => {
         const tap = pressing(() => (pilot() && !graded() ? raise().travel : 0));
         const up = rejoice(() => pilot() && !props.silent && graded() && right(i) && selected(i), t.space[4]);
+        const no = refuse(() => pilot() && !props.silent && graded() && !right(i) && selected(i));
         return (
         <Radio
           {...tap.on}
@@ -192,7 +193,7 @@ export function ChoiceList(props: Props) {
             paddingHorizontal: t.space[12],
             paddingTop: t.space[8],
             paddingBottom: t.space[8] + (pilot() ? raise().edge : 0),
-            transform: [{ translateY: tap.sink }, { translateY: up }],
+            transform: [{ translateY: tap.sink }, { translateY: up }, { translateX: no }],
             gap: t.space[12],
             borderRadius: t.component.option.corner,
             borderCurve: "continuous",

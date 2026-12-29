@@ -114,8 +114,7 @@ const spring = () => {
   return { stiffness: w * w * 1e6, damping: 2 * (1 - m.bounce.lively) * w * 1e3 };
 };
 /** Thrown `by` this far once. All the rest is the fall. */
-function toss(value: AnimatedValue, home: number, by: number) {
-  const { stiffness, damping } = spring();
+function toss(value: AnimatedValue, home: number, by: number, { stiffness, damping } = spring()) {
   const w = Math.sqrt(stiffness);
   const ratio = damping / (2 * w);
   const k = Math.sqrt(1 - ratio * ratio);
@@ -138,6 +137,41 @@ export function rejoice(right: () => boolean, height: number, turn: () => number
     });
   });
   return up;
+}
+
+// It turned out wrong. Only the place that is wrong shakes its head, and only once.
+const refusal = () => {
+  const w = (2 * Math.PI) / (m.refuse.swing * pace());
+  return { stiffness: w * w * 1e6, damping: 2 * m.refuse.ratio * w * 1e3 };
+};
+/** Shakes when it turns out wrong, and not when it is opened again. Several do so together. */
+export function refuse(wrong: () => boolean) {
+  const x = createAnimatedValue(0);
+  let was = untracked(wrong);
+  effect(() => {
+    const now = wrong();
+    untracked(() => {
+      if (now && !was && !reduced()) toss(x, 0, m.refuse.shift, refusal());
+      was = now;
+    });
+  });
+  return x;
+}
+/** The words that say why come once the eye has seen where. They are there at once for whoever listens. */
+export function afterwards(wrong: () => boolean) {
+  const seen = createAnimatedValue(1);
+  let was = untracked(wrong);
+  effect(() => {
+    const now = wrong();
+    untracked(() => {
+      if (now === was) return;
+      was = now;
+      if (!now || reduced()) return seen.set(1);
+      seen.set(0);
+      void seen.timing(1, { ...reveal(true), delay: ms(m.refuse.after) });
+    });
+  });
+  return seen;
 }
 
 // 讲解: a cause and its effect.

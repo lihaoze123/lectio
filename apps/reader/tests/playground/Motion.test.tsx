@@ -89,3 +89,17 @@ test("弹簧从多远的地方来，冲过头都不超过 8", () => {
   }
   installDesign();
 });
+
+for (const quiet of [false, true])
+  test("答错后解释当即写好，重试收起，再错还会出现" + (quiet ? "，减少动态时相同" : ""), async () => {
+    const app = await open("../../Playground.tsx", { width: 1100, height: 900, reducedMotion: quiet });
+    await app.press("nav-single");
+    for (const wrong of ["single-0", "single-3"]) {
+      await app.press(wrong);
+      await app.press("single-check");
+      expect(app.accessibility(wrong)?.name?.includes("你的选择")).toBe(true);
+      expect(app.texts("single-status").join("").startsWith("检查前")).toBe(false);
+      await app.press("single-check");
+      expect(app.accessibility(wrong)?.name?.includes("你的选择")).toBe(false);
+    }
+  });

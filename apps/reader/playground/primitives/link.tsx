@@ -301,6 +301,7 @@ export function LinkBoard(props: {
             label + "，" + partner() + (props.checked() && end === "left" ? (props.ok(i) ? "，正确" : "，不对") : "")
           }
           selected={end === "left" ? held() === i : heldRight() === i}
+          wrong={end === "left" && props.checked() && !props.ok(i)}
           disabled={props.checked()}
           onPress={() => press(end, i)}
           raised="card"

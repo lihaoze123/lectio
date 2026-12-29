@@ -3,7 +3,7 @@ import { pad } from "../../src/ui/design/row";
 import { Action } from "../../src/ui/design/button";
 import { Tap, outline } from "../../src/ui/design/tap";
 import { Mark } from "../../src/ui/design/choice";
-import { wave } from "../../src/ui/design/motion";
+import { afterwards, wave } from "../../src/ui/design/motion";
 import { Block, Named, Tile, Tiles, Turn, half, third } from "./blocks";
 import { Disclosure } from "../../src/ui/design/disclosure";
 import { compact, ink, reduced, t, tint, tool, type } from "../../src/ui/design/theme";
@@ -120,6 +120,7 @@ function Asking(props: { flow: Flow }) {
             }
             checked = now;
           });
+          const why = afterwards(() => mine().checked && !isTold(quiz) && !good() && !empty(mine().given));
           const held: Held = {
             given: () => mine().given,
             set: (value) => flow.answer({ given: value }),
@@ -156,7 +157,7 @@ function Asking(props: { flow: Flow }) {
                       </View>
                     </If>
                     <Disclosure open={mine().checked}>
-                      <View ref={(node) => { said = node; }} style={{ gap: t.gap.label }} accessibilityLiveRegion="polite">
+                      <View ref={(node) => { said = node; }} style={{ gap: t.gap.label, opacity: why }} accessibilityLiveRegion="polite">
                         <If when={isTold(quiz)}>
                           <Caption>参考说法</Caption>
                         </If>

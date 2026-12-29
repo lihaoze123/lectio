@@ -1,4 +1,6 @@
 import { Text, View, colorScheme, signal, type JSX } from "nsh";
+import { felt } from "../../src/ui/design/feel";
+import { afterwards } from "../../src/ui/design/motion";
 import { Icon } from "../../src/ui/icons";
 import { Action } from "../../src/ui/design/button";
 import type { Box } from "../../src/ui/design/piece";
@@ -41,6 +43,7 @@ type TrayProps = {
 // The board every primitive is laid on: one sentence of task, the thing to
 // handle, and one place for the result and the action.
 export function Bench(props: TrayProps & { title: string; task: string }) {
+  felt({ checked: () => !!props.checked, passed: () => props.passed });
   return (
     <View style={{ gap: t.gap.block }}>
       <Heading title={props.title} label="交互原语" id="primitive-title" />
@@ -52,6 +55,7 @@ export function Tray(props: TrayProps) {
   const width = signal(0);
   const inset = () => stageInset(width());
   const inner = () => Math.max(0, width() - 2 * inset());
+  const why = afterwards(() => !!props.checked && props.passed === false);
   return (
       <Stage>
         <View
@@ -86,6 +90,7 @@ export function Tray(props: TrayProps) {
               style={{
                 ...t.type.nav,
                 flexShrink: 1,
+                opacity: why,
                 color: ink(props.checked ? (props.passed ? "success" : "title") : "secondary"),
               }}
             >
