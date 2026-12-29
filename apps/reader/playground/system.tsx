@@ -186,8 +186,9 @@ function Option() {
               variant={checked() ? "secondary" : "primary"}
               size="large"
               swapLabel
+              among={["检查", "再试一次"]}
               icon={checked() ? "reset" : "check"}
-              label={checked() ? "再试一次" : "检查答案"}
+              label={checked() ? "再试一次" : "检查"}
               disabled={value() === null}
               onPress={() => (checked() ? again() : checked.set(true))}
             />
@@ -227,8 +228,9 @@ function Cube() {
               variant={checked() ? "secondary" : "primary"}
               size="large"
               swapLabel
+              among={["检查", "再试一次"]}
               icon={checked() ? "reset" : "check"}
-              label={checked() ? "再试一次" : "检查答案"}
+              label={checked() ? "再试一次" : "检查"}
               disabled={picked() === undefined}
               onPress={() => {
                 if (checked()) picked.set(undefined);

@@ -108,7 +108,7 @@ async function preview() {
     for (const label of ["下一步", "下一步", "加", "加"]) await p.press(label);
     await p.press("第 1 处空");
     await p.send("Input.insertText", { text: "2" });
-    await p.press("检查答案");
+    await p.press("检查");
     check("操作和答题都有反应", (await p.until("第三步")) && (await p.until("数到 2")) && (await p.until("答对才看得到。")), await shown());
     const place = () => p.js(`(() => { const e = [...document.querySelectorAll("#app *")].filter((e) => !e.childElementCount && e.textContent === "数到 " + (window.__n ?? 2)).at(-1); return e && Math.round(e.getBoundingClientRect().y); })()`);
     // Pressing scrolled the page. It has to stay there.

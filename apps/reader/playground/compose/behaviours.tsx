@@ -357,7 +357,7 @@ const walk: Behaviour = (task, _, __, held = hold()) => {
       held.check(false);
     },
     get labels() {
-      return ["检查答案", all() ? "再走一遍" : wrong() ? "从这里重做" : "重做"] as const;
+      return ["检查", checked() && !all() && wrong() ? "从这一步重来" : "再试一次"] as const;
     },
   };
 };

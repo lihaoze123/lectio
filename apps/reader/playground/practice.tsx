@@ -348,10 +348,11 @@ export function Checkpoint(props: {
         <Action
           id="answer-commit"
           swapLabel
+          among={["检查", "再试一次"]}
           size="large"
           icon={checked() ? "reset" : "check"}
           variant={checked() ? "quiet" : "primary"}
-          label={checked() ? "再试一次" : "检查答案"}
+          label={checked() ? "再试一次" : "检查"}
           disabled={value() === null}
           onPress={commit}
         />

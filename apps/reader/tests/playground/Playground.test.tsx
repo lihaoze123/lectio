@@ -680,7 +680,7 @@ test("320 px 下检查和重试共用热区，显示解析不推开入口", asyn
     expect(app.layout("answer-proof")!.y >= bounds.y + bounds.height).toBe(true);
     expect(app.layout(id)).toEqual(bounds);
     await app.press(id);
-    expect(app.accessibility(id)?.name).toBe("检查答案");
+    expect(app.accessibility(id)?.name).toBe("检查");
     expect(app.shows("answer-proof")).toBe(false);
     expect(app.shows("answer-why")).toBe(false);
     expect(app.accessibility(option)?.checked).toBe("false");

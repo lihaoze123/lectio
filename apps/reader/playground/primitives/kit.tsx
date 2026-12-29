@@ -110,10 +110,11 @@ export function Tray(props: TrayProps) {
                 <Action
                   id={props.id + "-check"}
                   swapLabel
+                  among={props.labels ?? ["检查", "再试一次"]}
                   size="large"
                   variant={props.checked ? "quiet" : "primary"}
                   icon={(props.icons ?? ["check", "reset"])[props.checked ? 1 : 0]}
-                  label={(props.labels ?? ["检查答案", "再试一次"])[props.checked ? 1 : 0]}
+                  label={(props.labels ?? ["检查", "再试一次"])[props.checked ? 1 : 0]}
                   disabled={!props.ready && !props.checked}
                   onPress={() => (props.checked ? props.onRetry?.() : props.onCheck?.())}
                 />

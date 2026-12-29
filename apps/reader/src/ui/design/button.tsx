@@ -2,7 +2,7 @@ import { signal, Text, View, type ViewRef } from "nsh";
 import { Button, Tooltip } from "nsh/base";
 import { Icon, type Glyph } from "../icons";
 import { press, pressing, tipMotion } from "./motion";
-import { compact, hit, ink, isSmall, pilot, raise, reduced, ring, type Ink, type Shown, type Tint, t, tint } from "./theme";
+import { compact, hit, ink, isSmall, pilot, raise, reduced, ring, scaled, type Ink, type Shown, type Tint, t, tint } from "./theme";
 
 type Props = {
   id: string;
@@ -30,6 +30,8 @@ type Props = {
   blocked?: () => boolean;
   // When a button changes its purpose in place, swap ink and fill in the same frame.
   swapLabel?: boolean;
+  // All the names it takes in this place. It is as wide as the longest from the start.
+  among?: readonly string[];
   expanded?: boolean;
   popup?: boolean;
   buttonRef?: (v: ViewRef) => void;
@@ -170,6 +172,7 @@ export function Action(props: Props) {
         class="flex-row items-center justify-center"
         style={{
           maxWidth: "100%",
+          minWidth: props.among ? Math.max(...props.among.map((x) => x.length)) * scaled(t.type.control.fontSize) + (props.icon ? t.component.icon.inline + t.component.button.gap : 0) : 0,
           gap: t.component.button.gap,
           transform: [{ translateY: props.show || !pilot() ? (primary() ? travel() : 0) : sink }],
           ...(pilot() ? {} : { transitionProperty: "transform", transitionDuration: press(held()) }),
