@@ -63,3 +63,15 @@ test("一步里先后演两拍，点着的部位一直亮着", async () => {
   await app.press("turn-steps-prev");
   await app.waitUntil(() => !!root()?.includes("根是 20"));
 });
+
+test("走到不动的一步，时间线只往前走，不跳回开头", async () => {
+  const app = await open("./Clock.fixture.tsx", { width: 400, height: 300 });
+  const been = () => app.texts("been")[0].split(" ").map(Number);
+  for (const step of [1, 2, 3]) {
+    await app.press("next");
+    await app.waitUntil(() => been().at(-1) === step);
+  }
+  const all = been();
+  expect(all.filter(Number.isNaN)).toEqual([]);
+  expect(all).toEqual([...all].sort((a, b) => a - b));
+});

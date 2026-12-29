@@ -68,6 +68,8 @@ export function clock(props: {
   // The clock runs evenly, so where it is by now can be told without asking.
   let watch = 0;
   const run = async (from: number, to: number, way: Parameters<AnimatedValue["timing"]>[1] & { duration: number }) => {
+    // A step where nothing moves is over at once.
+    if (!way.duration) return put(to), true;
     moving = true;
     const [mine, began] = [++watch, Date.now()];
     const look = () => {
