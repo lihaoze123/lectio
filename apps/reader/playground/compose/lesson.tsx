@@ -16,6 +16,7 @@ import { behaviours, hold, type Held, type Run } from "./behaviours";
 import "./blocks";
 import "./chart";
 import "./drawing";
+import { Held as Foot, Turns, fit, type Fit } from "./fit";
 import { Part, type Link } from "./link";
 import { Timeline, Told, clock, inView, type Clock } from "./timeline";
 import { Photo, Photos, type Source } from "./photo";
@@ -57,6 +58,8 @@ type Room = {
   put: (into: Signal<Live[]>, raw: Raw[], known: Map<number, Live>) => void;
   /** How long what moves waits for the words. */
   wait?: () => number;
+  /** How a board with steps makes do with the screen. */
+  fit?: Fit;
   note: (n: number) => string | undefined;
   formulas: Readonly<Record<string, Plan>>;
   picture: (name: string) => Source | undefined;
@@ -426,6 +429,7 @@ function Draw(props: { node: Live; room: Room }) {
         return all?.props().play || acts(node.kids()) ? all : undefined;
       });
       if (steps) return <Course {...props} name={name} steps={steps} />;
+      if (untracked(() => node.kids().at(-1)?.type === "Steps")) return <Stepped {...props} name={name} />;
       return (
         <View style={{ paddingVertical: free.tool }}>
           <Tray id={name} task={p<string | undefined>("label") ?? ""}>
@@ -452,6 +456,10 @@ function Draw(props: { node: Live; room: Room }) {
       const id = room.name + "-" + untracked(() => p<string>("name"));
       if (room.clock) return <Timeline id={id} clock={room.clock} bar={untracked(() => !!p("play"))} words={(i) => p<string[]>("texts")[i] ?? ""} />;
       return (
+        <If
+          when={!room.fit?.held()}
+          else={<Foot id={id} fit={room.fit!} text={p("text")} first={p("first")} last={p("last")} previous={() => room.send(p("onPrevious"))} next={() => room.send(p("onNext"))} />}
+        >
         <View class="flex-row flex-wrap items-center justify-between" style={{ gap: t.gap.inline }}>
           <Text testID={id + "-label"} accessibilityLiveRegion="polite" style={{ ...tool.content, flexShrink: 1, color: ink("title") }}>
             {p<string>("text")}
@@ -466,6 +474,7 @@ function Draw(props: { node: Live; room: Room }) {
             />
           </View>
         </View>
+        </If>
       );
     }
     case "Film":
@@ -747,9 +756,58 @@ function Shown(props: { node: Live; room: Room }) {
       {(it) => {
         const thing = computed(() => JSON.parse(it()) as Thing);
         const { View: Draw } = kindOf(untracked(thing));
-        return <Draw id={room.name + "-" + thing().id} thing={thing()} link={link} loose={loose} clock={room.clock} film={film} wait={room.wait} />;
+        return <Draw id={room.name + "-" + thing().id} thing={thing()} link={link} loose={loose} clock={room.clock} film={film} wait={room.wait} rows={() => room.fit?.rows(thing().id)} />;
       }}
     </Each>
+    </View>
+  );
+}
+
+// A board with steps that has to be seen as a whole.
+function Stepped(props: { node: Live; room: Room; name: string }) {
+  const { node, room, name } = props;
+  const drawn = (n: Live) => !!kinds[n.type.toLowerCase()];
+  const first = () => node.kids().findIndex(drawn);
+  const things = computed(() => node.kids().filter(drawn).map((n) => ({ node: n, thing: thingOf(n) })));
+  return (
+    <View style={{ paddingVertical: free.tool }}>
+      <Tray id={name} task={(node.props().label as string | undefined) ?? ""}>
+        {(width, inset) => {
+          const it = fit({
+            width,
+            inset,
+            things: () => things().map((x) => x.thing),
+            lit: (thing) => JSON.stringify((things().find((x) => x.thing.id === thing.id)?.node.props().spots as { lit: string[] } | undefined)?.lit),
+          });
+          const own = { ...room, name, first: undefined, fit: it };
+          return (
+            <View style={{ gap: t.gap.block }}>
+              <If when={first() > 0}>
+                <View onLayout={(e) => it.measure("", e.bounds.size.height + t.gap.block)} style={{ gap: t.gap.block }}>
+                  <Nodes of={node.kids().slice(0, first())} room={own} />
+                </View>
+              </If>
+              <Turns id={name} fit={it} />
+              <Each of={node.kids().slice(Math.max(0, first()))} key={(n) => String(n.id)}>
+                {(n) => {
+                  const kid = untracked(n);
+                  const id = () => thingOf(kid).id;
+                  if (!drawn(kid)) return <Draw node={kid} room={own} />;
+                  return (
+                    <If when={it.shown(id())}>
+                      <View style={{ minHeight: it.least() }}>
+                        <View onLayout={(e) => it.measure(id(), e.bounds.size.height)}>
+                          <Draw node={kid} room={own} />
+                        </View>
+                      </View>
+                    </If>
+                  );
+                }}
+              </Each>
+            </View>
+          );
+        }}
+      </Tray>
     </View>
   );
 }

@@ -38,7 +38,7 @@ type TrayProps = {
   // Only what the reader has moved can be put back.
   onClear?: () => void;
   dirty?: boolean;
-  children: (width: () => number) => JSX.Element;
+  children: (width: () => number, inset: () => number) => JSX.Element;
 };
 // The board every primitive is laid on: one sentence of task, the thing to
 // handle, and one place for the result and the action.
@@ -78,7 +78,7 @@ export function Tray(props: TrayProps) {
               {sentence(props.task ?? "")}
             </Text>
           </If>
-          <If when={inner() > 0}>{props.children(inner)}</If>
+          <If when={inner() > 0}>{props.children(inner, inset)}</If>
           <If when={props.status !== undefined}>
           <View
             class="flex-row items-center justify-between"

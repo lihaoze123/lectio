@@ -43,10 +43,11 @@ export function flow(source: string, say: (line: number, message: string) => voi
   for (const name of names) if (names.indexOf(name) !== names.lastIndexOf(name)) no(find(name), "图里有两个 id 都叫 “" + name + "”");
   if (!ok) return;
 
-  const plan = (rankdir: string): Plan => {
+  // On a phone height is dear.
+  const plan = (rankdir: string, ranksep = 56): Plan => {
     const g = new dagre.graphlib.Graph({ multigraph: true });
     const level = rankdir === "LR" || rankdir === "RL";
-    g.setGraph({ rankdir, nodesep: level ? 48 : 32, ranksep: 56, marginx: 0, marginy: 0 });
+    g.setGraph({ rankdir, nodesep: level ? 48 : 32, ranksep, marginx: 0, marginy: 0 });
     g.setDefaultEdgeLabel(() => ({}));
     for (const v of model.vertices) g.setNode(v.id, { width: box.w, height: box.h });
     for (const e of edges) g.setEdge(e.start, e.end, e.text ? { width: 12 * e.text.length + 8, height: 20, labelpos: "c" } : {}, e.id);
@@ -84,7 +85,7 @@ export function flow(source: string, say: (line: number, message: string) => voi
     }
     return { width: round(Math.max(...xs) - left), height: round(Math.max(...ys) - top), nodes, edges: lines };
   };
-  return { label: model.accDescr, wide: plan(model.direction), tall: plan(model.direction === "LR" ? "TB" : model.direction === "RL" ? "TB" : model.direction) };
+  return { label: model.accDescr, wide: plan(model.direction), tall: plan(model.direction === "LR" ? "TB" : model.direction === "RL" ? "TB" : model.direction, 40) };
 }
 
 // Lines run level and upright only. The first way that meets no other box is taken.

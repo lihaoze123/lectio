@@ -2,7 +2,7 @@
 import { Row } from "../../src/ui/design/row";
 import { IconTap } from "../../src/ui/design/tap";
 import type { Passage } from "../compose/manifest";
-import { Scroll, View, safeArea, batch, effect, signal, type ScrollRef } from "nsh";
+import { Scroll, View, safeArea, batch, effect, signal, windowSize, type ScrollRef } from "nsh";
 import { Action } from "../../src/ui/design/button";
 import { ink, t } from "../../src/ui/design/theme";
 import { Heading } from "../../src/ui/design/type";
@@ -10,7 +10,8 @@ import type { Flow, Trail } from "./course";
 import { sectionsOf, written, type Point } from "./outline";
 import { Paper } from "./paper";
 import { RailFrame, Spot, Tools, tide } from "./dock";
-import { Arrive, Bar, Caption, Column, Keys, Main, Panel, Side, dockHeight, inset, nav, panelPad, tail, top } from "./parts";
+import { Arrive, Bar, Caption, Column, Keys, Main, Panel, Side, dockHeight, inset, nav, lift, panelPad, tail, top } from "./parts";
+import { Sight } from "../compose/fit";
 import { Looks } from "./settings";
 
 // What lies around this page: the points of the same section, never the whole book.
@@ -154,7 +155,9 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
               <Column top={top()} bottom={nav() === "dock" ? tail(dockHeight()) - t.space[24] : t.space[48] + safeArea().bottom}>
                 <Heading label={section.number + " " + section.title + "　" + point.title} title={point.part.split(/(?<=，)/)} />
                 <View style={{ marginTop: t.gap.paragraph }}>
-                  <Paper point={point} seek={seek} />
+                  <Sight.Provider value={{ height: () => height() || windowSize().height, foot: () => (nav() === "dock" ? dockHeight() + lift() : 0) }}>
+                    <Paper point={point} seek={seek} />
+                  </Sight.Provider>
                 </View>
                 <View class="flex-row items-center justify-end" style={{ marginTop: t.pilot.gap.section, gap: t.gap.action }}>
                   <If when={after?.kind === "drill" && !flow.isDone(point)}>
