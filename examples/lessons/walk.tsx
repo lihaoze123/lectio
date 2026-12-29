@@ -1,5 +1,4 @@
-import { Box, Handout, Part, Screen, Text } from "lectio";
-import { Line } from "./frames.tsx";
+import { Blocks, Box, Handout, Part, Screen, Text } from "lectio";
 
 // 三个页框，依次读这 8 次。每读一次选一个动作，队伍照着变。
 export const visits = [2, 5, 3, 2, 6, 5, 2, 5];
@@ -42,7 +41,7 @@ export function Queueing({ moves }: { moves: string[] }) {
     <>
       <Screen>
         <Box gap={16}>
-          <Box gap={4}>
+          <Box gap={4} align="center">
             <Text size="small">依次读</Text>
             <Box direction="row" wrap gap={4}>
               {visits.map((page, i) => (
@@ -52,9 +51,9 @@ export function Queueing({ moves }: { moves: string[] }) {
               ))}
             </Box>
           </Box>
-          <Box gap={4}>
+          <Box gap={4} align="center">
             <Text size="small">内存里的页，最左边的先走</Text>
-            <Line pages={after(moves)} size={size} />
+            <Blocks id="queue" slots={size} items={after(moves)} about={[visits[moves.length - 1] ?? ""]} name={(page) => `第 ${page} 页`} />
           </Box>
           <Box gap={8}>
             {actions.map((row, i) => (

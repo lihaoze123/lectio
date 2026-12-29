@@ -56,7 +56,7 @@ export function MotionSystem() {
         <Praise />
       </Section>
       <Section title="讲解">
-        <Paragraph markdown="让人看清谁去了哪里。最老的页先离开，其余页补位，新页排到队尾。连续快按时会自动加快。" />
+        <Paragraph markdown="让人看清谁去了哪里。新来的先站在旁边，最早的让出位置，其余依次左移，新的落进空位。能停在半路，往回拖就倒着演。" />
         <Beats />
       </Section>
       <Section title="出入">

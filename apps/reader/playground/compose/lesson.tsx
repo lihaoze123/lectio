@@ -21,7 +21,6 @@ import { Timeline, Told, clock, inView, type Clock } from "./timeline";
 import { Photo, Photos, type Source } from "./photo";
 import { cut, type Beat } from "./film";
 import { EditSequence } from "./edit";
-import { Player } from "./player";
 import { Example, Pitfall } from "../content/prose";
 import { Formula, InText, Prose } from "./words";
 import type { Passage, Plan, Question } from "./manifest";
@@ -418,23 +417,18 @@ function Draw(props: { node: Live; room: Room }) {
       );
     case "Board": {
       const name = untracked(() => p<string>("name"));
-      // Words that change by themselves stand over the picture, where the eyes start.
-      const walk = () => node.kids().find((n) => n.type === "Steps" && n.props().play);
-      const said = () => (walk()?.props().text as string | undefined) ?? "";
-      // What has a picture for every step is acted out on a clock.
+      // What goes on by itself, or has a picture for every step, is on a clock.
       const acts = (nodes: Live[]): boolean => nodes.some((n) => n.type === "Film" || (n.type === "Blocks" && !!n.props().steps) || acts(n.kids()));
-      const steps = untracked(() => (acts(node.kids()) ? node.kids().find((n) => n.type === "Steps") : undefined));
+      const steps = untracked(() => {
+        const all = node.kids().find((n) => n.type === "Steps");
+        return all?.props().play || acts(node.kids()) ? all : undefined;
+      });
       if (steps) return <Course {...props} name={name} steps={steps} />;
       return (
         <View style={{ paddingVertical: free.tool }}>
           <Tray id={name} task={p<string | undefined>("label") ?? ""}>
             {() => (
-              <View style={{ gap: t.gap.block }}>
-                <If when={!!walk()}>
-                  <Said id={name + "-" + untracked(() => (walk()?.props().name as string | undefined) ?? "")} text={said()} />
-                </If>
-                {inside({ name, first: undefined, wait: () => (room.playing() === name + "-" + walk()?.props().name ? reading(said()) : 0) })}
-              </View>
+              <View style={{ gap: t.gap.block }}>{inside({ name, first: undefined })}</View>
             )}
           </Tray>
         </View>
@@ -454,36 +448,20 @@ function Draw(props: { node: Live; room: Room }) {
       );
     case "Steps": {
       const id = room.name + "-" + untracked(() => p<string>("name"));
-      const plays = untracked(() => !!p("play"));
-      if (room.clock) return <Timeline id={id} clock={room.clock} bar={plays} words={(i) => p<string[]>("texts")[i] ?? ""} />;
+      if (room.clock) return <Timeline id={id} clock={room.clock} bar={untracked(() => !!p("play"))} words={(i) => p<string[]>("texts")[i] ?? ""} />;
       return (
-        <View class={plays ? "" : "flex-row flex-wrap items-center justify-between"} style={{ gap: t.gap.inline }}>
-          <If when={!plays}>
-            <Text testID={id + "-label"} accessibilityLiveRegion="polite" style={{ ...tool.content, flexShrink: 1, color: ink("title") }}>
-              {p<string>("text")}
-            </Text>
-          </If>
-          <View class={plays ? "flex-row flex-wrap items-center justify-between" : "ml-auto"} style={{ gap: t.gap.inline }}>
-            <If when={plays}>
-              <Player
-                id={id}
-                playing={room.playing}
-                now={p<number>("now")}
-                text={p<string>("text")}
-                last={p<boolean>("last")}
-                first={() => room.carry(p("onFirst"))}
-                next={() => room.carry(p("onNext"))}
-              />
-            </If>
-            <View class="ml-auto">
-              <StepActions
-                id={id}
-                first={p("first")}
-                last={p("last")}
-                previous={() => room.send(p("onPrevious"))}
-                next={() => room.send(p("onNext"))}
-              />
-            </View>
+        <View class="flex-row flex-wrap items-center justify-between" style={{ gap: t.gap.inline }}>
+          <Text testID={id + "-label"} accessibilityLiveRegion="polite" style={{ ...tool.content, flexShrink: 1, color: ink("title") }}>
+            {p<string>("text")}
+          </Text>
+          <View class="ml-auto">
+            <StepActions
+              id={id}
+              first={p("first")}
+              last={p("last")}
+              previous={() => room.send(p("onPrevious"))}
+              next={() => room.send(p("onNext"))}
+            />
           </View>
         </View>
       );
@@ -536,6 +514,8 @@ function Draw(props: { node: Live; room: Room }) {
             padding: length("padding"),
             alignItems: across[p<string>("align") ?? "stretch"],
             justifyContent: between[p<string>("justify") ?? "start"],
+            // Content that can make do with less is held to the room there is.
+            ...(p("width") === undefined && !placed() ? { maxWidth: "100%" } : {}),
             width: length("width"),
             height: length("height"),
             ...(p("grow") ? { flexGrow: 1, flexBasis: 0, minWidth: 0 } : {}),
@@ -766,7 +746,7 @@ function Shown(props: { node: Live; room: Room }) {
     return { from: was && thingFrom(node.type, was), go: room.film!.go() };
   });
   return (
-    <View style={{ paddingVertical: loose ? free.figure : 0 }}>
+    <View style={{ maxWidth: "100%", paddingVertical: loose ? free.figure : 0 }}>
     <Each of={[held()]} key={(it) => (stays ? "" : it)}>
       {(it) => {
         const thing = computed(() => JSON.parse(it()) as Thing);
@@ -813,7 +793,7 @@ function Course(props: { node: Live; room: Room; name: string; steps: Live }) {
         {() => (
           <View style={{ gap: t.gap.block }}>
             <Told id={id} texts={p().texts} now={it.now()} />
-            <Nodes of={node.kids()} room={{ ...room, name, first: undefined, clock: it }} />
+            <Nodes of={node.kids()} room={{ ...room, name, first: undefined, clock: it, wait: () => (it.on() ? reading(p().texts[it.now()] ?? "") : 0) }} />
           </View>
         )}
       </Tray>
@@ -860,23 +840,6 @@ function Film(props: { node: Live; room: Room }) {
   untracked(show);
   effect(show);
   return <Nodes of={kids()} room={{ ...room, film: { was: (raw) => turn().was?.get(raw), go: () => turn().go, lit: (raw) => lit().get(raw) } }} />;
-}
-
-// Keeps the height of its longest words, so the picture under it holds still.
-function Said(props: { id: string; text: string }) {
-  const most = signal(0);
-  return (
-    <View style={{ minHeight: most() }}>
-      <Text
-        testID={props.id + "-label"}
-        accessibilityLiveRegion="polite"
-        onLayout={(e) => most.update((n) => Math.max(n, e.bounds.size.height))}
-        style={{ ...tool.content, color: ink("title") }}
-      >
-        {props.text}
-      </Text>
-    </View>
-  );
 }
 
 function Range(props: { node: Live; room: Room }) {

@@ -1,6 +1,6 @@
 import { Blocks, Board, Box, Chart, Feedback, Mark, Pick, Point, Right, Sequence, Step, Steps, Text, Wrong, signal } from "lectio";
 import { Clock } from "./clock.tsx";
-import { Full, Queue, faults, replay, worse } from "./frames.tsx";
+import { Full, Queues, faults, replay, worse } from "./frames.tsx";
 
 export const visits = [1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5];
 export const three = replay(visits, 3);
@@ -95,17 +95,16 @@ export const mine = signal(visits);
 
   <Sequence id="visits" items={visits} />
 
-  <Box direction="row" wrap gap={32}>
-    <Queue size={3} queue={three[Number(both.value) - 1].queue} faults={three[Number(both.value) - 1].faults} />
-    <Queue size={4} queue={four[Number(both.value) - 1].queue} faults={four[Number(both.value) - 1].faults} />
-  </Box>
+  <Queues of={[three.slice(5), four.slice(5)]} now={Number(both.value) - 6} />
 
-  <Steps value={both} handout={["9"]}>
+  <Steps value={both} play handout={["9"]}>
     <Step id="6" highlight={{ visits: ["6"] }}>读完第 6 次，4 个页框少缺页两次</Step>
     <Step id="7" highlight={{ visits: ["7"] }}>读 5，3 个页框换出 4，4 个页框换出 1</Step>
     <Step id="8" highlight={{ visits: ["8"] }}>读 1，3 个页框命中，4 个页框缺页，又换出 2</Step>
     <Step id="9" highlight={{ visits: ["9"] }}>读 2，3 个页框命中，4 个页框又缺页，两边打平</Step>
-    <Step id="12" highlight={{ visits: ["12"] }}>读完全部，3 个页框缺页 9 次，4 个页框 10 次</Step>
+    <Step id="10" highlight={{ visits: ["10"] }}>读 3，两边都缺页</Step>
+    <Step id="11" highlight={{ visits: ["11"] }}>读 4，两边又都缺页</Step>
+    <Step id="12" highlight={{ visits: ["12"] }}>读 5，3 个页框命中，4 个页框再缺一次</Step>
   </Steps>
 </Board>
 

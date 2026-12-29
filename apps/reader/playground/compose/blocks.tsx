@@ -1,17 +1,17 @@
 // Blocks in their slots, and how one row becomes the next: who comes, who has to
 // go, who moves up. Each is a course in time, worked out before anything moves.
-import { View, computed, signal, type AnimatedNode, type ViewStyle } from "nsh";
+import { View, computed, createAnimatedValue, effect, signal, untracked, type AnimatedNode, type ViewStyle } from "nsh";
 import { Button } from "nsh/base";
 import { Block, Slot, blockHeight, coloring } from "../../src/ui/design/block";
-import { act, pressing, rejoice, rests, sprung } from "../../src/ui/design/motion";
-import { ink, ring, t, tint } from "../../src/ui/design/theme";
+import { act, pressing, rejoice, rests, run, sprung } from "../../src/ui/design/motion";
+import { ink, reduced, ring, t, tint } from "../../src/ui/design/theme";
 import { scaled } from "../primitives/kit";
 import { Sign, words, type Link } from "./link";
 import type { Act } from "./timeline";
 import { register, type Thing } from "./views";
 
 type Item = { id: string; text: string; name: string };
-export type BlocksThing = Thing & { kind: "blocks"; slots: number; items: readonly Item[]; colored?: boolean; now?: number; steps?: readonly (readonly Item[])[]; about?: readonly string[] };
+export type BlocksThing = Thing & { kind: "blocks"; slots: number; /** The places are drawn, and `items` may change. */ slotted?: boolean; items: readonly Item[]; colored?: boolean; now?: number; steps?: readonly (readonly Item[])[]; about?: readonly string[] };
 
 /** Where a block is. `x` counts slots, and `side` is 1 at the place beside them. `up` is in heights of a block. */
 type Pose = { x: number; side: number; up: number; seen: number; faded: number };
@@ -21,14 +21,14 @@ const part = (time: number, from: number, lasts: number) => Math.max(0, Math.min
 const arc = (k: number) => 4 * k * (1 - k);
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 
-/** Every block on its way from one row to the next, after `time`. */
-export function course(before: readonly string[], after: readonly string[], about?: string) {
+/** Every block on its way from one row to the next, after `time`. Where nothing keeps places, `places` is false and nobody is pushed. */
+export function course(before: readonly string[], after: readonly string[], about?: string, places = true) {
   const comes = after.filter((id) => !before.includes(id));
   const goes = before.filter((id) => !after.includes(id));
   // First it stands beside the row, asking for room.
   const start = comes.length ? act.come : 0;
   // The first one is pushed out at the end where the others move up. Any other is lifted out.
-  const pushed = (id: string) => before.indexOf(id) === 0 && after.length > 1 && before.indexOf(after[0]) === 1;
+  const pushed = (id: string) => places && before.indexOf(id) === 0 && after.length > 1 && before.indexOf(after[0]) === 1;
   const moved = before.filter((id) => after.includes(id) && before.indexOf(id) !== after.indexOf(id));
   const turn = (id: string) => start + (goes.length ? act.push / 4 : 0) + moved.indexOf(id) * act.stagger;
   const last = moved.length ? turn(moved[moved.length - 1]) + act.stagger : start + (goes.length ? act.push / 2 : 0);
@@ -73,14 +73,34 @@ function line(all: Point[]) {
 }
 
 register<BlocksThing>("blocks", {
-  parts: (thing) => thing.items.map((item) => item.id),
+  parts: (thing) => (thing.slotted ? [] : thing.items.map((item) => item.id)),
   stays: true,
   View: (props) => {
     // The lesson draws all of it again at every step. The course is worked out anew only when it says something else.
     const plan = computed(() => JSON.stringify([props.thing.steps ?? [props.thing.items], props.thing.about ?? []]));
     const read = computed(() => JSON.parse(plan()) as [Item[][], string[]]);
-    const rows = () => read()[0];
-    const plays = () => !!props.thing.steps;
+    // Without steps the row changes when the lesson says so, and only the last change is played.
+    // The time goes on from there, so nothing is seen to jump back.
+    const own = createAnimatedValue(0);
+    const turn = signal({ base: 0, rows: untracked(read)[0], about: [] as string[] });
+    let said = untracked(plan);
+    effect(() => {
+      const [now, [[items], [about]]] = [plan(), read()];
+      if (props.thing.steps || now === said) return;
+      said = now;
+      untracked(() => {
+        const { base, rows } = turn();
+        const end = base + rows.length - 1;
+        own.set(end);
+        turn.set({ base: end, rows: [rows[rows.length - 1], items], about: ["", about ?? ""] });
+        const { lasts } = acts()[1];
+        if (reduced() || !lasts) own.set(end + 1);
+        else void own.timing(end + 1, run(lasts));
+      });
+    });
+    const rows = () => (props.thing.steps ? read()[0] : turn().rows);
+    const about = () => (props.thing.steps ? read()[1] : turn().about);
+    const plays = () => !!props.thing.steps || !!props.thing.slotted;
     const width = signal(0);
     const gap = t.space[4];
     const beside = t.space[8];
@@ -92,15 +112,22 @@ register<BlocksThing>("blocks", {
     const size = () => (width() ? Math.floor(Math.min(wanted(), (width() + gap - (plays() ? beside : 0)) / places() - gap)) : wanted());
     const pitch = () => size() + gap;
     const row = () => props.thing.slots * pitch() - gap;
-    const start = () => (plays() ? Math.min((width() - row()) / 2, width() - row() - beside - pitch()) : 0);
+    // Without places to stand in it begins at the left, as the words do.
+    const start = () => (props.thing.slotted ? Math.min((width() - row()) / 2, width() - row() - beside - pitch()) : 0);
     const all = computed(() => [...new Map(rows().flat().map((item) => [item.id, item])).values()]);
-    const hue = () => (props.thing.colored ? coloring(all().map((item) => item.id)) : () => "plain" as const);
-    const acts = computed(() => rows().map((row, i) => (i ? course(rows()[i - 1].map((x) => x.id), row.map((x) => x.id), read()[1][i]) : { lasts: 0, pose: () => away })));
-    if (props.clock) props.clock.join(props.id, () => acts() as readonly Act[]);
+    // Whoever has been here keeps its color.
+    const met = new Set<string>();
+    const hue = () => {
+      for (const { id } of all()) met.add(id);
+      return props.thing.colored ? coloring([...met], !props.thing.steps && !!props.thing.slotted) : () => "plain" as const;
+    };
+    const acts = computed(() => rows().map((row, i) => (i ? course(rows()[i - 1].map((x) => x.id), row.map((x) => x.id), about()[i], !!props.thing.slotted) : { lasts: 0, pose: () => away })));
+    if (props.clock && props.thing.steps) props.clock.join(props.id, () => acts() as readonly Act[]);
     /** What the clock makes of one block. */
     const follow = (id: string) => {
-      const clock = props.clock!;
       const steps = acts();
+      const clock = props.thing.steps ? props.clock! : { value: own, lasts: (i: number) => steps[i].lasts, slower: () => 1 };
+      const base = props.thing.steps ? 0 : turn().base;
       const first = rows()[0].findIndex((x) => x.id === id);
       const poses: [number, Pose][] = [[0, first < 0 ? away : at(first)]];
       steps.forEach((step, i) => {
@@ -114,7 +141,7 @@ register<BlocksThing>("blocks", {
       const node = (of: (pose: Pose) => number): AnimatedNode | number => {
         const points = line(poses.map(([u, pose]) => [u, of(pose)]));
         if (points.every(([, n]) => n === points[0][1])) return points[0][1];
-        return clock.value.interpolate({ inputRange: points.map(([u]) => u), outputRange: points.map(([, n]) => n) });
+        return clock.value.interpolate({ inputRange: points.map(([u]) => base + u), outputRange: points.map(([, n]) => n) });
       };
       const side = () => row() + gap + beside;
       return {
@@ -124,11 +151,11 @@ register<BlocksThing>("blocks", {
         faded: node((p) => p.faded * 0.7),
       };
     };
-    const said = () => (props.thing.items.length ? "从左到右：" + props.thing.items.map((item) => item.name).join("、") : "都空着") + (props.thing.items.length < props.thing.slots ? "，空 " + (props.thing.slots - props.thing.items.length) + " 格" : "");
+    const spoken = () => (props.thing.items.length ? "从左到右：" + props.thing.items.map((item) => item.name).join("、") : "都空着") + (props.thing.items.length < props.thing.slots ? "，空 " + (props.thing.slots - props.thing.items.length) + " 格" : "");
     return (
-      <View onLayout={(e) => width.set(e.bounds.size.width)} accessible={plays()} accessibilityLabel={plays() ? said() : undefined} testID={props.id} style={{ width: whole(), maxWidth: "100%", ...(plays() ? { alignSelf: "center" } : {}), height: blockHeight(size()) }}>
+      <View onLayout={(e) => width.set(e.bounds.size.width)} accessible={plays()} accessibilityLabel={plays() ? spoken() : undefined} testID={props.id} style={{ width: whole(), maxWidth: "100%", ...(props.thing.slotted ? { alignSelf: "center" } : {}), height: blockHeight(size()) }}>
         <If when={width() > 0}>
-          <If when={plays()}>
+          <If when={!!props.thing.slotted}>
             {Array.from({ length: props.thing.slots }, (_, i) => (
               <View style={{ position: "absolute", top: 0, left: start() + i * pitch() }}>
                 <Slot size={size()} />
@@ -137,16 +164,16 @@ register<BlocksThing>("blocks", {
           </If>
           <Each of={all()} key={(item) => item.id}>
             {(item) => (
-              <If when={plays() && !!props.clock} else={
+              <If when={plays()} else={
                 <View style={{ position: "absolute", top: 0, left: props.thing.items.findIndex((x) => x.id === item().id) * pitch() }}>
                   <Touched id={props.id} item={item()} link={props.link} size={size()} hue={hue()(item().id)} />
                 </View>
               }>
                 {() => {
-                  const way = follow(item().id);
+                  const way = computed(() => follow(item().id));
                   return (
-                    <View testID={props.id + "-" + item().id} accessible={false} style={{ position: "absolute", top: 0, left: 0, opacity: way.seen, transform: [{ translateX: way.x }, { translateY: way.y }] }}>
-                      <Block text={item().text} size={size()} hue={hue()(item().id)} faded={way.faded} />
+                    <View testID={props.id + "-" + item().id} accessible={false} style={{ position: "absolute", top: 0, left: 0, opacity: way().seen, transform: [{ translateX: way().x }, { translateY: way().y }] }}>
+                      <Block text={item().text} size={size()} hue={hue()(item().id)} faded={way().faded} />
                     </View>
                   );
                 }}

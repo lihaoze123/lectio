@@ -7,7 +7,7 @@ import { Haptics } from "nsh/mobile";
 import { Action, StepActions } from "../../src/ui/design/button";
 import { pause, reading, run as even, wind } from "../../src/ui/design/motion";
 import { compact, ink, reduced, ring, t, tint, tool } from "../../src/ui/design/theme";
-import { Tempo } from "./player";
+import { Tempo } from "./tempo";
 
 /** How long it takes to get to each step, and when something lands on the way. The first is where it begins. */
 export type Act = { lasts: number; lands?: number };

@@ -33,10 +33,11 @@ for (const quiet of [false, true])
     await app.press("loose");
     expect(app.accessibility("loose")?.name === from).toBe(false);
     await app.press("beats-next");
-    expect(app.texts("beats-result").join("")).toBe("第 1 页离开，第 4 页进来。");
-    expect(app.shows("fifo-page-1")).toBe(false);
-    for (let i = 0; i < 4; i++) await app.press("beats-next");
+    expect(app.texts("beats-label").join("")).toBe("读 4，最早装入的 1 离开");
+    await app.waitUntil(() => app.accessibility("beats-row")?.name === "从左到右：第 2 页、第 3 页、第 4 页");
+    for (let i = 0; i < 2; i++) await app.press("beats-next");
     await app.press("beats-prev");
+    expect(app.texts("beats-label").join("")).toBe("读 1，2 离开");
     await app.press("praise-check");
     expect(app.accessibility("praise-3")?.name).toContain("正确");
     expect(app.shows("praise-3-mark-animated")).toBe(!quiet);

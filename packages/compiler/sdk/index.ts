@@ -327,6 +327,7 @@ export const Sequence = content<{ id?: string; items: readonly Word[] | Signal<W
  * Blocks standing in slots, from left to right. `items` is one row that stays, to look at or to answer with.
  * With `steps` there is a row for every `<Step>` of the board, and the app plays how one becomes the next:
  * who comes, who has to go and who moves up. `about` names the block each step speaks of.
+ * With `slots` the places are drawn too, and `items` may change by themselves: the app plays that as well.
  * With `colored` every block keeps a color of its own, up to five of them.
  */
 export const Blocks = content<{ id?: string; items?: readonly Word[]; steps?: readonly (readonly Word[])[]; about?: readonly Word[]; slots?: number; colored?: boolean; name?: (item: Word) => string }>("Blocks", "items steps about slots colored name", (p, id, spots) => {
@@ -341,11 +342,16 @@ export const Blocks = content<{ id?: string; items?: readonly Word[]; steps?: re
   const slots = p.slots ?? Math.max(1, ...rows.map((row) => row.length));
   const over = rows.findIndex((row) => row.length > slots);
   if (over >= 0) return wrong("第 " + (over + 1) + " 排有 " + rows[over].length + " 块，slots 只有 " + slots + " 格");
-  const twice = rows.find((row) => new Set(row.map(String)).size < row.length);
+  // A reader who goes wrong may put one in twice. The second goes by another name.
+  const slotted = p.slots !== undefined;
+  const twice = !(slotted && p.items) && rows.find((row) => new Set(row.map(String)).size < row.length);
   if (twice) return wrong("一排里不能有两块一样的，现在有 " + twice.join("、"));
   const now = steps ? Math.min(step?.now ?? 0, steps.length - 1) : 0;
-  const called = (x: Word) => ({ id: String(x), text: String(x), name: p.name?.(x) ?? String(x) });
-  return host("Blocks", { id, slots, items: rows[now].map(called), ...(steps && { now, steps: rows.map((row) => row.map(called)), about: (about ?? []).map(String) }), ...(p.colored && { colored: true }), spots, at: p.__at });
+  const called = (x: Word, i: number, row: readonly Word[]) => {
+    const before = row.slice(0, i).filter((y) => String(y) === String(x)).length;
+    return { id: String(x) + (before ? "·" + (before + 1) : ""), text: String(x), name: p.name?.(x) ?? String(x) };
+  };
+  return host("Blocks", { id, slots, ...(slotted && { slotted }), items: rows[now].map(called), ...(steps && { now, steps: rows.map((row) => row.map(called)) }), ...((steps || about) && { about: (about ?? []).map(String) }), ...(p.colored && { colored: true }), spots, at: p.__at });
 });
 
 /** The mistake readers make here, and why it is one. */

@@ -79,7 +79,7 @@ shapes! {
     Sequence { id: String, items: Vec<Line>, spots: Option<Spots>, edit: Option<Vec<String>>, first: Option<Vec<String>>, on_edit: Option<Call> }
     /// `items` is the row as it stands. With `steps` the app has every row and plays the change.
     Block { id: String, text: String, name: String }
-    Blocks { id: String, slots: usize, items: Vec<Block>, #[serde(default)] colored: bool, now: Option<usize>, steps: Option<Vec<Vec<Block>>>, about: Option<Vec<String>>, spots: Option<Spots> }
+    Blocks { id: String, slots: usize, #[serde(default)] slotted: bool, items: Vec<Block>, #[serde(default)] colored: bool, now: Option<usize>, steps: Option<Vec<Vec<Block>>>, about: Option<Vec<String>>, spots: Option<Spots> }
     Vertex { id: String, x: f64, y: f64, text: String, note: Option<String> }
     Edge { id: String, points: Vec<[f64; 2]>, label: Option<String>, label_at: Option<[f64; 2]>, #[serde(default)] dashed: bool, #[serde(default)] plain: bool }
     Plan { width: f64, height: f64, nodes: Vec<Vertex>, edges: Vec<Edge> }

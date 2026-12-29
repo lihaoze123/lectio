@@ -1,14 +1,15 @@
-import { Text, View, signal } from "nsh";
+import { Text, View, signal, untracked, type ViewRef } from "nsh";
 import { Menu, MenuItem } from "nsh/base";
-import { trace } from "./trace";
-import { Action, StepActions } from "../src/ui/design/button";
+import { Action } from "../src/ui/design/button";
 import { FinishMark } from "../src/ui/design/choice";
 import { Disclosure } from "../src/ui/design/disclosure";
-import { PageQueue, fifoModel } from "../src/ui/design/fifo";
 import { menuMotion, menuSurface, respond, wave } from "../src/ui/design/motion";
 import { Modes } from "../src/ui/design/samples";
 import { Note } from "../src/ui/design/type";
 import { depth, hit, ink, over, ring, t, tint, tool } from "../src/ui/design/theme";
+import type { BlocksThing } from "./compose/blocks";
+import { Timeline, Told, clock, inView } from "./compose/timeline";
+import { kindOf } from "./compose/views";
 import { Panel } from "./stage";
 import { Piece, inside, scaled, type Box } from "./primitives/kit";
 
@@ -86,42 +87,29 @@ export function Loose() {
   );
 }
 
+const reads = [1, 2, 3, 4, 1, 5];
+const rows = [[1, 2, 3], [2, 3, 4], [3, 4, 1], [4, 1, 5]];
+const block = (page: number) => ({ id: String(page), text: String(page), name: "第 " + page + " 页" });
+
 export function Beats() {
-  // Three frames are full after step 3, so every fault from here replaces a page.
-  const model = fifoModel(trace, 3);
-  const { step, seek } = model;
-  const last = trace.sequence.length;
-  const result = () => {
-    const page = trace.sequence[step() - 1];
-    const now = trace.three[step()];
-    if (now.outcome === "hit") return "第 " + page + " 页命中，队列不变。";
-    const out = trace.three[step() - 1].queue.find((n) => !now.queue.includes(n));
-    return (out === undefined ? "" : "第 " + out + " 页离开，") + "第 " + page + " 页进来。";
-  };
+  const texts = ["三个页框都满了", "读 4，最早装入的 1 离开", "读 1，2 离开", "读 5，3 离开"];
+  const playing = signal<string | undefined>(undefined);
+  let view: ViewRef | null = null;
+  const it = clock({ id: "beats", count: () => rows.length, from: 0, words: (i) => texts[i], tell: () => {}, playing, seen: () => inView(view) });
+  const thing = (): BlocksThing => ({ id: "row", kind: "blocks", slots: 3, slotted: true, colored: true, items: rows[it.now()].map(block), steps: rows.map((row) => row.map(block)), about: reads.slice(2).map(String) });
+  const { View: Row } = kindOf(untracked(thing));
   return (
-    <Panel id="kind-teach">
-      {(width) => (
-        <>
-          <PageQueue model={model} count={3} paired={false} available={width()} />
-          <Text
-            testID="beats-result"
-            accessibilityLiveRegion="polite"
-            style={{ ...t.type.nav, textAlign: "center", color: ink("body"), fontVariant: "tabular-nums" }}
-          >
-            {result()}
-          </Text>
-          <View class="items-center">
-            <StepActions
-              id="beats"
-              first={step() === 3}
-              last={step() === last}
-              previous={() => seek(Math.max(3, step() - 1), true)}
-              next={() => seek(Math.min(last, step() + 1), true)}
-            />
-          </View>
-        </>
-      )}
-    </Panel>
+    <View ref={(v) => { view = v; }}>
+      <Panel id="kind-teach">
+        {() => (
+          <>
+            <Told id="beats" texts={texts} now={it.now()} />
+            <Row id="beats-row" thing={thing()} link={{ look: () => "plain" }} clock={it} />
+            <Timeline id="beats" clock={it} bar words={(i) => texts[i]} />
+          </>
+        )}
+      </Panel>
+    </View>
   );
 }
 

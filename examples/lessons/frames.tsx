@@ -1,4 +1,4 @@
-import { Box, Drawing, Text } from "lectio";
+import { Blocks, Box, Drawing, Text } from "lectio";
 
 // 按先进先出重放一遍，记下每次访问之后的样子。队列左边最早装入。
 export function replay(visits: number[], size: number) {
@@ -22,30 +22,25 @@ export const faults = (visits: number[]) =>
 export const worse = (visits: number[]) =>
   faults(visits).find((now, i, all) => i && now.缺页次数 > all[i - 1].缺页次数)?.页框数;
 
-const tile = 48;
-const step = tile + 4;
+// 从第 at 次访问往回数 size 次，出现过的不同的页，从小到大。
+export const recent = (visits: number[], at: number, size: number) =>
+  [...new Set(visits.slice(Math.max(0, at - size), at))].sort((a, b) => a - b);
 
-// 一排页框，从左到右是先后，最左边的先走。页换了位置就移过去。
-export function Line({ pages, size }: { pages: number[]; size: number }) {
-  return (
-    <Box width={size * step - 4} height={tile} label={pages.length ? `从最左边开始，依次是第 ${pages.join("、")} 页` : "都空着"}>
-      {Array.from({ length: size }, (_, i) => (
-        <Box key={"frame" + i} left={i * step} top={0} width={tile} height={tile} tone="muted" round="control" />
-      ))}
-      {pages.map((page, i) => (
-        <Box key={page + "-" + pages.slice(0, i).filter((p) => p === page).length} left={i * step} top={0} width={tile} height={tile} tone="tile" round="control" align="center" justify="center">
-          <Text size="title">{page}</Text>
-        </Box>
-      ))}
-    </Box>
-  );
-}
+type Read = ReturnType<typeof replay>[number];
 
-export function Queue({ queue, size, faults }: { queue: number[]; size: number; faults: number }) {
+// 同一串访问放进大小不同的页框，并排着看。每一步读一次，now 是第几步。
+export function Queues({ of, now }: { of: Read[][]; now: number }) {
   return (
-    <Box gap={8}>
-      <Text>{size} 个页框，缺页 {faults} 次</Text>
-      <Line pages={queue} size={size} />
+    <Box direction="row" wrap gap={32}>
+      {of.map((reads) => {
+        const size = Math.max(...reads.map(({ queue }) => queue.length));
+        return (
+          <Box key={size} gap={8} align="center">
+            <Text>{size} 个页框，缺页 {reads[now].faults} 次</Text>
+            <Blocks id={`frames${size}`} slots={size} steps={reads.map(({ queue }) => queue)} about={reads.map(({ page }) => page)} colored name={(page) => `第 ${page} 页`} />
+          </Box>
+        );
+      })}
     </Box>
   );
 }

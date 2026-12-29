@@ -1,6 +1,5 @@
-import { Blank, Board, Box, Drawing, Feedback, Fill, Option, Pick, Pitfall, Point, Right, Sequence, Step, Steps, Wrong, signal } from "lectio";
-import { Queue, replay } from "./frames.tsx";
-import { Working, recent } from "./working.tsx";
+import { Blank, Blocks, Board, Box, Drawing, Feedback, Fill, Option, Pick, Pitfall, Point, Right, Sequence, Step, Steps, Text, Wrong, signal } from "lectio";
+import { Queues, recent, replay } from "./frames.tsx";
 
 export const cycle = [1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4];
 export const three = replay(cycle, 3);
@@ -8,6 +7,7 @@ export const four = replay(cycle, 4);
 export const reads = [1, 2, 3, 1, 2, 4, 5, 4, 5, 4];
 export const at = signal("4");
 export const now = signal("5");
+export const sets = [5, 6, 7, 8, 9, 10].map((n) => recent(reads, n, 5));
 
 # 少给一个页框，会差多少？
 
@@ -22,17 +22,14 @@ export const now = signal("5");
 
   <Sequence id="visits" items={cycle} />
 
-  <Box direction="row" wrap gap={32}>
-    <Queue size={3} queue={three[Number(at.value) - 1].queue} faults={three[Number(at.value) - 1].faults} />
-    <Queue size={4} queue={four[Number(at.value) - 1].queue} faults={four[Number(at.value) - 1].faults} />
-  </Box>
+  <Queues of={[three.slice(3, 8), four.slice(3, 8)]} now={Number(at.value) - 4} />
 
-  <Steps value={at} handout={["5"]}>
+  <Steps value={at} play handout={["5"]}>
     <Step id="4" highlight={{ visits: ["4"] }}>第一圈读完，两边都缺页 4 次</Step>
     <Step id="5" highlight={{ visits: ["5"] }}>读 1，3 个页框的缺页，4 个的命中</Step>
     <Step id="6" highlight={{ visits: ["6"] }}>读 2，还是一边缺页，一边命中</Step>
-    <Step id="8" highlight={{ visits: ["8"] }}>第二圈读完，缺页 8 次和 4 次</Step>
-    <Step id="12" highlight={{ visits: ["12"] }}>三圈读完，缺页 12 次和 4 次</Step>
+    <Step id="7" highlight={{ visits: ["7"] }}>读 3，还是这样</Step>
+    <Step id="8" highlight={{ visits: ["8"] }}>第二圈读完，缺页 8 次和 4 次，第三圈也一样</Step>
   </Steps>
 </Board>
 
@@ -65,7 +62,10 @@ export const now = signal("5");
 
   <Sequence id="reads" items={reads} />
 
-  <Working pages={recent(reads, Number(now.value), 5)} />
+  <Box gap={8}>
+    <Text>工作集，{sets[Number(now.value) - 5].length} 页</Text>
+    <Blocks id="set" steps={sets} about={reads.slice(4)} colored name={(page) => `第 ${page} 页`} />
+  </Box>
 
   <Steps value={now} play handout={["5", "7", "10"]}>
     <Step id="5" highlight={{ reads: ["1", "2", "3", "4", "5"] }}>一直在翻目录，工作集是 1、2、3</Step>

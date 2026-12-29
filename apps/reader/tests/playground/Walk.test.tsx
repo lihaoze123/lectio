@@ -18,7 +18,11 @@ for (const width of [1120, 320])
     const going = () => app.texts("walk-going").join("");
     await go("free", "free");
     expect(going()).toBe("第 3 步，共 8 步");
+    // The row follows what was chosen, and what was taken back.
+    const row = () => app.accessibility("walk-queue")?.name;
+    expect(row()).toBe("从左到右：第 2 页、第 5 页，空 1 格");
     await app.press("walk-back");
+    expect(row()).toBe("从左到右：第 2 页，空 2 格");
     expect(going()).toBe("第 2 步，共 8 步");
     expect(app.enabled("walk-check")).toBe(false);
     // Read again, 2 goes to the end, as LRU would have it.

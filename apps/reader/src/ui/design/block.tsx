@@ -5,9 +5,10 @@ import { ink, t, tint, tool } from "./theme";
 
 export type Hue = keyof typeof t.pilot.block.light;
 const hues = [1, 2, 3, 4, 5] as const;
-/** One color each, the same one wherever these stand. More than five would look alike. */
-export function coloring(all: readonly string[]): (id: string) => Hue {
-  const each = [...new Set(all)].sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
+/** One color each, the same one wherever these stand. More than five would look alike. With `asCame` a newcomer changes no other. */
+export function coloring(all: readonly string[], asCame = false): (id: string) => Hue {
+  const each = [...new Set(all)];
+  if (!asCame) each.sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
   return (id) => (each.length > hues.length ? "plain" : (hues[each.indexOf(id)] ?? "plain"));
 }
 export const blockHeight = (size: number) => size + t.pilot.block.edge;

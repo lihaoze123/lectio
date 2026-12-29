@@ -412,8 +412,10 @@ for (const width of [1120, 320])
     await app.waitFor("读 4，缺页，换出最早装入的 1");
     for (let i = 0; i < 3; i++) await app.press("belady-steps-next");
     await app.waitFor("4 个页框，缺页 7 次");
-    await app.press("belady-steps-next");
+    for (let i = 0; i < 3; i++) await app.press("belady-steps-next");
     await app.waitFor("4 个页框，缺页 10 次");
+    await app.waitFor("3 个页框，缺页 9 次");
+    for (const id of ["belady-frames3", "belady-frames4"]) expect(right(app.layout(id)!)).toBeLessThanOrEqual(width);
     for (const task of lessons.replacement.manifest.questions) {
       const kind = task.name === "victim" ? "blocks-" : task.name === "next" ? "sequence-" : "table-";
       for (const id of task.answer!) {

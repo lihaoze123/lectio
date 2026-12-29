@@ -7,7 +7,9 @@ export const contents = ["Code", "Table", "Sequence", "Blocks", "Diagram", "Draw
 export function partsOf(node: Node): { id: string; text: string }[] {
   const p = node.props as Record<string, never> & { lines: Named[]; items: Named[]; rows: Row[]; parts: { id: string }[]; labels: { part?: string; text: string }[]; wide: { nodes: Named[] } };
   if (node.type === "Code") return p.lines;
-  if (node.type === "Sequence" || node.type === "Blocks") return p.items;
+  if (node.type === "Sequence") return p.items;
+  // Those that come and go are for looking at.
+  if (node.type === "Blocks") return (p as { slotted?: boolean }).slotted ? [] : p.items;
   if (node.type === "Table") return p.rows.flatMap((r) => r.cells.map((text, i) => ({ id: r.id + "-" + (i + 1), text })));
   if (node.type === "Diagram") return p.wide.nodes;
   if (node.type === "Drawing") return p.parts.map(({ id }) => ({ id, text: p.labels.filter((l) => l.part === id).map((l) => l.text).join(" ") }));

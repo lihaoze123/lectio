@@ -200,12 +200,12 @@
 #let blocks(p, marks) = layout(size => {
   let side = calc.min(34pt, (size.width + 5pt) / p.slots - 5pt)
   let lit = p.at("lit", default: ())
-  align(if "now" in p { center } else { start }, stack(dir: ltr, spacing: 5pt, ..range(p.slots).map(i => {
+  align(if p.at("slotted", default: false) { center } else { start }, stack(dir: ltr, spacing: 5pt, ..range(p.slots).map(i => {
     let it = p.items.at(i, default: none)
     let on = it != none and it.id in lit
     block(
       width: side, height: side, radius: 6pt, fill: if it == none { none } else if on { ink.lit } else { white },
-      stroke: if it == none { (paint: ink.edge, thickness: .8pt, dash: "dashed") } else if on { 1.6pt + ink.action } else { .8pt + ink.edge },
+      stroke: if it == none and not p.at("slotted", default: false) { none } else if it == none { (paint: ink.edge, thickness: .8pt, dash: "dashed") } else if on { 1.6pt + ink.action } else { .8pt + ink.edge },
       align(center + horizon, if it == none or it.id in marks.covered { none } else { text(12pt, weight: 500, it.text) }),
     )
   })))
