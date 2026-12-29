@@ -65,7 +65,7 @@ shapes! {
     Question { name: String, route: Option<Vec<Turning>> }
     Turning { right: Vec<String>, to: Vec<usize>, others: Vec<String> }
     Choose { name: String, label: String, labels: Vec<String>, value: usize, on_change: Call }
-    Steps { name: String, text: String, first: bool, last: bool, on_previous: Call, on_next: Call, #[serde(default)] play: bool, on_first: Option<Call>, texts: Option<Vec<String>>, now: Option<usize>, prints: Option<Vec<Call>> }
+    Steps { name: String, text: String, first: bool, last: bool, on_previous: Call, on_next: Call, #[serde(default)] play: bool, on_first: Option<Call>, texts: Vec<String>, now: usize, on_step: Call, prints: Option<Vec<Call>> }
     /// Parts that are lit now, and parts that lead somewhere when pressed.
     Spots { lit: Vec<String>, leads: Vec<String>, on_part: Call }
     Line { id: String, text: String }
@@ -74,6 +74,9 @@ shapes! {
     Row { id: String, cells: Vec<String> }
     Table { id: String, label: String, r#use: Use, columns: Vec<Column>, rows: Vec<Row>, spots: Option<Spots> }
     Sequence { id: String, items: Vec<Line>, spots: Option<Spots>, edit: Option<Vec<String>>, first: Option<Vec<String>>, on_edit: Option<Call> }
+    /// `items` is the row as it stands. With `steps` the app has every row and plays the change.
+    Block { id: String, text: String, name: String }
+    Blocks { id: String, slots: usize, items: Vec<Block>, #[serde(default)] colored: bool, now: Option<usize>, steps: Option<Vec<Vec<Block>>>, about: Option<Vec<String>>, spots: Option<Spots> }
     Vertex { id: String, x: f64, y: f64, text: String, note: Option<String> }
     Edge { id: String, points: Vec<[f64; 2]>, label: Option<String>, label_at: Option<[f64; 2]>, #[serde(default)] dashed: bool, #[serde(default)] plain: bool }
     Plan { width: f64, height: f64, nodes: Vec<Vertex>, edges: Vec<Edge> }
@@ -158,7 +161,13 @@ impl Seen {
                     Err("value 越界".into())
                 }
             }),
-            "Steps" => is::<Steps>(p).map(|_| false),
+            "Steps" => is::<Steps>(p).and_then(|s| {
+                if s.now < s.texts.len() {
+                    Ok(false)
+                } else {
+                    Err("now 越界".into())
+                }
+            }),
             "Code" => is::<Code>(p).map(|_| false),
             "Table" => is::<Table>(p).and_then(|t| {
                 if t.rows.iter().all(|r| r.cells.len() == t.columns.len()) {
@@ -168,6 +177,17 @@ impl Seen {
                 }
             }),
             "Sequence" => is::<Sequence>(p).map(|_| false),
+            "Blocks" => is::<Blocks>(p).and_then(|b| {
+                let (rows, now) = (b.steps.unwrap_or_default(), b.now.unwrap_or(0));
+                if (1..=12).contains(&b.slots)
+                    && rows.iter().chain([&b.items]).all(|r| r.len() <= b.slots)
+                    && (rows.is_empty() || now < rows.len())
+                {
+                    Ok(false)
+                } else {
+                    Err("格数和方块对不上".into())
+                }
+            }),
             "Diagram" => is::<Diagram>(p).map(|_| false),
             "Drawing" => is::<Drawing>(p).and_then(|d| {
                 let plain = |s: &Shape| {
@@ -243,6 +263,7 @@ impl Seen {
                     | "Code"
                     | "Table"
                     | "Sequence"
+                    | "Blocks"
                     | "Diagram"
                     | "Drawing"
                     | "Chart"

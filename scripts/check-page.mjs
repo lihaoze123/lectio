@@ -101,6 +101,17 @@ const jobs = [
     await p.until("重播");
     await p.press("重播");
     check("播完能重播", (await p.until("7 和 2 都是红的")) && (await p.until("看叔叔 14")), await p.js("document.body.innerText"));
+    await p.press("2.2 内存满了，该换出谁？");
+    await p.until("往下走，看每次换出的是谁");
+    // The words change before anything moves, so it has to get past two steps.
+    const moved = await p.js(`(async () => {
+      const bar = () => document.querySelector('[role=slider][aria-label=进度]');
+      bar().scrollIntoView({ block: "center" });
+      await new Promise((r) => setTimeout(r, 300));
+      return Number(bar().getAttribute("aria-valuenow"));
+    })()`);
+    await p.press("播放");
+    check("方块能自己往下演", await p.js(`(async () => { for (let i = 0; i < 100; i++) { if (Number(document.querySelector('[role=slider][aria-label=进度]').getAttribute("aria-valuenow")) >= ${moved} + 2) return true; await new Promise((r) => setTimeout(r, 100)); } })()`), "停在第 " + moved + " 步");
     await p.press("2.3 少给一个页框，会差多少？");
     await p.until("看图程序真正占着多少内存");
     check("图片在网页里", await p.js(`(async () => { for (let i = 0; i < 40; i++) { if ([...document.images].some((e) => e.naturalWidth === 1240)) return true; await new Promise((r) => setTimeout(r, 50)); } return false; })()`));

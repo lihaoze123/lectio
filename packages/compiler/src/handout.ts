@@ -111,6 +111,8 @@ export async function print(sdk: string, program: string, questions: Question[],
         if (type === "Formula") return { type, props: { tex: given.tex, plan: set.own[given.tex] }, children: [] };
         if (type === "Example") return { type, props: { question: told(given.question), steps: (given.steps as string[]).map(told), result: told(given.result) }, children: [] };
         if (type === "Notes") return { type, props: { items: (given.items as string[]).map(told) }, children: [] };
+        // Paper shows the row as it stands.
+        if (type === "Blocks") given = Object.fromEntries(Object.entries(given).filter(([name]) => !["steps", "about"].includes(name))) as typeof given;
         const { spots, onPress: _, ...rest } = given as { spots?: { lit: string[] }; onPress?: unknown };
         return { type, props: { ...rest, ...(spots && { lit: spots.lit }) }, children: strip(children) };
       });
@@ -208,6 +210,7 @@ export async function print(sdk: string, program: string, questions: Question[],
       if (q.options) return q.options.find((o) => o.id === id)!.text;
       if (content?.type === "Code") return "第 " + (p.lines.findIndex((l) => l.id === id) + 1) + " 行 " + p.lines.find((l) => l.id === id)!.text.trim();
       if (content?.type === "Sequence") return "第 " + id + " 次的 " + p.items.find((i) => i.id === id)!.text;
+      if (content?.type === "Blocks") return (p.items.find((i) => i.id === id) as unknown as { name: string }).name;
       if (content?.type === "Table") {
         const [row, column] = id.split("-");
         const cells = p.rows.find((r) => r.id === row)!.cells;

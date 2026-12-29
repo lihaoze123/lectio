@@ -76,7 +76,7 @@ export function Player(props: {
 }
 
 // One for the whole app: who wants it slower wants it slower everywhere.
-function Tempo(props: { id: string }) {
+export function Tempo(props: { id: string }) {
   const height = () => hit(t.component.primary.height);
   return (
     <Menu

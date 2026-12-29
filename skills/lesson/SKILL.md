@@ -34,6 +34,7 @@ description: 用标准 MDX 写一节带教具、插图、公式和练习的 Lect
 | 画先后和分支 | `<Diagram>` | 画坐标、比例有意义的图 |
 | 放一段代码 | 代码块，要点亮某一行时套 `<Code>` | |
 | 放一串按顺序排的数 | `<Sequence>` | |
+| 几样东西进进出出、换位置，如队列、栈、缓存 | `<Blocks>` | 不会动的数据，用 `<Sequence>` 或表格 |
 | 提醒一个常见的错 | `<Pitfall>`，一节至多一两处 | 当成“小贴士”，放补充知识 |
 | 把一道题算给读者看 | `<Example>` | 让读者自己做，那是题目 |
 | 看着它一步步变 | `<Board>` 加 `<Steps>` | 一张图就能看出来的过程 |
@@ -185,6 +186,23 @@ export const runs = [1, 2, 3, 4].map((n) => ({ 遍数: n, 比较次数: n * 3 })
 ````
 
 `<Sequence>`　按顺序排的一串数或词，例如每次访问的页号。下面会标出第几个，从 1 数。下标从 0 开始的数组不要用它，用表格，或自己画。
+
+`<Blocks>`　立在格子里的一排方块，一排里不能有重复的。`items` 是不动的一排，可以放进题目里点选。放在 `<Board>` 里写 `steps`，每一步给一排，和 `<Step>` 一样多，怎么从这一排变到下一排由应用演，不用写动画。`about` 写每一步说到哪一块，`slots` 是格子数，读者要认出谁是谁时加 `colored`。
+
+````mdx
+import { Blocks, Board, Step, Steps } from "lectio";
+
+<Board>
+  三个格子放满后，第 4 个来了会怎样？
+
+  <Blocks slots={3} steps={[[1, 2, 3], [2, 3, 4]]} about={[3, 4]} colored />
+
+  <Steps play>
+    <Step>1、2、3 依次放进来</Step>
+    <Step>4 来了，最早的 1 离开</Step>
+  </Steps>
+</Board>
+````
 
 `<Use>`　把前面有 `id` 的内容再放一次。
 
@@ -606,6 +624,7 @@ import { Blank, Feedback, Fill, Hint, Right, Wrong } from "lectio";
 <Chart> id?: string; type?: "line" | "bar"; y?: string; caption?: string; data?: readonly Record<string, string | number>[]
 <Drawing> id?: string; alt: string; caption?: string
 <Sequence> id?: string; items: Signal<Word[]> | readonly Word[]; edit?: readonly Word[]; onChange?: (items: Word[]) => void
+<Blocks> id?: string; items?: readonly Word[]; steps?: readonly (readonly Word[])[]; about?: readonly Word[]; slots?: number; colored?: boolean; name?: (item: Word) => string
 <Pitfall> 没有属性
 <Example> 没有属性
 <Part> id: string | number; name: string; note?: string; width?: number; height?: number; onPress?: () => void

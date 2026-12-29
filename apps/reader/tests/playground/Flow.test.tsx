@@ -912,7 +912,7 @@ test("讲义的底栏往下读时退出，往回滚和读到末尾时在", async
   await app.scroll("reading", -100);
   await app.waitUntil(() => !gone());
   await app.scroll("reading", 200);
-  await app.scroll("reading", 200);
+  await app.scroll("reading", 400);
   await app.waitUntil(() => !gone());
   await app.press("point-looks");
   await app.press("scheme-2");
@@ -1021,19 +1021,18 @@ test("小节练习全会，一步进下一节的讲义", async () => {
   expect(app.texts("reading").join("")).toContain("页框分配与抖动");
 });
 test("快快点一下也看得见按下去", async () => {
-  const app = await held(390, 844);
+  const app = await open("../../playground/Handheld.tsx", { width: 390, height: 844, platform: "linux", reducedMotion: true, clock: {} });
   // A press here goes down and up in the same instant, as a quick tap does on a page that
-  // scrolls. A busy machine may look too late, so it looks at a few presses.
+  // scrolls. The clock stands still, so the look does not depend on how busy the machine is.
   const seen = async (id: string, face: string, after = async () => {}) => {
     const rest = app.viewStyle(face)!.backgroundColor;
-    let shown = false;
-    for (let i = 0; i < 4 && !shown; i++) {
-      await app.press(id);
-      shown = app.viewStyle(face)!.backgroundColor !== rest;
-      await app.waitUntil(() => app.viewStyle(face)?.backgroundColor === rest);
-      await after();
-    }
-    expect(shown).toBe(true);
+    await app.clock!.pause();
+    await app.press(id);
+    expect(app.viewStyle(face)!.backgroundColor === rest).toBe(false);
+    await app.clock!.runFor(1000);
+    await app.clock!.resume();
+    await app.waitUntil(() => app.viewStyle(face)?.backgroundColor === rest);
+    await after();
   };
   const close = async () => { await app.keyboard.press("escape"); await app.wait(300); };
   await seen("step-fifo", "node-fifo", close);

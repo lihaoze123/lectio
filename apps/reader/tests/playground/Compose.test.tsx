@@ -1,6 +1,7 @@
 import { expect, open, test } from "nsh/test";
 import { lessons } from "../../playground/compose/lessons.generated";
-import { along } from "../../src/ui/design/motion";
+import { act, along } from "../../src/ui/design/motion";
+import { course } from "../../playground/compose/blocks";
 import { hold, match, places, strung, type Held } from "../../playground/compose/tween";
 import { t } from "../../src/ui/design/theme";
 
@@ -395,7 +396,7 @@ for (const width of [1120, 320])
     expect(name("whole-sequence-4")).not.toContain("点");
     for (let i = 0; i < 9; i++) await app.press("fifo-steps-next");
     await app.waitFor("读 5，已经在内存里，先后不变");
-    await app.waitFor("3 个页框，缺页 9 次");
+    await app.waitFor("缺页 9 次");
     await app.press("fifo-visits-4");
     await app.waitFor("读 4，缺页，换出最早装入的 1");
     for (let i = 0; i < 3; i++) await app.press("belady-steps-next");
@@ -403,7 +404,7 @@ for (const width of [1120, 320])
     await app.press("belady-steps-next");
     await app.waitFor("4 个页框，缺页 10 次");
     for (const task of lessons.replacement.manifest.questions) {
-      const kind = task.name === "victim" ? "" : task.name === "next" ? "sequence-" : "table-";
+      const kind = task.name === "victim" ? "blocks-" : task.name === "next" ? "sequence-" : "table-";
       for (const id of task.answer!) {
         const part = task.name + "-" + kind + id;
         expect(right(app.layout(part)!)).toBeLessThanOrEqual(width);
@@ -413,6 +414,53 @@ for (const width of [1120, 320])
       expect(app.texts(task.name + "-status")).toEqual([task.right]);
     }
   });
+
+test("一排方块怎么变成下一排：先来的等着，最左边的被挤出去，其余依次左移，新的落进空位", () => {
+  const { pose, lasts, lands } = course(["1", "2", "3"], ["2", "3", "4"]);
+  const [come, half, end] = [act.come, (act.come + lands!) / 2, lasts];
+  // Nobody moves before the new one stands beside the row.
+  expect(pose("4", come * 0.9).side).toBe(1);
+  expect(pose("4", come * 0.9).seen).toBe(1);
+  for (const [i, id] of ["1", "2", "3"].entries()) expect(pose(id, come * 0.9).x).toBe(i);
+  expect(pose("1", half).x).toBeLessThan(0);
+  expect(1 - pose("2", half).x).toBeGreaterThan(2 - pose("3", half).x);
+  expect(pose("4", half).side).toBe(1);
+  expect(pose("1", end).seen).toBe(0);
+  for (const [i, id] of ["2", "3", "4"].entries()) expect(Math.abs(pose(id, end).x + pose(id, end).side - i) < 0.02).toBe(true);
+  // One that was there already jumps in its place, and nothing else stirs.
+  const hit = course(["1", "2", "3"], ["1", "2", "3"], "2");
+  expect(hit.pose("2", act.hop / 2).up).toBeGreaterThan(0.2);
+  expect(hit.pose("2", hit.lasts).up).toBe(0);
+  expect(hit.pose("1", act.hop / 2).up).toBe(0);
+  // In a stack the last one goes, and the rest have no reason to move.
+  expect(course(["1", "2"], ["1"]).pose("1", 200).x).toBe(0);
+  expect(course(["1", "2"], ["1"]).pose("2", 300).up).toBeGreaterThan(0);
+});
+
+test("进度条能停在一步的半路，再按下一步先把这一步走完，播放从这里接着走", async () => {
+  const app = await start("whole");
+  const told = () => app.texts("fifo-steps-label")[0];
+  const step = app.layout("fifo-steps-bar-scrub")!;
+  const to = (u: number) => app.drag("fifo-steps-bar-scrub", { x: ((u - 5.5) * (step.width - 24)) / 11, y: 0 });
+  await to(3.55);
+  expect(told()).toBe("读 1，缺页，换出最早装入的 2");
+  await app.press("fifo-steps-next");
+  expect(told()).toBe("读 1，缺页，换出最早装入的 2");
+  await app.press("fifo-steps-next");
+  expect(told()).toBe("读 2，缺页，换出最早装入的 3");
+  await app.press("fifo-steps-prev");
+  await app.press("fifo-steps-prev");
+  expect(told()).toBe("读 4，缺页，换出最早装入的 1");
+  for (let i = 0; i < 4; i++) await app.press("fifo-steps-next");
+  await app.waitFor("缺页 7 次");
+  expect(told()).toBe("读 1，已经在内存里，先后不变");
+  await app.press("fifo-steps-play");
+  await app.waitFor("读 2，已经在内存里，先后不变");
+  await app.press("fifo-steps-play");
+  expect(app.accessibility("fifo-steps-play")?.name).toBe("播放");
+  await app.press("fifo-visits-4");
+  await app.waitUntil(() => told() === "读 4，缺页，换出最早装入的 1");
+});
 
 for (const width of [1120, 320])
   test(`${width} 宽时公式、插图和出处都在，出处就地打开，两道题做得对`, async () => {

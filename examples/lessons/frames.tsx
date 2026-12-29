@@ -1,4 +1,4 @@
-import { Box, Drawing, Part, Text } from "lectio";
+import { Box, Drawing, Text } from "lectio";
 
 // 按先进先出重放一遍，记下每次访问之后的样子。队列左边最早装入。
 export function replay(visits: number[], size: number) {
@@ -46,19 +46,6 @@ export function Queue({ queue, size, faults }: { queue: number[]; size: number; 
     <Box gap={8}>
       <Text>{size} 个页框，缺页 {faults} 次</Text>
       <Line pages={queue} size={size} />
-    </Box>
-  );
-}
-
-// 几个页框里放着的页，用来作答。
-export function Pages({ pages }: { pages: number[] }) {
-  return (
-    <Box direction="row" gap={4}>
-      {pages.map((page) => (
-        <Part key={page} id={page} name={`第 ${page} 页`} width={tile} height={tile}>
-          <Text size="title">{page}</Text>
-        </Part>
-      ))}
     </Box>
   );
 }

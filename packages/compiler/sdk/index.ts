@@ -13,7 +13,7 @@ export { computed, signal } from "@preact/signals";
 type Children = { children?: ComponentChildren };
 type At = { __at?: string };
 const host = (kind: string, props: object, children?: ComponentChildren) => h("x-lectio" as never, { p: { kind, ...props } } as never, children);
-const numbers = new Set("width height left top gap padding rotate min max step value".split(" "));
+const numbers = new Set("slots width height left top gap padding rotate min max step value".split(" "));
 const tones = ["plain", "tile", "muted", "action", "selected", "line"];
 const choices: Record<string, string[]> = {
   tone: tones,
@@ -52,7 +52,7 @@ const flat = (children: ComponentChildren): string =>
     .trim();
 
 // Steps and choices of one board tell its contents which parts to light.
-type Lamp = { light?: Light; all: Light[]; leads: { light: Light; go: () => void }[] };
+type Lamp = { step?: { now: number; count: number }; light?: Light; all: Light[]; leads: { light: Light; go: () => void }[] };
 const Here = createContext<Signal<Record<number, Lamp>> | null>(null);
 const named = (light: Light | undefined, id: string): string[] => (!light ? [] : Array.isArray(light.highlight) ? light.highlight : (light.highlight[id] ?? []));
 function useSpots(id: string) {
@@ -208,8 +208,8 @@ function useOne(p: Several & At, of: FunctionComponent<never>, name: string) {
     if (now && value !== undefined && now.id !== value) set(now.id);
     const leads = left.flatMap((o) => (o.light ? [{ light: o.light, go: () => set(o.id) }] : []));
     // What a step lights may come only with that step. The compiler walks them all.
-    const next: Lamp = { light: now?.light, all: now?.light ? [now.light] : [], leads };
-    const plain = (l?: Lamp) => JSON.stringify([l?.light, l?.leads]);
+    const next: Lamp = { ...(of === (Step as never) && now && { step: { now: left.indexOf(now), count: left.length } }), light: now?.light, all: now?.light ? [now.light] : [], leads };
+    const plain = (l?: Lamp) => JSON.stringify([l?.step, l?.light, l?.leads]);
     if (lamps && plain(lamps.peek()[key]) !== plain(next)) lamps.value = { ...lamps.peek(), [key]: next };
   });
   return { all, left, at: now ? left.indexOf(now) : 0, set };
@@ -225,13 +225,11 @@ export const Steps = kit<Several & { play?: boolean; handout?: string[] }>("Step
   for (const id of Array.isArray(wanted) ? wanted : []) if (!all.some((o) => o.id === id)) say(p.__at, "handout 里没有 “" + id + "” 这一步，可用的有：" + [...new Set(all.map((o) => o.id))].join("、"));
   if (!left.length) return null;
   const paper = printing.value && {
-    texts: left.map((o) => o.text),
-    now: at,
     ...(Array.isArray(wanted) && { prints: wanted.filter((id) => left.some((o) => o.id === id)).map((id) => () => set(id)) }),
   };
   const go = (by: number) => () => left[at + by] && set(left[at + by].id);
   const show = left.slice(0, at + 1).findLast((o) => o.show !== undefined)?.show;
-  return h(Fragment, null, show, host("Steps", { name: p.name ?? "steps", text: left[at].text, first: at === 0, last: at === left.length - 1, onPrevious: go(-1), onNext: go(1), ...(p.play && { play: true, now: at, onFirst: () => set(left[0].id) }), at: p.__at, ...paper }));
+  return h(Fragment, null, show, host("Steps", { name: p.name ?? "steps", text: left[at].text, first: at === 0, last: at === left.length - 1, onPrevious: go(-1), onNext: go(1), now: at, texts: left.map((o) => o.text), onStep: (i: number) => left[i] && set(left[i].id), ...(p.play && { play: true, onFirst: () => set(left[0].id) }), at: p.__at, ...paper }));
 });
 export const Choose = kit<Several & { label: string }>("Choose", "name label value onChange", (p) => {
   const { left, at, set } = useOne(p, Option, "Option");
@@ -300,6 +298,31 @@ export const Sequence = content<{ id?: string; items: readonly Word[] | Signal<W
     return { edit: edit.map(String), first, onEdit: change };
   };
   return host("Sequence", { id, items: items.map((x, i) => ({ id: String(i + 1), text: String(x) })), spots, ...more(), at: p.__at });
+});
+
+/**
+ * Blocks standing in slots, from left to right. `items` is one row that stays, to look at or to answer with.
+ * With `steps` there is a row for every `<Step>` of the board, and the app plays how one becomes the next:
+ * who comes, who has to go and who moves up. `about` names the block each step speaks of.
+ * With `colored` every block keeps a color of its own, up to five of them.
+ */
+export const Blocks = content<{ id?: string; items?: readonly Word[]; steps?: readonly (readonly Word[])[]; about?: readonly Word[]; slots?: number; colored?: boolean; name?: (item: Word) => string }>("Blocks", "items steps about slots colored name", (p, id, spots) => {
+  const step = Object.values(useContext(Here)?.value ?? {}).find((lamp) => lamp.step)?.step;
+  const { steps, about } = p;
+  const wrong = (message: string) => (say(p.__at, "<Blocks> " + message), null);
+  const rows = steps ?? (p.items && [p.items]);
+  if (!Array.isArray(rows) || !rows.length || !rows.every(Array.isArray)) return wrong("要写 items={[1, 2, 3]}，或者写 steps，每一步一排，例如 steps={[[1], [1, 2]]}");
+  if (steps && p.items) return wrong("的 items 和 steps 只写一个");
+  if (steps && step && step.count !== steps.length) return wrong("的 steps 有 " + steps.length + " 排，这块题板有 " + step.count + " 步，要一样多");
+  if (about && about.length !== rows.length) return wrong("的 about 要和 steps 一样多，现在是 " + about.length + " 和 " + rows.length);
+  const slots = p.slots ?? Math.max(1, ...rows.map((row) => row.length));
+  const over = rows.findIndex((row) => row.length > slots);
+  if (over >= 0) return wrong("第 " + (over + 1) + " 排有 " + rows[over].length + " 块，slots 只有 " + slots + " 格");
+  const twice = rows.find((row) => new Set(row.map(String)).size < row.length);
+  if (twice) return wrong("一排里不能有两块一样的，现在有 " + twice.join("、"));
+  const now = steps ? Math.min(step?.now ?? 0, steps.length - 1) : 0;
+  const called = (x: Word) => ({ id: String(x), text: String(x), name: p.name?.(x) ?? String(x) });
+  return host("Blocks", { id, slots, items: rows[now].map(called), ...(steps && { now, steps: rows.map((row) => row.map(called)), about: (about ?? []).map(String) }), ...(p.colored && { colored: true }), spots, at: p.__at });
 });
 
 /** The mistake readers make here, and why it is one. */

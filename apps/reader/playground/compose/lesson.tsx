@@ -12,9 +12,11 @@ import { Tray, scaled } from "../primitives/kit";
 import { ChoiceList } from "../../src/ui/design/choice";
 import { Draft } from "../primitives/reflect";
 import { behaviours, hold, type Held, type Run } from "./behaviours";
+import "./blocks";
 import "./chart";
 import "./drawing";
 import { Part, type Link } from "./link";
+import { Timeline, Told, clock, inView, type Clock } from "./timeline";
 import { Photo, Photos, type Source } from "./photo";
 import { EditSequence } from "./edit";
 import { Player } from "./player";
@@ -33,7 +35,7 @@ type Room = {
   name: string;
   send: (call: Call, ...args: unknown[]) => void;
   /** What a player presses. It does not stop the player, as the reader does. */
-  carry: (call: Call) => void;
+  carry: (call: Call, ...args: unknown[]) => void;
   /** The demonstration that goes on by itself. */
   playing: Signal<string | undefined>;
   /** How far the reader has gone in a walk. The lesson draws it. */
@@ -44,6 +46,8 @@ type Room = {
   // Inside a question every part belongs to it.
   link?: Link;
   selected?: () => boolean;
+  /** The steps of the board on one clock, for what can be acted out. */
+  clock?: Clock;
   /** How long what moves waits for the words. */
   wait?: () => number;
   note: (n: number) => string | undefined;
@@ -188,7 +192,7 @@ export function read(id: string, lesson: Runs): Reading {
       playing.set(undefined);
       tell({ ...call, args });
     },
-    carry: (call) => tell({ ...call, args: [] }),
+    carry: (call, ...args) => tell({ ...call, args }),
     playing,
     walked,
     run(name, of) {
@@ -408,6 +412,10 @@ function Draw(props: { node: Live; room: Room }) {
       // Words that change by themselves stand over the picture, where the eyes start.
       const walk = () => node.kids().find((n) => n.type === "Steps" && n.props().play);
       const said = () => (walk()?.props().text as string | undefined) ?? "";
+      // Blocks that have a row for every step are acted out on a clock.
+      const acts = (nodes: Live[]): boolean => nodes.some((n) => (n.type === "Blocks" && !!n.props().steps) || acts(n.kids()));
+      const steps = untracked(() => (acts(node.kids()) ? node.kids().find((n) => n.type === "Steps") : undefined));
+      if (steps) return <Course {...props} name={name} steps={steps} />;
       return (
         <View style={{ paddingVertical: free.tool }}>
           <Tray id={name} task={p<string | undefined>("label") ?? ""}>
@@ -438,6 +446,7 @@ function Draw(props: { node: Live; room: Room }) {
     case "Steps": {
       const id = room.name + "-" + untracked(() => p<string>("name"));
       const plays = untracked(() => !!p("play"));
+      if (room.clock) return <Timeline id={id} clock={room.clock} bar={plays} words={(i) => p<string[]>("texts")[i] ?? ""} />;
       return (
         <View class={plays ? "" : "flex-row flex-wrap items-center justify-between"} style={{ gap: t.gap.inline }}>
           <If when={!plays}>
@@ -724,9 +733,50 @@ function Shown(props: { node: Live; room: Room }) {
       {(it) => {
         const thing = computed(() => JSON.parse(it()) as Thing);
         const { View: Draw } = kindOf(untracked(thing));
-        return <Draw id={room.name + "-" + thing().id} thing={thing()} link={link} loose={loose} wait={room.wait} />;
+        return <Draw id={room.name + "-" + thing().id} thing={thing()} link={link} loose={loose} clock={room.clock} wait={room.wait} />;
       }}
     </Each>
+    </View>
+  );
+}
+
+// A board whose steps are acted out. The app keeps the time and tells the lesson
+// which step it is at. A link of the lesson may set the step as well.
+function Course(props: { node: Live; room: Room; name: string; steps: Live }) {
+  const { node, room, name, steps } = props;
+  const p = () => steps.props() as { name: string; now: number; texts: string[]; onStep: Call };
+  const id = name + "-" + untracked(p).name;
+  let view: ViewRef | null = null;
+  // What the lesson has been told and has not yet drawn.
+  let told: number[] = [];
+  const it = clock({
+    id,
+    count: () => p().texts.length,
+    from: untracked(p).now,
+    words: (i) => untracked(p).texts[i] ?? "",
+    tell: (i) => {
+      told.push(i);
+      room.carry(untracked(p).onStep, i);
+    },
+    playing: room.playing,
+    seen: () => inView(view),
+  });
+  effect(() => {
+    const { now } = p();
+    const known = told.lastIndexOf(now);
+    if (known >= 0) told = told.slice(known + 1);
+    else if (now !== untracked(it.now)) untracked(() => it.go(now));
+  });
+  return (
+    <View ref={(v) => { view = v; }} style={{ paddingVertical: free.tool }}>
+      <Tray id={name} task={(node.props().label as string | undefined) ?? ""}>
+        {() => (
+          <View style={{ gap: t.gap.block }}>
+            <Told id={id} texts={p().texts} now={it.now()} />
+            <Nodes of={node.kids()} room={{ ...room, name, first: undefined, clock: it }} />
+          </View>
+        )}
+      </Tray>
     </View>
   );
 }

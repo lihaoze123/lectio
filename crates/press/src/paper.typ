@@ -196,6 +196,20 @@
     inset: p.at("padding", default: 0) * px,
   )
 }
+// Flat on paper. An empty slot is a dashed frame. What was acted out stands in the middle, as on screen.
+#let blocks(p, marks) = layout(size => {
+  let side = calc.min(34pt, (size.width + 5pt) / p.slots - 5pt)
+  let lit = p.at("lit", default: ())
+  align(if "now" in p { center } else { start }, stack(dir: ltr, spacing: 5pt, ..range(p.slots).map(i => {
+    let it = p.items.at(i, default: none)
+    let on = it != none and it.id in lit
+    block(
+      width: side, height: side, radius: 6pt, fill: if it == none { none } else if on { ink.lit } else { white },
+      stroke: if it == none { (paint: ink.edge, thickness: .8pt, dash: "dashed") } else if on { 1.6pt + ink.action } else { .8pt + ink.edge },
+      align(center + horizon, if it == none or it.id in marks.covered { none } else { text(12pt, weight: 500, it.text) }),
+    )
+  })))
+})
 #let length(p, name) = if p.at(name, default: none) == none { auto } else { p.at(name) * px }
 #let placed(n) = n.type == "Box" and (n.props.at("left", default: none) != none or n.props.at("top", default: none) != none)
 
@@ -210,6 +224,7 @@
   else if kind == "Code" { code(p, marks) }
   else if kind == "Table" { grid-of(p, marks) }
   else if kind == "Sequence" { sequence(p, marks) }
+  else if kind == "Blocks" { blocks(p, marks) }
   else if kind in ("Diagram", "Drawing", "Chart", "Photo") { picture(p) }
   else if kind == "Text" {
     let size = p.at("size", default: "body")

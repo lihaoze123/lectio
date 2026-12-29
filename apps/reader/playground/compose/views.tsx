@@ -7,6 +7,7 @@ import { Table, type Column, type Line } from "../content/table";
 import { Captioned } from "../content/prose";
 import { scaled } from "../primitives/kit";
 import { Part, pieces, type Link } from "./link";
+import type { Clock } from "./timeline";
 
 export type Thing = { id: string; kind: string; [field: string]: unknown };
 export type Shown<T extends Thing = Thing> = {
@@ -15,6 +16,8 @@ export type Shown<T extends Thing = Thing> = {
   link: Link;
   // Among the paragraphs, where no board lies under it.
   loose?: boolean;
+  /** The course of the steps, where a board has one. */
+  clock?: Clock;
   // How long a change waits for its words to be read.
   wait?: () => number;
 };

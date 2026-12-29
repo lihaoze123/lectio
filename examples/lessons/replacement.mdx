@@ -1,6 +1,6 @@
-import { Board, Box, Chart, Feedback, Mark, Pick, Point, Right, Sequence, Step, Steps, Text, Wrong, signal } from "lectio";
+import { Blocks, Board, Box, Chart, Feedback, Mark, Pick, Point, Right, Sequence, Step, Steps, Text, Wrong, signal } from "lectio";
 import { Clock } from "./clock.tsx";
-import { Full, Pages, Queue, faults, replay, worse } from "./frames.tsx";
+import { Full, Queue, faults, replay, worse } from "./frames.tsx";
 
 export const visits = [1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5];
 export const three = replay(visits, 3);
@@ -39,9 +39,13 @@ export const mine = signal(visits);
 
   <Sequence id="visits" items={visits} />
 
-  <Queue size={3} queue={three[Number(at.value) - 1].queue} faults={three[Number(at.value) - 1].faults} />
+  <Blocks slots={3} steps={three.map(({ queue }) => queue)} about={visits} colored name={(page) => `第 ${page} 页`} />
 
-  <Steps value={at} handout={["8"]}>
+  <Box center>
+    <Text>缺页 {three[Number(at.value) - 1].faults} 次</Text>
+  </Box>
+
+  <Steps value={at} play handout={["8"]}>
     {three.map(({ page, hit, out }, i) => (
       <Step id={String(i + 1)} highlight={{ visits: [String(i + 1)] }}>
         读 {page}，{hit ? "已经在内存里，先后不变" : out ? `缺页，换出最早装入的 ${out}` : "缺页，放进空页框"}
@@ -57,7 +61,7 @@ export const mine = signal(visits);
 <Pick name="victim" answer="1">
   四个页框里依次装入了 1、2、3、4，刚才又读了 1 和 2。现在要读 5，FIFO 换出哪一页？
 
-  <Pages pages={[3, 1, 4, 2]} />
+  <Blocks items={[3, 1, 4, 2]} colored name={(page) => `第 ${page} 页`} />
 
   <Right>1 最早装入，刚刚用过也照样先走。</Right>
   <Wrong>只看装入的先后，后来读的两次都是命中。</Wrong>

@@ -9,7 +9,7 @@ const MAX_NODES = 4000;
 const MAX_DEPTH = 48;
 const holds = ["Show", "Board", "Question", "Part", "Box"];
 // Content that only illustrates the text needs no board.
-const loose = ["Title", "Heading", "Prose", "Show", "Board", "Question", "Code", "Table", "Sequence", "Diagram", "Drawing", "Chart", "Formula", "Pitfall", "Example", "Notes", "Photo"];
+const loose = ["Title", "Heading", "Prose", "Show", "Board", "Question", "Code", "Table", "Sequence", "Blocks", "Diagram", "Drawing", "Chart", "Formula", "Pitfall", "Example", "Notes", "Photo"];
 
 const plain = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const camel = (s: string) => s.replace(/^r#/, "").replace(/_(\w)/g, (_, c: string) => c.toUpperCase());
@@ -67,6 +67,11 @@ export function checker(shapeText: string, wordText: string) {
   };
   const more: Record<string, (p: any) => string | undefined> = {
     Choose: (p) => (p.value < p.labels.length ? undefined : "value 越界"),
+    Steps: (p) => (p.now < p.texts.length ? undefined : "now 越界"),
+    Blocks: (p) => {
+      const rows: unknown[][] = p.steps ?? [];
+      return p.slots >= 1 && p.slots <= 12 && [...rows, p.items].every((row) => row.length <= p.slots) && (!rows.length || (p.now ?? 0) < rows.length) ? undefined : "格数和方块对不上";
+    },
     Table: (p) => (p.rows.every((r: { cells: unknown[] }) => r.cells.length === p.columns.length) ? undefined : "每行的格数要和表头一样"),
     Chart: (p) => {
       const fits = (plot: { columns: unknown[]; dots: unknown[][] }) => plot.columns.length === p.rows.length && plot.dots.length === p.series.length && plot.dots.every((line) => line.length === p.rows.length);

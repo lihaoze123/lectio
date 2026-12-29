@@ -159,6 +159,17 @@ test("要动手的题照正确的样子写，拆开以后才进清单，不进�
   await bad("Assemble", "  - `甲` `+` `乙`\n  - `乙` `-` `甲`", /没有 “-”/);
   await bad("Order", '  1. 甲\n  2. 乙\n  3. 丙\n\n  <Feedback for="甲">不对</Feedback>', /不能写 <Feedback>/);
 });
+test("一排方块每一步给一排，写错时说清楚", async () => {
+  const lesson = (blocks: string) => 'import { Blocks, Board, Step, Steps } from "lectio";\n\n<Board>\n  说明\n\n  <Blocks ' + blocks + " />\n\n  <Steps play>\n    <Step>甲</Step>\n    <Step>乙</Step>\n  </Steps>\n</Board>";
+  const good = await first(lesson("slots={2} steps={[[1, 2], [2, 3]]} about={[2, 3]} colored name={(x) => `第 ${x} 页`}"));
+  const drawn = find(good, "Blocks");
+  assert.deepEqual([drawn.now, drawn.items.map((x: any) => x.name)], [0, ["第 1 页", "第 2 页"]]);
+  assert.deepEqual(drawn.steps.map((row: any) => row.map((x: any) => x.id)), [["1", "2"], ["2", "3"]]);
+  await says(lesson("steps={[[1]]}"), 6, /有 1 排，这块题板有 2 步/);
+  await says(lesson("slots={1} steps={[[1], [1, 2]]}"), 6, /第 2 排有 2 块，slots 只有 1 格/);
+  await says(lesson("steps={[[1], [1, 1]]}"), 6, /不能有两块一样的/);
+  await says(lesson("steps={[[1], [2]]} about={[1]}"), 6, /about 要和 steps 一样多/);
+});
 test("步骤自己带着图，不写就沿用上一步的", async () => {
   const lesson = (last: string) => all + 'export const Dot = ({ x }) => <Drawing alt="图"><svg viewBox="0 0 90 90"><circle id={"p" + x} cx={x} cy="9" r="5"><title>点</title></circle></svg></Drawing>;\n\n<Board>\n  说明\n\n  <Steps>\n    <Step show={<Dot x={10} />}>甲</Step>\n    <Step highlight={["' + last + '"]}>乙</Step>\n    <Step show={<Dot x={20} />} highlight={["p20"]}>丙</Step>\n  </Steps>\n</Board>';
   const [board] = (await first(lesson("p10"))).filter((n: any) => n.type === "Board");
