@@ -10,8 +10,8 @@ import {
   type ViewRef,
 } from "nsh";
 import { Button } from "nsh/base";
-import { travel, settle, wave } from "../../src/ui/design/motion";
-import { depth, ink, over, reduced, ring, t, tint, tool } from "../../src/ui/design/theme";
+import { press as pressed, pressing, travel, settle, wave } from "../../src/ui/design/motion";
+import { ink, over, raise, reduced, ring, solid, t, tint, tool } from "../../src/ui/design/theme";
 import { Mark } from "../../src/ui/design/choice";
 import { Bench, inside, markPlace, pigmentInk, pigments, scaled, useTask, type Box } from "./kit";
 
@@ -260,25 +260,29 @@ export function LinkBoard(props: {
     nodes[from]?.focus();
   }
   const linkedTo = (i: number) => links().findIndex((n) => n === i);
-  function node(side: "left" | "right", i: number) {
-    const label = side === "left" ? spec.left[i] : spec.right[i];
-    const box = () => (side === "left" ? leftBox(i) : rightBox(i));
-    const owner = () => (side === "left" ? i : linkedTo(i));
-    const joined = () => (side === "left" ? links()[i] !== null : linkedTo(i) >= 0);
+  function node(end: "left" | "right", i: number) {
+    const label = end === "left" ? spec.left[i] : spec.right[i];
+    const box = () => (end === "left" ? leftBox(i) : rightBox(i));
+    const owner = () => (end === "left" ? i : linkedTo(i));
+    const joined = () => (end === "left" ? links()[i] !== null : linkedTo(i) >= 0);
     const active = () => 
-      side === "left"
+      end === "left"
         ? held() === i || live() === i || aimLeft() === i
         : heldRight() === i || liveRight() === i || aim() === i;
     // The row is judged once, at the end the reader draws from.
-    const graded = () => props.checked() && side === "left";
+    const graded = () => props.checked() && end === "left";
+    // Pressed, never moved: it has the thin side of an option.
+    const tap = pressing(() => (props.checked() ? 0 : raise().travel));
+    const side = (color: string, width: number = t.optical.step) =>
+      "inset 0 0 0 " + width + "px " + color + ", inset 0 -" + (raise().edge - (tap.down() && !props.checked() ? raise().travel : 0)) + "px 0 " + color;
     const edge = () => {
       const line = (width: number, name: "action" | "success" | "error") =>
-        depth("rest") + ", inset 0 0 0 " + width + "px " + ink(name);
+        side(ink(name), width);
       if (graded()) return line(t.optical.step, props.ok(i) ? "success" : "error");
-      return active() ? line(t.component.focus.width, "action") : depth("rest");
+      return active() ? line(t.component.focus.width, "action") : side(solid("plain").edge);
     };
     const partner = () =>
-      side === "left"
+      end === "left"
         ? links()[i] === null
           ? "未连接"
           : "连到" + spec.right[links()[i]!]
@@ -288,21 +292,22 @@ export function LinkBoard(props: {
     return (
       <View
         class="absolute"
-        testID={spec.id + "-" + side + "-" + i + "-place"}
-        {...(side === "left" ? pans : rightPans)[i].panHandlers}
+        testID={spec.id + "-" + end + "-" + i + "-place"}
+        {...(end === "left" ? pans : rightPans)[i].panHandlers}
         style={{ left: box().x, top: box().y, width: box().w, height: box().h }}
       >
         <Button
           ref={(ref) => {
-            if (side === "left") nodes[i] = ref;
+            if (end === "left") nodes[i] = ref;
           }}
-          testID={spec.id + "-" + side + "-" + i}
+          testID={spec.id + "-" + end + "-" + i}
           accessibilityLabel={
-            label + "，" + partner() + (props.checked() && side === "left" ? (props.ok(i) ? "，正确" : "，不对") : "")
+            label + "，" + partner() + (props.checked() && end === "left" ? (props.ok(i) ? "，正确" : "，不对") : "")
           }
-          selected={side === "left" ? held() === i : heldRight() === i}
+          selected={end === "left" ? held() === i : heldRight() === i}
           disabled={props.checked()}
-          onPress={() => press(side, i)}
+          {...tap.on}
+          onPress={() => press(end, i)}
           class="flex-row items-center w-full h-full"
           style={{
             gap: t.space[4],
@@ -311,6 +316,10 @@ export function LinkBoard(props: {
             borderCurve: "continuous",
             backgroundColor: graded() && props.ok(i) ? ink("correctSurface") : tint("tile"),
             boxShadow: edge(),
+            paddingBottom: raise().edge,
+            transform: [{ translateY: tap.sink }],
+            transitionProperty: "background-color, box-shadow",
+            transitionDuration: pressed(tap.down()),
           }}
           hoverStyle={props.checked() ? {} : { backgroundColor: over("tile", "hover") }}
           activeStyle={props.checked() ? {} : { backgroundColor: over("tile", "pressed") }}
@@ -319,7 +328,7 @@ export function LinkBoard(props: {
           <Text style={{ ...tool.content, flexShrink: 1, flexGrow: 1, color: ink("title") }}>
             {label}
           </Text>
-          <If when={props.checked() && side === "left"}>
+          <If when={props.checked() && end === "left"}>
             <View style={markPlace(box().w)}>
               <Mark id={spec.id + "-mark-" + i} chosen correct={props.ok(i)} delay={props.passed() ? wave(i, spec.left.length) : 0} />
             </View>
@@ -333,11 +342,11 @@ export function LinkBoard(props: {
             width: t.space[12],
             height: t.space[12],
             top: box().h / 2 - t.space[12] / 2,
-            left: side === "left" ? box().w - t.space[12] / 2 : -t.space[12] / 2,
+            left: end === "left" ? box().w - t.space[12] / 2 : -t.space[12] / 2,
             backgroundColor:
-              joined() || live() === i && side === "left" ? pigmentInk(pigments[owner()]) : tint("tile"),
+              joined() || live() === i && end === "left" ? pigmentInk(pigments[owner()]) : tint("tile"),
             borderWidth: t.optical.limit,
-            borderColor: joined() || (live() === i && side === "left") ? tint("tile") : ink("outline"),
+            borderColor: joined() || (live() === i && end === "left") ? tint("tile") : ink("outline"),
           }}
         />
       </View>

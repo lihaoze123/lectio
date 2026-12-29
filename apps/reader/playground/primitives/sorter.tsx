@@ -1,10 +1,11 @@
 import { Text, View, signal, type Signal, type ViewRef } from "nsh";
 import { Button } from "nsh/base";
 import { respond, wave } from "../../src/ui/design/motion";
+import type { Hue } from "../../src/ui/design/block";
 import { ink, over as tone, ring, t, tint, tool } from "../../src/ui/design/theme";
-import { Bench, Piece, inside, pigments, scaled, tall, useTask, type Box, type Verdict } from "./kit";
+import { Bench, Piece, inside, scaled, tall, useTask, type Box, type Verdict } from "./kit";
 
-type Item = { label: string; answer: number | null; pigment?: number };
+type Item = { label: string; answer: number | null; hue?: Hue };
 type Spec = {
   id: string;
   title: string;
@@ -19,7 +20,7 @@ type Spec = {
 // Classify and Place are the same gesture. Only how much a bin holds differs.
 export function SortBoard(props: {
   id: string;
-  items: readonly { label: string; pigment?: number }[];
+  items: readonly { label: string; hue?: Hue }[];
   bins: readonly string[];
   // One piece per bin turns sorting into placing.
   single?: boolean;
@@ -87,7 +88,7 @@ export function SortBoard(props: {
     );
   const tile = () =>
     spec.single
-      ? { w: card(), h: words ? tall(labels, card() - t.space[8]) : Math.round((card() * t.fifo.height) / t.fifo.width) }
+      ? { w: card(), h: words ? tall(labels, card() - t.space[8]) : card() + t.pilot.block.edge }
       : { w: binWidth() - 2 * pad, h: Math.max(scaled(binWidth() < 200 ? 56 : 44), tall(labels, binWidth() - 2 * pad - 2 * t.space[12] - t.component.icon.size - t.space[8])) };
   const columns = () =>
     (spec.single ? spec.items.length : spec.bins.length);
@@ -209,10 +210,11 @@ export function SortBoard(props: {
           held={() => held() === id}
           locked={props.locked}
           centered={spec.single}
-          pigment={item.pigment === undefined ? undefined : pigments[item.pigment]}
+          hue={item.hue}
           verdict={() =>
             places()[id] === null ? undefined : props.verdict(id)
           }
+          cheer={props.passed}
           turn={() => (props.passed() ? wave(reading().indexOf(id), reading().length) : 0)}
           nodeRef={(node) => {
             nodes[id] = node;
@@ -246,9 +248,9 @@ function Sorter(props: { spec: Spec }) {
   const total = spec.items.filter((item) => item.answer !== null).length;
 
   const status = () => {
-    if (checked()) return score() === total ? spec.done : "放对了 " + score() + " 张，共 " + total + " 张。";
+    if (checked()) return score() === total ? spec.done : "放对了 " + score() + " 块，共 " + total + " 块。";
     if (held() !== null) return "点一个框放下";
-    return placed() ? "已放 " + placed() + " 张，仍可拿出来改" : "拖进框里，或点一下纸片再点框";
+    return placed() ? "已放 " + placed() + " 块，仍可拿出来改" : "拖进框里，或点一下方块再点框";
   };
   return (
     <Bench
@@ -310,10 +312,10 @@ const place: Spec = {
   single: true,
   bins: ["队首", "中间", "队尾"],
   items: [
-    { label: "1", answer: 2, pigment: 0 },
-    { label: "2", answer: null, pigment: 1 },
-    { label: "3", answer: 0, pigment: 2 },
-    { label: "4", answer: 1, pigment: 3 },
+    { label: "1", answer: 2, hue: 1 },
+    { label: "2", answer: null, hue: 2 },
+    { label: "3", answer: 0, hue: 3 },
+    { label: "4", answer: 1, hue: 4 },
   ],
   done: "全对。第 2 页刚被换出。",
 };

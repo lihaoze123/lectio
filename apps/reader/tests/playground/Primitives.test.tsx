@@ -50,7 +50,7 @@ test("排序可拖动、点选和用方向键完成，Escape 还原", async () =
   expect(app.enabled("order-0")).toBe(true);
 });
 
-test("分类后纸片只出现在框里，可改可撤，填满才检查", async () => {
+test("分类后方块只出现在框里，可改可撤，填满才检查", async () => {
   const app = await page("classify");
   expect(app.enabled("classify-check")).toBe(false);
   await app.press("classify-item-0");
@@ -71,7 +71,7 @@ test("分类后纸片只出现在框里，可改可撤，填满才检查", async
     await app.press("classify-bin-" + bin, { position: { x: 20, y: 16 } });
   }
   await app.press("classify-check");
-  expect(app.texts("classify-status")).toEqual(["放对了 4 张，共 5 张。"]);
+  expect(app.texts("classify-status")).toEqual(["放对了 4 块，共 5 块。"]);
   expect(label(app, "classify-item-0")).toContain("不对");
 });
 

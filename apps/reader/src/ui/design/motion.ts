@@ -102,14 +102,14 @@ function hop(value: AnimatedValue, height: number, delay = 0) {
     if (finished) void value.spring(0, spring());
   }), delay);
 }
-/** Jumps once when it turns out right, and not when it is opened again. */
-export function rejoice(right: () => boolean, height: number) {
+/** Jumps once when it turns out right, and not when it is opened again. Several go in `turn`. */
+export function rejoice(right: () => boolean, height: number, turn: () => number = () => 0) {
   const up = createAnimatedValue(0);
   let was = untracked(right);
   effect(() => {
     const now = right();
     untracked(() => {
-      if (now && !was) hop(up, height);
+      if (now && !was) hop(up, height, turn());
       was = now;
     });
   });

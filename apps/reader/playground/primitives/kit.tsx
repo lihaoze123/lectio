@@ -17,8 +17,9 @@ import { Icon } from "../../src/ui/icons";
 import { Action } from "../../src/ui/design/button";
 import { Mark } from "../../src/ui/design/choice";
 import { Heading, sentence } from "../../src/ui/design/type";
-import { respond, glide, settle, teach } from "../../src/ui/design/motion";
-import { compact, depth, digit, ink, mix, reduced, ring, type Shown, stageCorner, stageInset, t, tint, tool } from "../../src/ui/design/theme";
+import { respond, glide, press, pressing, rejoice, settle, teach } from "../../src/ui/design/motion";
+import type { Hue } from "../../src/ui/design/block";
+import { compact, depth, digit, ink, mix, reduced, ring, type Shown, solid, stageCorner, stageInset, t, tint, tool } from "../../src/ui/design/theme";
 import { Stage } from "../stage";
 
 export type Box = { x: number; y: number; w: number; h: number };
@@ -36,7 +37,7 @@ export const scaled = (n: number) => Math.ceil(n * Math.max(1, fontScale()));
 export const tall = (labels: readonly string[], room: number) => {
   const em = scaled(tool.content.fontSize);
   const wide = (text: string) => [...text].reduce((sum, c) => sum + (c < "\u2e80" ? 0.6 : 1), 0) * em;
-  return Math.max(...labels.map((text) => Math.ceil(wide(text) / Math.max(em, room - em / 2)))) * scaled(tool.content.lineHeight) + t.space[16];
+  return Math.max(...labels.map((text) => Math.ceil(wide(text) / Math.max(em, room - em / 2)))) * scaled(tool.content.lineHeight) + t.space[16] + t.pilot.block.edge;
 };
 
 type PieceProps = {
@@ -49,9 +50,11 @@ type PieceProps = {
   held: () => boolean;
   locked: () => boolean;
   verdict?: () => Verdict;
-  // Its turn when everything is right, in ms. Zero when only some of it is.
+  // When everything is right all of them jump, each in its turn, in ms.
+  cheer?: () => boolean;
   turn?: () => number;
-  pigment?: Pigment;
+  // Only where the reader has to tell one from another.
+  hue?: Hue;
   grip?: boolean;
   // A row moves sideways only, and leaves a vertical swipe to the page.
   sideways?: boolean;
@@ -70,7 +73,7 @@ type PieceProps = {
   show?: Shown;
 };
 
-// A piece of paper on the board. It follows the pointer one to one, and springs
+// A block on the board. It follows the pointer one to one, and springs
 // to whatever box the board gives it once it is let go.
 export function Piece(props: PieceProps) {
   const start = props.box();
@@ -94,7 +97,7 @@ export function Piece(props: PieceProps) {
       x.set(box.x);
       y.set(box.y);
     } else if (moved || suppress) {
-      // Only the paper just let go may overshoot. The others make room and stop.
+      // Only the one just let go may overshoot. The others make room and stop.
       if (suppress) {
         void settle(x, box.x);
         void settle(y, box.y);
@@ -123,7 +126,7 @@ export function Piece(props: PieceProps) {
       travelled = { x: 0, y: 0 };
       from = props.box();
       dragging.set(true);
-      // Caught mid-flight, the paper continues from where the eye sees it.
+      // Caught mid-flight, the block continues from where the eye sees it.
       void Promise.all([x.stop(), y.stop()]).then(([left, top]) => {
         if (!dragging()) return;
         from = { ...from, x: left.value, y: top.value };
@@ -145,21 +148,23 @@ export function Piece(props: PieceProps) {
   const up = () => dragging() || props.held();
   const verdict = () => props.verdict?.();
   const won = () => verdict() === "right";
-  const paper = () =>
-    props.pigment
-      ? colorScheme() === "dark"
-        ? props.pigment.darkPaper
-        : props.pigment.paper
-      : won()
-        ? ink("correctSurface")
-        : tint("tile");
-  const edge = () => {
-    const mark = verdict();
-    if (mark) return ", inset 0 0 0 " + t.optical.step + "px " + ink(mark === "right" ? "success" : "error");
-    return props.held() ? ", inset 0 0 0 " + t.component.focus.width + "px " + ink("action") : "";
-  };
-  const depths = () => depth(up() ? "lift" : "rest") + edge();
-  const pressed = () => (props.locked() ? {} : { backgroundColor: mix(paper(), tint("pressed")) });
+  const tap = pressing(() => (props.locked() ? 0 : t.pilot.block.sink));
+  const jump = rejoice(
+    () => won() && !!props.cheer?.(),
+    props.centered ? t.pilot.block.hop : t.space[4],
+    () => props.turn?.() ?? 0,
+  );
+  const color = () => solid(props.hue ?? "plain");
+  const face = () => (won() && !props.hue ? ink("correctSurface") : color().face);
+  const rim = () => (verdict() ? ink(won() ? "success" : "error") : props.held() ? ink("action") : undefined);
+  const sunk = () => (tap.down() && !props.locked()) || props.show === "active";
+  const sides = () =>
+    (up() ? depth("lift") + ", " : "") +
+    "inset 0 0 0 " + (props.held() && !verdict() ? t.component.focus.width : t.optical.step) + "px " + (rim() ?? color().edge) +
+    ", inset 0 -" + (t.pilot.block.edge - (sunk() ? t.pilot.block.sink : 0)) + "px 0 " + (rim() ?? color().edge);
+  const pressed = () => (props.locked() ? {} : { backgroundColor: mix(face(), tint("pressed")) });
+  // In the hand it hangs a little to one side. A long one tilts less.
+  const tilt = () => (dragging() && !reduced() ? Math.min(2, (Math.atan(t.pilot.tilt / props.box().w) * 180) / Math.PI) : 0);
   return (
     <View
       testID={props.id + "-place"}
@@ -171,7 +176,7 @@ export function Piece(props: PieceProps) {
         width: props.box().w,
         height: props.box().h,
         zIndex: up() ? 2 : 1,
-        transform: [{ translateX: x }, { translateY: y }],
+        transform: [{ translateX: x }, { translateY: y }, { translateY: tap.sink }, { translateY: jump }],
       }}
     >
       <Button
@@ -185,6 +190,7 @@ export function Piece(props: PieceProps) {
         }
         selected={props.held()}
         disabled={props.locked()}
+        {...tap.on}
         onPress={() => {
           props.onPress();
           // A pointer press leaves focus behind. A lifted piece needs the keys.
@@ -196,35 +202,29 @@ export function Piece(props: PieceProps) {
           gap: t.space[8],
           justifyContent: props.centered ? "center" : "flex-start",
           paddingHorizontal: props.centered ? t.space[4] : t.space[12],
+          paddingBottom: t.pilot.block.edge,
           borderRadius: t.radius.control,
           borderCurve: "continuous",
-          backgroundColor: paper(),
-          backgroundImage: props.pigment
-            ? "linear-gradient(135deg, " +
-              t.fifo.paper[colorScheme()].lit +
-              ", " +
-              t.fifo.paper[colorScheme()].shade +
-              ")"
-            : undefined,
-          boxShadow: depths(),
-          transform: [{ scale: up() && !reduced() ? 1 + t.pilot.lift / props.box().w : 1 }],
+          backgroundColor: face(),
+          boxShadow: sides(),
+          transform: [{ scale: up() && !reduced() ? 1 + t.pilot.lift / props.box().w : 1 }, { rotate: tilt() + "deg" }],
           transitionProperty: won() ? "transform, box-shadow, background-color" : "transform, box-shadow",
-          transitionDuration: won() ? teach() : respond(),
+          transitionDuration: won() ? teach() : sunk() ? press(true) : respond(),
           transitionDelay: won() ? (props.turn?.() ?? 0) : 0,
-          ...(props.show === "active" ? pressed() : props.show === "focus" ? { boxShadow: ring(depths()) } : {}),
+          ...(props.show === "active" ? pressed() : props.show === "focus" ? { boxShadow: ring(sides()) } : {}),
         }}
         focusable={props.show ? false : undefined}
         activeStyle={pressed()}
-        focusVisibleStyle={{ boxShadow: ring(depths()) }}
+        focusVisibleStyle={{ boxShadow: ring(sides()) }}
       >
         <Text
           style={{
-            ...(props.centered && props.pigment ? digit(props.box().w < t.fifo.width) : tool.content),
+            ...(props.centered && props.hue ? digit(props.box().w < t.fifo.width) : tool.content),
             ...(props.glyph ? { fontSize: t.pilot.type.regular.heading.fontSize } : {}),
                         fontVariant: "tabular-nums",
             flexGrow: props.centered ? 0 : 1,
             flexShrink: 1,
-            color: props.pigment ? pigmentInk(props.pigment) : ink("title"),
+            color: props.hue ? color().ink : ink("title"),
           }}
         >
           {props.label}
@@ -234,7 +234,7 @@ export function Piece(props: PieceProps) {
             <Mark id={props.id + "-mark"} chosen correct={verdict() === "right"} delay={props.turn?.()} />
           </View>
         </If>
-        <If when={!!verdict() && props.centered && !!props.pigment}>
+        <If when={!!verdict() && props.centered && !!props.hue}>
           <View
             class="absolute"
             style={{ top: 0, right: 0, width: t.component.icon.size, height: t.component.icon.size }}

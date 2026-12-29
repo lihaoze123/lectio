@@ -155,6 +155,7 @@ export function Praise() {
                   held={() => false}
                   locked={() => true}
                   verdict={() => (checked() ? "right" : undefined)}
+                  cheer={checked}
                   turn={() => wave(i, order.length)}
                   onPress={() => {}}
                   onDrag={() => {}}

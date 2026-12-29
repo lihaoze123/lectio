@@ -9,7 +9,7 @@ SKIP = {"motion.ts", "tokens.generated.ts"}
 # 只有能拖动后松手的对象可以回弹。
 LOOSE = {"kit.tsx", "link.tsx", "choose.tsx"}
 # 只有判对的那一项会跳，只有学完的那一步和一轮的结果会弹。
-RIGHT = {"choice.tsx", "choose.tsx", "blocks.tsx"}
+RIGHT = {"choice.tsx", "choose.tsx", "blocks.tsx", "kit.tsx"}
 DONE = {"map.tsx", "blocks.tsx"}
 RULES = [
     (r"\bt\.(?:pilot\.)?motion\b", "直接读取动效令牌"),

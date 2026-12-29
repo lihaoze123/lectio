@@ -121,13 +121,13 @@ function Typography() {
 const palettes = [
   {
     title: "表面",
-    note: "凹槽总比所在表面暗。纸片比面板亮，在白色页面上靠投影区分。",
+    note: "凹槽总比所在表面暗。方块比面板亮，能动的露出厚边。",
     roles: [
       ["canvas", "页面"],
       ["sidebar", "侧栏"],
       ["experiment", "面板"],
       ["well", "凹槽"],
-      ["tile", "纸片"],
+      ["tile", "方块"],
       ["floating", "浮层"],
     ],
   },
@@ -186,7 +186,7 @@ const surfaces = [
   ["面板", ["experiment"]],
   ["页面上的凹槽", ["canvas", "well"]],
   ["面板里的凹槽", ["experiment", "well"]],
-  ["纸片", ["tile"]],
+  ["方块", ["tile"]],
   ["浮层", ["floating"]],
 ] as const;
 const states = [
@@ -344,7 +344,7 @@ function Geometry() {
             [
               [t.pilot.stage.corner, "教具"],
               [t.radius.panel, "收纳框、菜单"],
-              [t.radius.control, "按钮、纸片"],
+              [t.radius.control, "按钮、方块"],
               [t.radius.small, "小件"],
             ] as const
           ).map(([corner, name]) => (

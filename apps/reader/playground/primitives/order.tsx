@@ -82,6 +82,7 @@ export function OrderBoard(props: {
           held={() => held() === id}
           locked={props.locked}
           verdict={() => props.verdict(id)}
+          cheer={props.passed}
           turn={() => (props.passed() ? wave(order().indexOf(id), steps.length) : 0)}
           grip
           keys={{

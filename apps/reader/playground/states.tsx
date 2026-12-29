@@ -102,7 +102,7 @@ export function StateSheet() {
                 onChange={nothing}
               />
             ))}
-            {row("纸片", papers, 96, (item, i) => (
+            {row("方块", papers, 96, (item, i) => (
               <View style={{ height: scaled(44) }}>
                 <Piece
                   id={"state-paper-" + i}

@@ -24,7 +24,7 @@ export function WordBoard(props: {
   let before: number[] = [];
   const gap = t.space[8];
   const pad = () => (compact() ? t.space[8] : t.space[12]);
-  const height = () => scaled(44);
+  const height = () => scaled(t.hit.touch) + t.pilot.block.edge;
   // Every glyph here is about one em wide at most, so the text never clips.
   const size = (id: number) => scaled(words[id].length * tool.content.fontSize) + t.space[32];
   function flow(ids: readonly number[], top: number, room: number, left: number) {
@@ -113,6 +113,7 @@ export function WordBoard(props: {
           centered
           glyph={word.length === 1}
           verdict={() => (props.passed() && line().includes(id) ? "right" : undefined)}
+          cheer={props.passed}
           turn={() => (props.passed() ? wave(line().indexOf(id), line().length) : 0)}
           onPress={() =>
             set(line().includes(id) ? line().filter((n) => n !== id) : [...line(), id])

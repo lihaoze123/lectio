@@ -287,7 +287,7 @@ const moving: Behaviour = (task, _, id, held = hold()) => {
   const total = use === "sort" ? answer.filter(Boolean).length : pieces.length;
   const ways: Partial<Record<Question["use"], string>> = {
     order: "拖动，或点一下拿起再点目标位置",
-    sort: "拖进框里，或点一下纸片再点框",
+    sort: "拖进框里，或点一下方块再点框",
     match: "拖动圆点，或依次点两端",
     connect: "拖动圆点，或依次点两端",
     assemble: "点词块放上去，或直接拖",

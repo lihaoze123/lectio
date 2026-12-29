@@ -429,6 +429,7 @@ export const tokens = {
       }
     },
     "lift": 6,
+    "tilt": 6,
     "motion": {
       "respond": {
         "press": 64,
