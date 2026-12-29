@@ -15,6 +15,7 @@ import { flow } from "./flow.ts";
 import { typeset, type Plan } from "./formula.ts";
 import { print, type Paper } from "./handout.ts";
 import { named, photo } from "./photo.ts";
+import { own } from "./tools.ts";
 import { goAlong, tryOut } from "./trial.ts";
 
 export const SDK_VERSION = "0.1";
@@ -769,6 +770,8 @@ async function bundle(file: string, development: boolean) {
       jsx: "automatic",
       jsxDev: development,
       jsxImportSource: "lectio",
+      // An author's tsconfig.json is for the editor. It changes no lesson.
+      tsconfigRaw: {},
       logLevel: "silent",
       plugins: [own],
     });
@@ -796,7 +799,7 @@ let sdk: Promise<string> | undefined;
 /** The app's half of a lesson. It is not part of the package an author makes. */
 export const buildSdk = () =>
   (sdk ??= build({
-    entryPoints: [resolve(import.meta.dirname, "../sdk/entry.ts")],
+    entryPoints: [own("../sdk/entry")],
     bundle: true,
     write: false,
     format: "iife",

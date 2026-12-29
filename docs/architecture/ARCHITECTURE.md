@@ -52,7 +52,7 @@ Skill / 编辑器 / 未来 MCP
                                        └──→ 书.pdf（固定的 Typst 版式）
 ~~~
 
-作者也可以用 Vite：`vite` 在浏览器里预览，`vite build` 调用同一个 `lectio-press build`，产出的字节一样。预览用导出网页的同一个壳，讲义同样在隔离的框架里运行，壳仍不能联网，由外面的窗口转交改动。插件只在仓库里用，没有发布，见[编译器说明](../../packages/compiler/README.md)。
+作者也可以用 Vite：`vite` 在浏览器里预览，`vite build` 调用同一个 `lectio-press build`，产出的字节一样。预览用导出网页的同一个壳，讲义同样在隔离的框架里运行，壳仍不能联网，由外面的窗口转交改动。插件随 `@lectio/sdk` 发布测试版，见[编译器说明](../../packages/compiler/README.md)。
 
 包里有什么、`book.json` 怎么写、读者的进度认什么，见[新格式](../protocol/FORMAT.md)。
 

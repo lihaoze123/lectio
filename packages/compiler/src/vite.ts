@@ -9,7 +9,8 @@ import { build } from "esbuild";
 import type { Plugin, ViteDevServer } from "vite";
 import type { Fault } from "../preview/server.ts";
 import { readBook, shelve } from "./pack.ts";
-import { hasShell, pageOf, press } from "./page.ts";
+import { hasShell, pageOf } from "./page.ts";
+import { missing, own, press, pressEnv } from "./tools.ts";
 import { Workshop } from "./workshop.ts";
 
 const client = "virtual:lectio";
@@ -27,7 +28,7 @@ const OUTER = `<!doctype html>
 </html>`;
 
 const bundled = async (name: string, format: "iife" | "esm") => {
-  const made = await build({ entryPoints: [resolve(import.meta.dirname, "../preview", name)], bundle: true, write: false, format, target: "es2022", charset: "utf8" });
+  const made = await build({ entryPoints: [own("../preview/" + name)], bundle: true, write: false, format, target: "es2022", charset: "utf8" });
   return made.outputFiles[0].text;
 };
 const body = async (req: IncomingMessage) => {
@@ -59,7 +60,7 @@ async function serve(server: ViteDevServer) {
   server.watcher.on("all", (event, path) => {
     if (!event.endsWith("Dir")) shop.touch(path).catch((error) => logger.error(String((error as Error).stack ?? error)));
   });
-  const inside = "<script>" + (await bundled("shell.ts", "iife")).replace(/<\/script/gi, "<\\/script") + "</script>\n";
+  const inside = "<script>" + (await bundled("shell", "iife")).replace(/<\/script/gi, "<\\/script") + "</script>\n";
   server.middlewares.use(async (req, res, next) => {
     const url = new URL(req.url ?? "/", "http://localhost");
     const send = (type: string, text: string) => {
@@ -94,10 +95,10 @@ async function pack(home: string, out: string, warn: (text: string) => void) {
   // The name an exported page gives it too. See crates/press/src/page.rs.
   const file = resolve(out, book.title.replace(/[/\\:*?"<>|]/g, " ") + ".lectio");
   const made = await new Promise<{ code: number | null; said: string }>((yes, no) => {
-    const child = spawn(press, ["build", home, "-o", file], { stdio: ["ignore", "inherit", "pipe"] });
+    const child = spawn(press, ["build", home, "-o", file], { stdio: ["ignore", "inherit", "pipe"], env: pressEnv });
     let said = "";
     child.stderr.on("data", (d) => (said += d));
-    child.on("error", () => no(Error("找不到打包程序，请先运行 cargo build -p lectio-press")));
+    child.on("error", () => no(missing("打包程序", "lectio-press")));
     child.on("close", (code) => yes({ code, said: said.trim() }));
   });
   if (made.code !== 0) {
@@ -137,7 +138,7 @@ export function lectio(): Plugin {
       warn = (text) => config.logger.warn(text);
     },
     resolveId: (id) => (id === client ? "\0" + client : undefined),
-    load: (id) => (id === "\0" + client ? bundled("outer.ts", "esm") : undefined),
+    load: (id) => (id === "\0" + client ? bundled("outer", "esm") : undefined),
     configureServer: serve,
   };
 }

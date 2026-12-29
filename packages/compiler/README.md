@@ -1,10 +1,10 @@
-# 讲义编译器
+# 讲义编译器，`@lectio/sdk`
 
 Node 24 直接运行 TypeScript。先在仓库根进入 nix develop，在本目录执行 `npm ci --ignore-scripts`、`npm run check` 和 `npm test`。正式教材由 `lectio` 命令编译，不经过这里，也不接受脚本。
 
 **讲义程序**　`src/lesson.ts` 把标准 MDX 编译成程序和清单，供 Playground 试用，写法见[写讲义 Skill](../../skills/lesson/SKILL.md)。改了组件的参数后运行 `npm run guide`，更新说明里的参数表。样张在 `examples/lessons`。先在仓库根执行 `cargo build -p lectio-lesson-vm -p lectio-notation`，再执行 `npm run playground`，加 `-- --check` 只核对。`sdk/` 是讲义从 `lectio` 引入的东西，在沙盒里运行。`src/handout.ts` 在构建时算好打印版，`src/pack.ts` 把带 `book.json` 的文件夹变成 `.lectio` 里的文件，由 `crates/press` 打包。
 
-**边写边看**　`src/vite.ts` 是 Vite 插件，只在仓库里用，没有发布。先在仓库根执行一次：
+**边写边看**　`src/vite.ts` 是 Vite 插件。在仓库里用，先在仓库根执行一次：
 
 ```sh
 cargo build -p lectio-lesson-vm -p lectio-notation -p lectio-press
@@ -16,9 +16,12 @@ npm ci --prefix examples/lessons --ignore-scripts
 
 **看效果**　`npm run look -- ../../examples/lessons/clock.mdx` 把一节截成图，给开不了窗口的模型看，用法见[写讲义 Skill](../../skills/lesson/SKILL.md#核对)。准备和上面一样，另外要有 Chrome，不在默认位置时用环境变量 `CHROME` 指明。图片放在系统的临时目录。量的是网页：图里的字互相压住、超出图的边，或者内容伸出屏幕又滑不过去。
 
+**发布**　作者从 npm 装 `@lectio/sdk`，见[包内说明](publish/README.md)。本目录标着 `private`，不能直接发布。`scripts/build-sdk.sh` 在 `target/sdk` 组出两个包：编译好的 JavaScript、类型、网页壳、写法说明和样张，以及 `@lectio/sdk-linux-x64` 里静态链接的三个原生程序。`scripts/check-sdk.sh` 在空文件夹里试装。都通过后，先发原生的，再发 `@lectio/sdk`，版本号两边一样，只改 `package.json` 里那一处。发布要用户同意。
+
 | 文件 | 做什么 |
 | --- | --- |
 | `src/look.ts`、`src/chrome.ts` | 截图和量尺寸。打印版由 `lectio-press sheets` 出图 |
+| `src/tools.ts` | 原生程序和网页壳在哪里，仓库里和装好的包里各有一套 |
 | `src/page.ts` | 把讲义填进网页壳，预览和截图共用 |
 | `src/workshop.ts` | 盯着讲义文件夹，只重编受影响的，留着上一次能用的，定位报错 |
 | `preview/replay.ts` | 记住读者做过什么，在改过的讲义里重做一遍 |

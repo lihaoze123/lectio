@@ -13,8 +13,10 @@ const HELP: &str = "新格式的打包和导出。lectio 命令仍用旧格式�
 讲义文件夹里要有 book.json，写法见 examples/lessons/book.json。
 --only 只导出一节，用目录里的编号。这样的网页里没有整本教材可下载。";
 
+/// The repository, from target/debug. Elsewhere LECTIO_PACK and LECTIO_PAGE say what lies where.
 fn root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+    let own = env::current_exe().unwrap_or_default();
+    own.ancestors().nth(3).unwrap_or(Path::new(".")).into()
 }
 fn read(path: &Path) -> Result<Vec<u8>, String> {
     fs::read(path).map_err(|e| format!("读不了 {}：{e}", path.display()))
@@ -96,7 +98,10 @@ fn build(a: Args) -> Result<(), String> {
     }
     let out = a.out.ok_or("用 -o 写明要存成哪个文件")?;
     let run = Command::new("node")
-        .arg(root().join("packages/compiler/src/pack.ts"))
+        .arg(env::var_os("LECTIO_PACK").map_or_else(
+            || root().join("packages/compiler/src/pack.ts"),
+            PathBuf::from,
+        ))
         .arg(&a.input)
         .stderr(Stdio::inherit())
         .output()

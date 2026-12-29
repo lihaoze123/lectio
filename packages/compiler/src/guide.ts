@@ -30,7 +30,8 @@ export function parameters() {
       .filter((p) => !["children", "key", "jsx", "ref"].includes(p.name) && !hidden[name]?.includes(p.name))
       .map((p) => {
         const type = checker.typeToString(checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(p, at)), at, ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.InTypeAlias);
-        return p.name + (p.flags & ts.SymbolFlags.Optional ? "?" : "") + ": " + (type === "{}" ? "unknown" : type);
+        // Where it lies on this computer is nobody's business.
+        return p.name + (p.flags & ts.SymbolFlags.Optional ? "?" : "") + ": " + (type === "{}" ? "unknown" : type.replace(/import\("[^"]*"\)\./g, ""));
       });
     lines.push("<" + name + "> " + (said.join("; ") || "没有属性"));
   }

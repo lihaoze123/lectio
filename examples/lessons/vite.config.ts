@@ -1,3 +1,3 @@
-import { lectio } from "@lectio/compiler/vite";
+import { lectio } from "@lectio/sdk/vite";
 
 export default { plugins: [lectio()] };

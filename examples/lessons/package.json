@@ -6,7 +6,7 @@
     "build": "vite build"
   },
   "devDependencies": {
-    "@lectio/compiler": "file:../../packages/compiler",
+    "@lectio/sdk": "file:../../packages/compiler",
     "vite": "^8.4.6"
   }
 }

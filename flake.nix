@@ -172,11 +172,40 @@
           };
         }
       );
+      # Programs that run on any Linux, for the npm package. See scripts/build-sdk.sh.
+      release =
+        let
+          pkgs = nixpkgs.legacyPackages.x86_64-linux;
+          rust = fenix.packages.x86_64-linux;
+          cc = pkgs.pkgsCross.musl64.stdenv.cc;
+          linker = "${cc}/bin/${cc.targetPrefix}cc";
+        in
+        pkgs.mkShell {
+          nativeBuildInputs = [ pkgs.rustPlatform.bindgenHook ];
+          packages = [
+            (rust.combine [
+              rust.stable.cargo
+              rust.stable.rustc
+              rust.stable.rust-std
+              rust.targets.x86_64-unknown-linux-musl.stable.rust-std
+            ])
+            pkgs.nodejs
+            pkgs.cmake
+          ];
+          CARGO_BUILD_TARGET = "x86_64-unknown-linux-musl";
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER = linker;
+          CC_x86_64_unknown_linux_musl = linker;
+          AR_x86_64_unknown_linux_musl = "${cc.bintools.bintools}/bin/${cc.targetPrefix}ar";
+        };
     in
     {
-      devShells = forAllSystems (system: {
-        default = environments.${system}.shell;
-      });
+      devShells = forAllSystems (
+        system:
+        {
+          default = environments.${system}.shell;
+        }
+        // nixpkgs.lib.optionalAttrs (system == "x86_64-linux") { inherit release; }
+      );
       packages = forAllSystems (system: {
         inherit (environments.${system}) nsh;
         default = environments.${system}.nsh;

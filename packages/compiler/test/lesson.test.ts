@@ -343,6 +343,14 @@ test("练习的标题要照抄讲义，提示在练习里不算问题", async ()
   writeFileSync(path, 'import { Point } from "lectio";\n\n## 第一段\n\n<Point id="c" />\n');
   await assert.rejects(buildLesson(path), /练习里不写 <Point>/);
 });
+test("作者给编辑器写的 tsconfig.json 不影响编译", async () => {
+  const home = join(dir, "typed");
+  mkdirSync(home);
+  writeFileSync(join(home, "tsconfig.json"), '{ "compilerOptions": { "jsx": "react-jsx", "jsxImportSource": "preact" } }');
+  writeFileSync(join(home, "tool.tsx"), 'import { Text } from "lectio";\nexport const Tool = () => <Text>一</Text>;\n');
+  writeFileSync(join(home, "a.mdx"), 'import { Board } from "lectio";\nimport { Tool } from "./tool";\n\n<Board>\n  看。\n\n  <Tool />\n</Board>\n');
+  await buildLesson(join(home, "a.mdx"));
+});
 test("知识点写在标题下面，不出现在讲义里", async () => {
   const head = 'import { Point } from "lectio";\n\n';
   const { manifest, program, handout, lines: at } = await build(head + '# 谁先走？\n\n<Point id="fifo" title="先进先出" goal="学会换出" aliases="队列" />\n\n话。\n\n## 没有知识点\n\n## 第二个\n<Point id="next" />\n');

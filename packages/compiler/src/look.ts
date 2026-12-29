@@ -1,5 +1,6 @@
+#!/usr/bin/env node
 // Pictures of a lesson for whoever wrote it and cannot open a window: a model.
-//   node src/look.ts clock.mdx [--board belady]
+//   npx lectio-look clock.mdx [--board belady]
 // The screen is the exported page in Chrome, the paper comes from crates/press.
 import { spawn } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
@@ -10,7 +11,8 @@ import { parseArgs } from "node:util";
 import { contents, madeParts, partsOf, walk, type Node } from "../sdk/parts.ts";
 import { browser, wait } from "./chrome.ts";
 import { buildLesson, buildSdk, SDK_VERSION, type Built, type Question } from "./lesson.ts";
-import { hasShell, held, pageOf, press } from "./page.ts";
+import { hasShell, held, pageOf } from "./page.ts";
+import { missing, press } from "./tools.ts";
 import { tryOut } from "./trial.ts";
 
 const SCREENS = [
@@ -23,6 +25,8 @@ type Screen = (typeof SCREENS)[number];
 const WIDE = 1560;
 const TALL = 1200;
 const GAP = 16;
+// What the paper is set in. The package does not bring it along: it is large.
+const fonts = process.env.LECTIO_PRINT_FONTS;
 
 type Tab = Awaited<ReturnType<Awaited<ReturnType<typeof browser>>["open"]>>;
 type Box = { x: number; y: number; width: number; height: number };
@@ -351,7 +355,7 @@ async function paper(made: Built, id: string, title: string, folder: string) {
     let [out, said] = ["", ""];
     child.stdout.on("data", (d) => (out += d));
     child.stderr.on("data", (d) => (said += d));
-    child.on("error", () => no(Error("找不到打包程序，请先运行 cargo build -p lectio-press")));
+    child.on("error", () => no(missing("打包程序", "lectio-press")));
     child.on("close", (code) => (code ? no(Error("打印版没有做出来：" + said.trim())) : yes(out.trim().split("\n"))));
     child.stdin.end(JSON.stringify({ files, notices: [], pictures }));
   });
@@ -449,7 +453,7 @@ export async function look(path: string, only: string[] | undefined, say: (line:
         await tab.close();
       }
     } else {
-      const [printed, ...seen] = await Promise.all([file.endsWith(".practice.mdx") ? [] : paper(made, id, title, folder), ...SCREENS.map((screen) => whole(it, screen))]);
+      const [printed, ...seen] = await Promise.all([file.endsWith(".practice.mdx") || !fonts ? [] : paper(made, id, title, folder), ...SCREENS.map((screen) => whole(it, screen))]);
       for (const [i, screen] of SCREENS.entries()) {
         note(seen[i].odd, screen);
         const keep = save(screen.name);
@@ -457,6 +461,7 @@ export async function look(path: string, only: string[] | undefined, say: (line:
         else await sheets(seen[i].tab, seen[i].tiles, (png) => say(screen.say + "  " + keep(png)));
       }
       for (const path of printed) say("打印  " + path);
+      if (!fonts) say("打印  没有截。要看打印版，用 LECTIO_PRINT_FONTS 指明放着 Geist 和思源黑体的文件夹");
     }
   } finally {
     await chrome.close();
@@ -481,7 +486,7 @@ if (import.meta.main) {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: { board: { type: "string", multiple: true }, boards: { type: "boolean" } } });
   const [file, ...more] = positionals;
   try {
-    if (!file || more.length) throw Error("写明一份讲义：npm run look -- clock.mdx\n  --board 名字  只看这块题板或这道题的每一种样子\n  --boards      每一块都看");
+    if (!file || more.length) throw Error("写明一份讲义：lectio-look clock.mdx\n  --board 名字  只看这块题板或这道题的每一种样子\n  --boards      每一块都看");
     const odd = await look(resolve(process.env.INIT_CWD ?? ".", file), values.boards ? [] : values.board, console.log);
     if (odd.length) {
       console.log("\n量出 " + odd.length + " 处要改：\n" + odd.join("\n"));

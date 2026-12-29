@@ -1,12 +1,8 @@
 // Puts lessons into the page scripts/build-page.sh has made, the way crates/press
 // does it for an exported one, for whoever writes them.
 import { existsSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import type { Book } from "../preview/server.ts";
-
-const root = resolve(import.meta.dirname, "../../..");
-const shell = process.env.LECTIO_PAGE ?? resolve(root, "target/press/page.html");
-export const press = process.env.LECTIO_PRESS ?? resolve(root, "target/debug/lectio-press");
+import { shell } from "./tools.ts";
 
 export function hasShell() {
   if (!existsSync(shell)) throw Error("还没有网页壳，请先在仓库根运行 scripts/build-page.sh");

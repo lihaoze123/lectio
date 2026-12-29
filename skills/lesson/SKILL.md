@@ -1,6 +1,6 @@
 ---
 name: lectio-lesson
-description: 用标准 MDX 写一节带教具、插图、公式和练习的 Lectio 讲义（.mdx），写完用编译器核对。这套写法还在试用，只用于 examples/lessons 里的样张。改正式教材（examples/courses，lectio 命令）请用 lectio-authoring。
+description: 用标准 MDX 写一节带教具、插图、公式和练习的 Lectio 讲义（.mdx），写完用编译器核对。这套写法还在试用，会有不兼容的改动。改正式教材（examples/courses，lectio 命令）请用 lectio-authoring。
 ---
 
 # 写一节讲义
@@ -642,7 +642,7 @@ import { Blank, Feedback, Fill, Hint, Right, Wrong } from "lectio";
 <Board> name?: string; handout?: (() => void)[]
 <Show> when: unknown
 <Link> onPress: () => void
-<Step> id?: string; when?: unknown; highlight?: string[] | Record<string, string[]>; show?: string | number | bigint | boolean | object | import("/home/chumeng/src/lectio/packages/compiler/node_modules/preact/src/index").ComponentChild[] | VNode<any> | readonly ComponentChildren[] | ((k: number) => ComponentChildren); time?: number; wait?: number
+<Step> id?: string; when?: unknown; highlight?: string[] | Record<string, string[]>; show?: string | number | bigint | boolean | object | ComponentChild[] | VNode<any> | readonly ComponentChildren[] | ((k: number) => ComponentChildren); time?: number; wait?: number
 <Option> id: string; when?: unknown; highlight?: string[] | Record<string, string[]>
 <Steps> name?: string; value?: string | Signal<string>; onChange?: (id: string) => void; play?: boolean; handout?: string[]
 <Choose> name?: string; value?: string | Signal<string>; onChange?: (id: string) => void; label: string
@@ -684,22 +684,21 @@ import { Blank, Feedback, Fill, Hint, Right, Wrong } from "lectio";
 
 ## 核对
 
-在仓库根进入 `nix develop`，把讲义放在 `examples/lessons`：
+把讲义写进书目录的 `book.json`，在装了 `@lectio/sdk` 的项目里运行，`书目录` 是放 `book.json` 的文件夹：
 
 ```sh
-cargo build -p lectio-lesson-vm -p lectio-notation
-npm run playground --prefix packages/compiler
+npx vite build --config vite.config.ts 书目录
 ```
 
 报错带行号和可用的名字。它分几批报：先是语法，再是写法和名字，然后是试运行时的错，最后核对答案。改完一批可能还有下一批，要改到没有报错为止。它还会从头走完每一步，算好打印版。
 
-想边写边看，在 `examples/lessons` 里运行 `npm run dev`，保存后浏览器和终端都会更新，第一次用要先照[编译器说明](../../packages/compiler/README.md)准备。
+想边写边看，运行 `npx vite --config vite.config.ts 书目录`，保存后浏览器和终端都会更新。
 
-编译过了，还要看它长什么样。在仓库根运行：
+编译过了，还要看它长什么样：
 
 ```sh
-npm run look --prefix packages/compiler -- examples/lessons/clock.mdx
-npm run look --prefix packages/compiler -- examples/lessons/clock.mdx --board walk
+npx lectio-look 书目录/clock.mdx
+npx lectio-look 书目录/clock.mdx --board walk
 ```
 
 第一条截整节：桌面、手机、最窄的手机配深色，还有打印版。第二条只看一块题板或一道题，每一步、每个选项各一张，题目有没做、答错、答对三种。`--boards` 把每一块都截一遍。它会列出图片在哪里，**每一张都打开看**：
@@ -710,7 +709,7 @@ npm run look --prefix packages/compiler -- examples/lessons/clock.mdx --board wa
 - 每一步和它的说明对不对得上，答错时说的话对不对得上错的那一处。
 - 打印版离开屏幕还能不能看懂。
 
-最后几行如果写着“量出 … 处要改”，是量出来的压字、出界和被屏幕切掉的内容，照行号改好再跑。没有量出来不等于好看，图还是要看。第一次用要先照[编译器说明](../../packages/compiler/README.md)准备，需要 Chrome。
+最后几行如果写着“量出 … 处要改”，是量出来的压字、出界和被屏幕切掉的内容，照行号改好再跑。没有量出来不等于好看，图还是要看。要有 Chrome。打印版另外要用 `LECTIO_PRINT_FONTS` 指明字体文件夹，没有就不截。
 
 截图看不出讲得对不对。再逐项看：
 

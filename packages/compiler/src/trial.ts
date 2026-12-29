@@ -1,17 +1,17 @@
 // Runs a lesson in the sandbox the app uses, and walks through it once.
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
-import { resolve } from "node:path";
 import { walk, type Node } from "../sdk/parts.ts";
+import { missing, tool } from "./tools.ts";
 import type { Problem } from "../sdk/tree.ts";
 
 export type Turn = { tree: Node[]; problems: Problem[] } | { error: string };
-const vm = process.env.LECTIO_LESSON_VM ?? resolve(import.meta.dirname, "../../../target/debug/lectio-lesson-vm");
+const vm = process.env.LECTIO_LESSON_VM ?? tool("lectio-lesson-vm");
 
 export class Trial {
   private child = spawn(vm, { stdio: ["pipe", "pipe", "inherit"] });
   private lines = createInterface({ input: this.child.stdout })[Symbol.asyncIterator]();
-  private failed = new Promise<never>((_, no) => this.child.on("error", () => no(Error("找不到讲义沙盒，请先运行 cargo build -p lectio-lesson-vm"))));
+  private failed = new Promise<never>((_, no) => this.child.on("error", () => no(missing("讲义沙盒", "lectio-lesson-vm"))));
   async send(value: object): Promise<Turn> {
     this.child.stdin.write(JSON.stringify(value) + "\n");
     const line = await Promise.race([this.lines.next(), this.failed]);

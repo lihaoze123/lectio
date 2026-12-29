@@ -221,7 +221,7 @@ async function building() {
   // The way an author has it.
   cpSync(join(samples, "vite.config.ts"), at("vite.config.ts"));
   mkdirSync(at("node_modules/@lectio"), { recursive: true });
-  symlinkSync(join(root, "packages/compiler"), at("node_modules/@lectio/compiler"));
+  symlinkSync(join(root, "packages/compiler"), at("node_modules/@lectio/sdk"));
   let run = await cli();
   check("vite build 做出 .lectio", run.status === 0 && existsSync(made), run.stdout + run.stderr);
   check("提到没写进 book.json 的", (run.stdout + run.stderr).includes("没有写进 book.json") && (run.stdout + run.stderr).includes("cost-fill.mdx"), run.stdout + run.stderr);
