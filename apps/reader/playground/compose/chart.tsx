@@ -62,7 +62,7 @@ register<ChartThing>("chart", {
 
 function Sheet(props: Shown<ChartThing>) {
   const { link } = props;
-  const scene = flight<ChartThing, Scene>(() => props.thing, () => props.wait?.() ?? 0, (thing) => ({ thing }), start);
+  const scene = flight<ChartThing, Scene>(() => props.thing, () => props.wait?.() ?? 0, (thing) => ({ thing }), start, () => props.film?.());
   const thing = () => scene().thing;
   let sheet: ViewRef | null = null;
   const room = signal(0);

@@ -65,7 +65,10 @@ shapes! {
     Question { name: String, route: Option<Vec<Turning>> }
     Turning { right: Vec<String>, to: Vec<usize>, others: Vec<String> }
     Choose { name: String, label: String, labels: Vec<String>, value: usize, on_change: Call }
-    Steps { name: String, text: String, first: bool, last: bool, on_previous: Call, on_next: Call, #[serde(default)] play: bool, on_first: Option<Call>, texts: Vec<String>, now: usize, on_step: Call, prints: Option<Vec<Call>> }
+    Steps { name: String, text: String, first: bool, last: bool, on_previous: Call, on_next: Call, #[serde(default)] play: bool, on_first: Option<Call>, texts: Vec<String>, now: usize, on_step: Call, times: Option<Vec<Option<f64>>>, waits: Option<Vec<Option<f64>>>, prints: Option<Vec<Call>> }
+    /// Every picture the steps show. Its children are the one that stands there now.
+    Beat { frames: Vec<usize>, #[serde(default)] smooth: bool }
+    Film { beats: Vec<Beat>, frames: Vec<Vec<Node>> }
     /// Parts that are lit now, and parts that lead somewhere when pressed.
     Spots { lit: Vec<String>, leads: Vec<String>, on_part: Call }
     Line { id: String, text: String }
@@ -131,6 +134,7 @@ pub fn check(text: &str) -> Result<Turn, String> {
 struct Seen {
     ids: HashSet<u32>,
     names: HashSet<String>,
+    film: bool,
 }
 impl Seen {
     fn node(&mut self, node: &Node, depth: usize, home: Option<&str>) -> Result<(), String> {
@@ -141,6 +145,9 @@ impl Seen {
             return Err("讲义画的内容编号重复".into());
         }
         let p = &node.props;
+        if self.film && matches!(node.kind.as_str(), "Film" | "Steps") {
+            return Err("<Steps> 不能放在另一个步骤的 show 里".into());
+        }
         let kind = node.kind.as_str();
         let holds = match kind {
             "Title" => is::<Title>(p).map(|_| false),
@@ -162,11 +169,40 @@ impl Seen {
                 }
             }),
             "Steps" => is::<Steps>(p).and_then(|s| {
-                if s.now < s.texts.len() {
-                    Ok(false)
-                } else {
+                let fits = |all: &Option<Vec<Option<f64>>>| {
+                    all.iter().all(|v| {
+                        v.len() == s.texts.len()
+                            && v.iter().flatten().all(|n| (0.0..=20.0).contains(n))
+                    })
+                };
+                if s.now >= s.texts.len() {
                     Err("now 越界".into())
+                } else if !fits(&s.times) || !fits(&s.waits) {
+                    Err("秒数不对".into())
+                } else {
+                    Ok(false)
                 }
+            }),
+            "Film" => is::<Film>(p).and_then(|f| {
+                if f.beats.is_empty()
+                    || f.beats
+                        .iter()
+                        .flat_map(|b| &b.frames)
+                        .any(|&i| i >= f.frames.len())
+                {
+                    return Err("步骤和画面对不上".into());
+                }
+                // Each is a picture of its own, and the same thing has the same number in all.
+                for frame in &f.frames {
+                    let mut seen = Seen {
+                        film: true,
+                        ..Seen::default()
+                    };
+                    for node in frame {
+                        seen.node(node, depth + 1, home)?;
+                    }
+                }
+                Ok(true)
             }),
             "Code" => is::<Code>(p).map(|_| false),
             "Table" => is::<Table>(p).and_then(|t| {

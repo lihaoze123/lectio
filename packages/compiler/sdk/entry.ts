@@ -1,23 +1,13 @@
 // Starts a compiled lesson. The app runs this file first, then the lesson.
-import { Fragment, h, options, render, type FunctionComponent } from "preact";
+import { Fragment, h, render, type FunctionComponent } from "preact";
 import * as jsx from "preact/jsx-runtime";
 import { El, page } from "./dom.ts";
+import { flush } from "./later.ts";
 import * as lectio from "./index.ts";
 import { blocks, calls, problems, say } from "./tree.ts";
 import { walk } from "./parts.ts";
 
 (globalThis as { document?: unknown }).document = page;
-// Nothing runs later: what Preact puts off is done before the event ends.
-const queue: (() => void)[] = [];
-options.debounceRendering = (run) => void queue.push(run);
-(options as { requestAnimationFrame?: unknown }).requestAnimationFrame = (run: () => void) => void queue.push(run);
-function flush() {
-  for (let i = 0; queue.length; i++) {
-    if (i > 2000) throw Error("组件不停地改自己的状态，已经停下");
-    queue.shift()!();
-  }
-}
-
 type Source = { fileName?: string; lineNumber?: number };
 const jsxDEV = (type: unknown, props: object, key: unknown, _: boolean, source?: Source) => {
   const ours = typeof type === "string" || (type as { kit?: boolean } | undefined)?.kit;

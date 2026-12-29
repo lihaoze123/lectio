@@ -448,6 +448,8 @@ export const tokens = {
         "single": 180,
         "total": 300,
         "morph": 600,
+        "between": 240,
+        "flow": 2000,
         "rapid": 100,
         "leave": 100,
         "shiftAt": 60,

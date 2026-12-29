@@ -107,7 +107,7 @@ register<BlocksThing>("blocks", {
         if (!i) return;
         const lasts = clock.lasts(i) || 1;
         const frames = Math.max(1, Math.ceil(lasts / 16));
-        for (let f = 0; f <= frames; f++) poses.push([i - 1 + (f || 1e-3) / (f ? frames : 1), step.pose(id, (f / frames) * lasts)]);
+        for (let f = 0; f <= frames; f++) poses.push([i - 1 + (f || 1e-3) / (f ? frames : 1), step.pose(id, ((f / frames) * lasts) / clock.slower(i))]);
         const j = rows()[i].findIndex((x) => x.id === id);
         poses[poses.length - 1] = [i, j < 0 ? { ...poses[poses.length - 1][1], seen: 0 } : at(j)];
       });

@@ -5,7 +5,7 @@ import { Slider, type SliderRef } from "nsh/base";
 import { Text, View, cleanup, createAnimatedValue, effect, inputModality, platform, signal, untracked, windowSize, type AnimatedValue, type Signal, type ViewRef } from "nsh";
 import { Haptics } from "nsh/mobile";
 import { Action, StepActions } from "../../src/ui/design/button";
-import { pause, reading, run, wind } from "../../src/ui/design/motion";
+import { pause, reading, run as even, wind } from "../../src/ui/design/motion";
 import { compact, ink, reduced, ring, t, tint, tool } from "../../src/ui/design/theme";
 import { Tempo } from "./player";
 
@@ -19,6 +19,12 @@ export type Clock = {
   /** Every picture says how long it needs. The slowest one sets the pace. */
   join: (name: string, acts: () => readonly Act[]) => void;
   lasts: (step: number) => number;
+  /** How much slower than it would by itself, when the author said how long a step takes. */
+  slower: (step: number) => number;
+  /** Where the clock stands, for what cannot follow it on the native side. */
+  here: () => number;
+  /** Nothing is left to be acted out. */
+  over: () => boolean;
   on: () => boolean;
   /** Goes there. One step is acted out, more are skipped. */
   go: (step: number) => void;
@@ -35,6 +41,9 @@ export function clock(props: {
   count: () => number;
   from: number;
   words: (step: number) => string;
+  /** What the author said about a step, in seconds: how long it moves, how long it rests. */
+  times?: (step: number) => number | null | undefined;
+  waits?: (step: number) => number | null | undefined;
   /** The lesson has to follow, for what else it shows. */
   tell: (step: number) => void;
   playing: Signal<string | undefined>;
@@ -44,7 +53,10 @@ export function clock(props: {
   const now = signal(props.from);
   const acts = signal<Record<string, () => readonly Act[]>>({});
   const most = (step: number, of: (act: Act) => number) => Math.max(0, ...Object.values(acts()).map((all) => of(all()[step] ?? { lasts: 0 })));
-  const lasts = (step: number) => most(step, (act) => act.lasts);
+  const own = (step: number) => most(step, (act) => act.lasts);
+  const lasts = (step: number) => (own(step) && props.times?.(step) ? props.times(step)! * 1000 : own(step));
+  const slower = (step: number) => (own(step) ? lasts(step) / own(step) : 1);
+  const here = signal(props.from);
   const last = () => props.count() - 1;
   // Only the newest order counts. An older one finds its number gone.
   let order = 0;
@@ -53,17 +65,41 @@ export function clock(props: {
   // Where it stands while nothing moves. In a browser `getValue` answers only with
   // the next frame, and a still page has none.
   let place: number | Promise<number> = props.from;
+  // The clock runs evenly, so where it is by now can be told without asking.
+  let watch = 0;
+  const run = async (from: number, to: number, way: Parameters<AnimatedValue["timing"]>[1] & { duration: number }) => {
+    moving = true;
+    const [mine, began] = [++watch, Date.now()];
+    const look = () => {
+      if (mine !== watch) return;
+      const share = Math.min(1, (Date.now() - began) / way.duration);
+      here.set(from + (to - from) * share);
+      if (share < 1) requestAnimationFrame(look);
+    };
+    look();
+    const { finished } = await value.timing(to, way);
+    if (mine === watch) watch++;
+    return finished;
+  };
   const put = (at: number) => {
     moving = false;
+    watch++;
+    here.set(at);
     place = at;
     value.set(at);
   };
   const freeze = () => {
-    if (moving) place = value.stop().then((it) => it.value);
+    if (moving) {
+      const mine = ++watch;
+      place = value.stop().then((it) => {
+        if (mine === watch) here.set(it.value);
+        return it.value;
+      });
+    }
     moving = false;
   };
   // Left half way through the step that is shown.
-  let half = false;
+  const half = signal(false);
   const show = (step: number) => {
     if (untracked(now) === step) return;
     now.set(step);
@@ -78,29 +114,28 @@ export function clock(props: {
   const rest = (time: number) => new Promise<void>((done) => { timer = setTimeout(done, time); });
   // From wherever it is to a step beside it.
   async function act(to: number, mine: number, back = false) {
-    half = false;
+    half.set(false);
     if (untracked(reduced)) return put(to);
     freeze();
-    const here = await place;
+    const at = await place;
     if (mine !== order) return;
     const from = back ? to + 1 : to - 1;
     // What was still going on ends first, so that every step is seen to begin.
-    if (back ? here > from : here < from) {
-      if (Math.abs(here - from) < 1) {
-        moving = true;
-        await value.timing(from, untracked(wind));
+    if (back ? at > from : at < from) {
+      if (Math.abs(at - from) < 1) {
+        await run(at, from, untracked(wind));
         if (mine !== order) return;
       }
       put(from);
     }
-    const share = Math.min(1, Math.abs(to - Math.min(Math.max(here, to - 1), to + 1)));
+    const share = Math.min(1, Math.abs(to - Math.min(Math.max(at, to - 1), to + 1)));
     const whole = untracked(() => lasts(back ? to + 1 : to));
-    const lands = untracked(() => most(to, (a) => a.lands ?? 0));
-    const way = untracked(() => run((back ? whole / 2 : whole) * share));
+    const lands = untracked(() => slower(to) * most(to, (a) => a.lands ?? 0));
+    const way = untracked(() => even((back ? whole / 2 : whole) * share));
     let buzz: ReturnType<typeof setTimeout> | undefined;
     if (!back && lands && share === 1 && !platform.desktop) buzz = setTimeout(() => Haptics.impact("light"), (way.duration * lands) / whole);
-    moving = true;
-    const { finished } = await value.timing(to, way);
+    const start = Math.min(Math.max(at, to - 1), to + 1);
+    const finished = await run(back ? Math.min(start, from) : Math.max(start, from), to, way);
     if (!finished) clearTimeout(buzz);
     if (mine === order) put(to);
   }
@@ -110,7 +145,7 @@ export function clock(props: {
   const halt = () => {
     turn = false;
     quiet();
-    half ||= moving;
+    if (moving) half.set(true);
     freeze();
   };
   const stop = () => {
@@ -128,27 +163,27 @@ export function clock(props: {
     turn = true;
     const mine = quiet();
     const alive = () => mine === order;
-    let here = await place;
+    let at = await place;
     if (!alive()) return;
-    if (here >= untracked(last)) {
-      put((here = 0));
+    if (at >= untracked(last)) {
+      put((at = 0));
       show(0);
       await rest(untracked(() => reading(props.words(0))));
       if (!alive()) return;
     }
-    for (let to = Math.floor(here + 1e-3) + 1; to <= untracked(last); to++) {
+    for (let to = Math.floor(at + 1e-3) + 1; to <= untracked(last); to++) {
       // Out of sight it would go on for nobody.
       if (!(await props.seen())) return stop();
       if (!alive()) return;
       show(to);
       // Eyes are in one place at a time: the words first. In the middle of a step they have been read.
-      if (here <= to - 1 + 1e-3) await rest(untracked(() => reading(props.words(to))));
+      if (at <= to - 1 + 1e-3) await rest(untracked(() => reading(props.words(to))));
       if (!alive()) return;
       await act(to, mine);
       if (!alive()) return;
-      if (to < untracked(last)) await rest(untracked(pause));
+      if (to < untracked(last)) await rest(untracked(() => pause(props.waits?.(to))));
       if (!alive()) return;
-      here = to;
+      at = to;
     }
     stop();
   }
@@ -159,7 +194,7 @@ export function clock(props: {
     const mine = quiet();
     show(to);
     if (Math.abs(to - was) <= 1) return void act(to, mine, to < was);
-    half = false;
+    half.set(false);
     put(to);
   };
   return {
@@ -168,17 +203,20 @@ export function clock(props: {
     count: props.count,
     join: (name, of) => acts.update((all) => ({ ...all, [name]: of })),
     lasts,
+    slower,
+    here,
+    over: () => now() === last() && !half(),
     on,
     play: () => void play(),
     stop,
     go,
     // While it moves, the reader wants the one after.
-    next: () => go(untracked(now) + (half ? 0 : 1)),
+    next: () => go(untracked(now) + (untracked(half) ? 0 : 1)),
     hold(at) {
       stop();
       quiet();
       const to = untracked(reduced) ? Math.round(at) : at;
-      half = Math.abs(to - Math.round(to)) > 0.02;
+      half.set(Math.abs(to - Math.round(to)) > 0.02);
       put(to);
       // A hair past a step is still that step.
       show(Math.max(0, Math.min(untracked(last), Math.ceil(to - 0.02))));
@@ -189,7 +227,6 @@ export function clock(props: {
 /** `bar` is for a course worth going through. Two or three pictures need only the two buttons. */
 export function Timeline(props: { id: string; clock: Clock; bar: boolean; words: (step: number) => string }) {
   const { clock: it } = props;
-  const last = () => it.count() - 1;
   return (
     <View style={{ gap: t.gap.inline }}>
       <If when={props.bar}>
@@ -200,8 +237,8 @@ export function Timeline(props: { id: string; clock: Clock; bar: boolean; words:
           <View class="flex-row items-center" style={{ gap: t.space[4] }}>
             <Action
               id={props.id + "-play"}
-              icon={it.on() ? "pause" : it.now() === last() ? "reset" : "play"}
-              label={it.on() ? "暂停" : it.now() === last() ? "重播" : "播放"}
+              icon={it.on() ? "pause" : it.over() ? "reset" : "play"}
+              label={it.on() ? "暂停" : it.over() ? "重播" : "播放"}
               iconOnly={compact()}
               size="large"
               swapLabel
@@ -211,7 +248,7 @@ export function Timeline(props: { id: string; clock: Clock; bar: boolean; words:
           </View>
         </If>
         <View class="ml-auto">
-          <StepActions id={props.id} first={it.now() === 0} last={it.now() === last()} previous={() => it.go(it.now() - 1)} next={it.next} />
+          <StepActions id={props.id} first={it.now() === 0} last={it.over()} previous={() => it.go(it.now() - 1)} next={it.next} />
         </View>
       </View>
     </View>

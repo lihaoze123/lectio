@@ -1,6 +1,7 @@
 // Reads the tree back into what the app knows how to draw.
 import type { El } from "./dom.ts";
 import { arrowsOf, contents, madeParts, partsOf, type Node } from "./parts.ts";
+import { film, type Scene, type Stage } from "./film.ts";
 import { plot, type Data, type Kept } from "./chart.ts";
 import { picture, type Tag } from "./svg.ts";
 
@@ -131,12 +132,31 @@ function example(el: El, from: string | undefined) {
   return { question: said(asks, from, "Example"), steps: does.childNodes.filter((c) => c.localName === "li").map((li) => said(li.childNodes, from, "Example")), result: said(gives, from, "Example") };
 }
 
+const spotsOf = (id: string, spots: object) => ({ ...spots, onPart: call(id + ".onPart", (spots as { onPart: unknown }).onPart) });
+// Its children are the picture that stands there once the step is over. What is lit is said there.
+function filmed(el: El, p: { scenes: Scene[]; now: number; stage: Stage; spots: (id: string) => object | undefined }): Node {
+  const { beats, frames } = film(el.id, p.scenes, p.stage, blocks);
+  const stands = beats.slice(0, p.now + 1).flatMap((b) => b.frames).at(-1)!;
+  const lit = (node: Node): Node => {
+    const own = contents.includes(node.type) ? p.spots(node.props.id) : undefined;
+    const part = node.type === "Part" ? (p.spots("") as { lit: string[]; leads: string[]; onPart: (id: string) => void } | undefined) : undefined;
+    const id = node.props.part as string;
+    const props = own
+      ? { ...node.props, spots: spotsOf(node.id + "", own) }
+      : part
+        ? { ...node.props, lit: part.lit.includes(id), ...(!node.props.onPress && part.leads.includes(id) && { onPress: call(node.id + ".onPress", () => part.onPart(id)) }) }
+        : node.props;
+    return { ...node, props: props as never, children: node.children.map(lit) };
+  };
+  return { id: el.id, type: "Film", props: { beats, frames } as never, children: frames[stands].map(lit) };
+}
 function host(el: El): Node | undefined {
   const { kind, at: from, lights, spots, ...rest } = own(el)!;
+  if (kind === "Film") return filmed(el, own(el) as never);
   let props: Record<string, unknown> = {};
   for (const [name, value] of Object.entries(rest)) props[name] = typeof value === "function" ? call(el.id + "." + name, value) : name === "prints" ? (value as unknown[]).map((run, i) => call(el.id + ".prints." + i, run)) : value;
   let children: Node[] = [];
-  if (spots) props.spots = { ...(spots as object), onPart: call(el.id + ".onPart", (spots as { onPart: unknown }).onPart) };
+  if (spots) props.spots = spotsOf(el.id + "", spots as object);
   if (kind === "Table" || kind === "Drawing" || kind === "Chart") {
     const made = kind === "Chart" ? chart(el, { ...props, at: from }) : kind === "Table" ? table(el, { ...props, at: from }) : drawing(el, { ...props, at: from });
     if (!made) return;

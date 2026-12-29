@@ -1,4 +1,5 @@
-import { Blank, Drawing, Example, Feedback, Fill, Option, Order, Pick, Point, Right, Wrong } from "lectio";
+import { Blank, Board, Drawing, Example, Feedback, Fill, Option, Order, Pick, Point, Right, Step, Steps, Wrong } from "lectio";
+import { Wait } from "./wait";
 
 export const cell = 28;
 export const left = [60, 212];
@@ -123,7 +124,16 @@ $$
 T = m + p\,d
 $$
 
-这叫**有效访问时间**[^time]。
+这叫**有效访问时间**[^time]。缺页很少见，可是每次都太贵，平均用时还是由它说了算。
+
+<Board name="wait">
+  看缺页从没有变到每 1000 次一次，平均用时怎么变。
+
+  <Steps play handout={["2"]}>
+    <Step show={<Wait faults={0} />}>一次也不缺页，只读内存</Step>
+    <Step show={(k) => <Wait faults={k} />} time={4} highlight={["disk"]}>等磁盘很快占去几乎全部时间</Step>
+  </Steps>
+</Board>
 
 <Pick name="rare" answer="rarely">
   要让平均用时只比不缺页时多一成，至少要多少次访问才缺页一次？

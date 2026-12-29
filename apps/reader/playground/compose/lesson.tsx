@@ -1,11 +1,11 @@
 // Draws what a lesson in its sandbox asks for. The lesson sends a tree of known
 // components and gets back presses. Answers and verdicts never leave this side.
-import { Text, View, batch, computed, effect, cleanup, inputModality, platform, signal, untracked, type JSX, type Signal, type ViewRef, type ViewStyle } from "nsh";
+import { Text, View, batch, computed, effect, cleanup, inputModality, platform, signal, untracked, type AnimatedNode, type JSX, type Signal, type ViewRef, type ViewStyle } from "nsh";
 import { Slider } from "nsh/base";
 import { Haptics } from "nsh/mobile";
 import { Action, StepActions } from "../../src/ui/design/button";
 import { Disclosure } from "../../src/ui/design/disclosure";
-import { explain, reading, respond } from "../../src/ui/design/motion";
+import { explain, reading, respond, span } from "../../src/ui/design/motion";
 import { Modes } from "../../src/ui/design/samples";
 import { Formulas, Heading, Section } from "../../src/ui/design/type";
 import { depth, ink, ring, t, tint, tool, type Ink } from "../../src/ui/design/theme";
@@ -19,6 +19,7 @@ import "./drawing";
 import { Part, type Link } from "./link";
 import { Timeline, Told, clock, inView, type Clock } from "./timeline";
 import { Photo, Photos, type Source } from "./photo";
+import { cut, type Beat } from "./film";
 import { EditSequence } from "./edit";
 import { Player } from "./player";
 import { Example, Pitfall } from "../content/prose";
@@ -31,7 +32,7 @@ type Call = { call: string };
 type Props = Record<string, unknown>;
 type Raw = { id: number; type: string; props: Props; children: Raw[] };
 // A node keeps its place while its number stays, so a change can be played.
-type Live = { id: number; type: string; props: Signal<Props>; kids: Signal<Live[]> };
+type Live = { id: number; raw: number; type: string; props: Signal<Props>; kids: Signal<Live[]> };
 type Room = {
   name: string;
   send: (call: Call, ...args: unknown[]) => void;
@@ -49,6 +50,10 @@ type Room = {
   selected?: () => boolean;
   /** The steps of the board on one clock, for what can be acted out. */
   clock?: Clock;
+  /** Inside what the steps show: how a thing was in the picture before, and what is lit in it. */
+  film?: { was: (raw: number) => Props | undefined; go: () => AnimatedNode | undefined; lit: (raw: number) => Props | undefined };
+  /** Puts a picture of a film where the last one was. */
+  put: (into: Signal<Live[]>, raw: Raw[], known: Map<number, Live>) => void;
   /** How long what moves waits for the words. */
   wait?: () => number;
   note: (n: number) => string | undefined;
@@ -90,21 +95,23 @@ export function read(id: string, lesson: Runs): Reading {
   let known = new Map<number, Live>();
   let past = 0;
   const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-  const keep = (raw: Raw, was?: Live, anew?: ReadonlySet<string>): Live => {
-    let node = was ?? known.get(raw.id);
-    if (!node) node = { id: past + raw.id, type: raw.type, props: signal(raw.props), kids: signal<Live[]>([]) };
+  const keep = (raw: Raw, was?: Live, anew?: ReadonlySet<string>, by = known): Live => {
+    const id = past + raw.id;
+    let node = was ?? by.get(id);
+    if (!node) node = { id, raw: raw.id, type: raw.type, props: signal(raw.props), kids: signal<Live[]>([]) };
     else if (!same(untracked(node.props), raw.props)) node.props.set(raw.props);
-    known.set(raw.id, node);
-    list(node.kids, raw.children, anew);
+    node.raw = raw.id;
+    by.set(id, node);
+    list(node.kids, raw.children, anew, by);
     return node;
   };
   // What a view reads only once has to be the same for the view to stay.
   const kind = (type: string, p: Props) => JSON.stringify([type, ["Steps", "Board", "Question", "Choose"].includes(type) ? p.name : type === "Part" ? p.part : ["Formula", "Example"].includes(type) ? p : ""]);
   /** `anew`: the first tree of a changed lesson, with the questions that changed. */
-  const list = (into: Signal<Live[]>, raw: Raw[], anew?: ReadonlySet<string>) => {
+  const list = (into: Signal<Live[]>, raw: Raw[], anew?: ReadonlySet<string>, by = known) => {
     const now = untracked(into);
     const from = anew && pair(now.map((n) => kind(n.type, untracked(n.props))), raw.map((r) => (r.type === "Question" && anew.has(String(r.props.name)) ? "" : kind(r.type, r.props))));
-    const next = raw.map((r, i) => keep(r, now[from?.get(i) ?? -1], anew));
+    const next = raw.map((r, i) => keep(r, now[from?.get(i) ?? -1], anew, by));
     if (now.length !== next.length || next.some((n, i) => n !== now[i])) into.set(next);
   };
   let vm = start(
@@ -200,6 +207,7 @@ export function read(id: string, lesson: Runs): Reading {
       parts[name] = of;
       return untracked(runs)[name];
     },
+    put: (into, raw, own) => list(into, raw, undefined, own),
     note: (n) => (roots().findLast((node) => node.type === "Notes")?.props().items as string[] | undefined)?.[n - 1],
     formulas,
     picture,
@@ -413,8 +421,8 @@ function Draw(props: { node: Live; room: Room }) {
       // Words that change by themselves stand over the picture, where the eyes start.
       const walk = () => node.kids().find((n) => n.type === "Steps" && n.props().play);
       const said = () => (walk()?.props().text as string | undefined) ?? "";
-      // Blocks that have a row for every step are acted out on a clock.
-      const acts = (nodes: Live[]): boolean => nodes.some((n) => (n.type === "Blocks" && !!n.props().steps) || acts(n.kids()));
+      // What has a picture for every step is acted out on a clock.
+      const acts = (nodes: Live[]): boolean => nodes.some((n) => n.type === "Film" || (n.type === "Blocks" && !!n.props().steps) || acts(n.kids()));
       const steps = untracked(() => (acts(node.kids()) ? node.kids().find((n) => n.type === "Steps") : undefined));
       if (steps) return <Course {...props} name={name} steps={steps} />;
       return (
@@ -480,12 +488,15 @@ function Draw(props: { node: Live; room: Room }) {
         </View>
       );
     }
+    case "Film":
+      return <Film {...props} />;
     case "Part": {
       const id = () => p<string>("part");
+      const now = () => (room.film?.lit(node.raw) ?? node.props()) as { lit?: boolean; onPress?: Call };
       const own: Link = {
-        look: () => (p("lit") ? "lit" : "plain"),
-        takes: () => !!p("onPress"),
-        press: () => room.send(p("onPress")),
+        look: () => (now().lit ? "lit" : "plain"),
+        takes: () => !!now().onPress,
+        press: () => room.send(now().onPress!),
         loose: true,
       };
       return (
@@ -506,6 +517,13 @@ function Draw(props: { node: Live; room: Room }) {
       );
     }
     case "Box": {
+      // In a film it stands between where it was and where it goes.
+      const was = () => room.film?.was(node.raw);
+      const go = () => room.film?.go();
+      const slide = (name: "left" | "top" | "rotate", size: (n: number) => number) => {
+        const [from, to] = [size((was()?.[name] as number | undefined) ?? 0), size(p<number | undefined>(name) ?? 0)];
+        return go() && was() && from !== to ? go()!.interpolate({ inputRange: [0, 1], outputRange: [from, to] }) : to;
+      };
       const placed = () => p("left") !== undefined || p("top") !== undefined;
       return (
         <View
@@ -524,8 +542,9 @@ function Draw(props: { node: Live; room: Room }) {
             ...(p("center") ? { alignSelf: "center" } : {}),
             ...(placed() ? { position: "absolute", left: 0, top: 0 } : {}),
             // Moved, not laid out again, so that a new place is reached and not jumped to.
-            transform: [{ translateX: length("left") ?? 0 }, { translateY: length("top") ?? 0 }, { rotate: p<number>("rotate") ?? 0 }],
-            transitionProperty: "transform",
+            transform: [{ translateX: slide("left", scaled) }, { translateY: slide("top", scaled) }, { rotate: slide("rotate", (n) => n) }],
+            ...(go() && !was() ? { opacity: go() } : {}),
+            transitionProperty: room.film ? "none" : "transform",
             transitionDuration: explain(),
             transitionDelay: room.wait?.() ?? 0,
             borderRadius: p("round") === "full" ? scaled(Math.min(p<number>("width") ?? 999, p<number>("height") ?? 999)) / 2 : corners[p<string>("round")],
@@ -724,14 +743,15 @@ export function felt(run: { checked: () => boolean; passed: () => boolean }) {
   });
 }
 
-const thingOf = (node: Live): Thing => {
-  const { spots: _, ...rest } = node.props() as { spots?: unknown; id: string };
-  return { ...rest, kind: node.type.toLowerCase() };
+const thingFrom = (type: string, props: Props): Thing => {
+  const { spots: _, ...rest } = props as { spots?: unknown; id: string };
+  return { ...rest, kind: type.toLowerCase() };
 };
+const thingOf = (node: Live) => thingFrom(node.type, node.props());
 // Content the app draws. What is lit changes often, what it holds seldom: then it is drawn anew.
 function Shown(props: { node: Live; room: Room }) {
   const { node, room } = props;
-  const spots = () => (node.props() as { spots?: { lit: string[]; leads: string[]; onPart: Call } }).spots;
+  const spots = () => ((room.film?.lit(node.raw) ?? node.props()) as { spots?: { lit: string[]; leads: string[]; onPart: Call } }).spots;
   const link: Link = room.link ?? {
     look: (part) => (spots()?.lit.includes(part) ? "lit" : "plain"),
     takes: (part) => !!spots()?.leads.includes(part),
@@ -741,13 +761,17 @@ function Shown(props: { node: Live; room: Room }) {
   const held = computed(() => JSON.stringify(thingOf(node)));
   const stays = !!kindOf(untracked(() => thingOf(node))).stays;
   const loose = !!room.first;
+  const film = room.film && (() => {
+    const was = room.film!.was(node.raw);
+    return { from: was && thingFrom(node.type, was), go: room.film!.go() };
+  });
   return (
     <View style={{ paddingVertical: loose ? free.figure : 0 }}>
     <Each of={[held()]} key={(it) => (stays ? "" : it)}>
       {(it) => {
         const thing = computed(() => JSON.parse(it()) as Thing);
         const { View: Draw } = kindOf(untracked(thing));
-        return <Draw id={room.name + "-" + thing().id} thing={thing()} link={link} loose={loose} clock={room.clock} wait={room.wait} />;
+        return <Draw id={room.name + "-" + thing().id} thing={thing()} link={link} loose={loose} clock={room.clock} film={film} wait={room.wait} />;
       }}
     </Each>
     </View>
@@ -758,7 +782,7 @@ function Shown(props: { node: Live; room: Room }) {
 // which step it is at. A link of the lesson may set the step as well.
 function Course(props: { node: Live; room: Room; name: string; steps: Live }) {
   const { node, room, name, steps } = props;
-  const p = () => steps.props() as { name: string; now: number; texts: string[]; onStep: Call };
+  const p = () => steps.props() as { name: string; now: number; texts: string[]; onStep: Call; times?: (number | null)[]; waits?: (number | null)[] };
   const id = name + "-" + untracked(p).name;
   let view: ViewRef | null = null;
   // What the lesson has been told and has not yet drawn.
@@ -768,6 +792,8 @@ function Course(props: { node: Live; room: Room; name: string; steps: Live }) {
     count: () => p().texts.length,
     from: untracked(p).now,
     words: (i) => untracked(p).texts[i] ?? "",
+    times: (i) => p().times?.[i],
+    waits: (i) => p().waits?.[i],
     tell: (i) => {
       told.push(i);
       room.carry(untracked(p).onStep, i);
@@ -793,6 +819,47 @@ function Course(props: { node: Live; room: Room; name: string; steps: Live }) {
       </Tray>
     </View>
   );
+}
+
+// What the steps show. All pictures are there from the start, and the clock says
+// between which two of them it is.
+function Film(props: { node: Live; room: Room }) {
+  const { node, room } = props;
+  const clock = room.clock!;
+  const p = () => node.props() as unknown as { beats: Beat[]; frames: Raw[][] };
+  const cuts = computed(() => cut(p().beats));
+  clock.join("film-" + node.id, cuts);
+  const places = computed(() => cuts().flatMap(({ turns }, i) => turns.map((turn) => {
+    const at = (time: number) => i - 1 + (time * clock.slower(i)) / clock.lasts(i);
+    return { ...turn, begins: at(turn.begins), ends: at(turn.ends) };
+  })));
+  const now = computed(() => places().findLastIndex((turn) => turn.begins < clock.here() - 1e-6));
+  const propsIn = (nodes: Raw[], into = new Map<number, Props>()) => {
+    for (const n of nodes) {
+      into.set(n.id, n.props);
+      propsIn(n.children, into);
+    }
+    return into;
+  };
+  const lit = computed(() => {
+    const all = new Map<number, Props>();
+    const see = (nodes: Live[]) => nodes.forEach((n) => (all.set(n.raw, n.props()), see(n.kids())));
+    see(node.kids());
+    return all;
+  });
+  const kids = signal<Live[]>([]);
+  const known = new Map<number, Live>();
+  const turn = signal<{ was?: Map<number, Props>; go?: AnimatedNode }>({});
+  const show = () => {
+    const [{ frames, beats }, it] = [p(), places()[now()]];
+    untracked(() => batch(() => {
+      turn.set(it ? { was: propsIn(frames[it.from]), go: span(clock.value, it.begins, it.ends, it.smooth) } : {});
+      room.put(kids, frames[it ? it.to : beats[0].frames[0]], known);
+    }));
+  };
+  untracked(show);
+  effect(show);
+  return <Nodes of={kids()} room={{ ...room, film: { was: (raw) => turn().was?.get(raw), go: () => turn().go, lit: (raw) => lit().get(raw) } }} />;
 }
 
 // Keeps the height of its longest words, so the picture under it holds still.

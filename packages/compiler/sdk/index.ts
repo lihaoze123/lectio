@@ -4,6 +4,7 @@ import { Fragment, createContext, h, isValidElement, toChildArray, type Componen
 import { useContext, useLayoutEffect, useMemo, useState } from "preact/hooks";
 import { Signal, signal } from "@preact/signals";
 import { say, type Light } from "./tree.ts";
+import type { Scene, Shows } from "./film.ts";
 
 export { Fragment };
 export { useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useReducer, useRef, useState } from "preact/hooks";
@@ -13,7 +14,7 @@ export { computed, signal } from "@preact/signals";
 type Children = { children?: ComponentChildren };
 type At = { __at?: string };
 const host = (kind: string, props: object, children?: ComponentChildren) => h("x-lectio" as never, { p: { kind, ...props } } as never, children);
-const numbers = new Set("slots width height left top gap padding rotate min max step value".split(" "));
+const numbers = new Set("slots width height left top gap padding rotate min max step value time wait".split(" "));
 const tones = ["plain", "tile", "muted", "action", "selected", "line"];
 const choices: Record<string, string[]> = {
   tone: tones,
@@ -55,8 +56,8 @@ const flat = (children: ComponentChildren): string =>
 type Lamp = { step?: { now: number; count: number }; light?: Light; all: Light[]; leads: { light: Light; go: () => void }[] };
 const Here = createContext<Signal<Record<number, Lamp>> | null>(null);
 const named = (light: Light | undefined, id: string): string[] => (!light ? [] : Array.isArray(light.highlight) ? light.highlight : (light.highlight[id] ?? []));
-function useSpots(id: string) {
-  const lamps = Object.values(useContext(Here)?.value ?? {});
+const useSpots = (id: string) => spotted(Object.values(useContext(Here)?.value ?? {}), id);
+function spotted(lamps: Lamp[], id: string) {
   const leads = lamps.flatMap((lamp) => lamp.leads);
   const lit = lamps.flatMap((lamp) => named(lamp.light, id));
   if (!lit.length && !leads.some((l) => named(l.light, id).length)) return undefined;
@@ -183,8 +184,12 @@ export const Link = kit<{ onPress: () => void } & Children>("Link", "onPress", (
 // One of several, by id. Works with a signal, with value and onChange, or alone.
 type One = { id: string; when?: unknown; highlight?: Light["highlight"] } & Children;
 type Several = { name?: string; value?: string | Signal<string>; onChange?: (id: string) => void } & Children;
-/** Without an `id` a step is called by its number, from 1. `show` is what stands over the words until another step shows something else. */
-export const Step = kit<Partial<One> & { show?: ComponentChildren }>("Step", "id when highlight show", () => null);
+/**
+ * Without an `id` a step is called by its number, from 1. `show` is what stands over the words until another step
+ * shows something else: one picture, several that follow each other within the step, or a function that draws it for
+ * every k from 0 to 1. `time` is how many seconds the step moves, `wait` how many it rests before the next one.
+ */
+export const Step = kit<Partial<One> & { show?: Shows; time?: number; wait?: number }>("Step", "id when highlight show time wait", () => null);
 export const Option = kit<One>("Option", "id when highlight", () => null);
 let lamp = 0;
 function useOne(p: Several & At, of: FunctionComponent<never>, name: string) {
@@ -192,9 +197,16 @@ function useOne(p: Several & At, of: FunctionComponent<never>, name: string) {
   const key = useMemo(() => ++lamp, []);
   const all = toChildArray(p.children).filter((c) => isValidElement(c)).flatMap((c, i) => {
     if (c.type !== of) return (say(p.__at, "这里只能放 <" + name + ">"), []);
-    const one = c.props as One & { show?: ComponentChildren } & At;
+    const one = c.props as One & Scene & At;
     if (!one.id && name === "Option") say(one.__at, "<" + name + "> 缺少 id");
-    return [{ id: String(one.id ?? i + 1), show: one.show, open: one.when === undefined || !!one.when, text: flat(one.children), light: one.highlight && { at: one.__at, highlight: one.highlight } }];
+    const seconds: { time?: number; wait?: number } = {};
+    for (const name of ["time", "wait"] as const) {
+      const n = one[name];
+      if (n === undefined) continue;
+      if (typeof n === "number" && n >= 0 && n <= 20 && (n || name === "wait")) seconds[name] = n;
+      else say(one.__at, "<Step> 的 " + name + " 要写秒数，" + (name === "time" ? "大于 0" : "从 0") + "到 20，现在是 " + JSON.stringify(n));
+    }
+    return [{ ...seconds, id: String(one.id ?? i + 1), at: one.__at, show: one.show, open: one.when === undefined || !!one.when, text: flat(one.children), light: one.highlight && { at: one.__at, highlight: one.highlight } }];
   });
   if (all.length < 2) say(p.__at, "这里至少要有两个 <" + name + ">");
   const value = p.value instanceof Signal ? p.value.value : p.value === undefined ? alone[0] : p.value;
@@ -214,6 +226,13 @@ function useOne(p: Several & At, of: FunctionComponent<never>, name: string) {
   });
   return { all, left, at: now ? left.indexOf(now) : 0, set };
 }
+// What the steps show, all of it at once, for the app to play. On the stage nothing
+// is lit: that changes with every step, and the pictures do not.
+const dark = (picture: ComponentChildren) => h(Here.Provider, { value: null }, picture);
+function Film(p: { scenes: Scene[]; now: number }, context: object) {
+  const lamps = Object.values(useContext(Here)?.value ?? {});
+  return host("Film", { ...p, stage: { context, dark }, spots: (id: string) => spotted(lamps, id) });
+}
 /**
  * `handout` names the steps to print a picture of. Left out: the last one.
  * `play` lets the reader have the steps go on by themselves.
@@ -228,8 +247,12 @@ export const Steps = kit<Several & { play?: boolean; handout?: string[] }>("Step
     ...(Array.isArray(wanted) && { prints: wanted.filter((id) => left.some((o) => o.id === id)).map((id) => () => set(id)) }),
   };
   const go = (by: number) => () => left[at + by] && set(left[at + by].id);
-  const show = left.slice(0, at + 1).findLast((o) => o.show !== undefined)?.show;
-  return h(Fragment, null, show, host("Steps", { name: p.name ?? "steps", text: left[at].text, first: at === 0, last: at === left.length - 1, onPrevious: go(-1), onNext: go(1), now: at, texts: left.map((o) => o.text), onStep: (i: number) => left[i] && set(left[i].id), ...(p.play && { play: true, onFirst: () => set(left[0].id) }), at: p.__at, ...paper }));
+  const shows = left.some((o) => o.show !== undefined);
+  // Paper has room for how a step ends.
+  const end = (show: Shows) => (typeof show === "function" ? show(1) : Array.isArray(show) ? show.at(-1) : show) as ComponentChildren;
+  const picture = !shows ? null : printing.value ? end(left.slice(0, at + 1).findLast((o) => o.show !== undefined)?.show) : h(Film, { scenes: left, now: at });
+  const seconds = (name: "time" | "wait") => left.some((o) => o[name] !== undefined) && { [name + "s"]: left.map((o) => o[name] ?? null) };
+  return h(Fragment, null, picture, host("Steps", { name: p.name ?? "steps", text: left[at].text, first: at === 0, last: at === left.length - 1, onPrevious: go(-1), onNext: go(1), now: at, texts: left.map((o) => o.text), onStep: (i: number) => left[i] && set(left[i].id), ...seconds("time"), ...seconds("wait"), ...(p.play && { play: true, onFirst: () => set(left[0].id) }), at: p.__at, ...paper }));
 });
 export const Choose = kit<Several & { label: string }>("Choose", "name label value onChange", (p) => {
   const { left, at, set } = useOne(p, Option, "Option");

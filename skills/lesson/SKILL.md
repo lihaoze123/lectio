@@ -269,6 +269,10 @@ import { Board, Pitfall } from "lectio";
 - `<Step show={…}>` 写这一步的图，不写就沿用上一步的。步骤不写 `id` 时，叫第几步，从 1 数，`handout` 里也这样写。
 - 几步的 `show` 用同一个组件画，应用会补出中间的过程，移动、变色、出现和消失都有。你只画每一步的样子。用 `map` 画的图形写 `key`，同一个东西每一步用同一个 `key`。`viewBox` 每一步要一样。
 - 图的一步里才出现的部位，只能在那一步点亮。
+- 一步里要分先后，`show` 给几张图，应用依次演：`show={[<A />, <B />]}`。只在两件事必须连着看时用，否则拆成两步。
+- 一个量连着变，`show` 给一个函数，`k` 从 0 到 1：`show={(k) => <A at={k} />}`。只画 `k` 时的样子，快慢由应用管。动的东西画在 `<Drawing>` 里最平滑。
+- 第一步是开始时的样子，只能给一张图。函数在 `k` 为 0 时要和上一步的图一样。
+- 默认的时间合适就不用写。要改时，`time` 是这一步演几秒，`wait` 是播放时演完停几秒。
 
 ````mdx
 import { Board, Drawing, Step, Steps } from "lectio";
@@ -293,6 +297,29 @@ export const Row = ({ of }) => (
     <Step show={<Row of={[3, 1, 2]} />} highlight={["n3", "n1"]}>3 比 1 大，要换</Step>
     <Step show={<Row of={[1, 3, 2]} />} highlight={["n3", "n2"]}>3 比 2 大，还要换</Step>
     <Step show={<Row of={[1, 2, 3]} />} highlight={["n3"]}>3 到了最后</Step>
+  </Steps>
+</Board>
+````
+
+````mdx
+import { Board, Drawing, Step, Steps } from "lectio";
+
+export const Tank = ({ full }) => (
+  <Drawing alt={`水箱里有 ${Math.round(full * 100)} 升水`}>
+    <svg viewBox="0 0 120 130">
+      <rect x="20" y="10" width="80" height="100" fill="none" />
+      <rect id="water" x="20" y={110 - 100 * full} width="80" height={100 * full}><title>水</title></rect>
+      <text x="60" y="126" textAnchor="middle" fontSize="13">{Math.round(full * 100)} 升</text>
+    </svg>
+  </Drawing>
+);
+
+<Board name="tank">
+  看水箱要多久放满。
+
+  <Steps play>
+    <Step show={<Tank full={0.1} />}>开始时有 10 升</Step>
+    <Step show={(k) => <Tank full={0.1 + 0.9 * k} />} time={3} highlight={["water"]}>水一直往里流</Step>
   </Steps>
 </Board>
 ````
@@ -613,7 +640,7 @@ import { Blank, Feedback, Fill, Hint, Right, Wrong } from "lectio";
 <Board> name?: string; handout?: (() => void)[]
 <Show> when: unknown
 <Link> onPress: () => void
-<Step> id?: string; when?: unknown; highlight?: string[] | Record<string, string[]>; show?: string | number | bigint | boolean | object | import("/home/chumeng/src/lectio/packages/compiler/node_modules/preact/src/index").ComponentChild[] | VNode<any>
+<Step> id?: string; when?: unknown; highlight?: string[] | Record<string, string[]>; show?: string | number | bigint | boolean | object | import("/home/chumeng/src/lectio/packages/compiler/node_modules/preact/src/index").ComponentChild[] | VNode<any> | readonly ComponentChildren[] | ((k: number) => ComponentChildren); time?: number; wait?: number
 <Option> id: string; when?: unknown; highlight?: string[] | Record<string, string[]>
 <Steps> name?: string; value?: string | Signal<string>; onChange?: (id: string) => void; play?: boolean; handout?: string[]
 <Choose> name?: string; value?: string | Signal<string>; onChange?: (id: string) => void; label: string

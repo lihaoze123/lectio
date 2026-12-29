@@ -32,7 +32,7 @@ export const swapped = flip(straight, 7, 11);
 
   <Steps handout={["1", "2"]}>
     <Step show={<Tree of={small} plain />} highlight={["n30"]}>30 是 40 的左孩子</Step>
-    <Step show={<Tree of={turnLeft(small, 20)} plain />} highlight={["n30"]}>40 上来，20 下去，30 改挂到 20 下面</Step>
+    <Step show={[<Tree of={small} moved={30} to={20} plain />, <Tree of={turnLeft(small, 20)} plain />]} highlight={["n30"]}>30 先改挂到 20 下面，40 再上来</Step>
   </Steps>
 </Board>
 

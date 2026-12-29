@@ -173,9 +173,39 @@ test("一排方块每一步给一排，写错时说清楚", async () => {
 test("步骤自己带着图，不写就沿用上一步的", async () => {
   const lesson = (last: string) => all + 'export const Dot = ({ x }) => <Drawing alt="图"><svg viewBox="0 0 90 90"><circle id={"p" + x} cx={x} cy="9" r="5"><title>点</title></circle></svg></Drawing>;\n\n<Board>\n  说明\n\n  <Steps>\n    <Step show={<Dot x={10} />}>甲</Step>\n    <Step highlight={["' + last + '"]}>乙</Step>\n    <Step show={<Dot x={20} />} highlight={["p20"]}>丙</Step>\n  </Steps>\n</Board>';
   const [board] = (await first(lesson("p10"))).filter((n: any) => n.type === "Board");
-  assert.deepEqual(board.children.map((n: any) => n.type), ["Drawing", "Steps"]);
+  assert.deepEqual(board.children.map((n: any) => n.type), ["Film", "Steps"]);
+  assert.deepEqual([board.children[0].children.map((n: any) => n.type), board.children[0].props.beats], [["Drawing"], [{ frames: [0] }, { frames: [] }, { frames: [1] }]]);
   assert.deepEqual(await lines(lesson("p10")), []);
   assert.match((await lines(lesson("p20"))).join(), /没有 “p20”/);
+});
+test("一步可以先后给几张图，也可以给一个随 k 变的函数，画面事先都画好", async () => {
+  const dot = 'export const Dot = ({ x }) => <Drawing alt="图"><svg viewBox="0 0 90 90"><circle id="p" cx={x} cy="9" r="5"><title>点</title></circle></svg></Drawing>;\n\n';
+  const lesson = (steps: string) => all + dot + "<Board>\n  说明\n\n  <Steps>\n" + steps + "\n  </Steps>\n</Board>";
+  const film = async (steps: string) => {
+    const tree = await first(lesson(steps));
+    return { film: find(tree, "Film"), steps: find(tree, "Steps") };
+  };
+  const begin = "    <Step show={<Dot x={10} />}>甲</Step>\n";
+  const two = await film(begin + '    <Step show={[<Dot x={20} />, <Dot x={30} />]} highlight={["p"]} wait={0}>乙</Step>');
+  assert.deepEqual(two.film.beats, [{ frames: [0] }, { frames: [1, 2] }]);
+  // The same dot in every picture, so the app can play how it moves.
+  assert.equal(new Set(two.film.frames.map(([n]: any) => n.id + "-" + n.props.shapes[0].key)).size, 1);
+  assert.deepEqual([two.steps.times, two.steps.waits], [undefined, [null, 0]]);
+  const runs = await film(begin + "    <Step show={(k) => <Dot x={10 + 60 * k} />} time={3}>乙</Step>");
+  const [, beat] = runs.film.beats;
+  assert.deepEqual([beat.smooth, beat.frames.length, beat.frames[0], runs.steps.times], [true, 37, 0, [null, 3]]);
+  assert.match(runs.film.frames.at(-1)[0].props.shapes[0].path, /^M65 9/);
+  assert.match((await lines(lesson("    <Step show={(k) => <Dot x={k} />}>甲</Step>\n    <Step>乙</Step>"))).join(), /第一步是开始时的样子/);
+  assert.match((await lines(lesson(begin + "    <Step time={0}>乙</Step>"))).join(), /time 要写秒数/);
+  // Printed as it ends.
+  const { handout } = await build(lesson(begin + "    <Step show={(k) => <Dot x={10 + 60 * k} />}>乙</Step>"));
+  assert.match(JSON.stringify(handout), /M65 9/);
+});
+test("画面里读了 signal，变了就全部重画", async () => {
+  const source = 'import { Board, Choose, Drawing, Option, Step, Steps, signal } from "lectio";\nexport const way = signal("a");\nexport const Dot = ({ x }) => <Drawing alt="图"><svg viewBox="0 0 90 90"><circle cx={way.value === "a" ? x : x + 1} cy="9" r="5" /></svg></Drawing>;\n\n<Board>\n  说明\n\n  <Choose label="选" value={way}>\n    <Option id="a">甲</Option>\n    <Option id="b">乙</Option>\n  </Choose>\n\n  <Steps>\n    <Step show={<Dot x={10} />}>甲</Step>\n    <Step show={<Dot x={20} />}>乙</Step>\n  </Steps>\n</Board>';
+  const { trees } = await tryOut(await buildSdk(), (await build(source)).program, []);
+  const starts = trees.map((tree) => find(tree as unknown as Tree, "Film").frames.map(([n]: any) => n.props.shapes[0].path.slice(0, 4)).join());
+  assert.deepEqual([starts[0], starts.at(-1)], ["M5 9,M15 ", "M6 9,M16 "]);
 });
 test("线写两头连着谁，画在图形下面，箭头停在边上", async () => {
   const two = '<g id="a"><title>甲</title><circle cx="20" cy="20" r="10" /></g><rect id="b" x="60" y="10" width="20" height="20"><title>乙</title></rect>';

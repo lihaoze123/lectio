@@ -134,16 +134,19 @@ export const explain = () => teach() / tempo();
 // takes longer, unless the next change is already here.
 export const morph = (rapid: boolean, delay = 0) => ({ delay, duration: ms(rapid ? m.teach.rapid : m.teach.morph) / tempo(), easing: "easeInOut" as const });
 // The same curve, to know how far it has come: cubic-bezier(0.42, 0, 0.58, 1).
-export function along(share: number) {
-  const curve = (s: number, a: number, b: number) => 3 * a * s * (1 - s) ** 2 + 3 * b * s * s * (1 - s) + s ** 3;
+const bent = (s: number, a: number, b: number) => 3 * a * s * (1 - s) ** 2 + 3 * b * s * s * (1 - s) + s ** 3;
+function solve(share: number, by: readonly [number, number], to: readonly [number, number]) {
   let [low, high] = [0, 1];
   for (let i = 0; i < 20; i++) {
     const s = (low + high) / 2;
-    if (curve(s, 0.42, 0.58) < share) low = s;
+    if (bent(s, ...by) < share) low = s;
     else high = s;
   }
-  return share <= 0 ? 0 : share >= 1 ? 1 : curve(low, 0, 1);
+  return share <= 0 ? 0 : share >= 1 ? 1 : bent(low, ...to);
 }
+export const along = (share: number) => solve(share, [0.42, 0.58], [0, 1]);
+/** The other way round: after what share of the time it has come this far. */
+export const reached = (far: number) => solve(far, [0, 1], [0.42, 0.58]);
 // Eyes are in one place at a time. While a demonstration goes on by itself, the
 // words come first, then the picture moves, then it rests.
 export const reading = (words: string) => (400 + [...words].length * 120) / tempo();
@@ -209,7 +212,10 @@ export const menuSurface = (origin: string) => ({
 
 // 演: a step of a demonstration, acted out on one clock, so that it can be held
 // anywhere and run backwards. Times are in ms at the author's own pace.
-export const act = { come: m.teach.come, push: m.teach.push, hop: m.teach.hop, stagger: m.teach.stagger };
+export const act = { come: m.teach.come, push: m.teach.push, hop: m.teach.hop, stagger: m.teach.stagger, turn: m.teach.morph, between: m.teach.between, flow: m.teach.flow };
+/** From 0 to 1 while the clock goes from one place to another. `even`: the curve is in the places already. */
+export const span = (clock: AnimatedValue, begins: number, ends: number, even = false) =>
+  clock.interpolate({ inputRange: [begins, ends], outputRange: [0, 1], ...(even ? {} : { easing: "easeInOut" as const }) });
 /** How far a spring has come after `time`, when it takes about `lasts` to get there. */
 export function sprung(time: number, lasts: number, bounce: "soft" | "lively") {
   if (time <= 0) return 0;
@@ -224,7 +230,7 @@ export const run = (duration: number) => ({ duration: duration / tempo() * pace(
 /** What was still going on when the reader pressed again is brought to its end. */
 export const wind = () => ({ duration: ms(t.motion.pressIn), easing });
 /** After its words a step rests this long before the next one. */
-export const pause = () => 900 / tempo();
+export const pause = (seconds?: number | null) => (seconds === undefined || seconds === null ? 900 : seconds * 1000) / tempo();
 
 // 完成: a step, a round. It happens seldom, plays once, and one thing after another.
 /** Swells for a moment, `delay` after the page is there. */

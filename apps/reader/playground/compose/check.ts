@@ -7,7 +7,7 @@ export type Checked = { id: number; type: string; props: Record<string, unknown>
 
 const MAX_NODES = 4000;
 const MAX_DEPTH = 48;
-const holds = ["Show", "Board", "Question", "Part", "Box"];
+const holds = ["Film", "Show", "Board", "Question", "Part", "Box"];
 // Content that only illustrates the text needs no board.
 const loose = ["Title", "Heading", "Prose", "Show", "Board", "Question", "Code", "Table", "Sequence", "Blocks", "Diagram", "Drawing", "Chart", "Formula", "Pitfall", "Example", "Notes", "Photo"];
 
@@ -31,6 +31,8 @@ export function checker(shapeText: string, wordText: string) {
     u8: whole(255),
     usize: whole(Number.MAX_SAFE_INTEGER),
     "[f64; 2]": (v) => Array.isArray(v) && v.length === 2 && v.every((n) => typeof n === "number"),
+    // Looked at one by one, as the rest of the tree is.
+    Node: plain,
     Call: (v) => plain(v) && Object.keys(v).length === 1 && typeof v.call === "string",
   };
   const test = (type: string): Test => {
@@ -67,7 +69,11 @@ export function checker(shapeText: string, wordText: string) {
   };
   const more: Record<string, (p: any) => string | undefined> = {
     Choose: (p) => (p.value < p.labels.length ? undefined : "value 越界"),
-    Steps: (p) => (p.now < p.texts.length ? undefined : "now 越界"),
+    Steps: (p) => {
+      const fits = (all?: (number | null)[] | null) => !all || (all.length === p.texts.length && all.every((n) => n === null || (n >= 0 && n <= 20)));
+      return p.now >= p.texts.length ? "now 越界" : fits(p.times) && fits(p.waits) ? undefined : "秒数不对";
+    },
+    Film: (p) => (p.beats.length && p.beats.every((b: { frames: number[] }) => b.frames.every((i) => i < p.frames.length)) ? undefined : "步骤和画面对不上"),
     Blocks: (p) => {
       const rows: unknown[][] = p.steps ?? [];
       return p.slots >= 1 && p.slots <= 12 && [...rows, p.items].every((row) => row.length <= p.slots) && (!rows.length || (p.now ?? 0) < rows.length) ? undefined : "格数和方块对不上";
@@ -86,7 +92,8 @@ export function checker(shapeText: string, wordText: string) {
   return (text: string): Checked[] => {
     const turn: unknown = JSON.parse(text);
     if (!plain(turn) || Object.keys(turn).sort().join() !== "problems,tree" || !Array.isArray(turn.tree) || !Array.isArray(turn.problems)) throw Error("讲义画的内容格式不对");
-    const ids = new Set<number>();
+    let ids = new Set<number>();
+    let film = false;
     const names = new Set<string>();
     const visit = (node: unknown, depth: number, home: boolean) => {
       if (depth > MAX_DEPTH || ids.size >= MAX_NODES) throw Error("讲义画的内容太多");
@@ -94,7 +101,8 @@ export function checker(shapeText: string, wordText: string) {
       const { id, type: kind, props, children } = node as Checked;
       if (ids.has(id)) throw Error("讲义画的内容编号重复");
       ids.add(id);
-      const shape = [...loose, "Choose", "Steps", "Part", "Box", "Text", "Button", "Slider"].includes(kind) && shapes.get(kind);
+      if (film && (kind === "Film" || kind === "Steps")) throw Error("<Steps> 不能放在另一个步骤的 show 里");
+      const shape = [...loose, "Choose", "Film", "Steps", "Part", "Box", "Text", "Button", "Slider"].includes(kind) && shapes.get(kind);
       if (!shape) throw Error("讲义用了不认识的组件 " + kind.slice(0, 40));
       const wrong = fits(props, shape) ? (more[kind]?.(props) ?? finite(props)) : "有多出、缺少或不对的属性";
       if (wrong) throw Error("<" + kind + "> 的属性不对：" + wrong);
@@ -107,6 +115,17 @@ export function checker(shapeText: string, wordText: string) {
       }
       if (!home && !loose.includes(kind)) throw Error("<" + kind + "> 要放在 <Board> 或题目里");
       if (home && ["Pitfall", "Example", "Notes"].includes(kind)) throw Error("<" + kind + "> 直接写在正文里，不能放进题板或题目");
+      if (kind === "Film") {
+        // Each is a picture of its own, and the same thing has the same number in all.
+        const mine = ids;
+        film = true;
+        for (const frame of props.frames as unknown[][]) {
+          ids = new Set();
+          for (const one of frame) visit(one, depth + 1, true);
+        }
+        film = false;
+        ids = mine;
+      }
       for (const child of children) visit(child, depth + 1, home || boxed);
     };
     for (const node of turn.tree) visit(node, 0, false);

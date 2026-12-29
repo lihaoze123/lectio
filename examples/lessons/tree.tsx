@@ -31,8 +31,8 @@ const gap = 38;
 const level = 68;
 const [width, height] = [360, 5 * level - 12];
 
-// plain 的树不分红黑。
-export function Tree({ id = "tree", of, plain }: { id?: string; of: Node; plain?: boolean }) {
+// plain 的树不分红黑。moved 已经改挂到 to 下面，树还没转。
+export function Tree({ id = "tree", of, plain, moved, to }: { id?: string; of: Node; plain?: boolean; moved?: number; to?: number }) {
   const nodes = place(of);
   const left = (width - (nodes.length - 1) * gap) / 2;
   const rows = plain ? 3 : 5;
@@ -46,7 +46,7 @@ export function Tree({ id = "tree", of, plain }: { id?: string; of: Node; plain?
             <text textAnchor="middle" dominantBaseline="central">{n.value}</text>
           </g>
         ))}
-        {nodes.map((n) => n.parent && <line key={n.value} from={`n${n.parent}`} to={`n${n.value}`} />)}
+        {nodes.map((n) => n.parent && <line key={n.value} from={`n${n.value === moved ? to : n.parent}`} to={`n${n.value}`} />)}
       </svg>
     </Drawing>
   );
