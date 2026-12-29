@@ -25,4 +25,4 @@ export const missing = (what: string, name: string) =>
 export const shell = process.env.LECTIO_PAGE ?? resolve(root, published ? "page.html" : "target/press/page.html");
 export const press = process.env.LECTIO_PRESS ?? tool("lectio-press");
 /** `lectio-press build` has the lessons compiled by this. */
-export const pressEnv = { ...process.env, LECTIO_PACK: own("pack") };
+export const pressEnv = { ...process.env, LECTIO_PACK: own("pack"), LECTIO_PAGE: shell };

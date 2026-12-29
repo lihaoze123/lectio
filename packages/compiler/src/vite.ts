@@ -1,7 +1,6 @@
 // The Vite plugin for writing lessons. `vite` shows the folder as the exported page
 // would, `vite build` makes a .lectio of it. The page itself is built beforehand by
 // scripts/build-page.sh, and the package is made by crates/press.
-import { spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import type { IncomingMessage } from "node:http";
 import { relative, resolve } from "node:path";
@@ -10,7 +9,8 @@ import type { Plugin, ViteDevServer } from "vite";
 import type { Fault } from "../preview/server.ts";
 import { readBook, shelve } from "./pack.ts";
 import { hasShell, pageOf } from "./page.ts";
-import { missing, own, press, pressEnv } from "./tools.ts";
+import { exportHtml, runPress } from "./press.ts";
+import { own } from "./tools.ts";
 import { Workshop } from "./workshop.ts";
 
 const client = "virtual:lectio";
@@ -94,25 +94,16 @@ async function pack(home: string, out: string, warn: (text: string) => void) {
   mkdirSync(out, { recursive: true });
   // The name an exported page gives it too. See crates/press/src/page.rs.
   const file = resolve(out, book.title.replace(/[/\\:*?"<>|]/g, " ") + ".lectio");
-  const made = await new Promise<{ code: number | null; said: string }>((yes, no) => {
-    const child = spawn(press, ["build", home, "-o", file], { stdio: ["ignore", "inherit", "pipe"], env: pressEnv });
-    let said = "";
-    child.stderr.on("data", (d) => (said += d));
-    child.on("error", () => no(missing("打包程序", "lectio-press")));
-    child.on("close", (code) => yes({ code, said: said.trim() }));
-  });
-  if (made.code !== 0) {
-    const error = Error(made.said);
-    // What is wrong is in the lessons, not in the plugin.
-    error.stack = made.said;
-    throw error;
-  }
-  if (made.said) warn(made.said);
+  await runPress(["build", home, "-o", file], warn);
   const left = new Workshop(home).unlisted(shelve(home, book));
   if (left.length) warn("没有写进 book.json，没有打包：" + left.map((p) => relative(home, p)).join("、"));
+  return file;
 }
 
-export function lectio(): Plugin {
+export function lectio(options: {
+  /** Also export the entire book as a standalone HTML file. */
+  html?: boolean;
+} = {}): Plugin {
   let home = "";
   let out = "";
   let warn: (text: string) => void = console.warn;
@@ -126,7 +117,8 @@ export function lectio(): Plugin {
       server: { open: user.server?.open ?? true },
       builder: {
         async buildApp(builder) {
-          await pack(home, out, warn);
+          const file = await pack(home, out, warn);
+          if (options.html) await exportHtml(file, warn);
           // Nothing is left for Vite to bundle.
           for (const environment of Object.values(builder.environments)) environment.isBuilt = true;
         },

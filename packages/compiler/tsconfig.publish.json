@@ -4,6 +4,6 @@
     "noEmit": false, "declaration": true, "rewriteRelativeImportExtensions": true,
     "rootDir": ".", "outDir": "../../target/sdk/sdk"
   },
-  "include": ["src/vite.ts", "src/pack.ts", "src/look.ts", "sdk", "preview"],
+  "include": ["src/vite.ts", "src/pack.ts", "src/look.ts", "src/cli.ts", "sdk", "preview"],
   "exclude": []
 }

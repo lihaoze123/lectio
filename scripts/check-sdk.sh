@@ -28,6 +28,13 @@ JS
 # The editor's settings are there while the lessons are built.
 clean npm install --no-audit --no-fund --silent
 clean npm run --silent build
+[[ -s dist/app.lectio && ! -e dist/app.html ]]
+clean lectio export dist/app.lectio
+[[ -s dist/app.html ]]
+mv dist/app.html "$trial/from-cli.html"
+sed -i 's/lectio()/lectio({ html: true })/' vite.config.ts
+clean npm run --silent build
+cmp "$trial/from-cli.html" dist/app.html
 # A second book in the same project brings no project of its own.
 create second
 [[ ! -e second/package.json ]]
@@ -36,6 +43,12 @@ cp -r node_modules/@lectio/sdk/examples/lessons book
 echo '{ "extends": "../tsconfig.json" }' > book/tsconfig.json
 clean tsc
 clean vite build --config vite.config.ts book
+books=(book/dist/*.lectio)
+clean lectio export "${books[0]}" --to html --only 2.1 -o "$trial/单节 2.1.html"
+"$root/target/debug/lectio-press" export "${books[0]}" --to html --only 2.1 -o "$trial/expected.html"
+cmp "$trial/expected.html" "$trial/单节 2.1.html"
+if clean lectio export "${books[0]}" --only 99.99 -o "$trial/单节 2.1.html"; then exit 1; fi
+cmp "$trial/expected.html" "$trial/单节 2.1.html"
 "$root/target/debug/lectio-press" build "$root/examples/lessons" -o "$trial/own.lectio" 2>/dev/null
 # The C library works out the last digits of a sine its own way.
 python3 -I - "$trial/own.lectio" book/dist/*.lectio <<'PY'

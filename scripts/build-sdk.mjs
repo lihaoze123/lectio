@@ -23,7 +23,7 @@ write(join(sdk, "package.json"), {
   type,
   engines: { node: ">=24.2" },
   exports: { ".": { types: "./sdk/index.d.ts" }, "./vite": { types: "./src/vite.d.ts", default: "./src/vite.js" }, "./tsconfig.json": "./tsconfig.json", "./package.json": "./package.json" },
-  bin: { "lectio-look": "src/look.js" },
+  bin: { lectio: "src/cli.js", "lectio-look": "src/look.js" },
   dependencies,
   peerDependencies: { vite: "^8.4.6" },
   optionalDependencies: { [name + "-linux-x64"]: version },

@@ -12,7 +12,7 @@ scripts/build-page.sh
 npm ci --prefix examples/lessons --ignore-scripts
 ```
 
-以后在 `examples/lessons` 里运行 `npm run dev` 预览，`npm run build` 打包到 `dist`。
+以后在 `examples/lessons` 里运行 `npm run dev` 预览，`npm run build` 打包到 `dist`。在 `vite.config.ts` 里用 `lectio({ html: true })` 可一起生成单文件网页。已有新格式的教材，也可以在仓库根运行 `node packages/compiler/src/cli.ts export 书.lectio --only 1.2` 导出一节，去掉 `--only 1.2` 就导出整本。
 
 **看效果**　`npm run look -- ../../examples/lessons/clock.mdx` 把一节截成图，给开不了窗口的模型看，用法见[写讲义 Skill](../../skills/lesson/SKILL.md#核对)。准备和上面一样，另外要有 Chrome，不在默认位置时用环境变量 `CHROME` 指明。图片放在系统的临时目录。量的是网页：图里的字互相压住、超出图的边，或者内容伸出屏幕又滑不过去。
 

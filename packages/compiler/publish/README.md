@@ -1,6 +1,6 @@
 # @lectio/sdk
 
-用 MDX 写带教具、插图、公式和练习的 Lectio 讲义，边写边预览，再打包成 `.lectio`。
+用 MDX 写带教具、插图、公式和练习的 Lectio 讲义，边写边预览，再打包成 `.lectio` 或导出单文件网页。
 
 > **测试版，随时会有不兼容的改动。** 安装时锁定确切的版本号。目前只支持 Linux x64 和 Node 24.2 以上。现在的 Lectio 应用还不能打开这样打包的 `.lectio`。
 
@@ -68,6 +68,23 @@ npx lectio-look 书目录/hello.mdx
 ```
 
 `lectio-look` 默认不截打印版。要看，用环境变量 `LECTIO_PRINT_FONTS` 指明放着 Geist 和思源黑体的文件夹，几个文件夹用冒号隔开。Chrome 不在默认位置时用 `CHROME` 指明。
+
+## 导出单文件网页
+
+先用 `vite build` 打包，再从新格式的 `.lectio` 导出。网页可以离线打开。
+
+```sh
+# 整本，默认生成 dist/第一本书.html
+npx lectio export "dist/第一本书.lectio" --to html
+# 按目录编号只导出一节，指定文件名
+npx lectio export "dist/第一本书.lectio" --only 1.1 -o dist/示例.html
+```
+
+省略 `--to html` 也会导出网页。省略 `-o` 时，单节的文件名会加上编号，如 `第一本书-1.1.html`。
+
+要在每次构建时同时生成整本网页，把 `vite.config.ts` 里的 `lectio()` 改成 `lectio({ html: true })`。默认只生成 `.lectio`。
+
+网页保留讲义里的交互，不显示独立练习、题集和封面，也不保存学习记录。**整本网页带目录，可以下载完整的 .lectio 文件，里面的答案也能读到。** 只分享一节时用 `--only`，这样网页不含其他讲义，也没有整本下载入口。
 
 ## 写法
 

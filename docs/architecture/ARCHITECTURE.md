@@ -53,7 +53,7 @@ Skill / 编辑器 / 未来 MCP
                                        └──→ 书.pdf（固定的 Typst 版式）
 ~~~
 
-作者也可以用 Vite：`vite` 在浏览器里预览，`vite build` 调用同一个 `lectio-press build`，产出的字节一样。预览用导出网页的同一个壳，讲义同样在隔离的框架里运行，壳仍不能联网，由外面的窗口转交改动。插件随 `@lectio/sdk` 发布测试版，见[编译器说明](../../packages/compiler/README.md)。
+作者也可以用 Vite：`vite` 在浏览器里预览，`vite build` 调用同一个 `lectio-press build`，产出的字节一样。插件设为 `lectio({ html: true })` 时还会导出整本单文件网页。npm 包的 `npx lectio export 书.lectio` 也能单独导出网页，加 `--only 1.2` 只导出一节。这个入口和旧格式的 Rust CLI 分开。预览用导出网页的同一个壳，讲义同样在隔离的框架里运行，壳仍不能联网，由外面的窗口转交改动。插件随 `@lectio/sdk` 发布测试版，见[编译器说明](../../packages/compiler/README.md)。
 
 包里有什么、`book.json` 怎么写、读者的进度认什么，见[新格式](../protocol/FORMAT.md)。
 
