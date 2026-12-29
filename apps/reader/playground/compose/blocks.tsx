@@ -15,14 +15,12 @@ type Item = { id: string; text: string; name: string };
 export type BlocksThing = Thing & { kind: "blocks"; slots: number; items: readonly Item[]; colored?: boolean; now?: number; steps?: readonly (readonly Item[])[]; about?: readonly string[] };
 
 /** Where a block is. `x` counts slots, and `side` is 1 at the place beside them. `up` is in heights of a block. */
-type Pose = { x: number; side: number; up: number; seen: number; sink: number; faded: number };
-const at = (x: number): Pose => ({ x, side: 0, up: 0, seen: 1, sink: 0, faded: 0 });
+type Pose = { x: number; side: number; up: number; seen: number; faded: number };
+const at = (x: number): Pose => ({ x, side: 0, up: 0, seen: 1, faded: 0 });
 const away: Pose = { ...at(0), seen: 0 };
 const part = (time: number, from: number, lasts: number) => Math.max(0, Math.min(1, (time - from) / lasts));
 const arc = (k: number) => 4 * k * (1 - k);
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
-// The face gives way where a block comes down, and comes back.
-const landing = (time: number, from: number) => arc(part(time, from, act.hop / 2));
 
 /** Every block on its way from one row to the next, after `time`. */
 export function course(before: readonly string[], after: readonly string[], about?: string) {
@@ -37,13 +35,13 @@ export function course(before: readonly string[], after: readonly string[], abou
   const last = moved.length ? turn(moved[moved.length - 1]) + act.stagger : start + (goes.length ? act.push / 2 : 0);
   const enters = last + (moved.length ? act.push / 4 : 0);
   const lands = enters + act.push * 0.45;
-  const lasts = comes.length ? enters + rests(act.push) : moved.length ? last + rests(act.push) : goes.length ? start + act.push : about && after.includes(about) ? 1.5 * act.hop : 0;
+  const lasts = comes.length ? enters + rests(act.push) : moved.length ? last + rests(act.push) : goes.length ? start + act.push : about && after.includes(about) ? act.hop : 0;
   const pose = (id: string, time: number): Pose => {
     const [i, j] = [before.indexOf(id), after.indexOf(id)];
     if (i < 0 && j < 0) return away;
     if (i < 0) {
       const k = sprung(time - enters, act.push, "lively");
-      return { ...at(j * k), side: 1 - k, up: mix(0.3, 0, sprung(time, act.come, "lively")), seen: part(time, 0, act.come / 3), sink: landing(time, lands) };
+      return { ...at(j * k), side: 1 - k, up: mix(0.3, 0, sprung(time, act.come, "lively")), seen: part(time, 0, act.come / 3) };
     }
     if (j < 0) {
       const k = part(time, start, act.push * 0.8);
@@ -54,10 +52,10 @@ export function course(before: readonly string[], after: readonly string[], abou
       const k = sprung(time - turn(id), act.push, "soft");
       // One that passes over others is lifted. The rest slide.
       const over = j > i && after.length > 1;
-      return { ...at(mix(i, j, k)), up: over ? 0.5 * arc(Math.max(0, Math.min(1, k))) : 0, sink: over ? landing(time, turn(id) + act.push * 0.6) : 0 };
+      return { ...at(mix(i, j, k)), up: over ? 0.5 * arc(Math.max(0, Math.min(1, k))) : 0 };
     }
     // It was there already. That is what the step is about.
-    if (id === about && !comes.length) return { ...at(i), up: (t.pilot.block.hop / t.space[48]) * arc(part(time, 0, act.hop)), sink: landing(time, act.hop) };
+    if (id === about && !comes.length) return { ...at(i), up: (t.pilot.block.hop / t.space[48]) * arc(part(time, 0, act.hop)) };
     return at(i);
   };
   return { lasts, lands: comes.length ? lands : undefined, pose };
@@ -124,7 +122,6 @@ register<BlocksThing>("blocks", {
         x: node((p) => start() + p.x * pitch() + p.side * side()),
         y: node((p) => -p.up * size()),
         seen: node((p) => p.seen),
-        sink: node((p) => p.sink * t.pilot.block.sink),
         faded: node((p) => p.faded * 0.7),
       };
     };
@@ -150,7 +147,7 @@ register<BlocksThing>("blocks", {
                   const way = follow(item().id);
                   return (
                     <View testID={props.id + "-" + item().id} accessible={false} style={{ position: "absolute", top: 0, left: 0, opacity: way.seen, transform: [{ translateX: way.x }, { translateY: way.y }] }}>
-                      <Block text={item().text} size={size()} hue={hue()(item().id)} sink={way.sink} faded={way.faded} />
+                      <Block text={item().text} size={size()} hue={hue()(item().id)} faded={way.faded} />
                     </View>
                   );
                 }}
