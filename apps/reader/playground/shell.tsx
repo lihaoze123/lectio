@@ -41,10 +41,10 @@ const groups = [
   {
     label: "组件示例",
     items: [
-      { id: "actions", title: "按钮与动效", icon: "cursor" },
+      { id: "actions", title: "按钮", icon: "cursor" },
       { id: "choice", title: "选择与反馈", icon: "quiz" },
       { id: "skeleton", title: "页面骨架", icon: "panel" },
-      { id: "lively", title: "灵动的动效", icon: "motion" },
+      { id: "motion", title: "动效", icon: "motion" },
     ],
   },
   { label: "内容示例", items: [{ id: "content", title: "讲义内容", icon: "book" }] },
@@ -271,7 +271,7 @@ function Samples(props: { openFlow: () => void }) {
             <If when={groups[0].items.some((item) => item.id === active())}>
               <Foundations page={active()} />
             </If>
-            <If when={["actions", "lively", "choice"].includes(active())}>
+            <If when={["actions", "motion", "choice"].includes(active())}>
               <Interactions page={active()} shortcuts={!overlay() && !toolsFocused()} />
             </If>
             <If when={primitives.some((item) => item.id === active())}>

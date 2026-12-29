@@ -1,4 +1,4 @@
-import { Text, View, signal, type JSX } from "nsh";
+import { Text, View, signal } from "nsh";
 import { Menu, MenuItem } from "nsh/base";
 import { trace } from "./trace";
 import { Action, StepActions } from "../src/ui/design/button";
@@ -7,61 +7,12 @@ import { Disclosure } from "../src/ui/design/disclosure";
 import { PageQueue, fifoModel } from "../src/ui/design/fifo";
 import { menuMotion, menuSurface, respond, wave } from "../src/ui/design/motion";
 import { Modes } from "../src/ui/design/samples";
-import { Note, Paragraph, Section } from "../src/ui/design/type";
-import { depth, hit, ink, over, ring, stageCorner, stageInset, t, tint, tool } from "../src/ui/design/theme";
-import { Stage } from "./stage";
+import { Note } from "../src/ui/design/type";
+import { depth, hit, ink, over, ring, t, tint, tool } from "../src/ui/design/theme";
+import { Panel } from "./stage";
 import { Piece, inside, scaled, type Box } from "./primitives/kit";
 
-// One small thing to try for each reason a motion exists.
-export function MotionKinds() {
-  return (
-    <>
-      <Section title="就位">
-        <Paragraph markdown="滑块有自己的轨道，减速停住，不会冲过头。" />
-        <Stops />
-      </Section>
-      <Section title="落定">
-        <Paragraph markdown="拖动纸片后松手，它带一点回弹落下。点选移动时不回弹。" />
-        <Loose />
-      </Section>
-      <Section title="讲解">
-        <Paragraph markdown="换页分三拍。最老的页先离开，其余页补位，新页排到队尾。连续快按时会自动加快。" />
-        <Beats />
-        <Paragraph markdown="一组全对时依次变绿。学完一节时，对勾写得大一些。" />
-        <Praise />
-      </Section>
-      <Section title="出入">
-        <Paragraph markdown="菜单从按钮旁长出，离开时更快。展开内容时，下方文字直接让位，不跟着滑动。" />
-        <Comings />
-      </Section>
-    </>
-  );
-}
-
-export function Panel(props: { id: string; children: (width: () => number) => JSX.Element }) {
-  const width = signal(0);
-  const inset = () => stageInset(width());
-  return (
-    <Stage>
-      <View
-        testID={props.id}
-        selectable={false}
-        onLayout={(e) => width.set(e.bounds.size.width)}
-        style={{
-          backgroundColor: ink("experiment"),
-          borderRadius: stageCorner(width()),
-          borderCurve: "continuous",
-          gap: t.gap.action,
-          padding: inset(),
-        }}
-      >
-        <If when={width() > 0}>{props.children(() => Math.max(0, width() - 2 * inset()))}</If>
-      </View>
-    </Stage>
-  );
-}
-
-function Stops() {
+export function Stops() {
   const at = signal(0);
   return (
     <Panel id="kind-place">
@@ -78,7 +29,7 @@ function Stops() {
   );
 }
 
-function Loose() {
+export function Loose() {
   const side = signal(0);
   const held = signal(false);
   return (
@@ -135,7 +86,7 @@ function Loose() {
   );
 }
 
-function Beats() {
+export function Beats() {
   // Three frames are full after step 3, so every fault from here replaces a page.
   const model = fifoModel(trace, 3);
   const { step, seek } = model;
@@ -176,7 +127,7 @@ function Beats() {
 
 const order = ["查页表", "找页框", "读磁盘", "改页表"];
 
-function Praise() {
+export function Praise() {
   const checked = signal(false);
   const finished = signal(false);
   return (
@@ -244,7 +195,7 @@ function Praise() {
   );
 }
 
-function Comings() {
+export function Comings() {
   const open = signal(false);
   const picked = signal("第 7 步");
   return (

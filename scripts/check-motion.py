@@ -8,6 +8,9 @@ READER = Path(__file__).resolve().parents[1] / "apps/reader"
 SKIP = {"motion.ts", "tokens.generated.ts"}
 # 只有能拖动后松手的对象可以回弹。
 LOOSE = {"kit.tsx", "link.tsx", "choose.tsx"}
+# 只有判对的那一项会跳，只有学完的那一步和一轮的结果会弹。
+RIGHT = {"choice.tsx", "choose.tsx", "blocks.tsx"}
+DONE = {"map.tsx", "blocks.tsx"}
 RULES = [
     (r"\bt\.(?:pilot\.)?motion\b", "直接读取动效令牌"),
     (r"\.spring\(", "自写弹簧"),
@@ -23,6 +26,10 @@ def problems(name, text):
     rules = list(RULES)
     if name not in LOOSE:
         rules.append((r"\bsettle\(", "“落定”只用于拖动后松手的对象"))
+    if name not in RIGHT:
+        rules.append((r"\brejoice\(", "“答对”只用于判对的那一项"))
+    if name not in DONE:
+        rules.append((r"(?<!\.)\b(?:pop|sprout|grow)\(", "“完成”只用于学完一步和一轮的结果"))
     for pattern, reason in rules:
         for match in re.finditer(pattern, text):
             found.append((text.count("\n", 0, match.start()) + 1, reason))
@@ -52,6 +59,8 @@ for name, bad in [
     ("a.tsx", "transitionDuration: 120"),
     ("a.tsx", "x.spring(0, {})"),
     ("a.tsx", "void settle(x, 0)"),
+    ("dock.tsx", "rejoice(on, 4)"),
+    ("dock.tsx", "pop(scale, 0.1)"),
     ("a.tsx", "t.motion.fast"),
     ("a.tsx", "x.timing(0, { duration: n })"),
     ("a.tsx", 'class="duration-150"'),

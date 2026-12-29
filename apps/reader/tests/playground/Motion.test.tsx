@@ -24,9 +24,9 @@ test("换页三拍在 300 ms 内收完，连点压到 100 ms，正式阅读器�
 });
 
 for (const quiet of [false, true])
-  test("动效总览的五类都能操作" + (quiet ? "，减少动态时结果相同" : ""), async () => {
+  test("动效总览里就位、落定、讲解和出入都能操作" + (quiet ? "，减少动态时结果相同" : ""), async () => {
     const app = await open("../../Playground.tsx", { width: 1200, height: 940, platform: "linux", reducedMotion: quiet });
-    await app.press("nav-actions");
+    await app.press("nav-motion");
     await app.press("stop-3");
     expect(app.accessibility("stop-3")?.checked).toBe("true");
     const from = app.accessibility("loose")?.name;
@@ -56,7 +56,10 @@ for (const quiet of [false, true])
 
 test("320 px 下动效总览不溢出", async () => {
   const app = await open("../../Playground.tsx", { width: 320, height: 900, platform: "linux" });
-  await app.keyboard.press("mod+6");
+  await app.keyboard.press("mod+b");
+  await app.waitFor("nav-motion");
+  await app.press("nav-motion");
+  await app.waitFor("kind-place");
   for (const id of ["kind-place", "kind-settle", "kind-teach", "kind-praise", "kind-enter", "beats-next", "stop-3", "pace-1"]) {
     const box = app.layout(id)!;
     expect(box.x >= 0 && box.x + box.width <= 320).toBe(true);

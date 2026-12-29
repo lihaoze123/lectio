@@ -1,5 +1,5 @@
 import { View, createAnimatedValue, effect, signal } from "nsh";
-import { glide, leap } from "./motion";
+import { glide } from "./motion";
 import { depth, ink, reduced, t, tint } from "./theme";
 
 type Bounds = { x: number; y: number; width: number; height: number };
@@ -15,9 +15,8 @@ export function slidingThumb(active: () => number) {
     if (old && old.x === next.x && old.y === next.y && old.width === next.width && old.height === next.height) return;
     bounds.set({ ...bounds(), [index]: next });
   };
-  // `lit` is the blue ground of where one is, which leaps. The white one only slides.
+  // `lit` is the blue ground of where one is.
   function Thumb(props: { inset?: number; lit?: boolean; corner?: number }) {
-    const go = props.lit ? leap : glide;
     const inset = props.inset ?? 0;
     const [x, y] = [createAnimatedValue(), createAnimatedValue()];
     let shown: number | undefined;
@@ -29,8 +28,8 @@ export function slidingThumb(active: () => number) {
         x.set(box.x);
         y.set(box.y);
       } else {
-        go(x, box.x);
-        go(y, box.y);
+        glide(x, box.x);
+        glide(y, box.y);
       }
       shown = active();
     });

@@ -4,8 +4,7 @@ import { Heading, Note, Paragraph, Section } from "../src/ui/design/type";
 import { chosen, compact, digit, ink, stageCorner, stageInset, t, type } from "../src/ui/design/theme";
 import { Stage } from "./stage";
 import { Pace } from "./pace";
-import { Lively } from "./lively";
-import { MotionKinds } from "./motion";
+import { MotionSystem } from "./system";
 import { StateSheet } from "./states";
 import { Checkpoint } from "./practice";
 
@@ -15,8 +14,8 @@ export function Interactions(props: { page: string; shortcuts: boolean }) {
       <If when={props.page === "actions"}>
         <Actions shortcuts={props.shortcuts} />
       </If>
-      <If when={props.page === "lively"}>
-        <Lively />
+      <If when={props.page === "motion"}>
+        <MotionSystem />
       </If>
       <If when={props.page === "choice"}>
         <Choices shortcuts={props.shortcuts} />
@@ -44,8 +43,8 @@ function Actions(props: { shortcuts: boolean }) {
       <If when={platform.desktop && props.shortcuts}>
         <StepKeys previous={previous} next={next} reset={reset} />
       </If>
-      <Heading title="按钮与动效" label="交互组件" />
-      <Pace says="动效按原因分五类。先试手感，想看细节再放慢。" />
+      <Heading title="按钮" label="交互组件" />
+      <Pace says="先按正常速度试手感，想看细节再放慢。" />
       <Stage>
         <View
           testID="step-sample"
@@ -112,7 +111,6 @@ function Actions(props: { shortcuts: boolean }) {
         </If>
       </Section>
       <StateSheet />
-      <MotionKinds />
     </>
   );
 }

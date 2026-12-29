@@ -1,4 +1,4 @@
-// Everything that answers with a little bounce, in one place, each to be tried and
+// The motion system: one section for each reason a motion exists, each to be tried and
 // played again. These are the controls of the app itself, not pictures of them.
 import { Text, View, signal } from "nsh";
 import { Action } from "../src/ui/design/button";
@@ -15,37 +15,53 @@ import { Spot, tabs } from "./flow/dock";
 import { Node } from "./flow/map";
 import { isPoint } from "./flow/outline";
 import { Pace } from "./pace";
-import { Panel } from "./motion";
+import { Beats, Comings, Loose, Praise, Stops } from "./motion";
 import { scaled } from "./primitives/kit";
+import { Panel } from "./stage";
 
 const nothing = () => {};
 
-export function Lively() {
+export function MotionSystem() {
   return (
     <>
-      <Heading title="灵动的动效" label="交互组件" />
+      <Heading title="动效" label="交互组件" />
       <Pace says="先按正常速度试手感，想看清先后再放慢。" />
-      <Section title="按下和松开">
-        <Paragraph markdown="按住不放，它沉下去。松开时轻轻弹回来。能按的才有厚度。" />
+      <Section title="三条规则">
+        <Paragraph markdown="**一次操作只有一样东西在动**，其余只换颜色。" />
+        <Paragraph markdown="**越常按的越安静**。底栏天天点，滑到位就停。答对了，才跳一下。" />
+        <Paragraph markdown="**只演一次，随时能打断**。再打开时是静止的，连点从半路接着走。" />
+      </Section>
+      <Section title="回应">
+        <Paragraph markdown="手指碰到的东西马上有反应。按住时沉下去，松开时弹回一两个像素。" />
         <Presses />
       </Section>
-      <Section title="换一页">
-        <Paragraph markdown="浅蓝底滑到新的一项，图标轻跳一下。来回快点几次，它会从半路转向。" />
+      <Section title="就位">
+        <Paragraph markdown="界面自己的部件换个位置，减速停住，不回弹。" />
         <Places />
+        <Stops />
       </Section>
-      <Section title="学完一节">
-        <Paragraph markdown="学完的节点先鼓一下，蓝线长到下一个，下一个再应一声。" />
-        <Way />
-      </Section>
-      <Section title="答对了">
-        <Paragraph markdown="选中的那项轻跳一下，手机还会轻震一次。答错时不动。" />
+      <Section title="落定">
+        <Paragraph markdown="读者做的事有了结果，只有这一样轻弹一次。拖动后松手，它落进框里。" />
+        <Loose />
+        <Paragraph markdown="答对时，选中的那一个跳一下，手机轻震一次。答错时不动。" />
         <Option />
-        <Paragraph markdown="方块跳得高一些。" />
         <Cube />
       </Section>
-      <Section title="练习结果">
-        <Paragraph markdown="做完一轮，这一轮的知识点依次弹出来。" />
+      <Section title="完成">
+        <Paragraph markdown="学完一步不常发生，可以多演一会儿，但要一样接着一样。节点鼓一下，蓝线长到下一个，下一个再应一声。" />
+        <Way />
+        <Paragraph markdown="做完一轮，知识点依次弹出来。" />
         <Results />
+        <Paragraph markdown="一组全对时依次变绿。学完一节，对勾写得大一些。" />
+        <Praise />
+      </Section>
+      <Section title="讲解">
+        <Paragraph markdown="让人看清谁去了哪里。最老的页先离开，其余页补位，新页排到队尾。连续快按时会自动加快。" />
+        <Beats />
+      </Section>
+      <Section title="出入">
+        <Paragraph markdown="菜单从按钮旁长出，离开时更快。展开内容时，下方文字直接让位。" />
+        <Comings />
       </Section>
     </>
   );

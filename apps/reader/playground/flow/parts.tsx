@@ -3,7 +3,7 @@ import { Text, View, createAnimatedValue, effect, fontScale, inputModality, keyb
 import { Button, Sheet } from "nsh/base";
 import { BackHandler } from "nsh/mobile";
 import { Action } from "../../src/ui/design/button";
-import { leap, press, pressing, respond, reveal } from "../../src/ui/design/motion";
+import { glide, press, pressing, respond, reveal } from "../../src/ui/design/motion";
 import { SymbolIcon, type SymbolName } from "../../src/ui/design/symbols";
 import { Stage } from "../stage";
 import { compact, depth, handheld, hit, ink, reduced, ring, roomy, t, tint, tool, type } from "../../src/ui/design/theme";
@@ -352,7 +352,7 @@ export function Progress(props: { filled: number; total: number; label: string; 
     const to = -width() * (1 - props.filled / props.total);
     // A resize goes straight to place. Only an answer moves the bar.
     if (shown !== width()) x.set(to);
-    else leap(x, to);
+    else glide(x, to);
     shown = width();
   });
   return (

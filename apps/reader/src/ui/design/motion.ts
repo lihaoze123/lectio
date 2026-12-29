@@ -1,6 +1,7 @@
 // Every duration, curve and spring of the design lives here. A component names
 // the reason something moves, and gets the timing that belongs to it.
-// scripts/check-motion.py keeps the numbers from growing back elsewhere.
+// One press moves one thing, the rest only changes color. What is pressed often stays
+// quiet: only a result and an end bounce. scripts/check-motion.py keeps it that way.
 import { LayoutAnimation, cleanup, createAnimatedValue, effect, signal, untracked, type AnimatedValue } from "nsh";
 import { pilot, reduced, t } from "./theme";
 
@@ -56,6 +57,16 @@ export function pressing(depth: () => number = () => 0) {
   };
 }
 
+/** Pushed in by `depth` while it is held. */
+function push(value: AnimatedValue, down: boolean, depth: number) {
+  if (reduced()) value.set(down ? depth : 0);
+  else if (down) void value.timing(depth, { duration: press(true), easing });
+  else if (depth) void value.timing(-depth / 2, { duration: press(false), easing }).then(({ finished }) => {
+    // A pixel or two needs the tight spring: the soft ones would trail for most of a second.
+    if (finished) void value.spring(0, { stiffness: m.settle.stiffness, damping: m.settle.damping });
+  });
+}
+
 // 就位: a part of the interface moves inside its bounds and stops there.
 export const place = () => ms(m.place);
 export const travel = () => ({ duration: place(), easing });
@@ -69,13 +80,40 @@ export function rearrange() {
   if (!reduced()) LayoutAnimation.configureNext(LayoutAnimation.create(place(), "easeOut", "opacity"));
 }
 
-// 落定: only for what the reader dragged and let go. The one motion that may overshoot.
+// 落定: what the reader did has come to its result. Dragged and let go, it overshoots a little.
 export function settle(value: AnimatedValue, to: number) {
   // Time stretched by n divides stiffness by n² and damping by n, keeping the shape.
   return value.spring(to, {
     stiffness: m.settle.stiffness / pace() ** 2,
     damping: m.settle.damping / pace(),
   });
+}
+
+// What the reader did turned out right. It jumps once, on the spot.
+const spring = () => {
+  const w = (2 * Math.PI) / (m.teach.hop * pace());
+  return { stiffness: w * w * 1e6, damping: 2 * (1 - m.bounce.lively) * w * 1e3 };
+};
+/** One small jump, for what turned out right. */
+function hop(value: AnimatedValue, height: number, delay = 0) {
+  if (reduced()) return;
+  const up = m.teach.hop * 0.4 * pace();
+  setTimeout(() => void value.timing(-height, { duration: up, easing }).then(({ finished }) => {
+    if (finished) void value.spring(0, spring());
+  }), delay);
+}
+/** Jumps once when it turns out right, and not when it is opened again. */
+export function rejoice(right: () => boolean, height: number) {
+  const up = createAnimatedValue(0);
+  let was = untracked(right);
+  effect(() => {
+    const now = right();
+    untracked(() => {
+      if (now && !was) hop(up, height);
+      was = now;
+    });
+  });
+  return up;
 }
 
 // 讲解: a cause and its effect.
@@ -187,43 +225,13 @@ export const run = (duration: number) => ({ duration: duration / tempo() * pace(
 export const wind = () => ({ duration: ms(t.motion.pressIn), easing });
 /** After its words a step rests this long before the next one. */
 export const pause = () => 900 / tempo();
-// 应: what the finger touched answers. Down at once, and back with a little bounce.
-export const spring = (bounce: "soft" | "lively") => {
-  const w = (2 * Math.PI) / (m.teach.hop * pace());
-  return { stiffness: w * w * 1e6, damping: 2 * (1 - m.bounce[bounce]) * w * 1e3 };
-};
-/** Pushed in by `depth` while it is held. */
-export function push(value: AnimatedValue, down: boolean, depth: number) {
-  if (reduced()) value.set(down ? depth : 0);
-  else if (down) void value.timing(depth, { duration: press(true), easing });
-  else if (depth) void value.timing(-depth / 2, { duration: press(false), easing }).then(({ finished }) => {
-    // A pixel or two needs the tight spring: the soft ones would trail for most of a second.
-    if (finished) void value.spring(0, { stiffness: m.settle.stiffness, damping: m.settle.damping });
-  });
-}
-/** Jumps once when it turns out right, and not when it is opened again. */
-export function rejoice(right: () => boolean, height: number) {
-  const up = createAnimatedValue(0);
-  let was = untracked(right);
-  effect(() => {
-    const now = right();
-    untracked(() => {
-      if (now && !was) hop(up, height);
-      was = now;
-    });
-  });
-  return up;
-}
-/** Goes to a new place inside its bounds, and leans into it. */
-export function leap(value: AnimatedValue, to: number) {
-  if (reduced()) value.set(to);
-  else void value.spring(to, spring("soft"));
-}
+
+// 完成: a step, a round. It happens seldom, plays once, and one thing after another.
 /** Swells for a moment, `delay` after the page is there. */
 export function pop(value: AnimatedValue, by: number, delay = 0) {
   if (reduced()) return;
   setTimeout(() => void value.timing(1 + by, { duration: teach(), easing }).then(({ finished }) => {
-    if (finished) void value.spring(1, spring("lively"));
+    if (finished) void value.spring(1, spring());
   }), delay * pace());
 }
 /** What the reader finished answers first, then the way grows on from it, then the next one. */
@@ -232,13 +240,5 @@ export const grow = () => ({ duration: ms(onward.lasts), delay: ms(onward.way), 
 /** Comes up out of nothing, in its turn. */
 export function sprout(value: AnimatedValue, delay = 0) {
   if (reduced()) value.set(1);
-  else setTimeout(() => void value.spring(1, spring("lively")), delay);
-}
-/** One small jump, for what turned out right. */
-export function hop(value: AnimatedValue, height: number, delay = 0) {
-  if (reduced()) return;
-  const up = m.teach.hop * 0.4 * pace();
-  setTimeout(() => void value.timing(-height, { duration: up, easing }).then(({ finished }) => {
-    if (finished) void value.spring(0, spring("lively"));
-  }), delay);
+  else setTimeout(() => void value.spring(1, spring()), delay);
 }

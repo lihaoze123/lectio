@@ -3,7 +3,7 @@
 import { Text, View, createAnimatedValue, effect, platform, safeArea, signal, untracked, type JSX } from "nsh";
 import { Button } from "nsh/base";
 import { Action } from "../../src/ui/design/button";
-import { glide, hop, press, pressing, rearrange } from "../../src/ui/design/motion";
+import { glide, press, pressing, rearrange } from "../../src/ui/design/motion";
 import { SymbolIcon, type SymbolName } from "../../src/ui/design/symbols";
 import { Ground, depth, ink, ring, t, tint } from "../../src/ui/design/theme";
 import { slidingThumb } from "../../src/ui/design/thumb";
@@ -53,18 +53,9 @@ export function Spot(props: {
   bare?: boolean;
   onPress: () => void;
 }) {
-  const tap = pressing(() => t.optical.limit);
+  // The ground slides to where one goes. It is the one thing that moves.
+  const tap = pressing();
   const lit = () => !!props.here && !props.bare;
-  // The icon of the place one goes to makes a small jump.
-  const up = createAnimatedValue(0);
-  let was = untracked(lit);
-  effect(() => {
-    const now = lit();
-    untracked(() => {
-      if (now && !was) hop(up, t.space[4]);
-      was = now;
-    });
-  });
   return (
     <Button
       testID={props.id}
@@ -89,9 +80,7 @@ export function Spot(props: {
       activeStyle={{ backgroundColor: lit() ? "transparent" : ink("pressed") }}
       focusVisibleStyle={{ boxShadow: ring() }}
     >
-      <View style={{ transform: [{ translateY: up }, { translateY: tap.sink }] }}>
-        <SymbolIcon name={props.icon} active={props.here} />
-      </View>
+      <SymbolIcon name={props.icon} active={props.here} />
       <If when={!props.bare}>
         <Text style={{ ...t.type.caption, color: ink(props.here ? "onSelected" : "secondary"), numberOfLines: 1 }}>{props.title}</Text>
       </If>
