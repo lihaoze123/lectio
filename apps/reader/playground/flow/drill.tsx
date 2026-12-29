@@ -60,18 +60,25 @@ function Asking(props: { flow: Flow }) {
   const blank = () => round().answers.filter((x) => empty(x.given)).length;
   const given = () => filled(q().task, a().given);
   const tried = () => !empty(a().given);
-  const told = () => isTold(q());
-  // Whether it was known has been settled, by the check or by the reader.
-  const settled = () => a().checked && a().knew !== undefined;
-  // In a review nothing is taken for known before the answer has been seen.
-  const hidden = () => review && !a().checked;
-  function proceed() {
-    if (exam || settled()) flow.advance();
-    else if (hidden() && !tried()) flow.look();
-    else if (a().checked || !tried()) flow.know();
-    else if (given()) flow.check();
-  }
-  const known = () => (last() ? "会，做完了" : "会，下一题");
+  // What the buttons at the foot say and do. Every state of a question is one line here.
+  type Go = { label: string; go: () => void; quiet?: boolean; disabled?: boolean };
+  const buttons = (): { main: Go; side?: Go } => {
+    if (exam) return { main: { label: last() ? "交卷" : given() ? "下一题" : "先跳过", go: flow.advance, quiet: !last() && !given() } };
+    const { checked, knew } = a();
+    const known: Go = { label: last() ? "会，做完了" : "会，下一题", go: flow.know, quiet: true };
+    const unknown: Go = { label: "不会", go: flow.giveUp };
+    const look: Go = { label: "看答案", go: flow.look };
+    // The check has settled it, or the reader has.
+    if (checked && knew !== undefined) return { main: { label: "继续", go: flow.advance } };
+    if (checked) return { main: known, side: unknown };
+    // In a review nothing is taken for known before the answer has been seen.
+    if (!tried()) return review ? { main: look } : { main: known, side: unknown };
+    return { main: { label: isTold(q()) ? "对照一下" : "检查", go: flow.check, disabled: !given() }, side: review ? look : unknown };
+  };
+  const proceed = () => {
+    const { main } = buttons();
+    if (!main.disabled) main.go();
+  };
   const pick = (i: number) => () => {
     const option = q().task.options?.[i];
     if (option && !a().checked) flow.answer({ given: [option.id] });
@@ -200,9 +207,9 @@ function Asking(props: { flow: Flow }) {
         <If
           when={exam}
           else={
-            <If when={!settled() && !(hidden() && !tried())}>
+            <If when={!!buttons().side}>
               <Side>
-              <Action id="give-up" snug size="large" label={hidden() ? "看答案" : "不会"} onPress={hidden() ? flow.look : flow.giveUp} />
+              <Action id="give-up" snug size="large" label={buttons().side?.label ?? ""} onPress={() => buttons().side?.go()} />
               </Side>
             </If>
           }
@@ -221,12 +228,10 @@ function Asking(props: { flow: Flow }) {
         <Main>
           <Action
             id="proceed"
-            variant={(exam ? !last() && !given() : !settled() && !hidden() && (a().checked || !tried())) ? "secondary" : "primary"}
+            variant={buttons().main.quiet ? "secondary" : "primary"}
             swapLabel
-            disabled={!exam && !a().checked && tried() && !given()}
-            label={
-              exam ? (last() ? "交卷" : given() ? "下一题" : "先跳过") : settled() ? "继续" : hidden() && !tried() ? "看答案" : a().checked || !tried() ? known() : told() ? "对照一下" : "检查"
-            }
+            disabled={!!buttons().main.disabled}
+            label={buttons().main.label}
             onPress={proceed}
           />
         </Main>
