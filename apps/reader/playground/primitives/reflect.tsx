@@ -1,52 +1,12 @@
 import { Text, View, signal } from "nsh";
-import { Input } from "nsh/base";
+import { Draft } from "../../src/ui/design/field";
 import { place } from "../../src/ui/design/motion";
-import { depth, ink, over, t, tint, tool } from "../../src/ui/design/theme";
-import { Tile } from "./choose";
-import { Bench, scaled, useTask } from "./kit";
+import { depth, ink, over, t, tint, tool, scaled } from "../../src/ui/design/theme";
+import { Bench, useTask } from "./kit";
+import { Option } from "../../src/ui/design/option";
 
 function Caption(props: { children: string }) {
   return <Text style={{ ...t.type.caption, color: ink("secondary") }}>{props.children}</Text>;
-}
-
-// The learner writes on the same white paper the pieces are cut from.
-export function Draft(props: {
-  id: string;
-  label: string;
-  value: string;
-  placeholder?: string;
-  height: number;
-  locked: boolean;
-  onChange: (text: string) => void;
-}) {
-  const focused = signal(false);
-  return (
-    <Input
-      testID={props.id}
-      accessibilityLabel={props.label}
-      multiline
-      maxLength={400}
-      value={props.value}
-      placeholder={props.placeholder}
-      readonly={props.locked}
-      onChange={(e) => props.onChange(e.value)}
-      onFocus={() => focused.set(true)}
-      onBlur={() => focused.set(false)}
-      style={{
-        ...tool.content,
-        height: scaled(props.height),
-        paddingHorizontal: t.space[12],
-        paddingVertical: t.space[12],
-        color: ink("title"),
-        backgroundColor: tint("tile"),
-        borderRadius: t.radius.control,
-        borderCurve: "continuous",
-        boxShadow:
-          depth("rest") +
-          (focused() && !props.locked ? ", inset 0 0 0 " + t.component.focus.width + "px " + ink("action") : ""),
-      }}
-    />
-  );
 }
 
 const reference =
@@ -186,7 +146,7 @@ export function Rubric() {
           />
           <View style={{ gap: t.space[8] }}>
             {criteria.map((label, i) => (
-              <Tile
+              <Option
                 id={"rubric-" + i}
                 label={label}
                 many
@@ -199,7 +159,7 @@ export function Rubric() {
                 }}
               />
             ))}
-            <Tile
+            <Option
               id="rubric-none"
               label="都还没做到"
               many

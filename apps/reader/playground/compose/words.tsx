@@ -1,10 +1,11 @@
 // Text with what stands in it: links into the lesson, formulas, and the small
 // numbers that say where something comes from.
 import { Canvas, Path2D, Scroll, Text, View, computed, fontScale, signal, windowSize } from "nsh";
-import { Button, Popover, TextView, type TextViewInline } from "nsh/base";
+import { TextView, type TextViewInline } from "nsh/base";
+import { Bubble } from "../../src/ui/design/floating";
+import { Tap } from "../../src/ui/design/tap";
 import { drawTerm, layoutSource, quantity } from "../../src/learning/notation";
 import { knot } from "../../src/ui/design/lines";
-import { menuMotion, menuSurface } from "../../src/ui/design/motion";
 import { Paragraph } from "../../src/ui/design/type";
 import { depth, hit, ink, ring, t, type, type Ink } from "../../src/ui/design/theme";
 import type { Plan } from "./manifest";
@@ -40,40 +41,29 @@ function Cite(props: { n: number; note?: string }) {
   const size = t.type.caption.fontSize;
   return (
     <View style={{ verticalAlign: type().body.fontSize * 0.36 }}>
-    <Popover
+    <Bubble
       open={open()}
-      onOpenChange={(e) => open.set(e.open)}
-      placement="bottom"
-      align="start"
-      offset={t.space[4]}
+      change={(to) => open.set(to)}
       margin={t.reader.compactInset}
-      popupStyle={{
-        width: Math.min(t.window.short, windowSize().width - 2 * t.reader.compactInset),
-        padding: t.space[16],
-        borderRadius: t.radius.panel,
-        borderCurve: "continuous",
-        backgroundColor: ink("floating"),
-        boxShadow: depth("float"),
-        ...menuSurface("top"),
-      }}
-      {...menuMotion()}
+      width={Math.min(t.window.short, windowSize().width - 2 * t.reader.compactInset)}
+      padding={t.space[16]}
       trigger={
-        <Button
-          testID={"cite-" + props.n}
-          accessibilityLabel={"出处 " + props.n}
-          hitSlop={(hit(t.space[24]) - size) / 2}
-          style={{ paddingHorizontal: t.optical.limit, borderRadius: t.radius.small }}
-          hoverStyle={{ backgroundColor: ink("hover") }}
-          focusVisibleStyle={{ boxShadow: ring() }}
+        <Tap
+          id={"cite-" + props.n}
+          popup
+          label={"出处 " + props.n}
+          reach={(hit(t.space[24]) - size) / 2}
+          corner={t.radius.small}
+          style={{ paddingHorizontal: t.optical.limit }}
         >
           <Text style={{ ...t.type.caption, lineHeight: size, fontVariant: "tabular-nums", color: ink("onSelected") }}>{props.n}</Text>
-        </Button>
+        </Tap>
       }
     >
       <View testID="cite-note">
         <Paragraph prose outside narrow markdown={props.note ?? "没有找到这条出处。"} />
       </View>
-    </Popover>
+    </Bubble>
     </View>
   );
 }

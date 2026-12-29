@@ -9,14 +9,14 @@ import {
   createAnimatedValue,
   type AnimatedNode,
 } from "nsh";
-import { Button } from "nsh/base";
+import { Tap } from "../src/ui/design/tap";
 import { Icon } from "../src/ui/icons";
 import { trace } from "./trace";
 import { Action } from "../src/ui/design/button";
 import { ChoiceList } from "../src/ui/design/choice";
 import { Paragraph } from "../src/ui/design/type";
 import { afterthought, respond, reveal } from "../src/ui/design/motion";
-import { chosen, compact, hit, ink, reduced, ring, t, tint, tool, type } from "../src/ui/design/theme";
+import { chosen, compact, hit, ink, reduced, t, tint, tool, type } from "../src/ui/design/theme";
 
 // NSH removes these bindings when this specimen is hidden by the menu
 // or unmounted. The embedded exercise keeps normal scrolling.
@@ -59,10 +59,10 @@ function AnswerDetail(props: {
       class="self-start"
       style={{ maxWidth: "100%" }}
     >
-      <Button
-        testID={props.preview ? "answer-peek" : "answer-why"}
+      <Tap
+        id={props.preview ? "answer-peek" : "answer-why"}
         expanded={props.open}
-        accessibilityLabel={props.description}
+        label={props.description}
         onPress={props.toggle}
         class="flex-row items-center"
         style={{
@@ -70,14 +70,7 @@ function AnswerDetail(props: {
           paddingRight: compact() ? t.space[4] : t.space[12],
           gap: compact() ? t.gap.label : t.gap.inline,
           minHeight: hit(t.component.primary.height),
-          borderRadius: t.radius.control,
-          borderCurve: "continuous",
-          transitionProperty: "background-color",
-          transitionDuration: respond(),
         }}
-        hoverStyle={{ backgroundColor: ink("hover") }}
-        activeStyle={{ backgroundColor: ink("pressed") }}
-        focusVisibleStyle={{ boxShadow: ring() }}
       >
         <View
           style={{
@@ -97,7 +90,7 @@ function AnswerDetail(props: {
             缺页 {misses3} → {misses4} 次
           </Text>
         </If>
-      </Button>
+      </Tap>
     </View>
   );
 }
@@ -179,15 +172,7 @@ function Evidence(props: { prediction: boolean; visible: boolean; opacity: Anima
             <View
               class="flex-1 items-center"
               testID={"answer-column-" + (i + 1)}
-              hoverStyle={{ backgroundColor: ink("hover") }}
-              activeStyle={{ backgroundColor: ink("pressed") }}
-              style={{
-                gap: t.gap.inline,
-                borderRadius: t.radius.small,
-                borderCurve: "continuous",
-                transitionProperty: "background-color",
-                transitionDuration: respond(),
-              }}
+              style={{ gap: t.gap.inline }}
             >
               <Text
                 style={{

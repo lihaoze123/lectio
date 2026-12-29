@@ -2,8 +2,7 @@
 import { Image, Scroll, Text, View, colorScheme, signal, windowSize, type ImageAsset, type JSX } from "nsh";
 import { Action } from "../../src/ui/design/button";
 import { Note, Paragraph } from "../../src/ui/design/type";
-import { ink, t, type } from "../../src/ui/design/theme";
-import { scaled } from "../primitives/kit";
+import { ink, t, type, scaled } from "../../src/ui/design/theme";
 import { Panel } from "../flow/parts";
 import { SymbolIcon } from "../../src/ui/design/symbols";
 import { Plate } from "./plate";

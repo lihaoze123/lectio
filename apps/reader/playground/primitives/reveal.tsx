@@ -1,7 +1,7 @@
 import { PanResponder, Text, View, createAnimatedValue, signal } from "nsh";
 import { glide } from "../../src/ui/design/motion";
-import { compact, depth, ink, over, t, tint, tool } from "../../src/ui/design/theme";
-import { Bench, scaled } from "./kit";
+import { compact, depth, ink, over, t, tint, tool, scaled } from "../../src/ui/design/theme";
+import { Bench } from "./kit";
 
 const lines = [
   ["命中", "10 + 100 = 110 ns"],

@@ -1,11 +1,11 @@
-import { Scroll, Text, View, computed, signal, type InputRef, type JSX } from "nsh";
-import { Button } from "nsh/base";
+import { Scroll, Text, View, computed, type InputRef, type JSX } from "nsh";
+import { Row, Rows, pad } from "../../src/ui/design/row";
 import { Action } from "../../src/ui/design/button";
 import { SearchBox } from "../../src/ui/design/search";
-import { compact, ink, ring, t, tint, tool, type } from "../../src/ui/design/theme";
-import { Bar, Bleed, Caption, Column, Flush, Keys, Row, Rows, Title, inner, pad, tail, top, wide } from "./parts";
+import { compact, ink, t, tint, tool, type } from "../../src/ui/design/theme";
+import { Bar, Bleed, Caption, Column, Flush, Keys, Title, inner, tail, top, wide } from "./parts";
 import { covered } from "./dock";
-import { press, pressing } from "../../src/ui/design/motion";
+import { Tap, outline } from "../../src/ui/design/tap";
 import type { Flow, Route, Scored } from "./course";
 import { Named as Block, Strip, Tile, Tiles } from "./blocks";
 import { Marks, learn, onward } from "./drill";
@@ -28,14 +28,14 @@ const shown = 4;
 // A set is a sheet of its own, handed in as a whole. It keeps the marks it came back with.
 function Sheet(props: { set: Exam; note?: string; scores?: Scored[]; onPress: () => void }) {
   const { set } = props;
-  const line = () => "inset 0 0 0 " + t.optical.step + "px " + tint("divider");
-  const tap = pressing();
   return (
-    <Button
-      testID={"set-" + set.id}
-      accessibilityLabel={[set.title, props.note].filter(Boolean).join("，")}
-      {...tap.on}
+    <Tap
+      id={"set-" + set.id}
+      label={[set.title, props.note].filter(Boolean).join("，")}
       onPress={props.onPress}
+      rest={ink("canvas")}
+      line={outline(tint("divider"))}
+      corner={t.radius.panel}
       class="justify-between"
       style={{
         flexGrow: 1,
@@ -45,16 +45,7 @@ function Sheet(props: { set: Exam; note?: string; scores?: Scored[]; onPress: ()
         minHeight: t.space[32] * 4,
         padding: t.space[16],
         gap: t.gap.block,
-        borderRadius: t.radius.panel,
-        borderCurve: "continuous",
-        backgroundColor: tap.down() ? ink("pressed") : ink("canvas"),
-        boxShadow: line(),
-        transitionProperty: "background-color",
-        transitionDuration: press(tap.down()),
       }}
-      hoverStyle={{ backgroundColor: ink("hover") }}
-      activeStyle={{ backgroundColor: ink("pressed") }}
-      focusVisibleStyle={{ boxShadow: ring(line()) }}
     >
       <Text style={{ ...tool.prompt, color: ink("title") }}>{set.title}</Text>
       <View style={{ gap: t.gap.inline }}>
@@ -63,7 +54,7 @@ function Sheet(props: { set: Exam; note?: string; scores?: Scored[]; onPress: ()
           <Caption>{props.note}</Caption>
         </If>
       </View>
-    </Button>
+    </Tap>
   );
 }
 

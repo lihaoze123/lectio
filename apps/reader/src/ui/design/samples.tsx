@@ -1,70 +1,7 @@
 import { Clipboard, Text, View, signal } from "nsh";
-import { Button, Radio, RadioGroup } from "nsh/base";
-import { chosen, hit, ink, pilot, ring, shade, type Shade, t, tint } from "./theme";
-import { slidingThumb } from "./thumb";
+import { ink, shade, type Shade, t, tint } from "./theme";
+import { Tap } from "./tap";
 import { SymbolIcon, type SymbolName } from "./symbols";
-
-export function Modes(props: {
-  id: string;
-  label: string;
-  labels: readonly string[];
-  value: number;
-  choose: (index: number) => void;
-}) {
-  const { Thumb, measure } = slidingThumb(() => props.value);
-  return (
-    <RadioGroup
-      class={pilot() ? "flex-row flex-wrap items-center self-start" : "flex-row flex-wrap items-center"}
-      axis="horizontal"
-      accessibilityLabel={props.label}
-      style={{
-        gap: t.gap.label,
-        backgroundColor: pilot() ? tint("well") : undefined,
-        borderRadius: t.radius.control,
-        borderCurve: "continuous",
-      }}
-    >
-      <If when={pilot()}>
-        <Thumb inset={t.optical.limit} />
-      </If>
-      {props.labels.map((label, index) => (
-        <Radio
-          onLayout={measure(index)}
-          testID={props.id + "-" + index}
-          checked={props.value === index}
-          accessibilityLabel={label}
-          onChange={(e) => {
-            if (e.checked) props.choose(index);
-          }}
-          class="items-center justify-center"
-          style={{
-            minHeight: hit(t.component.button.height),
-            minWidth: t.hit.touch,
-            paddingHorizontal: t.space[12],
-            paddingVertical: t.space[4],
-            borderCurve: "continuous",
-            borderRadius: t.radius.control,
-            backgroundColor: pilot() ? "transparent" : props.value === index ? ink("selected") : ink("experiment"),
-          }}
-          hoverStyle={{
-            backgroundColor: props.value === index ? (pilot() ? "transparent" : ink("selected")) : ink("hover"),
-          }}
-          focusVisibleStyle={{ boxShadow: ring(undefined, true) }}
-          activeStyle={{ backgroundColor: ink("pressed") }}
-        >
-          <Text
-            style={{
-              ...(props.value === index ? chosen() : t.type.control),
-              color: ink(props.value === index ? (pilot() ? "title" : "onSelected") : "body"),
-            }}
-          >
-            {label}
-          </Text>
-        </Radio>
-      ))}
-    </RadioGroup>
-  );
-}
 
 export function Swatch(props: { name: Shade; label: string }) {
   const report = signal("");
@@ -84,21 +21,16 @@ export function Swatch(props: { name: Shade; label: string }) {
     }, 1500);
   }
   return (
-    <Button
-      testID={"color-" + props.name}
-      accessibilityLabel={"复制" + props.label + "色值 " + hex()}
+    <Tap
+      id={"color-" + props.name}
+      label={"复制" + props.label + "色值 " + hex()}
       onPress={() => void copy()}
       class="flex-row items-center"
       style={{
         minHeight: t.hit.touch,
         gap: t.gap.intro,
         padding: t.space[8],
-        borderRadius: t.radius.control,
-        borderCurve: "continuous",
       }}
-      hoverStyle={{ backgroundColor: ink("hover") }}
-      activeStyle={{ backgroundColor: ink("pressed") }}
-      focusVisibleStyle={{ boxShadow: ring() }}
     >
       <View
         style={{
@@ -125,7 +57,7 @@ export function Swatch(props: { name: Shade; label: string }) {
       >
         {status() || hex()}
       </Text>
-    </Button>
+    </Tap>
   );
 }
 
@@ -137,28 +69,20 @@ export function SymbolSample(props: {
   onPress: () => void;
 }) {
   return (
-    <Button
-      testID={"icon-" + props.name}
-      accessibilityLabel={props.label}
+    <Tap
+      id={"icon-" + props.name}
+      label={props.label}
       selected={props.selected}
       class="items-center justify-center"
       onPress={props.onPress}
-      style={{
-        width: 80,
-        minHeight: 80,
-        gap: t.gap.inline,
-        borderRadius: t.radius.panel,
-        borderCurve: "continuous",
-        backgroundColor: props.selected ? (pilot() ? tint("hover") : ink("selected")) : "transparent",
-      }}
-      focusVisibleStyle={{ boxShadow: ring() }}
-      hoverStyle={{ backgroundColor: props.selected && !pilot() ? ink("selected") : ink("hover") }}
-      activeStyle={{ backgroundColor: ink("pressed") }}
+      rest={props.selected ? tint("hover") : undefined}
+      corner={t.radius.panel}
+      style={{ width: 80, minHeight: 80, gap: t.gap.inline }}
     >
       <SymbolIcon name={props.name} active={props.selected} size={props.size} />
-      <Text style={{ ...t.type.caption, color: ink(props.selected ? (pilot() ? "title" : "onSelected") : "body") }}>
+      <Text style={{ ...t.type.caption, color: ink(props.selected ? "title" : "body") }}>
         {props.label}
       </Text>
-    </Button>
+    </Tap>
   );
 }

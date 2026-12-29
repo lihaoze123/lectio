@@ -1,11 +1,10 @@
 // Blocks in their slots, and how one row becomes the next: who comes, who has to
 // go, who moves up. Each is a course in time, worked out before anything moves.
-import { Text, View, computed, createAnimatedValue, effect, signal, untracked, type AnimatedNode, type ViewStyle } from "nsh";
-import { Button } from "nsh/base";
+import { Text, View, computed, createAnimatedValue, effect, signal, untracked, type AnimatedNode } from "nsh";
+import { Tap } from "../../src/ui/design/tap";
 import { Block, Slot, blockHeight, coloring } from "../../src/ui/design/block";
-import { act, pressing, rejoice, rests, run, sprung } from "../../src/ui/design/motion";
-import { ink, reduced, ring, t, tint, tool } from "../../src/ui/design/theme";
-import { scaled } from "../primitives/kit";
+import { act, rejoice, rests, run, sprung } from "../../src/ui/design/motion";
+import { ink, reduced, t, tint, tool, scaled } from "../../src/ui/design/theme";
 import { Sign, words, type Link } from "./link";
 import type { Act } from "./timeline";
 import { register, type Thing } from "./views";
@@ -216,10 +215,9 @@ export function Touched(props: { id: string; item: Item; link: Link; size: numbe
   const look = () => link.look(item.id);
   const live = () => !!link.press && (link.takes?.(item.id) ?? true);
   const locked = () => !!link.locked?.();
-  const tap = pressing(() => (locked() ? 0 : t.pilot.block.sink));
   const up = rejoice(() => look() === "right", t.pilot.block.hop);
   const line = () => (look() === "picked" || look() === "lit" ? ink("action") : look() === "wrong" ? ink("error") : look() === "right" ? ink("success") : look() === "missed" ? ink("outline") : undefined);
-  const block = () => (
+  const block = (sink?: AnimatedNode) => (
     <View style={{ transform: [{ translateY: up }] }}>
       <Block
         text={look() === "covered" ? "" : item.text}
@@ -228,28 +226,27 @@ export function Touched(props: { id: string; item: Item; link: Link; size: numbe
         face={look() === "right" ? ink("correctSurface") : look() === "marked" ? tint("marker") : undefined}
         edge={look() === "right" ? ink("success") : undefined}
         line={line()}
-        sink={tap.sink}
+        sink={sink}
       >
         <Sign look={look()} at="corner" />
       </Block>
     </View>
   );
-  const shape: ViewStyle = { borderRadius: t.radius.panel, borderCurve: "continuous" };
   return (
     <If when={live()} else={<View testID={props.id + "-" + item.id} accessible accessibilityLabel={item.name + words[look()]}>{block()}</View>}>
-      <Button
-        testID={props.id + "-" + item.id}
-        accessibilityLabel={item.name + words[look()]}
+      <Tap
+        inner
+        raised="block"
+        id={props.id + "-" + item.id}
+        label={item.name + words[look()]}
         selected={["picked", "marked", "lit"].includes(look())}
         disabled={locked()}
-        disabledStyle={{ opacity: 1 }}
-        {...tap.on}
         onPress={() => link.press!(item.id)}
-        style={{ ...shape, cursor: locked() ? "default" : "pointer" }}
-        focusVisibleStyle={{ boxShadow: ring() }}
+        corner={t.radius.panel}
+        style={{ cursor: locked() ? "default" : "pointer" }}
       >
-        {block()}
-      </Button>
+        {(touch) => <View style={{ borderRadius: t.radius.panel, borderCurve: "continuous", boxShadow: touch.edge() ?? "none" }}>{block(touch.sink)}</View>}
+      </Tap>
     </If>
   );
 }

@@ -1,7 +1,9 @@
 import { Text, View, signal, type Signal } from "nsh";
 import { wave } from "../../src/ui/design/motion";
-import { ink, t } from "../../src/ui/design/theme";
-import { Bench, Piece, scaled, tall, useTask, type Box, type Verdict } from "./kit";
+import { ink, t, scaled } from "../../src/ui/design/theme";
+import { Bench, useTask } from "./kit";
+import { Piece, tall, type Box } from "../../src/ui/design/piece";
+import { type Verdict } from "../../src/ui/design/option";
 
 const steps = [
   "查页表，发现存在位为 0",

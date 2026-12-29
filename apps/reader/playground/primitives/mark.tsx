@@ -1,8 +1,9 @@
 import { PanResponder, Text, View, signal } from "nsh";
-import { Button } from "nsh/base";
+import { Tap } from "../../src/ui/design/tap";
 import { teach } from "../../src/ui/design/motion";
-import { ink, ring, t, tint, tool } from "../../src/ui/design/theme";
-import { Bench, inside, scaled, useTask, type Box } from "./kit";
+import { ink, t, tint, tool, scaled } from "../../src/ui/design/theme";
+import { Bench, inside, useTask } from "./kit";
+import { type Box } from "../../src/ui/design/piece";
 
 // Phrases wrap as the sentence does. Answers name phrases, never coordinates.
 const phrases = [
@@ -93,18 +94,18 @@ export function MarkText() {
                   };
                 }}
               >
-              <Button
-                testID={"mark-" + i}
-                accessibilityLabel={
+              <Tap
+                id={"mark-" + i}
+                label={
                   text + (on() ? "已标记" : "未标记") + (missed() ? "，漏标" : wrong() ? "，不该标" : "")
                 }
                 selected={on()}
                 disabled={checked()}
                 onPress={() => paint(i, !on())}
+                wash={!on()}
+                corner={t.radius.small}
                 class="justify-center"
-                style={{ minHeight: scaled(44), cursor: "text", borderRadius: t.radius.small }}
-                hoverStyle={{ backgroundColor: checked() || on() ? "transparent" : ink("hover") }}
-                focusVisibleStyle={{ boxShadow: ring() }}
+                style={{ minHeight: scaled(44), cursor: "text" }}
               >
                 <View
                   accessible={false}
@@ -135,7 +136,7 @@ export function MarkText() {
                 >
                   {text}
                 </Text>
-              </Button>
+              </Tap>
               </View>
             );
           })}

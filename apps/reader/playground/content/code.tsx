@@ -2,9 +2,8 @@
 // carries the number, so nothing ever has to be scrolled sideways. A comment that does not
 // fit goes below its code whole.
 import { Text, View, effect, signal, type JSX, type ViewRef } from "nsh";
-import { ink, reduced, t } from "../../src/ui/design/theme";
+import { ink, reduced, t, scaled } from "../../src/ui/design/theme";
 import { respond } from "../../src/ui/design/motion";
-import { scaled } from "../primitives/kit";
 import { Part, pieces, type Link } from "../compose/link";
 import { Plate } from "./plate";
 

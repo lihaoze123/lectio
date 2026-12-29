@@ -9,11 +9,12 @@ import {
   type Signal,
   type ViewRef,
 } from "nsh";
-import { Button } from "nsh/base";
-import { press as pressed, pressing, travel, settle, wave } from "../../src/ui/design/motion";
-import { ink, over, raise, reduced, ring, solid, t, tint, tool } from "../../src/ui/design/theme";
+import { Tap, type Edge } from "../../src/ui/design/tap";
+import { travel, settle, wave } from "../../src/ui/design/motion";
+import { ink, reduced, t, tint, tool, scaled } from "../../src/ui/design/theme";
 import { Mark } from "../../src/ui/design/choice";
-import { Bench, inside, markPlace, pigmentInk, pigments, scaled, useTask, type Box } from "./kit";
+import { Bench, inside, pigmentInk, pigments, useTask } from "./kit";
+import { markPlace, type Box } from "../../src/ui/design/piece";
 
 type Spec = {
   id: string;
@@ -272,14 +273,9 @@ export function LinkBoard(props: {
     // The row is judged once, at the end the reader draws from.
     const graded = () => props.checked() && end === "left";
     // Pressed, never moved: it has the thin side of an option.
-    const tap = pressing(() => (props.checked() ? 0 : raise().travel));
-    const side = (color: string, width: number = t.optical.step) =>
-      "inset 0 0 0 " + width + "px " + color + ", inset 0 -" + (raise().edge - (tap.down() && !props.checked() ? raise().travel : 0)) + "px 0 " + color;
-    const edge = () => {
-      const line = (width: number, name: "action" | "success" | "error") =>
-        side(ink(name), width);
-      if (graded()) return line(t.optical.step, props.ok(i) ? "success" : "error");
-      return active() ? line(t.component.focus.width, "action") : side(solid("plain").edge);
+    const edge = (): Edge => {
+      if (graded()) return { color: ink(props.ok(i) ? "success" : "error") };
+      return active() ? { color: ink("action"), width: t.component.focus.width } : {};
     };
     const partner = () =>
       end === "left"
@@ -296,34 +292,22 @@ export function LinkBoard(props: {
         {...(end === "left" ? pans : rightPans)[i].panHandlers}
         style={{ left: box().x, top: box().y, width: box().w, height: box().h }}
       >
-        <Button
-          ref={(ref) => {
+        <Tap
+          nodeRef={(ref) => {
             if (end === "left") nodes[i] = ref;
           }}
-          testID={spec.id + "-" + end + "-" + i}
-          accessibilityLabel={
+          id={spec.id + "-" + end + "-" + i}
+          label={
             label + "，" + partner() + (props.checked() && end === "left" ? (props.ok(i) ? "，正确" : "，不对") : "")
           }
           selected={end === "left" ? held() === i : heldRight() === i}
           disabled={props.checked()}
-          {...tap.on}
           onPress={() => press(end, i)}
+          raised="card"
+          rest={graded() && props.ok(i) ? ink("correctSurface") : tint("tile")}
+          edge={edge()}
           class="flex-row items-center w-full h-full"
-          style={{
-            gap: t.space[4],
-            paddingHorizontal: t.space[12],
-            borderRadius: t.radius.control,
-            borderCurve: "continuous",
-            backgroundColor: graded() && props.ok(i) ? ink("correctSurface") : tint("tile"),
-            boxShadow: edge(),
-            paddingBottom: raise().edge,
-            transform: [{ translateY: tap.sink }],
-            transitionProperty: "background-color, box-shadow",
-            transitionDuration: pressed(tap.down()),
-          }}
-          hoverStyle={props.checked() ? {} : { backgroundColor: over("tile", "hover") }}
-          activeStyle={props.checked() ? {} : { backgroundColor: over("tile", "pressed") }}
-          focusVisibleStyle={{ boxShadow: ring(edge()) }}
+          style={{ gap: t.space[4], paddingHorizontal: t.space[12] }}
         >
           <Text style={{ ...tool.content, flexShrink: 1, flexGrow: 1, color: ink("title") }}>
             {label}
@@ -333,7 +317,7 @@ export function LinkBoard(props: {
               <Mark id={spec.id + "-mark-" + i} chosen correct={props.ok(i)} delay={props.passed() ? wave(i, spec.left.length) : 0} />
             </View>
           </If>
-        </Button>
+        </Tap>
         <View
           accessible={false}
           class="absolute rounded-full"

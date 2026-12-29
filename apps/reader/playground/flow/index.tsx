@@ -1,6 +1,7 @@
 // A lesson from start to finish, on the settled design. One window, one flow:
 // map, lesson, questions, result, map again. Nothing here is saved.
 import { Image, Text, View, keymap, linkedSignal, safeArea, windowSize } from "nsh";
+import { Row } from "../../src/ui/design/row";
 import mark from "../../src/ui/mark.svg";
 import { Ground, ink, t } from "../../src/ui/design/theme";
 import { Room } from "../stage";
@@ -8,7 +9,7 @@ import { createFlow, type Flow } from "./course";
 import { Dock, Rail, tabs, tide } from "./dock";
 import { DrillPage, SetIntro } from "./drill";
 import { LearnMap, onto } from "./map";
-import { Arrive, Keys, Row, beside, nav } from "./parts";
+import { Arrive, Keys, beside, nav } from "./parts";
 import { Papers } from "./paper";
 import { PointPage } from "./point";
 import { isPoint } from "./outline";

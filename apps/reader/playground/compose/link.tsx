@@ -2,9 +2,9 @@
 // how each of its parts looks and reports a press. It never learns why, and it
 // never sees an answer.
 import { Image, Text, View, type JSX, type ViewStyle } from "nsh";
-import { Button } from "nsh/base";
-import { press, pressing, respond } from "../../src/ui/design/motion";
-import { hit, ink, mix, raise, ring, solid, t, tint } from "../../src/ui/design/theme";
+import { Tap, outline, type Edge } from "../../src/ui/design/tap";
+import { respond } from "../../src/ui/design/motion";
+import { hit, ink, solid, t, tint } from "../../src/ui/design/theme";
 import check from "../../src/ui/icons/check.svg";
 import cross from "../../src/ui/icons/close.svg";
 
@@ -35,7 +35,7 @@ export const words: Record<Look, string> = {
   wrong: "，不对",
   missed: "，漏了",
 };
-const inside = (color: string) => "inset 0 0 0 " + t.component.focus.width + "px " + color;
+const inside = (color: string) => outline(color, t.component.focus.width);
 // One meaning, one look, on every kind of content.
 function dress(look: Look) {
   const ground =
@@ -47,7 +47,7 @@ function dress(look: Look) {
           ? ink("correctSurface")
           : look === "covered"
             ? tint("pressed")
-            : "transparent";
+            : undefined;
   const edge =
     look === "picked"
       ? inside(ink("action"))
@@ -81,23 +81,20 @@ export function Part(props: {
   const label = () =>
     props.name + (look() === "covered" ? "" : "，" + props.text) + words[look()];
   const live = () => !!link.press && (link.takes?.(props.part) ?? true);
-  const thick = () => !!props.raised && live();
-  const tap = pressing(() => (thick() && !link.locked?.() ? raise().travel : 0));
-  const side = () => {
+  const ground = () => dress(look()).ground ?? props.rest;
+  const side = (): Edge => {
     const now = look();
     const color = now === "picked" ? ink("action") : now === "wrong" ? ink("error") : now === "right" ? ink("success") : solid("plain").edge;
-    return (dress(now).edge ?? "inset 0 0 0 " + t.optical.step + "px " + color) + ", inset 0 -" + (raise().edge - (tap.down() ? raise().travel : 0)) + "px 0 " + color;
+    return { color: now === "missed" ? ink("outline") : color, width: dress(now).edge ? t.component.focus.width : t.optical.step, side: color };
   };
-  const line = () => (thick() ? side() : dress(look()).edge);
   const surface = (): ViewStyle => ({
     borderRadius: props.corner ?? t.radius.small,
     borderCurve: "continuous",
     ...props.style,
-    backgroundColor: dress(look()).ground === "transparent" ? (props.rest ?? "transparent") : dress(look()).ground,
-    boxShadow: line() ?? "none",
-    ...(thick() ? { paddingBottom: raise().edge, transform: [{ translateY: tap.sink }] } : {}),
+    backgroundColor: ground() ?? "transparent",
+    boxShadow: dress(look()).edge ?? "none",
     transitionProperty: "background-color, box-shadow",
-    transitionDuration: thick() && tap.down() ? press(true) : respond(),
+    transitionDuration: respond(),
   });
   // A covered part keeps its room, so nothing below moves when it opens.
   const body = () => (
@@ -125,23 +122,24 @@ export function Part(props: {
   );
   return (
     <If when={live()} else={printed()}>
-    <Button
-      testID={props.id}
-      accessibilityLabel={label()}
+    <Tap
+      id={props.id}
+      label={label()}
       selected={look() === "marked" || look() === "picked" || look() === "lit"}
       disabled={!!link.locked?.()}
-      {...tap.on}
       onPress={() => link.press!(props.part)}
+      wash={look() === "plain"}
+      rest={ground()}
+      line={dress(look()).edge}
+      raised={props.raised ? "card" : undefined}
+      edge={side()}
+      corner={props.corner ?? t.radius.small}
       class="flex-row items-center"
-      hitSlop={link.loose ? (hit(t.space[24]) - t.space[24]) / 2 : 0}
-      style={{ minHeight: link.loose ? t.space[24] : hit(t.space[24]), ...surface() }}
-      hoverStyle={{
-        backgroundColor: look() === "plain" && !link.locked?.() ? (props.rest ? mix(props.rest, tint("hover")) : tint("hover")) : (surface().backgroundColor as string),
-      }}
-      focusVisibleStyle={{ boxShadow: ring(line()) }}
+      reach={link.loose ? (hit(t.space[24]) - t.space[24]) / 2 : 0}
+      style={{ ...props.style, minHeight: link.loose ? t.space[24] : hit(t.space[24]) }}
     >
       {body()}
-    </Button>
+    </Tap>
     </If>
   );
 }

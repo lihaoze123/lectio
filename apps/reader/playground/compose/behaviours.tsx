@@ -2,10 +2,9 @@
 // told only whether a question was solved. A behaviour remembers which part was touched and
 // judges it. It works on ids alone and never asks what the content is.
 import { Image, View, signal, type InputRef, type JSX } from "nsh";
-import { Input } from "nsh/base";
-import { hit, ink, t, tint, tool } from "../../src/ui/design/theme";
+import { Blank as Field } from "../../src/ui/design/field";
+import { hit, ink, t, tool } from "../../src/ui/design/theme";
 import { WordBoard } from "../primitives/assemble";
-import { scaled, type Verdict } from "../primitives/kit";
 import { LinkBoard } from "../primitives/link";
 import { OrderBoard } from "../primitives/order";
 import { SortBoard } from "../primitives/sorter";
@@ -14,6 +13,7 @@ import cross from "../../src/ui/icons/close.svg";
 import { astray, empty, filled, firstWay, fits, passed, slip, type Given } from "./judge";
 import type { Link, Look } from "./link";
 import type { Question } from "./manifest";
+import { type Verdict } from "../../src/ui/design/option";
 
 export type Run = {
   label: string;
@@ -112,7 +112,6 @@ const fill: Behaviour = (task, _, id, held = hold()) => {
   const value = (i: number) => (shown() ? blanks[i].answer : typed(i));
   const put = (at: number, text: string) => held.set(blanks.map((_, i) => (i === at ? text : typed(i))));
   const refs: InputRef[] = [];
-  const focused = signal(-1);
   const ok = (i: number) => fits(value(i), blanks[i].answer);
   const right = () => blanks.filter((_, i) => ok(i)).length;
   const judged = () => checked() && !(held.asLeft && empty(given()));
@@ -131,45 +130,28 @@ const fill: Behaviour = (task, _, id, held = hold()) => {
           width: wide,
           node: (whole) => (
             <View>
-            <Input
-              ref={(node) => {
+            <Field
+              nodeRef={(node) => {
                 refs[i] = node;
               }}
-              testID={id + "-blank-" + i}
-              accessibilityLabel={"第 " + (i + 1) + " 处空" + (judged() ? (ok(i) ? "，正确" : "，不对") : "")}
+              id={id + "-blank-" + i}
+              label={"第 " + (i + 1) + " 处空"}
               value={value(i)}
-              onChange={(e) => put(i, e.value)}
-              readonly={checked()}
-              keyboardType={/^\d+$/.test(blanks[i].answer) ? "number-pad" : "default"}
-              autoCapitalize="none"
-              autoCorrect={false}
-              maxLength={size + 6}
-              onFocus={() => focused.set(i)}
-              onBlur={() => {
-                if (focused() === i) focused.set(-1);
-              }}
-              onSubmit={() => {
+              change={(text) => put(i, text)}
+              locked={checked()}
+              verdict={judged() ? (ok(i) ? "right" : "wrong") : undefined}
+              digits={/^\d+$/.test(blanks[i].answer)}
+              max={size + 6}
+              submit={() => {
                 const next = blanks.findIndex((_, i) => !value(i).trim());
                 if (next >= 0) refs[next]?.focus();
                 else held.check(true);
               }}
-              style={{
-                ...(whole ? tool.prompt : blanks[i].code ? t.type.code : tool.content),
-                width: scaled(whole ? Math.max(t.space[48], size * 12 + t.space[24]) : wide),
-                height: scaled(whole ? t.space[48] : hit(t.space[32])),
-                paddingHorizontal: t.space[4],
-                textAlign: "center",
-                fontVariant: "tabular-nums",
-                color: ink("title"),
-                backgroundColor: judged() && ok(i) ? ink("correctSurface") : tint("tile"),
-                borderRadius: whole ? t.radius.control : t.radius.small,
-                borderCurve: "continuous",
-                boxShadow:
-                  "inset 0 0 0 " +
-                  (focused() === i ? t.component.focus.width : t.optical.step) +
-                  "px " +
-                  (judged() ? ink(ok(i) ? "success" : "error") : focused() === i ? ink("action") : tint("divider")),
-              }}
+              font={whole ? tool.prompt : blanks[i].code ? t.type.code : tool.content}
+              width={whole ? Math.max(t.space[48], size * 12 + t.space[24]) : wide}
+              height={whole ? t.space[48] : hit(t.space[32])}
+              padding={t.space[4]}
+              corner={whole ? t.radius.control : t.radius.small}
             />
               <If when={judged()}>
                 <View

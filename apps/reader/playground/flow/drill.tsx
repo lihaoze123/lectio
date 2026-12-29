@@ -1,17 +1,18 @@
-import { Keyboard, Scroll, Text, View, batch, effect, signal, untracked, type ViewRef } from "nsh";
+import { Keyboard, Scroll, Text, View, effect, signal, untracked, type ViewRef } from "nsh";
+import { pad } from "../../src/ui/design/row";
 import { Action } from "../../src/ui/design/button";
-import { Button } from "nsh/base";
+import { Tap, outline } from "../../src/ui/design/tap";
 import { Mark } from "../../src/ui/design/choice";
-import { respond, wave } from "../../src/ui/design/motion";
+import { wave } from "../../src/ui/design/motion";
 import { Block, Named, Tile, Tiles, Turn, half, third } from "./blocks";
 import { Disclosure } from "../../src/ui/design/disclosure";
-import { compact, ink, reduced, ring, t, tint, tool, type } from "../../src/ui/design/theme";
+import { compact, ink, reduced, t, tint, tool, type } from "../../src/ui/design/theme";
 import { sentence } from "../../src/ui/design/type";
 import { inWords, empty, filled, passed, slip } from "../compose/judge";
 import { QuestionPart, read } from "../compose/lesson";
 import { lessons } from "../compose/lessons.generated";
 import { Paper } from "./paper";
-import { Arrive, Bar, Caption, Column, Flush, Foot, Keys, Main, Panel, Progress, Side, Title, near, pad, top } from "./parts";
+import { Arrive, Bar, Caption, Column, Flush, Foot, Keys, Main, Panel, Progress, Side, Title, near, top } from "./parts";
 import type { Answer, Flow, Route, Scored } from "./course";
 import { isTold, type Quiz } from "./quizzes";
 import { sectionsOf, type Exam, type Point } from "./outline";
@@ -439,24 +440,15 @@ function SetResult(props: { flow: Flow }) {
               </View>
               <View class="flex-row flex-wrap" style={{ gap: t.space[8] }}>
                 {right.map((good, i) => (
-                  <Button
-                    testID={"answer-" + i}
+                  <Tap
+                    id={"answer-" + i}
                     selected={at() === i}
-                    accessibilityLabel={"第 " + (i + 1) + " 题，" + (good ? "答对了" : scores[i] === "blank" ? "没答" : "答错了")}
+                    label={"第 " + (i + 1) + " 题，" + (good ? "答对了" : scores[i] === "blank" ? "没答" : "答错了")}
                     onPress={() => at.set(i)}
+                    rest={ink(good ? "correctSurface" : "experiment")}
+                    line={at() === i ? outline(ink("action"), t.component.focus.width) : undefined}
                     class="items-center justify-center"
-                    style={{
-                      width: t.hit.touch + t.space[4],
-                      paddingVertical: t.space[8],
-                      gap: t.space[4],
-                      borderRadius: t.radius.control,
-                      borderCurve: "continuous",
-                      backgroundColor: ink(good ? "correctSurface" : "experiment"),
-                      boxShadow: at() === i ? "inset 0 0 0 " + t.component.focus.width + "px " + ink("action") : undefined,
-                      transitionProperty: "box-shadow",
-                      transitionDuration: respond(),
-                    }}
-                    focusVisibleStyle={{ boxShadow: ring() }}
+                    style={{ width: t.hit.touch + t.space[4], paddingVertical: t.space[8], gap: t.space[4] }}
                   >
                     <Text style={{ ...tool.content, color: ink("title"), fontVariant: "tabular-nums" }}>{i + 1}</Text>
                     <View class="items-center justify-center" style={{ width: t.component.icon.size, height: t.component.icon.size }}>
@@ -467,7 +459,7 @@ function SetResult(props: { flow: Flow }) {
                         <Mark id={"mark-" + i} correct={good} chosen={!round.seen} delay={wave(i, total)} />
                       </If>
                     </View>
-                  </Button>
+                  </Tap>
                 ))}
               </View>
               <Each of={[at()]} key={(i) => i}>

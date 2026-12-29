@@ -5,7 +5,7 @@ case "${1:-}" in ""|--linux) ;; *) echo "usage: $0 [--linux]" >&2; exit 2 ;; esa
 cd "$(dirname "$0")/.."
 python3 scripts/design-tokens.py --check
 python3 scripts/test-design-tokens.py
-python3 scripts/check-motion.py
+python3 scripts/check-design.py
 cargo test -q -p lectio-lesson-vm
 cargo build -q -p lectio-lesson-vm -p lectio-notation
 npm run -s playground --prefix packages/compiler -- --check

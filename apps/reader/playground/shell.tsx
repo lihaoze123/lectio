@@ -19,6 +19,7 @@ import { PreviewTools } from "../src/ui/design/toolbar";
 import { Action } from "../src/ui/design/button";
 import { Lesson } from "./lesson";
 import { Foundations } from "./foundations";
+import { Controls } from "./controls";
 import { Interactions } from "./interactions";
 import { Primitive, primitives } from "./primitives";
 import { Skeleton } from "./skeleton";
@@ -45,6 +46,7 @@ const groups = [
       { id: "choice", title: "选择与反馈", icon: "quiz" },
       { id: "skeleton", title: "页面骨架", icon: "panel" },
       { id: "motion", title: "动效", icon: "motion" },
+      { id: "controls", title: "控件", icon: "tiles" },
     ],
   },
   { label: "内容示例", items: [{ id: "content", title: "讲义内容", icon: "book" }] },
@@ -270,6 +272,9 @@ function Samples(props: { openFlow: () => void }) {
             </If>
             <If when={groups[0].items.some((item) => item.id === active())}>
               <Foundations page={active()} />
+            </If>
+            <If when={active() === "controls"}>
+              <Controls />
             </If>
             <If when={["actions", "motion", "choice"].includes(active())}>
               <Interactions page={active()} shortcuts={!overlay() && !toolsFocused()} />

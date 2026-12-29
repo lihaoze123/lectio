@@ -1,4 +1,6 @@
 // One point: its part of the section's lesson, and at the end the way on.
+import { Row } from "../../src/ui/design/row";
+import { IconTap } from "../../src/ui/design/tap";
 import type { Passage } from "../compose/manifest";
 import { Scroll, View, safeArea, batch, effect, signal, type ScrollRef } from "nsh";
 import { Action } from "../../src/ui/design/button";
@@ -8,7 +10,7 @@ import type { Flow, Trail } from "./course";
 import { sectionsOf, written, type Point } from "./outline";
 import { Paper } from "./paper";
 import { RailFrame, Spot, Tools, tide } from "./dock";
-import { Arrive, Bar, Caption, Column, Glyph, Keys, Main, Panel, Row, Side, dockHeight, inset, nav, panelPad, tail, top } from "./parts";
+import { Arrive, Bar, Caption, Column, Keys, Main, Panel, Side, dockHeight, inset, nav, panelPad, tail, top } from "./parts";
 import { Looks } from "./settings";
 
 // What lies around this page: the points of the same section, never the whole book.
@@ -126,7 +128,7 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
           right={
             <If
               when={nav() === "side"}
-              else={<Glyph id="point-looks" name="type" label="文字和外观" popup onPress={style} />}
+              else={<IconTap id="point-looks" name="type" label="文字和外观" popup onPress={style} />}
             >
               <If when={!docked()}>
               <Action id="point-contents" shell icon="panelOpen" iconOnly label="这一小节的内容" onPress={() => rail.set(true)} />

@@ -1,11 +1,10 @@
 // What is wrong with the lessons being written, below the page and never over it.
 // Only the preview for authors shows this. An exported page has no `preview`.
 import { Scroll, Text, View, host, signal, windowSize } from "nsh";
-import { Button } from "nsh/base";
 import { Action } from "../src/ui/design/button";
 import { Disclosure } from "../src/ui/design/disclosure";
-import { respond } from "../src/ui/design/motion";
-import { compact, ink, ring, t, tint } from "../src/ui/design/theme";
+import { Tap } from "../src/ui/design/tap";
+import { compact, ink, t, tint } from "../src/ui/design/theme";
 
 type Fault = { file: string; path: string; line?: number; message: string; source?: string; of: string[] };
 export type Draft = { version: number; open?: string; faults: Fault[]; notices: string[] };
@@ -13,10 +12,11 @@ export type Draft = { version: number; open?: string; faults: Fault[]; notices: 
 function Row(props: { id: string; fault: Fault }) {
   const { fault } = props;
   return (
-    <Button
-      testID={props.id}
-      accessibilityLabel={[fault.line && "第 " + fault.line + " 行", fault.message, "在编辑器里打开"].filter(Boolean).join("，")}
+    <Tap
+      id={props.id}
+      label={[fault.line && "第 " + fault.line + " 行", fault.message, "在编辑器里打开"].filter(Boolean).join("，")}
       onPress={() => void host.call("lesson.edit", { path: fault.path, line: fault.line ?? 1 })}
+      corner={t.radius.small}
       class="flex-row items-start"
       style={{
         minHeight: compact() ? t.hit.touch : 0,
@@ -25,14 +25,7 @@ function Row(props: { id: string; fault: Fault }) {
         marginHorizontal: -t.space[8],
         paddingHorizontal: t.space[8],
         paddingVertical: t.space[4],
-        borderRadius: t.radius.small,
-        borderCurve: "continuous",
-        transitionProperty: "background-color",
-        transitionDuration: respond(),
       }}
-      hoverStyle={{ backgroundColor: ink("hover") }}
-      activeStyle={{ backgroundColor: ink("pressed") }}
-      focusVisibleStyle={{ boxShadow: ring() }}
     >
       <If when={fault.line}>
         <Text accessible={false} style={{ ...t.type.control, fontWeight: t.weight.regular, width: t.space[48] + t.space[24], color: ink("secondary"), fontVariant: "tabular-nums" }}>
@@ -49,7 +42,7 @@ function Row(props: { id: string; fault: Fault }) {
           </Text>
         </If>
       </View>
-    </Button>
+    </Tap>
   );
 }
 

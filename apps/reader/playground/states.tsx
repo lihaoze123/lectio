@@ -1,10 +1,10 @@
 import { Text, View, signal, type JSX } from "nsh";
 import { Action } from "../src/ui/design/button";
 import { Note, Section } from "../src/ui/design/type";
-import { ink, stageCorner, stageInset, t, type Shown } from "../src/ui/design/theme";
-import { Piece, scaled } from "./primitives/kit";
-import { Tile } from "./primitives/choose";
+import { ink, stageCorner, stageInset, t, type Shown, scaled } from "../src/ui/design/theme";
 import { Stage } from "./stage";
+import { Piece } from "../src/ui/design/piece";
+import { Option } from "../src/ui/design/option";
 
 type Cell = { name: string; show?: Shown; disabled?: boolean; on?: boolean; verdict?: "right" | "wrong"; held?: boolean };
 const buttons: readonly Cell[] = [
@@ -92,7 +92,7 @@ export function StateSheet() {
               )),
             )}
             {row("选项", options, 144, (item, i) => (
-              <Tile
+              <Option
                 id={"state-option-" + i}
                 label="换出第 1 页"
                 on={!!item.on}

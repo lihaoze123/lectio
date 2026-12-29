@@ -1,9 +1,10 @@
 import { View, signal, type InputRef } from "nsh";
-import { Button, Input } from "nsh/base";
+import { Input } from "nsh/base";
 import { ink, pilot, ring, t } from "./theme";
 import { SymbolIcon } from "./symbols";
 import { Action } from "./button";
 import { motion } from "./library";
+import { IconTap } from "./tap";
 
 export function SearchBox(props: {
   value: string;
@@ -65,19 +66,7 @@ export function SearchBox(props: {
           }
         >
           {/* Smaller than the box it sits in, with the same room on three sides. A finger may land around it. */}
-          <Button
-            testID={props.id + "-clear"}
-            accessibilityLabel="清空搜索"
-            hitSlop={t.space[8]}
-            onPress={() => props.change("")}
-            class="items-center justify-center"
-            style={{ ...motion(), width: t.space[32], height: t.space[32] }}
-            hoverStyle={{ backgroundColor: ink("hover") }}
-            activeStyle={{ backgroundColor: ink("pressed") }}
-            focusVisibleStyle={{ boxShadow: ring() }}
-          >
-            <SymbolIcon name="close" size={t.component.icon.inline} />
-          </Button>
+          <IconTap id={props.id + "-clear"} name="close" label="清空搜索" size={t.space[32]} reach={t.space[8]} small onPress={() => props.change("")} />
         </If>
       </If>
     </View>

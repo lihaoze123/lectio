@@ -1,9 +1,9 @@
 import { Text, View, signal, type InputRef } from "nsh";
-import { Input } from "nsh/base";
+import { Blank } from "../../src/ui/design/field";
 import { wave } from "../../src/ui/design/motion";
-import { ink, t, tint, tool } from "../../src/ui/design/theme";
+import { ink, t, tool } from "../../src/ui/design/theme";
 import { Mark } from "../../src/ui/design/choice";
-import { Bench, scaled, useTask } from "./kit";
+import { Bench, useTask } from "./kit";
 
 const page = 4096;
 const address = 8205;
@@ -14,7 +14,6 @@ const normal = (s: string) => s.normalize("NFKC").trim();
 export function Fill() {
   const { checked } = useTask();
   const values = [signal(""), signal("")];
-  const focused = signal(-1);
   const refs: InputRef[] = [];
   const ok = (i: number) => normal(values[i]()) === answers[i];
   const ready = () => values.every((v) => normal(v()) !== "");
@@ -25,40 +24,23 @@ export function Fill() {
   );
   const blank = (i: number, label: string) => (
     <View class="flex-row items-center" style={{ gap: t.space[4] }}>
-      <Input
-        ref={(node) => {
+      <Blank
+        nodeRef={(node) => {
           refs[i] = node;
         }}
-        testID={"fill-" + i}
-        accessibilityLabel={label + (checked() ? (ok(i) ? "，正确" : "，不对") : "")}
+        id={"fill-" + i}
+        label={label}
         value={values[i]()}
-        onChange={(e) => values[i].set(e.value)}
-        readonly={checked()}
-        keyboardType="number-pad"
-        maxLength={6}
-        onFocus={() => focused.set(i)}
-        onBlur={() => {
-          if (focused() === i) focused.set(-1);
-        }}
-        onSubmit={() => {
+        change={(value) => values[i].set(value)}
+        width={80}
+        height={40}
+        max={6}
+        digits
+        locked={checked()}
+        verdict={checked() ? (ok(i) ? "right" : "wrong") : undefined}
+        submit={() => {
           if (i === 0 && !normal(values[1]())) refs[1]?.focus();
           else if (ready()) checked.set(true);
-        }}
-        style={{
-          ...tool.content,
-          width: scaled(80),
-          height: scaled(40),
-          textAlign: "center",
-          fontVariant: "tabular-nums",
-          color: ink("title"),
-          backgroundColor: checked() && ok(i) ? ink("correctSurface") : tint("tile"),
-          borderRadius: t.radius.control,
-          borderCurve: "continuous",
-          boxShadow:
-            "inset 0 0 0 " +
-            (focused() === i ? t.component.focus.width : t.optical.step) +
-            "px " +
-            (checked() ? ink(ok(i) ? "success" : "error") : focused() === i ? ink("action") : tint("divider")),
         }}
       />
       <If when={checked()}>

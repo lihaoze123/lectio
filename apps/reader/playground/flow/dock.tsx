@@ -1,11 +1,11 @@
 // The way around the app where there is no side bar: a dock that floats under the thumb,
 // or a narrow rail on a tablet held wide. A lesson puts its own tools in the same place.
 import { Text, View, createAnimatedValue, effect, platform, safeArea, signal, untracked, type JSX } from "nsh";
-import { Button } from "nsh/base";
 import { Action } from "../../src/ui/design/button";
-import { glide, press, pressing, rearrange } from "../../src/ui/design/motion";
+import { glide, rearrange } from "../../src/ui/design/motion";
 import { SymbolIcon, type SymbolName } from "../../src/ui/design/symbols";
-import { Ground, depth, ink, ring, t, tint } from "../../src/ui/design/theme";
+import { Ground, depth, ink, t, tint } from "../../src/ui/design/theme";
+import { Tap } from "../../src/ui/design/tap";
 import { slidingThumb } from "../../src/ui/design/thumb";
 import type { Flow, Tab } from "./course";
 import { dockHeight, lift, nav, railWidth, spot } from "./parts";
@@ -54,37 +54,24 @@ export function Spot(props: {
   onPress: () => void;
 }) {
   // The ground slides to where one goes. It is the one thing that moves.
-  const tap = pressing();
   const lit = () => !!props.here && !props.bare;
   return (
-    <Button
-      testID={props.id}
+    <Tap
+      id={props.id}
       selected={props.here}
-      hasPopup={props.popup}
-      accessibilityLabel={props.label ?? props.title}
-      {...tap.on}
+      popup={props.popup}
+      label={props.label ?? props.title}
+      wash={!lit()}
       onPress={props.onPress}
+      corner={nav() === "rail" ? t.radius.control : t.radius.experiment}
       class="items-center justify-center"
-      style={{
-        minHeight: spot(),
-        minWidth: spot(),
-        paddingHorizontal: t.space[4],
-        gap: t.space[4],
-        borderRadius: nav() === "rail" ? t.radius.control : t.radius.experiment,
-        borderCurve: "continuous",
-        backgroundColor: tap.down() && !lit() ? ink("pressed") : "transparent",
-        transitionProperty: "background-color",
-        transitionDuration: press(tap.down()),
-      }}
-      hoverStyle={{ backgroundColor: lit() ? "transparent" : ink("hover") }}
-      activeStyle={{ backgroundColor: lit() ? "transparent" : ink("pressed") }}
-      focusVisibleStyle={{ boxShadow: ring() }}
+      style={{ minHeight: spot(), minWidth: spot(), paddingHorizontal: t.space[4], gap: t.space[4] }}
     >
       <SymbolIcon name={props.icon} active={props.here} />
       <If when={!props.bare}>
         <Text style={{ ...t.type.caption, color: ink(props.here ? "onSelected" : "secondary"), numberOfLines: 1 }}>{props.title}</Text>
       </If>
-    </Button>
+    </Tap>
   );
 }
 

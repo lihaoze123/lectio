@@ -1,7 +1,8 @@
 import { Text, View, signal } from "nsh";
 import { chosen, compact, depth, digit, ink, over, roomy, t, tint, tool, type } from "../src/ui/design/theme";
 import { Heading, Note, Paragraph, Section } from "../src/ui/design/type";
-import { Modes, Swatch, SymbolSample } from "../src/ui/design/samples";
+import { Swatch, SymbolSample } from "../src/ui/design/samples";
+import { Segmented } from "../src/ui/design/segmented";
 import { SymbolIcon, type SymbolName } from "../src/ui/design/symbols";
 
 export function Foundations(props: { page: string }) {
@@ -36,7 +37,7 @@ function Typography() {
         >
           页表项记录页框号。页面大小为 4 KiB 时，地址的低 12 位表示页内偏移。
         </Text>
-        <Modes
+        <Segmented
           id="weight"
           label="预览字重"
           labels={weights.map(String)}
@@ -328,7 +329,7 @@ function Geometry() {
             <Note>
               外圆角 {t.pilot.stage.corner} px　内缩 {inset()} px
             </Note>
-            <Modes
+            <Segmented
               id="inset"
               label="内缩距离"
               labels={insets.map(String)}
@@ -531,7 +532,7 @@ function Icons() {
           <Text style={{ ...chosen(), color: ink("title") }}>
             {current()[1]}　{current()[0]}
           </Text>
-          <Modes
+          <Segmented
             id="size"
             label="图标尺寸"
             labels={["16 px", "20 px"]}

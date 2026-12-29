@@ -1,14 +1,15 @@
-import { Canvas, Scroll, Text, View, createAnimatedValue, effect, fontScale, inputModality, signal, untracked, windowSize, type JSX, type ScrollRef } from "nsh";
-import { Button, Popover } from "nsh/base";
+import { Canvas, Scroll, Text, View, createAnimatedValue, effect, fontScale, signal, untracked, windowSize, type JSX, type ScrollRef } from "nsh";
+import { Row } from "../../src/ui/design/row";
 import { Action } from "../../src/ui/design/button";
 import { Disclosure } from "../../src/ui/design/disclosure";
-import { grow, menuMotion, menuSurface, onward, pop, press, pressing } from "../../src/ui/design/motion";
+import { grow, onward, pop, press } from "../../src/ui/design/motion";
+import { Bubble } from "../../src/ui/design/floating";
 import { SymbolIcon } from "../../src/ui/design/symbols";
-import { compact, depth, ink, mix, over, reduced, ring, solid, t, tint, tool, type } from "../../src/ui/design/theme";
+import { compact, ink, mix, reduced, solid, t, tint, tool, type } from "../../src/ui/design/theme";
+import { IconTap, Tap, side, type Touch } from "../../src/ui/design/tap";
 import { sentence } from "../../src/ui/design/type";
-import { side } from "./blocks";
 import { covered } from "./dock";
-import { Caption, Column, Panel, Row, beside, inset, lift, nav, panelPad, wide } from "./parts";
+import { Caption, Column, Panel, beside, inset, lift, nav, panelPad, wide } from "./parts";
 import { PickBook, importer } from "./shelf";
 import type { Flow } from "./course";
 import { isPoint, written, type Section, type Step } from "./outline";
@@ -23,7 +24,7 @@ const row = () => Math.max(size + t.space[32], Math.ceil(fontScale() * tool.cont
 const air = t.space[16];
 
 // One sentence and one button. Whatever else is known about the step stays out.
-function Bubble(props: { flow: Flow; step: Step }) {
+function Offer(props: { flow: Flow; step: Step }) {
   const { flow, step } = props;
   const owed = () => flow.owed(step).length;
   const says = () => {
@@ -118,9 +119,6 @@ export function Node(props: {
   // The words stand on the side the path bends away from, where there is room.
   const left = () => swing(index) > 0;
   const margin = () => across() / 2 - Math.abs(swing(index)) - size / 2 - t.space[8];
-  const hovered = signal(false);
-  const { down, on, sink } = pressing(() => t.pilot.block.sink);
-  const focused = signal(false);
   // Back from a step just finished: it answers, the way grows on, and the next one is ready.
   const fresh = untracked(flow.fresh);
   const goes = !!fresh && props.before?.id === fresh;
@@ -129,18 +127,18 @@ export function Node(props: {
   else if (goes && untracked(() => props.current)) pop(scale, 0.1, onward.next);
   // The title is part of the target, but only the node answers. A row of gray
   // would turn the path into a list.
-  const fill = () => {
+  const fill = ({ down, hovered }: Touch) => {
     if (props.current) return ink(down() ? "actionPressed" : hovered() ? "actionTop" : "action");
     const rest = learnt() ? solid(1).face : solid("quiet").face;
     return down() ? mix(rest, tint("pressed")) : hovered() ? mix(rest, tint("hover")) : rest;
   };
-  const edge = () => side(props.current ? ink("actionEdge") : solid(learnt() ? 1 : "quiet").edge, down());
+  const edge = (down: boolean) => side("block", props.current ? ink("actionEdge") : solid(learnt() ? 1 : "quiet").edge, down);
   return (
     <View class="justify-center" style={{ minHeight: row() }}>
       <If when={!!props.before}>
         <Link index={index} gone={flow.isDone(props.before!) && (done() || props.current)} fresh={goes} />
       </If>
-      <Popover
+      <Bubble
         style={{
           alignSelf: left() ? "flex-end" : "flex-start",
           marginLeft: left() ? 0 : margin(),
@@ -148,31 +146,23 @@ export function Node(props: {
           maxWidth: across() - margin(),
         }}
         open={flow.offered() === step.id}
-        onOpenChange={(e) => {
+        change={(open) => {
           // The bubble of another node may have opened before this one hears it has closed.
-          if (e.open) flow.offered.set(step.id);
+          if (open) flow.offered.set(step.id);
           else if (flow.offered() === step.id) flow.offered.set(undefined);
-          if (e.open) props.open();
+          if (open) props.open();
         }}
-        placement="bottom"
         align={compact() ? "center" : left() ? "end" : "start"}
-        offset={t.space[4]}
         margin={t.reader.compactInset}
-        popupStyle={{
-          width: compact() ? windowSize().width - 2 * t.reader.compactInset : t.reader.side + t.space[48],
-          borderRadius: t.radius.panel,
-          borderCurve: "continuous",
-          backgroundColor: ink("floating"),
-          boxShadow: depth("float"),
-          ...menuSurface("top"),
-        }}
-        {...menuMotion()}
+        width={compact() ? windowSize().width - 2 * t.reader.compactInset : t.reader.side + t.space[48]}
         trigger={
-          <Button
-            testID={"step-" + step.id}
-            hasPopup
+          <Tap
+            inner
+            raised="block"
+            id={"step-" + step.id}
+            popup
             expanded={flow.offered() === step.id}
-            accessibilityLabel={
+            label={
               step.title +
               (note() ? "，" + note() : "") +
               (props.current ? "，现在学这里" : done() && !note() ? "，已完成" : "")
@@ -183,12 +173,9 @@ export function Node(props: {
               padding: t.space[8],
               gap: t.gap.action,
             }}
-            onMouseEnter={() => hovered.set(true)}
-            onMouseLeave={() => hovered.set(false)}
-            {...on}
-            onFocusIn={() => focused.set(true)}
-            onFocusOut={() => focused.set(false)}
           >
+            {(touch) => (
+            <>
             <View
               testID={"node-" + step.id}
               class="items-center justify-center"
@@ -197,11 +184,11 @@ export function Node(props: {
                 height: size,
                 borderRadius: isPoint(step) ? t.pilot.stage.compactCorner : t.radius.control,
                 borderCurve: "continuous",
-                backgroundColor: fill(),
-                boxShadow: focused() && inputModality() === "keyboard" ? ring(edge()) : edge(),
-                transform: [{ translateY: sink }, { scale }],
+                backgroundColor: fill(touch),
+                boxShadow: touch.edge(edge(touch.down())),
+                transform: [{ translateY: touch.sink }, { scale }],
                 transitionProperty: "background-color, box-shadow",
-                transitionDuration: press(down()),
+                transitionDuration: press(touch.down()),
               }}
             >
               <SymbolIcon
@@ -225,11 +212,13 @@ export function Node(props: {
                 <Caption>{note()}</Caption>
               </If>
             </View>
-          </Button>
+            </>
+            )}
+          </Tap>
         }
       >
-        <Bubble flow={flow} step={step} />
-      </Popover>
+        <Offer flow={flow} step={step} />
+      </Bubble>
     </View>
   );
 }
@@ -281,34 +270,26 @@ function Where(props: { flow: Flow; section: () => Section }) {
   const open = signal(false);
   const chapter = () => flow.book().chapters[flow.chapter()];
   const limit = () => windowSize().height * 0.6;
-  const tap = pressing();
   const bar = (
-    <Button
-      testID="where"
-      hasPopup
+    <Tap
+      id="where"
+      popup
       expanded={open()}
-      accessibilityLabel={
+      label={
         "第 " + (flow.chapter() + 1) + " 章 " + chapter().title + "，" + section().number + " " + section().title + "，打开目录"
       }
-      {...tap.on}
       onPress={() => {
         if (!wide()) open.set(true);
       }}
+      rest={ink("experiment")}
+      corner={t.radius.panel}
       class="flex-row items-center w-full"
       style={{
         minHeight: t.component.toolbar.height,
         paddingVertical: t.space[8],
         paddingHorizontal: t.space[16],
         gap: t.gap.inline,
-        borderRadius: t.radius.panel,
-        borderCurve: "continuous",
-        backgroundColor: tap.down() ? over("experiment", "pressed") : ink("experiment"),
-        transitionProperty: "background-color",
-        transitionDuration: press(tap.down()),
       }}
-      hoverStyle={{ backgroundColor: over("experiment", "hover") }}
-      activeStyle={{ backgroundColor: over("experiment", "pressed") }}
-      focusVisibleStyle={{ boxShadow: ring() }}
     >
       <View class="flex-1">
         <Text style={{ ...t.type.caption, color: ink("secondary"), numberOfLines: 1 }}>
@@ -319,7 +300,7 @@ function Where(props: { flow: Flow; section: () => Section }) {
         </Text>
       </View>
       <SymbolIcon name="down" />
-    </Button>
+    </Tap>
   );
   return (
     <If
@@ -335,31 +316,18 @@ function Where(props: { flow: Flow; section: () => Section }) {
         </View>
       }
     >
-      <Popover
+      <Bubble
         class="w-full"
         open={open()}
-        onOpenChange={(e) => open.set(e.open)}
-        placement="bottom"
-        align="start"
-        offset={t.space[4]}
-        margin={t.space[16]}
-        popupStyle={{
-          width: t.window.short,
-          maxHeight: limit(),
-          paddingTop: t.space[12],
-          borderRadius: t.radius.panel,
-          borderCurve: "continuous",
-          backgroundColor: ink("floating"),
-          boxShadow: depth("float"),
-          ...menuSurface("top"),
-        }}
-        {...menuMotion()}
+        change={(to) => open.set(to)}
+        width={t.window.short}
+        maxHeight={limit()}
         trigger={bar}
       >
-        <Scroll style={{ maxHeight: limit() - t.space[12] }}>
+        <Scroll style={{ marginTop: t.space[12], maxHeight: limit() - t.space[12] }}>
           <Contents flow={flow} close={() => open.set(false)} />
         </Scroll>
-      </Popover>
+      </Bubble>
     </If>
   );
 }
@@ -382,32 +350,22 @@ export function LearnMap(props: { flow: Flow; scroll: (y: number) => void }) {
   const { bring, busy, Notice } = importer(flow);
   const current = () => flow.next();
   const name = (
-    <Button
-      testID="book-name"
-      hasPopup
-      accessibilityLabel={"当前教材，" + flow.book().title + "，点按更换"}
+    <Tap
+      id="book-name"
+      popup
+      label={"当前教材，" + flow.book().title + "，点按更换"}
       expanded={books()}
       onPress={() => {
         if (!wide()) books.set(true);
       }}
       class="flex-row items-center"
-      style={{
-        flexShrink: 1,
-        minHeight: t.hit.touch,
-        paddingHorizontal: t.space[16],
-        gap: t.gap.inline,
-        borderRadius: t.radius.control,
-        borderCurve: "continuous",
-      }}
-      hoverStyle={{ backgroundColor: ink("hover") }}
-      activeStyle={{ backgroundColor: ink("pressed") }}
-      focusVisibleStyle={{ boxShadow: ring() }}
+      style={{ flexShrink: 1, minHeight: t.hit.touch, paddingHorizontal: t.space[16], gap: t.gap.inline }}
     >
       <Text role="header" style={{ ...type().heading, color: ink("title"), flexShrink: 1, numberOfLines: 1 }}>
         {flow.book().title}
       </Text>
       <SymbolIcon name="swap" size={t.component.icon.inline} />
-    </Button>
+    </Tap>
   );
   const sections = () => flow.book().chapters[flow.chapter()].sections;
   const at = signal(0);
@@ -425,47 +383,27 @@ export function LearnMap(props: { flow: Flow; scroll: (y: number) => void }) {
             when={wide()}
             else={name}
           >
-            <Popover
+            <Bubble
               open={books()}
-              onOpenChange={(e) => books.set(e.open)}
-              placement="bottom"
-              align="start"
-              offset={t.space[4]}
-              margin={t.space[16]}
-              popupStyle={{
-                width: t.space[24] * 15,
-                maxHeight: windowSize().height * 0.6,
-                borderRadius: t.radius.panel,
-                borderCurve: "continuous",
-                backgroundColor: ink("floating"),
-                boxShadow: depth("float"),
-                ...menuSurface("top left"),
-              }}
-              {...menuMotion()}
+              change={(to) => books.set(to)}
+              width={t.space[24] * 15}
+              maxHeight={windowSize().height * 0.6}
+              origin="top left"
               trigger={name}
             >
               <Scroll style={{ maxHeight: windowSize().height * 0.6 }}>
                 <PickBook flow={flow} busy={busy()} bring={bring} close={() => books.set(false)} />
               </Scroll>
-            </Popover>
+            </Bubble>
           </If>
-          <Button
-            testID="open-search"
-            accessibilityLabel="查找知识点"
+          <IconTap
+            id="open-search"
+            name="search"
+            label="查找知识点"
+            size={t.hit.touch}
+            width={t.component.icon.size + 2 * t.space[16]}
             onPress={flow.search}
-            class="items-center justify-center"
-            style={{
-              width: t.component.icon.size + 2 * t.space[16],
-              height: t.hit.touch,
-              borderRadius: t.radius.control,
-              borderCurve: "continuous",
-            }}
-            hoverStyle={{ backgroundColor: ink("hover") }}
-            activeStyle={{ backgroundColor: ink("pressed") }}
-            focusVisibleStyle={{ boxShadow: ring() }}
-          >
-            <SymbolIcon name="search" />
-          </Button>
+          />
         </View>
         <View style={{ height: t.space[8] }} />
         <Where flow={flow} section={() => sections()[Math.min(at(), sections().length - 1)]} />
@@ -527,36 +465,21 @@ const cover = () => (nav() === "dock" ? covered(true) + lift() : 0);
 
 // A tile of the path that points to the current one: same corner, same edge, in its color.
 function Recall(props: { up: boolean; right: number; above: number; onPress: () => void }) {
-  const { down, on, sink } = pressing(() => t.pilot.block.sink);
-  const edge = () => "inset 0 0 0 " + t.optical.step + "px " + solid("plain").edge + ", " + side(solid("plain").edge, down());
   return (
-    <Button
-      testID="recall"
-      accessibilityLabel="回到正在学的地方"
+    <Tap
+      id="recall"
+      label="回到正在学的地方"
       onPress={props.onPress}
-      {...on}
+      raised="block"
+      rest={ink("floating")}
+      corner={t.pilot.stage.compactCorner}
       class="absolute items-center justify-center"
-      style={{
-        right: props.right,
-        bottom: props.above,
-        width: t.hit.touch,
-        height: t.hit.touch,
-        borderRadius: t.pilot.stage.compactCorner,
-        borderCurve: "continuous",
-        backgroundColor: ink("floating"),
-        boxShadow: edge(),
-        transform: [{ translateY: sink }],
-        transitionProperty: "background-color, box-shadow",
-        transitionDuration: press(down()),
-      }}
-      hoverStyle={{ backgroundColor: over("floating", "hover") }}
-      activeStyle={{ backgroundColor: over("floating", "pressed") }}
-      focusVisibleStyle={{ boxShadow: ring(edge()) }}
+      style={{ right: props.right, bottom: props.above, width: t.hit.touch, height: t.hit.touch }}
     >
       <View style={{ transform: [{ rotate: props.up ? "90deg" : "-90deg" }] }}>
         <SymbolIcon name="back" active />
       </View>
-    </Button>
+    </Tap>
   );
 }
 

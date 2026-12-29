@@ -1,13 +1,12 @@
 // A picture an author drew as SVG. The compiler turned it into plain paths, and
 // every shape with an id became a part. Colors are ours, so states keep meaning.
 import { Canvas, Scroll, Text, View, colorScheme, signal, untracked, type AnimatedNode, type CanvasRenderingContext2D } from "nsh";
-import { Button } from "nsh/base";
-import { hit, ink, ring, t, tint, tool, type Ink, type Tint } from "../../src/ui/design/theme";
+import { Tap } from "../../src/ui/design/tap";
+import { hit, ink, t, tint, tool, type Ink, type Tint, scaled } from "../../src/ui/design/theme";
 import { Action } from "../../src/ui/design/button";
 import { Note } from "../../src/ui/design/type";
 import { Captioned } from "../content/prose";
 import { Panel } from "../flow/parts";
-import { scaled } from "../primitives/kit";
 import { Sign, slot, words, type Look } from "./link";
 import { Picture } from "./photo";
 import { flight, type Reel } from "./flight";
@@ -336,17 +335,19 @@ function Sheet(props: Shown<DrawingThing>) {
     return (
       <>
         <If when={takes(id)}>
-          <Button
-            testID={props.id + "-" + id}
-            accessibilityLabel={(look(id) === "covered" ? "第 " + (spot().i + 1) + " 处" : spot().name) + words[look(id)]}
+          <Tap
+            id={props.id + "-" + id}
+            label={(look(id) === "covered" ? "第 " + (spot().i + 1) + " 处" : spot().name) + words[look(id)]}
             selected={["marked", "picked", "lit"].includes(look(id))}
             disabled={!live()}
             onPress={() => link.press!(id)}
             onMouseMove={() => over.set(id)}
             onMouseLeave={() => over.set(undefined)}
+            // The shape itself lights up.
+            wash={false}
+            rest={look(id) === "covered" && !spot().solid ? tint("pressed") : undefined}
             class="absolute"
-            style={{ ...box(), borderRadius: t.radius.control, backgroundColor: look(id) === "covered" && !spot().solid ? tint("pressed") : "transparent" }}
-            focusVisibleStyle={{ boxShadow: ring() }}
+            style={box()}
           />
         </If>
         <If when={["right", "wrong", "missed"].includes(look(id))}>

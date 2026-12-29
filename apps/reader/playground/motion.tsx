@@ -1,24 +1,26 @@
 import { Text, View, signal, untracked, type ViewRef } from "nsh";
-import { Menu, MenuItem } from "nsh/base";
+import { Menu } from "../src/ui/design/floating";
+import { Tap } from "../src/ui/design/tap";
 import { Action } from "../src/ui/design/button";
 import { FinishMark } from "../src/ui/design/choice";
 import { Disclosure } from "../src/ui/design/disclosure";
-import { menuMotion, menuSurface, respond, wave } from "../src/ui/design/motion";
-import { Modes } from "../src/ui/design/samples";
+import { wave } from "../src/ui/design/motion";
+import { Segmented } from "../src/ui/design/segmented";
 import { Note } from "../src/ui/design/type";
-import { depth, hit, ink, over, ring, t, tint, tool } from "../src/ui/design/theme";
+import { hit, ink, over, t, tint, tool, scaled } from "../src/ui/design/theme";
 import type { BlocksThing } from "./compose/blocks";
 import { Timeline, Told, clock, inView } from "./compose/timeline";
 import { kindOf } from "./compose/views";
 import { Panel } from "./stage";
-import { Piece, inside, scaled, type Box } from "./primitives/kit";
+import { inside } from "./primitives/kit";
+import { Piece, type Box } from "../src/ui/design/piece";
 
 export function Stops() {
   const at = signal(0);
   return (
     <Panel id="kind-place">
       {() => (
-        <Modes
+        <Segmented
           id="stop"
           label="停在哪一页"
           labels={["页 1", "页 2", "页 3", "页 4"]}
@@ -193,60 +195,20 @@ export function Comings() {
         <>
           <View class="flex-row flex-wrap items-center" style={{ gap: t.gap.inline }}>
             <Menu
-              align="start"
-              offset={t.space[4]}
-              margin={t.space[12]}
-              popupStyle={{
-                borderRadius: t.radius.panel,
-                borderCurve: "continuous",
-                padding: t.space[4],
-                backgroundColor: ink("floating"),
-                boxShadow: depth("float"),
-                ...menuSurface("top left"),
-              }}
-              {...menuMotion()}
+              groups={[["第 7 步", "第 8 步", "第 9 步"].map((label) => ({ id: "kind-item-" + label, title: label, run: () => picked.set(label) }))]}
               trigger={
-                <View
-                  testID="kind-menu"
-                  role="button"
-                  accessibilityLabel={"选择步骤，" + picked()}
+                <Tap
+                  id="kind-menu"
+                  popup
+                  label={"选择步骤，" + picked()}
+                  rest={over("experiment", "well")}
                   class="items-center justify-center"
-                  style={{
-                    minHeight: hit(t.component.primary.height),
-                    paddingHorizontal: t.space[12],
-                    borderRadius: t.radius.control,
-                    borderCurve: "continuous",
-                    backgroundColor: tint("well"),
-                    transitionProperty: "background-color",
-                    transitionDuration: respond(),
-                  }}
-                  hoverStyle={{ backgroundColor: over("experiment", "well", "hover") }}
-                  activeStyle={{ backgroundColor: over("experiment", "well", "pressed") }}
-                  focusVisibleStyle={{ boxShadow: ring() }}
+                  style={{ minHeight: hit(t.component.primary.height), paddingHorizontal: t.space[12] }}
                 >
                   <Text style={{ ...t.type.control, color: ink("title") }}>菜单，{picked()}</Text>
-                </View>
+                </Tap>
               }
-            >
-              {["第 7 步", "第 8 步", "第 9 步"].map((label) => (
-                <MenuItem
-                  testID={"kind-item-" + label}
-                  accessibilityLabel={label}
-                  onSelect={() => picked.set(label)}
-                  class="flex-row items-center"
-                  style={{
-                    minHeight: hit(t.component.button.height),
-                    paddingHorizontal: t.space[12],
-                    borderRadius: t.radius.control,
-                    borderCurve: "continuous",
-                  }}
-                  focusStyle={{ backgroundColor: ink("hover") }}
-                  activeStyle={{ backgroundColor: ink("pressed") }}
-                >
-                  <Text style={{ ...t.type.control, color: ink("body") }}>{label}</Text>
-                </MenuItem>
-              ))}
-            </Menu>
+            />
             <Action
               id="kind-expand"
               size="large"

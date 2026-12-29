@@ -1,7 +1,7 @@
 // Every duration, curve and spring of the design lives here. A component names
 // the reason something moves, and gets the timing that belongs to it.
 // One press moves one thing, the rest only changes color. What is pressed often stays
-// quiet: only a result and an end bounce. scripts/check-motion.py keeps it that way.
+// quiet: only a result and an end bounce. scripts/check-design.py keeps it that way.
 import { LayoutAnimation, cleanup, createAnimatedValue, effect, signal, untracked, type AnimatedValue } from "nsh";
 import { pilot, reduced, t } from "./theme";
 

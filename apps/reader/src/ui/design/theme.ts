@@ -1,4 +1,4 @@
-import { context, colorScheme, platform, reduceMotion, setTheme, signal, windowSize } from "nsh";
+import { context, colorScheme, fontScale, platform, reduceMotion, setTheme, signal, windowSize } from "nsh";
 import geist from "./fonts/Geist.woff2";
 import mono from "./fonts/GeistMono.woff2";
 import { tokens as t } from "./tokens.generated";
@@ -46,6 +46,8 @@ export const type = () => {
 // down, with the card that carries them.
 export const tool = t.pilot.type.tool;
 export const digit = (small = compact()) => (small ? tool.digitSmall : tool.digit);
+// Native text grows with the system setting, so computed boxes grow with it.
+export const scaled = (n: number) => Math.ceil(n * Math.max(1, fontScale()));
 // One inset on all four sides of a teaching tool, stepping down with its width.
 export const stageInset = (width: number) =>
   width < t.container.sequence ? t.pilot.stage.compactInset : t.pilot.stage.inset;

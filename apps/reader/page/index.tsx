@@ -1,10 +1,10 @@
 // The exported page: a contents list and the lessons. No map, no records.
 import { Scroll, Text, View, batch, host, openUrl, signal, untracked, windowSize, type ScrollRef } from "nsh";
-import { Button, Sheet } from "nsh/base";
+import { Drawer } from "../src/ui/design/floating";
+import { Tap } from "../src/ui/design/tap";
 import { Action } from "../src/ui/design/button";
-import { respond } from "../src/ui/design/motion";
 import { MenuTrigger } from "../src/ui/design/navigation";
-import { Ground, compact, depth, ink, ring, roomy, t, tint } from "../src/ui/design/theme";
+import { Ground, compact, ink, roomy, t, tint } from "../src/ui/design/theme";
 import { Heading } from "../src/ui/design/type";
 import { LessonView, type Runs } from "../playground/compose/lesson";
 import type { Plan, Question } from "../playground/compose/manifest";
@@ -41,26 +41,20 @@ function Whole(props: { book: Book }) {
 
 function Contents(props: { book: Book; current?: string; onSelect: (id: string) => void; onRestart: () => void; onHide?: () => void }) {
   const row = (entry: Entry) => (
-    <Button
-      testID={"go-" + entry.id}
-      accessibilityLabel={(entry.number + " " + entry.title).trim()}
+    <Tap
+      id={"go-" + entry.id}
+      label={(entry.number + " " + entry.title).trim()}
       selected={props.current === entry.id}
       onPress={() => props.onSelect(entry.id)}
+      rest={props.current === entry.id ? tint("hover") : undefined}
+      corner={t.component.nav.corner}
       class="flex-row"
       style={{
         minHeight: props.onHide ? t.hit.touch : t.component.nav.height,
         alignItems: "center",
         paddingHorizontal: t.space[12],
         paddingVertical: t.space[8],
-        borderRadius: t.component.nav.corner,
-        borderCurve: "continuous",
-        backgroundColor: props.current === entry.id ? tint("hover") : "transparent",
-        transitionProperty: "background-color",
-        transitionDuration: respond(),
       }}
-      hoverStyle={{ backgroundColor: ink("hover") }}
-      activeStyle={{ backgroundColor: ink("pressed") }}
-      focusVisibleStyle={{ boxShadow: ring() }}
     >
       {/* A long title wraps, and the number stays with its first line. */}
       <View class="flex-1 flex-row items-start" style={{ gap: t.gap.inline, paddingLeft: entry.practice && !entry.number ? t.space[16] : 0 }}>
@@ -74,7 +68,7 @@ function Contents(props: { book: Book; current?: string; onSelect: (id: string) 
           {entry.title}
         </Text>
       </View>
-    </Button>
+    </Tap>
   );
   return (
     <Ground.Provider value="sidebar">
@@ -235,16 +229,9 @@ export function Page() {
         </Scroll>
       </View>
       <If when={!book().cut && !docked()}>
-        <Sheet
-          open={menu()}
-          side="left"
-          accessibilityLabel="目录"
-          onOpenChange={(e) => menu.set(e.open)}
-          popupStyle={{ width: Math.min(t.reader.side, windowSize().width - t.space[32]), backgroundColor: ink("sidebar"), boxShadow: depth("float") }}
-          backdropStyle={{ backgroundColor: tint("scrim") }}
-        >
+        <Drawer open={menu()} title="目录" close={() => menu.set(false)} from="left" width={Math.min(t.reader.side, windowSize().width - t.space[32])} ground={ink("sidebar")}>
           <Contents book={book()} current={current()?.id} onSelect={go} onRestart={restart} onHide={() => menu.set(false)} />
-        </Sheet>
+        </Drawer>
       </If>
     </View>
     <If when={book().preview}>

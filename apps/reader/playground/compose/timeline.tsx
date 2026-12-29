@@ -1,9 +1,9 @@
 // The steps of a board on one clock. The clock counts steps: at 2 the third step has
 // been acted out, at 1.5 it is half way there. Whatever is drawn follows it on the
 // native side, so the reader can hold it anywhere and run it backwards.
-import { Slider, type SliderRef } from "nsh/base";
 import { Text, View, cleanup, createAnimatedValue, effect, inputModality, platform, signal, untracked, windowSize, type AnimatedValue, type Signal, type ViewRef } from "nsh";
 import { Haptics } from "nsh/mobile";
+import { KeyRange, rangeThumb, type SliderRef } from "../../src/ui/design/range";
 import { Action, StepActions } from "../../src/ui/design/button";
 import { lead, pause, reading, run as even, wind } from "../../src/ui/design/motion";
 import { compact, ink, reduced, ring, t, tint, tool } from "../../src/ui/design/theme";
@@ -271,7 +271,7 @@ export function Timeline(props: { id: string; clock: Clock; bar: boolean; words:
 
 function Bar(props: { id: string; clock: Clock; words: (step: number) => string }) {
   const { clock: it } = props;
-  const thumb = t.space[24];
+  const thumb = rangeThumb;
   const width = signal(0);
   const focused = signal(false);
   let slider: SliderRef;
@@ -291,23 +291,17 @@ function Bar(props: { id: string; clock: Clock; words: (step: number) => string 
       style={{ height: t.hit.touch, borderRadius: t.radius.control, borderCurve: "continuous", boxShadow: focused() && inputModality() === "keyboard" ? ring() : undefined }}
     >
       {/* For keys and screen readers. It takes a finger on contact, so the pointer goes to the layer above. */}
-      <Slider
-        class="absolute inset-0"
-        ref={(ref) => { slider = ref; }}
-        testID={props.id}
-        value={it.now()}
-        min={0}
+      <KeyRange
+        sliderRef={(ref) => { slider = ref; }}
+        id={props.id}
+        label="进度"
+        text={"第 " + (it.now() + 1) + " 步，共 " + it.count() + " 步。" + props.words(it.now())}
         max={last()}
-        step={1}
-        accessibilityLabel="进度"
-        accessibilityValue={{ text: "第 " + (it.now() + 1) + " 步，共 " + it.count() + " 步。" + props.words(it.now()) }}
-        onChange={(e) => {
-          if (typeof e.value === "number" && e.value !== untracked(it.now)) it.go(e.value);
+        value={it.now()}
+        change={(to) => {
+          if (to !== untracked(it.now)) it.go(to);
         }}
-        onFocusIn={() => focused.set(true)}
-        onFocusOut={() => focused.set(false)}
-        trackStyle={{ height: t.hit.touch }}
-        thumbStyle={{ width: thumb, height: thumb }}
+        focus={(on) => focused.set(on)}
       />
       <If when={room() > 0}>
         <View class="absolute inset-0 justify-center" accessible={false} accessibilityElementsHidden style={{ pointerEvents: "none" }}>

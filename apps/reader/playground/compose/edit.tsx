@@ -1,10 +1,9 @@
 // A sequence the reader may change. Pick a place, then what stands there. The
 // lesson only hears the new sequence and works everything else out again.
 import { Text, View, signal, type ViewRef } from "nsh";
+import { Tap, outline } from "../../src/ui/design/tap";
 import { Action } from "../../src/ui/design/button";
-import { respond } from "../../src/ui/design/motion";
-import { hit, ink, ring, t, tint, tool } from "../../src/ui/design/theme";
-import { scaled } from "../primitives/kit";
+import { hit, ink, ring, t, tint, tool, scaled } from "../../src/ui/design/theme";
 
 const most = 16;
 
@@ -50,15 +49,6 @@ export function EditSequence(props: { id: string; items: readonly string[]; choi
     const { choices } = props;
     put(choices[(Math.max(0, choices.indexOf(props.items[i])) + by + choices.length) % choices.length]);
   };
-  const tile = (on: boolean) => ({
-    width: cell(),
-    height: cell(),
-    borderRadius: t.radius.control,
-    borderCurve: "continuous" as const,
-    transitionProperty: "background-color, box-shadow",
-    transitionDuration: respond(),
-    boxShadow: on ? "inset 0 0 0 " + t.component.focus.width + "px " + ink("action") : "none",
-  });
   return (
     <View testID={props.id} style={{ gap: t.gap.paragraph }}>
       <View
@@ -80,20 +70,19 @@ export function EditSequence(props: { id: string; items: readonly string[]; choi
             const lit = () => props.lit(String(item().i + 1));
             return (
               <View class="items-center" style={{ gap: t.space[4] }}>
-                <View
-                  testID={props.id + "-" + (item().i + 1)}
-                  role="radio"
+                <Tap
+                  id={props.id + "-" + (item().i + 1)}
+                  checked={at() === item().i}
                   focusable={false}
-                  accessibilityLabel={"第 " + (item().i + 1) + " 次，" + item().text}
-                  accessibilityState={{ checked: at() === item().i }}
+                  label={"第 " + (item().i + 1) + " 次，" + item().text}
                   onPress={() => pick(item().i)}
+                  rest={lit() ? ink("selected") : tint("tile")}
+                  line={at() === item().i ? outline(ink("action"), t.component.focus.width) : undefined}
                   class="items-center justify-center"
-                  style={{ ...tile(at() === item().i), backgroundColor: lit() ? ink("selected") : tint("tile") }}
-                  hoverStyle={{ backgroundColor: ink("hover") }}
-                  activeStyle={{ backgroundColor: ink("pressed") }}
+                  style={{ width: cell(), height: cell() }}
                 >
                   <Text style={{ ...tool.prompt, fontVariant: "tabular-nums", color: ink("title") }}>{item().text}</Text>
-                </View>
+                </Tap>
                 <Text accessible={false} style={{ ...t.type.caption, color: ink("secondary") }}>{item().i + 1}</Text>
               </View>
             );
@@ -110,29 +99,22 @@ export function EditSequence(props: { id: string; items: readonly string[]; choi
             const off = () => at() === undefined;
             const now = () => !off() && props.items[at()!] === text;
             return (
-              <View
-                testID={props.id + "-to-" + text}
-                role="button"
-                focusable={!off()}
-                accessibilityLabel={"换成 " + text}
-                accessibilityState={{ disabled: off(), selected: now() }}
+              <Tap
+                id={props.id + "-to-" + text}
+                label={"换成 " + text}
+                disabled={off()}
+                selected={now()}
                 onPress={() => put(text)}
+                rest={now() ? ink("selected") : tint("well")}
                 class="items-center justify-center"
                 style={{
                   minWidth: hit(t.component.primary.height),
                   height: hit(t.component.primary.height),
                   paddingHorizontal: t.space[8],
-                  borderRadius: t.radius.control,
-                  borderCurve: "continuous",
-                  opacity: off() ? t.state.disabledOpacity : 1,
-                  backgroundColor: now() ? ink("selected") : tint("well"),
                 }}
-                hoverStyle={off() ? {} : { backgroundColor: ink("hover") }}
-                activeStyle={off() ? {} : { backgroundColor: ink("pressed") }}
-                focusVisibleStyle={{ boxShadow: ring() }}
               >
-                <Text style={{ ...t.type.control, fontVariant: "tabular-nums", color: ink(now() ? "onSelected" : "title") }}>{text}</Text>
-              </View>
+                <Text style={{ ...t.type.control, fontVariant: "tabular-nums", color: off() ? tint("disabled") : ink(now() ? "onSelected" : "title") }}>{text}</Text>
+              </Tap>
             );
           })}
         </View>

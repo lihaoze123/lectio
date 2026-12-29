@@ -1,63 +1,27 @@
-import { Text, View } from "nsh";
-import { Menu, MenuItem } from "nsh/base";
-import { menuMotion, menuSurface, tempo } from "../../src/ui/design/motion";
-import { SymbolIcon } from "../../src/ui/design/symbols";
-import { depth, hit, ink, ring, t } from "../../src/ui/design/theme";
+import { Text } from "nsh";
+import { Menu } from "../../src/ui/design/floating";
+import { tempo } from "../../src/ui/design/motion";
+import { Tap } from "../../src/ui/design/tap";
+import { hit, ink, t } from "../../src/ui/design/theme";
 
 const tempos = [0.5, 1, 1.5, 2];
 
 // One for the whole app: who wants it slower wants it slower everywhere.
 export function Tempo(props: { id: string }) {
-  const height = () => hit(t.component.primary.height);
   return (
     <Menu
-      align="start"
-      margin={t.space[12]}
-      offset={t.space[4]}
-      popupStyle={{
-        borderRadius: t.radius.panel,
-        borderCurve: "continuous",
-        padding: t.space[4],
-        backgroundColor: ink("floating"),
-        boxShadow: depth("float"),
-        ...menuSurface("top left"),
-      }}
-      {...menuMotion()}
+      groups={[tempos.map((n) => ({ id: props.id + "-" + n, title: n + "×", label: n + " 倍", on: tempo() === n, run: () => tempo.set(n) }))]}
       trigger={
-        <View
-          testID={props.id}
-          role="button"
-          accessibilityLabel={"速度，" + tempo() + " 倍"}
+        <Tap
+          id={props.id}
+          popup
+          label={"速度，" + tempo() + " 倍"}
           class="items-center justify-center"
-          style={{ height: height(), minWidth: t.hit.touch, paddingHorizontal: t.space[8], borderRadius: t.radius.control, borderCurve: "continuous" }}
-          hoverStyle={{ backgroundColor: ink("hover") }}
-          activeStyle={{ backgroundColor: ink("pressed") }}
-          focusVisibleStyle={{ boxShadow: ring() }}
+          style={{ height: hit(t.component.primary.height), minWidth: t.hit.touch, paddingHorizontal: t.space[8] }}
         >
           <Text style={{ ...t.type.control, fontVariant: "tabular-nums", color: ink("body") }}>{tempo() + "×"}</Text>
-        </View>
+        </Tap>
       }
-    >
-      {tempos.map((n) => (
-        <MenuItem
-          testID={props.id + "-" + n}
-          role="menuitemradio"
-          checked={tempo() === n}
-          accessibilityLabel={n + " 倍"}
-          onSelect={() => tempo.set(n)}
-          class="flex-row items-center"
-          style={{ minHeight: hit(t.component.button.height), paddingHorizontal: t.space[12], gap: t.gap.intro, borderRadius: t.radius.control, borderCurve: "continuous" }}
-          focusStyle={{ backgroundColor: ink("hover") }}
-          activeStyle={{ backgroundColor: ink("pressed") }}
-        >
-          <Text style={{ ...t.type.control, fontVariant: "tabular-nums", flexGrow: 1, color: ink(tempo() === n ? "title" : "body") }}>{n + "×"}</Text>
-          <View class="items-center justify-center" style={{ width: t.component.icon.size }}>
-            <If when={tempo() === n}>
-              <SymbolIcon name="check" active size={t.component.icon.inline} />
-            </If>
-          </View>
-        </MenuItem>
-      ))}
-    </Menu>
+    />
   );
 }

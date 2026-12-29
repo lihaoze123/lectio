@@ -1,47 +1,16 @@
 // What belongs to the whole app: how it looks and moves.
 import { Scroll, Text, View, setColorScheme, setFontScale, signal } from "nsh";
-import { Radio, RadioGroup } from "nsh/base";
-import { slidingThumb } from "../../src/ui/design/thumb";
-import { hit, ink, quietMotion, ring, t, tint, tool, type } from "../../src/ui/design/theme";
+import { Row, Rows } from "../../src/ui/design/row";
+import { Segmented } from "../../src/ui/design/segmented";
+import { ink, quietMotion, t, tool, type } from "../../src/ui/design/theme";
 import type { Flow } from "./course";
-import { Caption, Column, Row, Rows, Title, tail, top } from "./parts";
+import { Caption, Column, Title, tail, top } from "./parts";
 
 function Choices(props: { id: string; label: string; items: string[]; index: number; select: (i: number) => void }) {
-  const { Thumb, measure } = slidingThumb(() => props.index);
   return (
     <View class="flex-row items-center justify-between flex-wrap" style={{ gap: t.gap.inline }}>
       <Text style={{ ...tool.content, color: ink("title") }}>{props.label}</Text>
-      <RadioGroup
-        axis="horizontal"
-        accessibilityLabel={props.label}
-        class="flex-row"
-        style={{ backgroundColor: tint("well"), borderRadius: t.radius.control, borderCurve: "continuous" }}
-      >
-        <Thumb inset={t.optical.limit} />
-        {props.items.map((label, i) => (
-          <Radio
-            testID={props.id + "-" + i}
-            onLayout={measure(i)}
-            checked={i === props.index}
-            accessibilityLabel={label}
-            onChange={(e) => {
-              if (e.checked) props.select(i);
-            }}
-            class="items-center justify-center"
-            style={{
-              minHeight: hit(t.component.button.height),
-              paddingHorizontal: t.space[12],
-              borderRadius: t.radius.control,
-              borderCurve: "continuous",
-            }}
-            hoverStyle={{ backgroundColor: i === props.index ? "transparent" : ink("hover") }}
-            activeStyle={{ backgroundColor: ink("pressed") }}
-            focusVisibleStyle={{ boxShadow: ring(undefined, true) }}
-          >
-            <Text style={{ ...t.type.control, color: ink(i === props.index ? "title" : "secondary") }}>{label}</Text>
-          </Radio>
-        ))}
-      </RadioGroup>
+      <Segmented id={props.id} label={props.label} labels={props.items} value={props.index} choose={props.select} />
     </View>
   );
 }

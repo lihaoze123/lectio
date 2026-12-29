@@ -1,25 +1,14 @@
-import {
-  colorScheme,
-  windowSize,
-  safeArea,
-  Image,
-  Scroll,
-  Text,
-  View,
-  effect,
-  signal,
-  inputModality,
-  platform,
-  type ViewRef,
-} from "nsh";
-import { Button, Sheet } from "nsh/base";
+import { windowSize, safeArea, Image, Scroll, Text, View, effect, signal, inputModality, platform, type ViewRef } from "nsh";
+import { Button } from "nsh/base";
 import mark from "../mark.svg";
 import cover from "../cover.svg";
 import menu from "./icons/menu.svg";
 import { Action } from "./button";
+import { Drawer } from "./floating";
 import { SymbolIcon, type SymbolName } from "./symbols";
+import { Tap } from "./tap";
 import { respond } from "./motion";
-import { depth, Ground, ink, isSmall, pilot, ring, shellHit, t, tint } from "./theme";
+import { Ground, ink, isSmall, pilot, ring, shellHit, t, tint } from "./theme";
 
 type Entry = { id: string; title: string; book?: string; icon: SymbolName };
 type Group = { label: string; items: readonly Entry[] };
@@ -41,23 +30,15 @@ export function MenuTrigger(props: {
   onPress: () => void;
 }) {
   return (
-    <Button
-      ref={(node) => props.buttonRef?.(node)}
-      testID={props.close ? "nav-hide" : "nav-open"}
-      accessibilityLabel={props.close ? "关闭目录" : "打开目录"}
+    <Tap
+      nodeRef={props.buttonRef}
+      id={props.close ? "nav-hide" : "nav-open"}
+      label={props.close ? "关闭目录" : "打开目录"}
       expanded={props.close ? undefined : props.open}
-      hasPopup={!props.close}
+      popup={!props.close}
       onPress={props.onPress}
       class="items-center justify-center"
-      style={{
-        minWidth: t.hit.touch,
-        minHeight: t.hit.touch,
-        borderRadius: t.radius.control,
-        borderCurve: "continuous",
-      }}
-      hoverStyle={{ backgroundColor: ink("hover") }}
-      activeStyle={{ backgroundColor: ink("pressed") }}
-      focusVisibleStyle={{ boxShadow: ring() }}
+      style={{ minWidth: t.hit.touch, minHeight: t.hit.touch }}
     >
       <If
         when={props.close}
@@ -71,7 +52,7 @@ export function MenuTrigger(props: {
       >
         <SymbolIcon name="close" />
       </If>
-    </Button>
+    </Tap>
   );
 }
 
@@ -304,22 +285,8 @@ export function Rail(props: RailProps) {
 
 export function TemporaryRail(props: RailProps & { open: boolean; width: number; afterClose: () => void }) {
   return (
-    <Sheet
-      open={props.open}
-      onClose={props.afterClose}
-      side="left"
-      accessibilityLabel="样例目录"
-      onOpenChange={(e) => {
-        if (!e.open) props.onHide();
-      }}
-      popupStyle={{
-        width: props.width,
-        backgroundColor: ink("sidebar"),
-        boxShadow: pilot() ? depth("float") : t.shadow[colorScheme()].sheet,
-      }}
-      backdropStyle={{ backgroundColor: pilot() ? tint("scrim") : t.component.nav.scrim }}
-    >
+    <Drawer open={props.open} title="样例目录" close={props.onHide} onClose={props.afterClose} from="left" width={props.width} ground={ink("sidebar")}>
       <Rail {...props} />
-    </Sheet>
+    </Drawer>
   );
 }

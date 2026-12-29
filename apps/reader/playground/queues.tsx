@@ -1,11 +1,11 @@
 import { Disclosure } from "../src/ui/design/disclosure";
 import { Text, View, colorScheme, fontScale, signal } from "nsh";
-import { Button } from "nsh/base";
+import { Tap } from "../src/ui/design/tap";
 import { Icon } from "../src/ui/icons";
 import { Phrases } from "../src/ui/design/type";
 import { trace } from "./trace";
 import { respond } from "../src/ui/design/motion";
-import { depth, ink, reduced, ring, t, type } from "../src/ui/design/theme";
+import { depth, ink, reduced, t, type } from "../src/ui/design/theme";
 
 const rows = [
   { count: 3, frames: trace.three },
@@ -126,10 +126,10 @@ export function Walkthrough(props: { seek: (step: number) => void; position?: nu
             : parts;
         return (
           <View>
-            <Button
-              testID={"observation-" + step}
+            <Tap
+              id={"observation-" + step}
               expanded={open()}
-              accessibilityLabel={label + "，" + prompt().join("")}
+              label={label + "，" + prompt().join("")}
               onPress={() => {
                 if (!open()) props.seek(step);
                 open.set(!open());
@@ -141,14 +141,7 @@ export function Walkthrough(props: { seek: (step: number) => void; position?: nu
                 marginHorizontal: -t.space[8],
                 paddingHorizontal: t.space[8],
                 gap: t.gap.intro,
-                borderRadius: t.radius.control,
-                borderCurve: "continuous",
-                transitionProperty: "background-color",
-                transitionDuration: respond(),
               }}
-              hoverStyle={{ backgroundColor: ink("hover") }}
-              activeStyle={{ backgroundColor: ink("pressed") }}
-              focusVisibleStyle={{ boxShadow: ring() }}
             >
               <Text
                 testID={"observation-label-" + step}
@@ -173,7 +166,7 @@ export function Walkthrough(props: { seek: (step: number) => void; position?: nu
               >
                 <Icon name="right" size={t.component.icon.inline} ink="muted-foreground" />
               </View>
-            </Button>
+            </Tap>
             <Disclosure open={open()}>
               <View
                 ref={(node) => node.reveal({ vertical: "nearest", animated: !reduced() })}

@@ -1,11 +1,10 @@
 // Kinds of content the app draws itself. Each names its parts. What an author
 // makes from boxes and parts goes through the same contract, in lesson.tsx.
 import { Canvas, Path2D, Text, View, signal, type JSX } from "nsh";
-import { ink, t, tint, tool } from "../../src/ui/design/theme";
+import { ink, t, tint, tool, scaled } from "../../src/ui/design/theme";
 import { Code, type CodeLine } from "../content/code";
 import { Table, type Column, type Line } from "../content/table";
 import { Captioned } from "../content/prose";
-import { scaled } from "../primitives/kit";
 import { Part, pieces, type Link } from "./link";
 import type { Reel } from "./flight";
 import type { Clock } from "./timeline";

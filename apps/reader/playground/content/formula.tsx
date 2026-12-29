@@ -2,8 +2,7 @@
 // The author names the terms, so the lines line up behind the left side.
 import { View, signal } from "nsh";
 import { Quantity } from "../../src/learning/quantity";
-import { t, type } from "../../src/ui/design/theme";
-import { scaled } from "../primitives/kit";
+import { t, type, scaled } from "../../src/ui/design/theme";
 
 export type Term = { id: string; tex: string };
 

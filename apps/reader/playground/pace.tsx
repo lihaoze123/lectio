@@ -1,6 +1,6 @@
 import { View, reduceMotion } from "nsh";
 import { slowMotion } from "../src/ui/design/motion";
-import { Modes } from "../src/ui/design/samples";
+import { Segmented } from "../src/ui/design/segmented";
 import { quietMotion, reduced, t } from "../src/ui/design/theme";
 import { Note } from "../src/ui/design/type";
 
@@ -9,14 +9,14 @@ export function Pace(props: { says: string }) {
   return (
     <View style={{ gap: t.gap.inline }}>
       <View class="flex-row flex-wrap" style={{ columnGap: t.gap.action, rowGap: t.gap.inline }}>
-        <Modes
+        <Segmented
           id="pace"
           label="播放速度"
           labels={["正常速度", "放慢 5 倍"]}
           value={slowMotion() ? 1 : 0}
           choose={(i) => slowMotion.set(i === 1)}
         />
-        <Modes
+        <Segmented
           id="motion"
           label="预览动效"
           labels={["跟随系统", "减少动态"]}

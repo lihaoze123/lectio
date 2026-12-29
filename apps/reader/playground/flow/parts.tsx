@@ -1,12 +1,11 @@
 // What every screen of the flow shares: the column, the top bar, a list row, a panel.
-import { Text, View, createAnimatedValue, effect, fontScale, inputModality, keyboardFrame, keymap, safeArea, signal, windowSize, type JSX, type ViewRef } from "nsh";
-import { Button, Sheet } from "nsh/base";
+import { Text, View, createAnimatedValue, effect, fontScale, keyboardFrame, keymap, safeArea, signal, windowSize, type JSX } from "nsh";
 import { BackHandler } from "nsh/mobile";
-import { Action } from "../../src/ui/design/button";
-import { glide, press, pressing, respond, reveal } from "../../src/ui/design/motion";
-import { SymbolIcon, type SymbolName } from "../../src/ui/design/symbols";
+import { pad } from "../../src/ui/design/row";
+import { Panel as Sheet } from "../../src/ui/design/floating";
+import { glide, respond, reveal } from "../../src/ui/design/motion";
 import { Stage } from "../stage";
-import { compact, depth, handheld, hit, ink, reduced, ring, roomy, t, tint, tool, type } from "../../src/ui/design/theme";
+import { compact, handheld, hit, ink, reduced, roomy, t, tint, type } from "../../src/ui/design/theme";
 
 export const wide = () => roomy() && windowSize().height >= t.window.short;
 // Where the way around the app lies: a side bar for a pointer, a dock under the thumb,
@@ -27,8 +26,6 @@ export const lift = () => Math.max(t.space[16], safeArea().bottom);
 export const tail = (over = 0) => t.pilot.page.end + (over ? over + lift() : safeArea().bottom);
 export const inset = () =>
   compact() ? t.reader.compactInset : roomy() ? t.reader.wideInset : t.grid.medium.margin;
-// Whatever can light up keeps 8 from the edge of the window and from what it lies in.
-export const pad = () => (compact() ? t.space[8] : t.space[12]);
 // Rows in a panel begin under its title.
 export const panelPad = () => t.space[24] - pad();
 export const top = () => t.pilot.page.top[compact() ? "compact" : roomy() ? "wide" : "medium"];
@@ -137,120 +134,6 @@ export function Flush(props: { children: JSX.Element }) {
   return <View style={{ marginLeft: -t.space[16], marginRight: -t.space[8] }}>{props.children}</View>;
 }
 
-export function Row(props: {
-  id: string;
-  title: string;
-  hint?: string;
-  right?: string;
-  icon?: SymbolName;
-  selected?: boolean;
-  trailing?: boolean;
-  // Drawn under the title, and what a reader who cannot see it hears instead.
-  below?: JSX.Element;
-  spoken?: string;
-  // Set on a row that opens what lies under it.
-  expanded?: boolean;
-  dense?: boolean;
-  tone?: "error";
-  buttonRef?: (node: ViewRef) => void;
-  onPress: () => void;
-}) {
-  const tap = pressing();
-  return (
-    <Button
-      ref={(node) => props.buttonRef?.(node)}
-      testID={props.id}
-      selected={props.selected}
-      expanded={props.expanded}
-      accessibilityLabel={[props.title, props.hint, props.spoken, props.right].filter(Boolean).join("，")}
-      {...tap.on}
-      onPress={props.onPress}
-      class="flex-row items-center"
-      style={{
-        minHeight: hit(props.dense ? t.component.nav.height : t.hit.touch),
-        paddingHorizontal: pad(),
-        paddingVertical: props.dense ? t.space[4] : t.space[12],
-        gap: t.gap.intro,
-        borderRadius: t.radius.control,
-        borderCurve: "continuous",
-        backgroundColor: tap.down() ? ink("pressed") : props.selected ? tint("hover") : "transparent",
-        transitionProperty: "background-color",
-        transitionDuration: press(tap.down()),
-      }}
-      hoverStyle={{ backgroundColor: ink("hover") }}
-      activeStyle={{ backgroundColor: ink("pressed") }}
-      focusVisibleStyle={{ boxShadow: ring() }}
-    >
-      <If when={!!props.icon}>
-        <SymbolIcon name={props.icon!} active={props.selected} />
-      </If>
-      <View class="flex-1" style={{ gap: t.gap.label }}>
-        <View class="flex-row items-center" style={{ gap: t.gap.intro }}>
-          <Text
-            style={{
-              ...(props.dense ? (compact() ? t.type.control : t.type.nav) : tool.content),
-              fontWeight: t.weight.regular,
-              color: ink(props.tone ?? (props.selected || !props.dense ? "title" : "body")),
-              flex: 1,
-            }}
-          >
-            {props.title}
-          </Text>
-          {/* What is drawn below keeps its width, whatever is said beside the title. */}
-          <If when={!!props.below && !!props.right}>
-            <Text style={{ ...t.type.nav, color: ink("secondary") }}>{props.right}</Text>
-          </If>
-        </View>
-        <If when={!!props.hint}>
-          <Text style={{ ...t.type.nav, color: ink("secondary") }}>{props.hint}</Text>
-        </If>
-        {props.below}
-      </View>
-      <If when={!!props.right && !props.below}>
-        <Text style={{ ...t.type.nav, color: ink("secondary"), fontVariant: "tabular-nums" }}>{props.right}</Text>
-      </If>
-      <If when={props.trailing}>
-        <SymbolIcon name="right" size={t.component.icon.inline} />
-      </If>
-      <If when={props.expanded !== undefined}>
-        <SymbolIcon name={props.expanded ? "down" : "right"} size={t.component.icon.inline} />
-      </If>
-    </Button>
-  );
-}
-// A lone picture to press, its hit area around it.
-export function Glyph(props: { id: string; name: SymbolName; label: string; popup?: boolean; onPress: () => void }) {
-  const tap = pressing();
-  return (
-    <Button
-      testID={props.id}
-      hasPopup={props.popup}
-      accessibilityLabel={props.label}
-      {...tap.on}
-      onPress={props.onPress}
-      class="items-center justify-center"
-      style={{
-        width: hit(t.component.button.height),
-        height: hit(t.component.button.height),
-        borderRadius: t.radius.control,
-        borderCurve: "continuous",
-        backgroundColor: tap.down() ? ink("pressed") : "transparent",
-        transitionProperty: "background-color",
-        transitionDuration: press(tap.down()),
-      }}
-      hoverStyle={{ backgroundColor: ink("hover") }}
-      activeStyle={{ backgroundColor: ink("pressed") }}
-      focusVisibleStyle={{ boxShadow: ring() }}
-    >
-      <SymbolIcon name={props.name} />
-    </Button>
-  );
-}
-// Text in a row starts on the same line as the text above it. A slit keeps two washes apart,
-// too narrow to loosen the list.
-export function Rows(props: { children: JSX.Element }) {
-  return <View style={{ marginHorizontal: -pad(), gap: t.space[4] }}>{props.children}</View>;
-}
 export function Title(props: { children: JSX.Element }) {
   return (
     <Text role="header" style={{ ...type().title, color: ink("title") }}>
@@ -263,55 +146,10 @@ export function Caption(props: { children: JSX.Element }) {
 }
 
 // From the bottom on a phone, from the side where there is room.
-export function Panel(props: {
-  open: boolean;
-  title: string;
-  side?: "left";
-  close: () => void;
-  children: JSX.Element;
-}) {
-  const low = () => !wide() && !(props.side && !compact());
-  const limit = () => windowSize().height - safeArea().top - t.space[24];
+export function Panel(props: { open: boolean; title: string; side?: "left"; close: () => void; children: JSX.Element }) {
   return (
-    <Sheet
-      open={props.open}
-      side={low() ? "bottom" : (props.side ?? "right")}
-      closeOnSwipe={low()}
-      autoFocus={inputModality() === "keyboard"}
-      accessibilityLabel={props.title}
-      onOpenChange={(e) => {
-        if (!e.open) props.close();
-      }}
-      backdropStyle={{ backgroundColor: tint("scrim") }}
-      popupStyle={{
-        backgroundColor: ink("floating"),
-        boxShadow: depth("float"),
-        ...(low()
-          ? {
-              maxHeight: limit(),
-              borderTopLeftRadius: t.radius.panel,
-              borderTopRightRadius: t.radius.panel,
-              borderCurve: "continuous" as const,
-            }
-          : { width: props.side ? t.reader.side : t.window.short }),
-      }}
-    >
-      <View
-        testID="flow-panel"
-        class={low() ? "" : "flex-1"}
-        style={{ maxHeight: low() ? limit() : undefined, paddingTop: low() ? 0 : safeArea().top, paddingBottom: safeArea().bottom }}
-      >
-        <View
-          class="flex-row items-center justify-between"
-          style={{ minHeight: t.component.toolbar.height, paddingVertical: t.space[8], paddingLeft: t.space[24], paddingRight: t.space[8] }}
-        >
-          <Text role="header" style={{ ...t.type.control, color: ink("title") }}>
-            {props.title}
-          </Text>
-          <Action id="panel-close" shell icon="close" iconOnly label="关闭" onPress={props.close} />
-        </View>
-        {props.children}
-      </View>
+    <Sheet open={props.open} title={props.title} low={!wide() && !(props.side && !compact())} from={props.side} close={props.close}>
+      {props.children}
     </Sheet>
   );
 }

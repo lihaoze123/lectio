@@ -1,9 +1,11 @@
-import { View, Text, colorScheme, setColorScheme, signal, effect, inputModality, type ViewRef } from "nsh";
-import { Button, Radio, RadioGroup, Tooltip, Menu, MenuItem } from "nsh/base";
-import { menuMotion, menuSurface, respond, tipMotion } from "./motion";
-import { depth, ink, isSmall, narrowPreview, pilot, ring, shellHit, t, tint } from "./theme";
+import { View, Text, setColorScheme, signal, effect, inputModality, type ViewRef } from "nsh";
+import { Radio, RadioGroup, Tooltip } from "nsh/base";
+import { respond, tipMotion } from "./motion";
+import { ink, isSmall, narrowPreview, pilot, ring, shellHit, t, tint } from "./theme";
 import { slidingThumb } from "./thumb";
+import { Menu } from "./floating";
 import { SymbolIcon } from "./symbols";
+import { Tap } from "./tap";
 
 const themes = [
   { id: "light", label: "浅色", icon: "sun" },
@@ -23,28 +25,21 @@ const control = () => ({
 function WidthPreview(props: { buttonRef: (node: ViewRef) => void }) {
   const title = () => (narrowPreview() ? "退出预览" : "窄屏预览");
   return (
-    <Button
-      testID="width-toggle"
-      ref={props.buttonRef}
-      accessibilityLabel={title()}
+    <Tap
+      id="width-toggle"
+      nodeRef={props.buttonRef}
+      label={title()}
       selected={narrowPreview()}
+      rest={narrowPreview() ? tint("hover") : undefined}
       class="flex-row items-center justify-center"
       onPress={() => narrowPreview.set(!narrowPreview())}
-      style={{
-        ...control(),
-        gap: t.gap.inline,
-        paddingHorizontal: t.space[12],
-        backgroundColor: narrowPreview() ? (pilot() ? tint("hover") : ink("selected")) : "transparent",
-      }}
-      hoverStyle={{ backgroundColor: ink("hover") }}
-      activeStyle={{ backgroundColor: ink("pressed") }}
-      focusVisibleStyle={{ boxShadow: ring() }}
+      style={{ minHeight: shellHit(t.component.button.height), gap: t.gap.inline, paddingHorizontal: t.space[12] }}
     >
       <SymbolIcon name="phone" active={narrowPreview()} size={t.component.icon.inline} />
       <Text style={{ ...t.type.control, color: ink(narrowPreview() ? (pilot() ? "title" : "onSelected") : "body") }}>
         {title()}
       </Text>
-    </Button>
+    </Tap>
   );
 }
 
@@ -141,6 +136,7 @@ export function PreviewTools() {
       }
     >
       <Menu
+        align="end"
         onOpenChange={({ open, reason }) => {
           // Tab moves on. Only Escape and keyboard selection return to the trigger.
           returnFocus = !open && (reason === "cancel" || reason === "select");
@@ -148,63 +144,23 @@ export function PreviewTools() {
         onClose={() => {
           if (returnFocus && isSmall() && inputModality() === "keyboard") trigger?.focus();
         }}
-        align="end"
-        margin={t.space[12]}
-        offset={t.space[4]}
-        popupStyle={{
-          borderRadius: t.radius.panel,
-          borderCurve: "continuous",
-          padding: t.space[4],
-          backgroundColor: ink("floating"),
-          boxShadow: pilot() ? depth("float") : t.shadow[colorScheme()].menu,
-          ...menuSurface("top right"),
-        }}
-        {...menuMotion()}
+        groups={[themes.map((item) => ({ id: "theme-" + item.id, title: item.label, icon: item.icon, on: current(item), run: () => select(item) }))]}
         trigger={
-          <View
-            testID="appearance"
-            ref={(node) => {
+          <Tap
+            id="appearance"
+            popup
+            nodeRef={(node) => {
               trigger = node;
             }}
-            role="button"
-            accessibilityLabel={"外观，" + mode().label}
+            label={"外观，" + mode().label}
             class="flex-row items-center justify-center"
-            style={{ ...control(), gap: t.gap.inline, paddingHorizontal: t.space[8] }}
-            hoverStyle={{ backgroundColor: ink("hover") }}
-            activeStyle={{ backgroundColor: ink("pressed") }}
-            focusVisibleStyle={{ boxShadow: ring() }}
+            style={{ minWidth: shellHit(t.component.button.height), minHeight: shellHit(t.component.button.height), gap: t.gap.inline, paddingHorizontal: t.space[8] }}
           >
             <SymbolIcon name={mode().icon} />
             <Text style={{ ...t.type.control, color: ink("body") }}>外观</Text>
-          </View>
+          </Tap>
         }
-      >
-        {themes.map((item) => (
-          <MenuItem
-            testID={"theme-" + item.id}
-            role="menuitemradio"
-            checked={current(item)}
-            accessibilityLabel={item.label}
-            onSelect={() => select(item)}
-            class="flex-row items-center"
-            style={{ ...control(), paddingHorizontal: t.space[12], gap: t.gap.intro }}
-            focusStyle={{ backgroundColor: ink("hover") }}
-            activeStyle={{ backgroundColor: ink("pressed") }}
-          >
-            <SymbolIcon name={item.icon} active={current(item)} />
-            <Text
-              style={{ ...t.type.control, flexGrow: 1, color: ink(current(item) ? (pilot() ? "title" : "onSelected") : "body") }}
-            >
-              {item.label}
-            </Text>
-            <View class="items-center justify-center" style={{ width: t.component.icon.size }}>
-              <If when={current(item)}>
-                <SymbolIcon name="check" active size={t.component.icon.inline} />
-              </If>
-            </View>
-          </MenuItem>
-        ))}
-      </Menu>
+      />
     </If>
   );
 }

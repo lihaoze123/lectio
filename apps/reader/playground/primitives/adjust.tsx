@@ -1,9 +1,9 @@
-import { Text, View, inputModality, signal } from "nsh";
-import { Slider } from "nsh/base";
+import { Text, View, signal } from "nsh";
+import { Range } from "../../src/ui/design/range";
 import { teach } from "../../src/ui/design/motion";
-import { chosen, depth, digit, ink, ring, t, tint } from "../../src/ui/design/theme";
+import { chosen, digit, ink, t, tint, scaled } from "../../src/ui/design/theme";
 import { Action } from "../../src/ui/design/button";
-import { Bench, scaled } from "./kit";
+import { Bench } from "./kit";
 
 const sequence = [1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5];
 export const max = 6;
@@ -112,36 +112,7 @@ export function FaultChart(props: {
             );
           })}
         </View>
-        <Slider
-          testID={props.id + "-slider"}
-          accessibilityLabel="页框数"
-          min={1}
-          max={max}
-          step={1}
-          value={frames()}
-          onChange={(e) => {
-            if (typeof e.value === "number") choose(e.value);
-          }}
-          trackClass="w-full justify-center"
-          trackStyle={{ height: t.hit.touch, paddingHorizontal: trackInset(), cursor: "pointer" }}
-          indicatorStyle={{
-            height: t.space[4],
-            borderRadius: t.radius.small,
-            backgroundColor: tint("divider"),
-          }}
-          thumbStyle={{
-            width: t.space[24],
-            height: t.space[24],
-            borderRadius: t.space[12],
-            backgroundColor: tint("thumb"),
-            boxShadow: focused() && inputModality() === "keyboard" ? ring("0 0 0 " + t.optical.step + "px " + ink("outline") + ", " + depth("rest")) : "0 0 0 " + t.optical.step + "px " + ink("outline") + ", " + depth("rest"),
-            cursor: "grab",
-          }}
-          // The thumb takes the focus, so the ring goes there.
-          onFocusIn={() => focused.set(true)}
-          onFocusOut={() => focused.set(false)}
-          style={{ height: t.hit.touch, borderRadius: t.radius.control, borderCurve: "continuous" }}
-        />
+        <Range id={props.id + "-slider"} label="页框数" min={1} max={max} step={1} value={frames()} change={choose} inset={trackInset()} />
         <View class="flex-row items-center">
           {runs.map((_, i) => (
             <Text

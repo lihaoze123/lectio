@@ -1,5 +1,5 @@
 import { Text, View, signal } from "nsh";
-import { Modes } from "../../src/ui/design/samples";
+import { Segmented } from "../../src/ui/design/segmented";
 import { Heading, Paragraph } from "../../src/ui/design/type";
 import { ink, t } from "../../src/ui/design/theme";
 import { Code } from "../content/code";
@@ -44,7 +44,7 @@ export function Ready() {
   const Row = (props: { name: string; id: string; labels: string[]; value: number; choose: (i: number) => void }) => (
     <View class="flex-row flex-wrap items-center" style={{ gap: t.gap.action }}>
       <Text style={{ ...t.type.control, color: ink("secondary") }}>{props.name}</Text>
-      <Modes id={props.id} label={props.name} labels={props.labels} value={props.value} choose={props.choose} />
+      <Segmented id={props.id} label={props.name} labels={props.labels} value={props.value} choose={props.choose} />
     </View>
   );
   return (

@@ -1,10 +1,9 @@
 // A chart. The compiler laid it out twice, for a page and for a phone.
 import { Canvas, Text, View, signal, type AnimatedNode, type CanvasRenderingContext2D, type ViewRef } from "nsh";
-import { Button } from "nsh/base";
-import { depth, hit, ink, ring, t, tint, tool } from "../../src/ui/design/theme";
+import { Tap } from "../../src/ui/design/tap";
+import { depth, hit, ink, ring, t, tint, tool, scaled } from "../../src/ui/design/theme";
 import { Captioned } from "../content/prose";
-import { scaled } from "../primitives/kit";
-import { flight, type Flying } from "./flight";
+import { flight } from "./flight";
 import { Sign, words, type Look } from "./link";
 import { register, type Shown, type Thing } from "./views";
 
@@ -240,16 +239,14 @@ function Sheet(props: Shown<ChartThing>) {
     return (
       <>
         <If when={takes(own.s, own.i)}>
-          <Button
-            testID={props.id + "-" + part(own.s, own.i)}
-            accessibilityLabel={name() + (now() === "covered" ? "" : "，" + thing().rows[own.i].cells[own.s + 1]) + words[now()]}
+          <Tap
+            id={props.id + "-" + part(own.s, own.i)}
+            label={name() + (now() === "covered" ? "" : "，" + thing().rows[own.i].cells[own.s + 1]) + words[now()]}
             selected={["marked", "picked", "lit"].includes(now())}
             disabled={!live()}
             onPress={() => link.press!(part(own.s, own.i))}
             class="absolute"
-            style={{ ...box(), borderRadius: t.radius.control }}
-            hoverStyle={{ backgroundColor: tint("hover") }}
-            focusVisibleStyle={{ boxShadow: ring() }}
+            style={box()}
           />
         </If>
         <If when={["right", "wrong", "missed"].includes(now())}>

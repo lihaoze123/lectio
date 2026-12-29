@@ -1,9 +1,8 @@
 // Up to three columns of words always fit, more only where no cell has to break badly. A wider table is either looked up, one row at
 // a time, or compared across, and only the author knows which.
 import { Scroll, Text, View, fontScale, signal, type ScrollRef, type TextStyle, type ViewStyle } from "nsh";
-import { compact, ink, ring, t, tint, tool } from "../../src/ui/design/theme";
+import { compact, ink, ring, t, tint, tool, scaled } from "../../src/ui/design/theme";
 import { Note } from "../../src/ui/design/type";
-import { scaled } from "../primitives/kit";
 import { Part, pieces, slot, type Link } from "../compose/link";
 
 export type Column = { id: string; name: string; number?: boolean };

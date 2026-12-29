@@ -1,7 +1,8 @@
 import { Text, View, signal } from "nsh";
 import { wave } from "../../src/ui/design/motion";
-import { compact, ink, t, tint, tool } from "../../src/ui/design/theme";
-import { Bench, Piece, scaled, useTask, type Box } from "./kit";
+import { compact, ink, t, tint, tool, scaled } from "../../src/ui/design/theme";
+import { Bench, useTask } from "./kit";
+import { Piece, type Box } from "../../src/ui/design/piece";
 
 const words = ["页内偏移", "×", "页框号", "+", "虚拟页号", "页大小"];
 const answer = [2, 1, 5, 3, 0];

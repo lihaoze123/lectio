@@ -1,6 +1,6 @@
 import { Text, View, signal, windowSize, type JSX } from "nsh";
 import { Action } from "../src/ui/design/button";
-import { Modes } from "../src/ui/design/samples";
+import { Segmented } from "../src/ui/design/segmented";
 import { SymbolIcon, type SymbolName } from "../src/ui/design/symbols";
 import { Heading, Note, Section } from "../src/ui/design/type";
 import { isSmall, ink, roomy, stageCorner, stageInset, stageOutset, t, tint } from "../src/ui/design/theme";
@@ -234,7 +234,7 @@ export function Skeleton() {
           按同一比例缩小的示意图。当前窗口宽 {Math.round(windowSize().width)}，按“{windows[now()].name}”排版。
         </Note>
         <View class="flex-row flex-wrap" style={{ gap: t.gap.intro }}>
-          <Modes
+          <Segmented
             id="skeleton-page"
             label="页面"
             labels={["学习", "知识点"]}
@@ -244,7 +244,7 @@ export function Skeleton() {
               restore();
             }}
           />
-          <Modes
+          <Segmented
             id="skeleton-size"
             label="窗口"
             labels={windows.map((w) => w.name)}

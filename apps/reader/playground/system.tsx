@@ -3,7 +3,7 @@
 import { Text, View, signal } from "nsh";
 import { Action } from "../src/ui/design/button";
 import { ChoiceList } from "../src/ui/design/choice";
-import { depth, ink, t, tool } from "../src/ui/design/theme";
+import { depth, ink, t, tool, scaled } from "../src/ui/design/theme";
 import { slidingThumb } from "../src/ui/design/thumb";
 import { Heading, Paragraph, Section } from "../src/ui/design/type";
 import { Touched } from "./compose/blocks";
@@ -16,7 +16,6 @@ import { Node } from "./flow/map";
 import { isPoint } from "./flow/outline";
 import { Pace } from "./pace";
 import { Beats, Comings, Loose, Praise, Stops } from "./motion";
-import { scaled } from "./primitives/kit";
 import { Panel } from "./stage";
 
 const nothing = () => {};

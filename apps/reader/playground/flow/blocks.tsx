@@ -1,12 +1,12 @@
 // A point of the book as the map draws it, small enough to stand among others.
 // Blue with a check is known, a ring to come back to is not, gray was never asked.
 // Read again since, it turns blue, and still waits for its check.
-import { Text, View, createAnimatedValue, inputModality, signal, type JSX } from "nsh";
-import { Button } from "nsh/base";
-import { press, pressing, sprout, wave } from "../../src/ui/design/motion";
+import { Text, View, createAnimatedValue, type JSX } from "nsh";
+import { press, sprout, wave } from "../../src/ui/design/motion";
 import { SymbolIcon, type SymbolName } from "../../src/ui/design/symbols";
-import { compact, ink, mix, ring, solid, t, tint, tool } from "../../src/ui/design/theme";
+import { compact, ink, mix, solid, t, tint } from "../../src/ui/design/theme";
 import { sentence } from "../../src/ui/design/type";
+import { Tap, side } from "../../src/ui/design/tap";
 import type { Flow, Mark } from "./course";
 import type { Point } from "./outline";
 import { Caption } from "./parts";
@@ -16,9 +16,7 @@ const glyph: Record<Mark, SymbolName> = { known: "check", missed: "reset", rerea
 const learnt = (mark: Mark) => mark === "known" || mark === "reread";
 const fill = (mark: Mark) => (learnt(mark) ? solid(1).face : solid("quiet").face);
 const spoken: Record<Mark, string> = { known: "会", missed: "还不会", reread: "还不会", new: "没做过" };
-/** The side of a block that has one color all over. */
-export const side = (color: string, down = false) => "inset 0 -" + (t.pilot.block.edge - (down ? t.pilot.block.sink : 0)) + "px 0 " + color;
-const edge = (mark: Mark, down = false) => side(learnt(mark) ? solid(1).edge : solid("quiet").edge, down);
+const edge = (mark: Mark, down = false) => side("block", learnt(mark) ? solid(1).edge : solid("quiet").edge, down);
 const face = (size: number) => ({
   width: size,
   height: size,
@@ -109,29 +107,25 @@ export function Tile(props: { flow: Flow; point: Point; turn?: Turned; onPress: 
   const mark = () => flow.mark(point.id);
   const note = () =>
     !point.lesson && mark() === "missed" ? "样张没写讲义" : flow.own().said[point.id] === "reread" ? "看过了" : "";
-  const hovered = signal(false);
-  const { down, on, sink } = pressing(() => t.pilot.block.sink);
-  const focused = signal(false);
   const rest = () => fill(mark());
   return (
-    <Button
-      testID={"learn-" + point.id}
-      accessibilityLabel={[point.title, spoken[mark()], note()].filter(Boolean).join("，")}
+    <Tap
+      inner
+      raised="block"
+      id={"learn-" + point.id}
+      label={[point.title, spoken[mark()], note()].filter(Boolean).join("，")}
       onPress={props.onPress}
-      onMouseEnter={() => hovered.set(true)}
-      onMouseLeave={() => hovered.set(false)}
-      {...on}
-      onFocusIn={() => focused.set(true)}
-      onFocusOut={() => focused.set(false)}
       style={{ width: third(), paddingRight: t.space[8], gap: t.space[8] }}
     >
+      {({ hovered, down, sink, edge: around }) => (
+      <>
       <Turn {...(props.turn ?? { index: 0, count: 1, still: true })} alone>
       <View
         class="items-center justify-center"
         style={{
           ...face(node),
           backgroundColor: down() ? mix(rest(), tint("pressed")) : hovered() ? mix(rest(), tint("hover")) : rest(),
-          boxShadow: focused() && inputModality() === "keyboard" ? ring(edge(mark(), down())) : edge(mark(), down()),
+          boxShadow: around(edge(mark(), down())),
           transform: [{ translateY: sink }],
           transitionProperty: "background-color, box-shadow",
           transitionDuration: press(down()),
@@ -146,7 +140,9 @@ export function Tile(props: { flow: Flow; point: Point; turn?: Turned; onPress: 
           <Caption>{note()}</Caption>
         </If>
       </View>
-    </Button>
+      </>
+      )}
+    </Tap>
   );
 }
 export function Tiles(props: { children: JSX.Element }) {

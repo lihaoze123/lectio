@@ -1,17 +1,17 @@
 // Draws what a lesson in its sandbox asks for. The lesson sends a tree of known
 // components and gets back presses. Answers and verdicts never leave this side.
-import { Text, View, batch, computed, effect, cleanup, inputModality, platform, signal, untracked, type AnimatedNode, type JSX, type Signal, type ViewRef, type ViewStyle } from "nsh";
-import { Slider } from "nsh/base";
+import { Text, View, batch, computed, effect, cleanup, platform, signal, untracked, type AnimatedNode, type JSX, type Signal, type ViewRef, type ViewStyle } from "nsh";
 import { Haptics } from "nsh/mobile";
+import { Range } from "../../src/ui/design/range";
 import { Action, StepActions } from "../../src/ui/design/button";
 import { Disclosure } from "../../src/ui/design/disclosure";
 import { explain, lead, respond, span } from "../../src/ui/design/motion";
-import { Modes } from "../../src/ui/design/samples";
+import { Segmented } from "../../src/ui/design/segmented";
 import { Formulas, Heading, Section } from "../../src/ui/design/type";
-import { depth, ink, ring, t, tint, tool, type Ink } from "../../src/ui/design/theme";
-import { Tray, scaled } from "../primitives/kit";
+import { ink, t, tint, tool, type Ink, scaled } from "../../src/ui/design/theme";
+import { Tray } from "../primitives/kit";
 import { ChoiceList } from "../../src/ui/design/choice";
-import { Draft } from "../primitives/reflect";
+import { Draft } from "../../src/ui/design/field";
 import { behaviours, hold, type Held, type Run } from "./behaviours";
 import "./blocks";
 import "./chart";
@@ -440,7 +440,7 @@ function Draw(props: { node: Live; room: Room }) {
       return <Asked {...props} />;
     case "Choose":
       return (
-        <Modes
+        <Segmented
           id={room.name + "-" + p("name")}
           label={p("label")}
           labels={p("labels")}
@@ -582,7 +582,7 @@ function Draw(props: { node: Live; room: Room }) {
         />
       );
     case "Slider":
-      return <Range {...props} />;
+      return <Amount {...props} />;
     default:
       return <Shown {...props} />;
   }
@@ -846,11 +846,9 @@ function Film(props: { node: Live; room: Room }) {
   return <Nodes of={kids()} room={{ ...room, film: { was: (raw) => turn().was?.get(raw), go: () => turn().go, lit: (raw) => lit().get(raw) } }} />;
 }
 
-function Range(props: { node: Live; room: Room }) {
+function Amount(props: { node: Live; room: Room }) {
   type Held = { label: string; min: number; max: number; step: number; value: number; text?: string; onChange: Call };
   const p = () => props.node.props() as unknown as Held;
-  const thumb = t.space[24];
-  const focused = signal(false);
   return (
     <View>
       <View class="flex-row items-center justify-between" style={{ gap: t.gap.inline }}>
@@ -861,32 +859,17 @@ function Range(props: { node: Live; room: Room }) {
           {p().text ?? String(p().value)}
         </Text>
       </View>
-      <Slider
-        testID={props.room.name + "-slider"}
+      <Range
+        id={props.room.name + "-slider"}
         // The thumb reads out its bare number, whatever accessibilityValue says.
-        accessibilityLabel={p().text ? p().label + "，" + p().text : p().label}
+        label={p().text ? p().label + "，" + p().text : p().label}
         min={p().min}
         max={p().max}
         step={p().step}
         value={p().value}
-        onChange={(e) => {
-          if (typeof e.value === "number" && e.value !== untracked(p).value) props.room.send(p().onChange, e.value);
+        change={(to) => {
+          if (to !== untracked(p).value) props.room.send(p().onChange, to);
         }}
-        trackClass="w-full justify-center"
-        trackStyle={{ height: t.hit.touch, paddingHorizontal: thumb / 2, cursor: "pointer" }}
-        indicatorStyle={{ height: t.space[4], borderRadius: t.radius.small, backgroundColor: tint("divider") }}
-        thumbStyle={{
-          width: thumb,
-          height: thumb,
-          borderRadius: thumb / 2,
-          backgroundColor: tint("thumb"),
-          boxShadow: focused() && inputModality() === "keyboard" ? ring("0 0 0 " + t.optical.step + "px " + ink("outline") + ", " + depth("rest")) : "0 0 0 " + t.optical.step + "px " + ink("outline") + ", " + depth("rest"),
-          cursor: "grab",
-        }}
-        // The thumb takes the focus, so the ring goes there.
-        onFocusIn={() => focused.set(true)}
-        onFocusOut={() => focused.set(false)}
-        style={{ height: t.hit.touch, borderRadius: t.radius.control, borderCurve: "continuous" }}
       />
     </View>
   );

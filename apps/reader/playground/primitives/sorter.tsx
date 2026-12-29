@@ -1,9 +1,11 @@
 import { Text, View, signal, type Signal, type ViewRef } from "nsh";
-import { Button } from "nsh/base";
-import { respond, wave } from "../../src/ui/design/motion";
+import { Tap } from "../../src/ui/design/tap";
+import { wave } from "../../src/ui/design/motion";
 import type { Hue } from "../../src/ui/design/block";
-import { ink, over as tone, ring, t, tint, tool } from "../../src/ui/design/theme";
-import { Bench, Piece, inside, scaled, tall, useTask, type Box, type Verdict } from "./kit";
+import { ink, over as tone, t, tint, tool, scaled } from "../../src/ui/design/theme";
+import { Bench, inside, useTask } from "./kit";
+import { Piece, tall, type Box } from "../../src/ui/design/piece";
+import { type Verdict } from "../../src/ui/design/option";
 
 type Item = { label: string; answer: number | null; hue?: Hue };
 type Spec = {
@@ -159,9 +161,9 @@ export function SortBoard(props: {
         />
       ))}
       {spec.bins.map((name, i) => (
-        <Button
-          testID={spec.id + "-bin-" + i}
-          accessibilityLabel={
+        <Tap
+          id={spec.id + "-bin-" + i}
+          label={
             name +
             "，" +
             (members(i).length
@@ -170,6 +172,9 @@ export function SortBoard(props: {
           }
           disabled={props.locked() || held() === null}
           onPress={() => choose(i)}
+          rest={over() === i ? tone("experiment", "well", "hover") : tone("experiment", "well")}
+          line={rim(i)}
+          corner={t.radius.panel}
           class="absolute"
           style={{
             left: bin(i).x,
@@ -178,16 +183,7 @@ export function SortBoard(props: {
             height: bin(i).h,
             paddingTop: t.space[8],
             paddingHorizontal: t.space[12],
-            borderRadius: t.radius.panel,
-            borderCurve: "continuous",
-            backgroundColor: over() === i ? tone("experiment", "well", "hover") : tint("well"),
-            boxShadow: rim(i),
-            transitionProperty: "background-color",
-            transitionDuration: respond(),
           }}
-          hoverStyle={{ backgroundColor: held() !== null ? tone("experiment", "well", "hover") : tint("well") }}
-          activeStyle={{ backgroundColor: tone("experiment", "well", "pressed") }}
-          focusVisibleStyle={{ boxShadow: ring(rim(i)) }}
         >
           <Text
             style={{
@@ -198,7 +194,7 @@ export function SortBoard(props: {
           >
             {name}
           </Text>
-        </Button>
+        </Tap>
       ))}
       {spec.items.map((item, id) => (
         <Piece
