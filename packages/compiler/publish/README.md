@@ -7,7 +7,7 @@
 ## 开始
 
 ```sh
-npm create @lectio@beta my-book
+npm create @lectio/textbook@beta my-book
 ```
 
 会建好一个能直接预览的项目，里面有一节可以照着改的讲义。在已有的项目里运行，就只加一本书。

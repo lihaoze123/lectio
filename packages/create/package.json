@@ -1,7 +1,7 @@
 {
-  "name": "@lectio/create",
+  "name": "@lectio/create-textbook",
   "private": true,
-  "description": "新建一个 Lectio 讲义项目：npm create @lectio@beta。测试版",
+  "description": "新建一个 Lectio 讲义项目：npm create @lectio/textbook@beta。测试版",
   "type": "module",
   "bin": "index.js",
   "files": ["index.js", "book", "project"],

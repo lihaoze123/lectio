@@ -19,7 +19,7 @@ Skill / 编辑器 / 未来 MCP
 | crates/protocol | 可移植数据结构、版本与引用校验，不引入 UI、磁盘或模型 |
 | crates/cli | 命令、诊断、退出码，调用共享校验，不在 CLI 重写学习规则 |
 | packages/compiler | 把标准 MDX 讲义编译成程序和清单，讲义用的 SDK 在 `sdk/`。Node 只存在于开发侧 |
-| packages/create | `npm create @lectio@beta`，给作者新建讲义项目 |
+| packages/create | `npm create @lectio/textbook@beta`，给作者新建讲义项目 |
 | crates/lesson-vm | 运行编译后讲义的沙盒。一份讲义一个线程和一个解释器，只吃进程序和事件，吐出核对过的界面树。只有 Playground 在用 |
 | crates/notation | 把 TeX 公式排成图形。正式阅读器在运行时用，讲义编译器在构建时经 `lectio-notation` 命令用 |
 | crates/press | 命令 `lectio-press`，打包新的 `.lectio`，再从它导出网页和 PDF。正式的 `lectio` 命令没有改 |

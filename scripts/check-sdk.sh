@@ -13,7 +13,7 @@ version=$(node -p 'require("./target/sdk/sdk/package.json").version')
 path=$(dirname "$(readlink -f "$(command -v env)")"):$(dirname "$(readlink -f "$(command -v bash)")"):$(dirname "$(command -v npm)")
 clean() { env -i HOME="$trial/home" PATH="$trial/app/node_modules/.bin:$path" "$@"; }
 cd "$trial"
-create() { clean npm exec --yes --package="$trial/pkg/lectio-create-$version.tgz" -- create "$1" </dev/null >/dev/null; }
+create() { clean npm exec --yes --package="$trial/pkg/lectio-create-textbook-$version.tgz" -- create-textbook "$1" </dev/null >/dev/null; }
 create app
 cd app
 # Not the published ones, the ones just built.

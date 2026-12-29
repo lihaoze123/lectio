@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// npm create @lectio@beta my-book
+// npm create @lectio/textbook@beta my-book
 // A project with one book in it. Inside a project that is there already, only the book.
 import { randomBytes } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -12,7 +12,7 @@ const stop = (why) => {
 };
 const { version } = JSON.parse(readFileSync(join(import.meta.dirname, "package.json"), "utf8"));
 const args = process.argv.slice(2);
-if (args.length > 1 || args[0]?.startsWith("-")) stop("用法：npm create @lectio@beta 文件夹");
+if (args.length > 1 || args[0]?.startsWith("-")) stop("用法：npm create @lectio/textbook@beta 文件夹");
 
 const asks = process.stdin.isTTY && process.stdout.isTTY ? createInterface({ input: process.stdin, output: process.stdout }) : undefined;
 // Ctrl+C and Ctrl+D.
