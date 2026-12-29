@@ -441,6 +441,7 @@ export const tokens = {
         "lively": 0.25
       },
       "trial": {
+        "over": 8,
         "small": {
           "stiffness": 1400,
           "ratio": 0.9

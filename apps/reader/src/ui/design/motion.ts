@@ -17,10 +17,16 @@ const ms = (duration: number) => (reduced() ? 0 : duration * pace());
 // On trial: what moves springs, quick to start and slow to stop, instead of running for
 // a fixed time. The playground can change between the two. Never saved.
 export const springy = signal(false);
+/** A spring goes too far by a share of the way it came. Over a long one that is a lot, so it is damped more. */
+function tamed(ratio: number, far: number) {
+  const least = Math.log(Math.max(1, Math.abs(far) / m.trial.over));
+  return Math.max(ratio, least / Math.hypot(Math.PI, least));
+}
 type Kind = "small" | "medium" | "large" | "land";
 /** Time stretched by n divides stiffness by n² and damping by n, keeping the shape. */
-const physics = (kind: Kind) => {
-  const { stiffness, ratio } = m.trial[kind];
+const physics = (kind: Kind, far = 0) => {
+  const { stiffness } = m.trial[kind];
+  const ratio = tamed(m.trial[kind].ratio, far);
   return { stiffness: stiffness / pace() ** 2, damping: (2 * ratio * Math.sqrt(stiffness)) / pace() };
 };
 const bounce = (kind: "soft" | "lively") => (springy() ? m.trial : m.bounce)[kind];
@@ -92,9 +98,9 @@ export async function glide(value: AnimatedValue, to: number, size: "small" | "m
 }
 
 /** For the playground: how it was and how it could be, side by side. */
-export function race(was: AnimatedValue, now: AnimatedValue, to: number, kind: Kind) {
+export function race(was: AnimatedValue, now: AnimatedValue, to: number, far: number, kind: Kind) {
   if (reduced()) return [was, now].forEach((value) => value.set(to));
-  void now.spring(to, physics(kind));
+  void now.spring(to, physics(kind, far));
   if (kind !== "land") return void was.timing(to, travel());
   void was.spring(to, { stiffness: m.settle.stiffness / pace() ** 2, damping: m.settle.damping / pace() });
 }
@@ -108,8 +114,9 @@ export function rearrange() {
 }
 
 // 落定: what the reader did has come to its result. Dragged and let go, it overshoots a little.
-export function settle(value: AnimatedValue, to: number) {
-  if (springy()) return value.spring(to, physics("land"));
+/** `far` is how far away it was let go. */
+export function settle(value: AnimatedValue, to: number, far: number) {
+  if (springy()) return value.spring(to, physics("land", far));
   return value.spring(to, {
     stiffness: m.settle.stiffness / pace() ** 2,
     damping: m.settle.damping / pace(),
@@ -259,10 +266,10 @@ export const act = { come: m.teach.come, push: m.teach.push, hop: m.teach.hop, s
 /** From 0 to 1 while the clock goes from one place to another. `even`: the curve is in the places already. */
 export const span = (clock: AnimatedValue, begins: number, ends: number, even = false) =>
   clock.interpolate({ inputRange: [begins, ends], outputRange: [0, 1], ...(even ? {} : { easing: turning() }) });
-/** How far a spring has come after `time`, when it takes about `lasts` to get there. */
-export function sprung(time: number, lasts: number, how: "soft" | "lively") {
+/** How far a spring has come after `time`, when it takes about `lasts` to get there. `far` is the whole way. */
+export function sprung(time: number, lasts: number, how: "soft" | "lively", far = 0) {
   if (time <= 0) return 0;
-  const damp = 1 - bounce(how);
+  const damp = springy() ? tamed(1 - bounce(how), far) : 1 - bounce(how);
   const [w, k] = [(2 * Math.PI) / lasts, Math.sqrt(1 - damp * damp)];
   return 1 - Math.exp(-damp * w * time) * (Math.cos(k * w * time) + (damp / k) * Math.sin(k * w * time));
 }

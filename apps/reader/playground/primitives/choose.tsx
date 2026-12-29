@@ -14,11 +14,12 @@ export function Judge() {
   const lifted = signal(false);
   const reach = t.space[48];
   const right = 1;
+  let pushed = 0;
   const home = () => {
     lifted.set(false);
     aim.set(-1);
     if (reduced()) x.set(0);
-    else void settle(x, 0);
+    else void settle(x, 0, pushed);
   };
   // The sentence itself can be pushed to the side of its answer.
   const pan = PanResponder.create({
@@ -29,6 +30,7 @@ export function Judge() {
       void x.stop();
     },
     onPanResponderMove: (_, g) => {
+      pushed = g.dx;
       x.set(g.dx);
       aim.set(g.dx <= -reach ? 0 : g.dx >= reach ? 1 : -1);
     },

@@ -104,10 +104,10 @@ export function LinkBoard(props: {
     return i < 0 ? null : i;
   };
   // A line the reader let go settles. One drawn by two presses just runs across.
-  const arrive = (end: { x: number; y: number }, dropped: boolean) =>
+  const arrive = (end: { x: number; y: number }, drop?: { x: number; y: number }) =>
     Promise.all(
-      dropped
-        ? [settle(tipX, end.x), settle(tipY, end.y)]
+      drop
+        ? [settle(tipX, end.x, end.x - drop.x), settle(tipY, end.y, end.y - drop.y)]
         : [glide(tipX, end.x, "medium"), glide(tipY, end.y, "medium")],
     );
   function land(from: number, to: number, drop?: { x: number; y: number }) {
@@ -122,7 +122,7 @@ export function LinkBoard(props: {
     tipX.set(drop?.x ?? start.x);
     tipY.set(drop?.y ?? start.y);
     newest.set(from);
-    void arrive(end, !!drop).then((done) => {
+    void arrive(end, drop).then((done) => {
       if (done.every((d) => d.finished) && newest() === from) newest.set(null);
     });
   }
@@ -186,13 +186,13 @@ export function LinkBoard(props: {
     return i < 0 ? null : i;
   };
   // Drawn from the right, the loose end is the tail. The arrow stays put.
-  function landTail(from: number, to: number, dropped: boolean) {
+  function landTail(from: number, to: number, drop?: { x: number; y: number }) {
     const end = port(leftBox(from), "right");
     connect(from, to);
     newest.set(null);
     if (reduced()) return newestTail.set(null);
     newestTail.set(from);
-    void arrive(end, dropped).then((done) => {
+    void arrive(end, drop).then((done) => {
       if (done.every((d) => d.finished) && newestTail() === from) newestTail.set(null);
     });
   }
@@ -225,7 +225,7 @@ export function LinkBoard(props: {
         const from = leftTarget(p.x, p.y);
         liveRight.set(null);
         aimLeft.set(null);
-        if (from !== null) landTail(from, i, true);
+        if (from !== null) landTail(from, i, p);
       },
       onPanResponderTerminate: () => {
         liveRight.set(null);
@@ -245,7 +245,7 @@ export function LinkBoard(props: {
           const start = port(rightBox(to), "left");
           tipX.set(start.x);
           tipY.set(start.y);
-          landTail(i, to, false);
+          landTail(i, to);
         }
       } else held.set(held() === i ? null : i);
       return;

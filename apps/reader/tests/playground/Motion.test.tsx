@@ -1,5 +1,5 @@
 import { expect, open, test } from "nsh/test";
-import { hurried, replacement, slowMotion, teaching, wave } from "../../src/ui/design/motion";
+import { hurried, replacement, slowMotion, springy, sprung, teaching, wave } from "../../src/ui/design/motion";
 import { installDesign } from "../../src/ui/design/theme";
 
 test("换页三拍在 300 ms 内收完，连点压到 100 ms，正式阅读器保持原时长", () => {
@@ -88,4 +88,16 @@ test("换成新的动效后，滑块、落下、答对和学完一个都走得�
     await app.press("lively-check");
     await app.press("lively-finish");
   }
+});
+
+test("弹簧从多远的地方来，冲过头都不超过 8", () => {
+  installDesign({ pilot: true });
+  springy.set(true);
+  for (const far of [40, 160, 640, 1600]) {
+    let most = 0;
+    for (let time = 0; time < 1200; time += 4) most = Math.max(most, (sprung(time, 460, "lively", far) - 1) * far);
+    expect(most > 1 && most <= 8.01).toBe(true);
+  }
+  springy.set(false);
+  installDesign();
 });

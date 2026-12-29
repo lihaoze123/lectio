@@ -38,7 +38,7 @@ export function course(before: readonly string[], after: readonly string[], abou
     const [i, j] = [before.indexOf(id), after.indexOf(id)];
     if (i < 0 && j < 0) return away;
     if (i < 0) {
-      const k = sprung(time - enters, act.push, "lively");
+      const k = sprung(time - enters, act.push, "lively", (j + 1) * t.space[48]);
       return { ...at(j * k), side: 1 - k, up: mix(0.3, 0, sprung(time, act.come, "lively")), seen: part(time, 0, act.come / 3) };
     }
     if (j < 0) {

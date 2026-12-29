@@ -97,7 +97,7 @@ function Race() {
       {(width) => {
         const go = () => {
           there.set(!there());
-          race(was, now, there() ? width() - thing() : 0, lane().size);
+          race(was, now, there() ? width() - thing() : 0, width() - thing(), lane().size);
         };
         return (
           <>

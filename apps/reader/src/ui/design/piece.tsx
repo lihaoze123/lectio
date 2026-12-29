@@ -74,8 +74,8 @@ export function Piece(props: PieceProps) {
     } else if (moved || suppress) {
       // Only the one just let go may overshoot. The others make room and stop.
       if (suppress) {
-        void settle(x, box.x);
-        void settle(y, box.y);
+        void settle(x, box.x, from.x + travelled.x - box.x);
+        void settle(y, box.y, from.y + travelled.y - box.y);
       } else {
         void glide(x, box.x, "medium");
         void glide(y, box.y, "medium");
