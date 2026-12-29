@@ -154,3 +154,41 @@ export const menuSurface = (origin: string) => ({
       }
     : {}),
 });
+
+// 演: a step of a demonstration, acted out on one clock, so that it can be held
+// anywhere and run backwards. Times are in ms at the author's own pace.
+export const act = { come: m.teach.come, push: m.teach.push, hop: m.teach.hop, stagger: m.teach.stagger };
+/** How far a spring has come after `time`, when it takes about `lasts` to get there. */
+export function sprung(time: number, lasts: number, bounce: "soft" | "lively") {
+  if (time <= 0) return 0;
+  const damp = 1 - m.bounce[bounce];
+  const [w, k] = [(2 * Math.PI) / lasts, Math.sqrt(1 - damp * damp)];
+  return 1 - Math.exp(-damp * w * time) * (Math.cos(k * w * time) + (damp / k) * Math.sin(k * w * time));
+}
+/** By then nobody sees it move any more. */
+export const rests = (lasts: number) => lasts * 1.2;
+/** Runs the clock evenly. The curves are in what follows it. */
+export const run = (duration: number) => ({ duration: duration / tempo() * pace(), easing: "linear" as const });
+/** What was still going on when the reader pressed again is brought to its end. */
+export const wind = () => ({ duration: ms(t.motion.pressIn), easing });
+/** After its words a step rests this long before the next one. */
+export const pause = () => 900 / tempo();
+// 应: what the finger touched answers. Down at once, and back with a little bounce.
+export const spring = (bounce: "soft" | "lively") => {
+  const w = (2 * Math.PI) / (m.teach.hop * pace());
+  return { stiffness: w * w * 1e6, damping: 2 * (1 - m.bounce[bounce]) * w * 1e3 };
+};
+/** Pushed in by `depth` while it is held. */
+export function push(value: AnimatedValue, down: boolean, depth: number) {
+  if (reduced()) value.set(down ? depth : 0);
+  else if (down) void value.timing(depth, { duration: press(true), easing });
+  else void value.spring(0, spring("lively"));
+}
+/** One small jump, for what turned out right. */
+export function hop(value: AnimatedValue, height: number, delay = 0) {
+  if (reduced()) return;
+  const up = m.teach.hop * 0.4 * pace();
+  setTimeout(() => void value.timing(-height, { duration: up, easing }).then(({ finished }) => {
+    if (finished) void value.spring(0, spring("lively"));
+  }), delay);
+}

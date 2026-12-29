@@ -435,6 +435,10 @@ export const tokens = {
         "rest": 100
       },
       "place": 180,
+      "bounce": {
+        "soft": 0.15,
+        "lively": 0.25
+      },
       "settle": {
         "stiffness": 520,
         "damping": 32
@@ -448,6 +452,10 @@ export const tokens = {
         "shiftAt": 60,
         "arriveAt": 140,
         "beat": 160,
+        "come": 320,
+        "push": 460,
+        "hop": 420,
+        "stagger": 40,
         "wave": 40
       },
       "enter": {
@@ -478,6 +486,75 @@ export const tokens = {
         "compact": 16
       },
       "end": 64
+    },
+    "block": {
+      "edge": 4,
+      "sink": 3,
+      "hop": 12,
+      "light": {
+        "plain": {
+          "face": "#FFFFFF",
+          "edge": "#D6D6D3",
+          "ink": "#1C1C1E"
+        },
+        1: {
+          "face": "#CBDDFA",
+          "edge": "#9ABAEC",
+          "ink": "#234A82"
+        },
+        2: {
+          "face": "#E4D6F7",
+          "edge": "#C1A8E3",
+          "ink": "#573C7C"
+        },
+        3: {
+          "face": "#C5E9DD",
+          "edge": "#8ECAB7",
+          "ink": "#1B5446"
+        },
+        4: {
+          "face": "#FBE0AE",
+          "edge": "#E2B869",
+          "ink": "#74420F"
+        },
+        5: {
+          "face": "#FAD3D0",
+          "edge": "#E6A5A1",
+          "ink": "#85323D"
+        }
+      },
+      "dark": {
+        "plain": {
+          "face": "#48484C",
+          "edge": "#2F2F33",
+          "ink": "#F5F5F6"
+        },
+        1: {
+          "face": "#34507C",
+          "edge": "#1F3352",
+          "ink": "#D3E2FF"
+        },
+        2: {
+          "face": "#523F6B",
+          "edge": "#352846",
+          "ink": "#E6D5FB"
+        },
+        3: {
+          "face": "#28574B",
+          "edge": "#18382F",
+          "ink": "#BEEBDC"
+        },
+        4: {
+          "face": "#6A5026",
+          "edge": "#443215",
+          "ink": "#FBE0AE"
+        },
+        5: {
+          "face": "#6C3D45",
+          "edge": "#45262C",
+          "ink": "#FCD0D2"
+        }
+      }
     },
     "frost": {
       "blur": 20
