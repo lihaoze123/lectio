@@ -714,7 +714,7 @@ function Asked(props: { node: Live; room: Room }) {
 }
 
 // A right answer is felt as well, once, when it is checked.
-function felt(run: { checked: () => boolean; passed: () => boolean }) {
+export function felt(run: { checked: () => boolean; passed: () => boolean }) {
   let was = untracked(run.checked);
   effect(() => {
     const now = run.checked();

@@ -160,7 +160,7 @@ register<BlocksThing>("blocks", {
 });
 
 /** One that can be pressed, picked and judged. */
-function Touched(props: { id: string; item: Item; link: Link; size: number; hue: Parameters<typeof Block>[0]["hue"] }) {
+export function Touched(props: { id: string; item: Item; link: Link; size: number; hue: Parameters<typeof Block>[0]["hue"] }) {
   const { item, link } = props;
   const look = () => link.look(item.id);
   const live = () => !!link.press && (link.takes?.(item.id) ?? true);

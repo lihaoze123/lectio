@@ -1,10 +1,10 @@
-import { Text, View, keymap, platform, reduceMotion, signal } from "nsh";
+import { Text, View, keymap, platform, signal } from "nsh";
 import { Action, StepActions } from "../src/ui/design/button";
-import { Modes } from "../src/ui/design/samples";
 import { Heading, Note, Paragraph, Section } from "../src/ui/design/type";
-import { chosen, compact, digit, ink, quietMotion, reduced, stageCorner, stageInset, t, type } from "../src/ui/design/theme";
+import { chosen, compact, digit, ink, stageCorner, stageInset, t, type } from "../src/ui/design/theme";
 import { Stage } from "./stage";
-import { slowMotion } from "../src/ui/design/motion";
+import { Pace } from "./pace";
+import { Lively } from "./lively";
 import { MotionKinds } from "./motion";
 import { StateSheet } from "./states";
 import { Checkpoint } from "./practice";
@@ -14,6 +14,9 @@ export function Interactions(props: { page: string; shortcuts: boolean }) {
     <View style={{ gap: t.gap.section }}>
       <If when={props.page === "actions"}>
         <Actions shortcuts={props.shortcuts} />
+      </If>
+      <If when={props.page === "lively"}>
+        <Lively />
       </If>
       <If when={props.page === "choice"}>
         <Choices shortcuts={props.shortcuts} />
@@ -42,33 +45,7 @@ function Actions(props: { shortcuts: boolean }) {
         <StepKeys previous={previous} next={next} reset={reset} />
       </If>
       <Heading title="按钮与动效" label="交互组件" />
-      <View style={{ gap: t.gap.inline }}>
-        <View class="flex-row flex-wrap" style={{ columnGap: t.gap.action, rowGap: t.gap.inline }}>
-          <Modes
-            id="pace"
-            label="播放速度"
-            labels={["正常速度", "放慢 5 倍"]}
-            value={slowMotion() ? 1 : 0}
-            choose={(i) => slowMotion.set(i === 1)}
-          />
-          <Modes
-            id="motion"
-            label="预览动效"
-            labels={["跟随系统", "减少动态"]}
-            value={quietMotion() ? 1 : 0}
-            choose={(i) => quietMotion.set(i === 1)}
-          />
-        </View>
-        <Note>
-          {reduceMotion()
-            ? "系统已开启减少动态，所有结果直接显示。"
-            : reduced()
-              ? "所有结果直接显示，拖动时仍然跟手。"
-              : slowMotion()
-                ? "放慢只用来看清先后，其他样例页也会一起变慢。"
-                : "动效按原因分五类。先试手感，想看细节再放慢。"}
-        </Note>
-      </View>
+      <Pace says="动效按原因分五类。先试手感，想看细节再放慢。" />
       <Stage>
         <View
           testID="step-sample"

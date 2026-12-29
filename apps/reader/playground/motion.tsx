@@ -38,7 +38,7 @@ export function MotionKinds() {
   );
 }
 
-function Panel(props: { id: string; children: (width: () => number) => JSX.Element }) {
+export function Panel(props: { id: string; children: (width: () => number) => JSX.Element }) {
   const width = signal(0);
   const inset = () => stageInset(width());
   return (

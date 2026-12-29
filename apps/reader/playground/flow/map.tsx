@@ -96,7 +96,7 @@ function Link(props: { index: number; gone: boolean; fresh: boolean }) {
   );
 }
 
-function Node(props: {
+export function Node(props: {
   flow: Flow;
   step: Step;
   index: number;
