@@ -283,7 +283,7 @@ export function LessonPage(props: { id: string; reading: Reading; part?: string;
       <Nodes of={nodes()} found={found()} room={{ ...room, first: () => (props.part === undefined ? roots()[0]?.id : undefined) }} />
       <If when={!!broken()}>
         <View testID={props.id + "-broken"} accessibilityLiveRegion="polite" class="flex-row flex-wrap items-center" style={{ gap: t.gap.inline }}>
-          <Text style={{ ...t.type.control, color: ink("error"), flexShrink: 1 }}>{"这份讲义停下了：" + broken()}</Text>
+          <Text style={{ ...t.type.control, color: ink("error"), flexShrink: 1 }}>{"这份讲义出错了：" + broken()}</Text>
           <Action id={props.id + "-restart"} label="重新开始" icon="reset" onPress={props.restart} />
         </View>
       </If>
@@ -701,7 +701,7 @@ export function QuestionPart(props: { id: string; reading: Reading; task: Questi
         <Words name={props.id} run={run} />
       </If>
       <If when={!!broken()}>
-        <Text testID={props.id + "-broken"} style={{ ...t.type.control, color: ink("error") }}>{"这道题停下了：" + broken()}</Text>
+        <Text testID={props.id + "-broken"} style={{ ...t.type.control, color: ink("error") }}>{"这道题出错了：" + broken()}</Text>
       </If>
     </View>
     </Formulas.Provider>

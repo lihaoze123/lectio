@@ -90,7 +90,7 @@ function choosing(one: boolean): Behaviour {
       status: () => {
         if (!checked()) return one ? (chosen().length ? "" : options ? "选一项" : "点一处") : chosen().length ? "已标 " + chosen().length + " 处" : "点一下标上，再点一下去掉";
         // Several wrong at once: speak about the one touched first.
-        return (right() ? task.right : (slip(task, chosen()) ?? task.wrong)) ?? (right() ? "对。" : "不对，再想想。");
+        return (right() ? task.right : (slip(task, chosen()) ?? task.wrong)) ?? (right() ? "对。" : "不对。");
       },
       ready: () => filled(task, chosen()),
       dirty: () => !one && chosen().length > 0,
@@ -179,8 +179,8 @@ const fill: Behaviour = (task, _, id, held = hold()) => {
       checked()
         ? all()
           ? (task.right ?? "全对。")
-          : (blanks.length > 1 ? "对了 " + right() + " 处，共 " + blanks.length + " 处。" : "") + (slip(task, given()) ?? task.wrong ?? (blanks.length > 1 ? "" : "不对，再想想。"))
-        : "填好后按回车",
+          : (blanks.length > 1 ? "对了 " + right() + " 处，共 " + blanks.length + " 处。" : "") + (slip(task, given()) ?? task.wrong ?? (blanks.length > 1 ? "" : "不对。"))
+        : "填完再检查",
     ready: () => filled(task, given()),
     dirty: () => given().some((x) => x !== ""),
     checked,
@@ -290,7 +290,7 @@ const moving: Behaviour = (task, _, id, held = hold()) => {
     status: () => {
       if (!checked()) return ways[use]!;
       if (right()) return task.right ?? "全对。";
-      return (use === "assemble" ? "" : "对了 " + count() + " 处，共 " + total + " 处。") + (task.wrong ?? (use === "assemble" ? "不对，再想想。" : ""));
+      return (use === "assemble" ? "" : "对了 " + count() + " 处，共 " + total + " 处。") + (task.wrong ?? (use === "assemble" ? "不对。" : ""));
     },
     ready: () => filled(task, now()),
     dirty: () => !empty(held.given()),

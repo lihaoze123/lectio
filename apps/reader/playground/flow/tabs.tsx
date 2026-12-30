@@ -200,7 +200,7 @@ export function ChapterPage(props: { flow: Flow; index: number }) {
                     <Action
                       id="chapter-start"
                       variant="primary"
-                      label={flow.pending("pass-" + index) ? "接着做" : "整章做一遍"}
+                      label={flow.pending("pass-" + index) ? "继续做" : "整章做一遍"}
                       onPress={() => flow.passChapter(index)}
                     />
                     <If when={!!next}>
@@ -223,8 +223,8 @@ export function ChapterPage(props: { flow: Flow; index: number }) {
                     <Action
                       id={"pass-" + section.id}
                       snug
-                      label={flow.pending("pass-" + section.id) ? "接着做" : "只做这节"}
-                      accessibilityLabel={(flow.pending("pass-" + section.id) ? "接着做 " : "只做 ") + section.title}
+                      label={flow.pending("pass-" + section.id) ? "继续做" : "只做这节"}
+                      accessibilityLabel={(flow.pending("pass-" + section.id) ? "继续做 " : "只做 ") + section.title}
                       onPress={() => flow.passSection(section)}
                     />
                   </View>

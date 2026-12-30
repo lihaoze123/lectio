@@ -145,7 +145,7 @@ function Asking(props: { flow: Flow }) {
                         {sentence(task.label)}
                       </Text>
                       <If when={isTold(quiz)}>
-                        <Caption>可以写下来，也可以在心里说一遍。</Caption>
+                        <Caption>写下来，或在心里说一遍。</Caption>
                       </If>
                     </View>
                     <Body id="ask" quiz={quiz} held={held} />
@@ -321,7 +321,7 @@ export function onward(flow: Flow, points: Point[], list: Route, back: Route | u
   const lessons = points.filter((p) => p.lesson);
   const trail = { points: lessons.map((p) => p.id), back: list };
   const unread = lessons.find((p) => flow.own().said[p.id] === "unknown");
-  if (unread) return { label: unread !== lessons[0] ? (chapter ? "接着学不会的" : "接着学") : chapter ? "先学不会的" : "从这些学起", later: "先不学", go: () => flow.open(unread, trail) };
+  if (unread) return { label: unread !== lessons[0] ? (chapter ? "继续学不会的" : "继续学") : chapter ? "先学不会的" : "从这些学起", later: "先不学", go: () => flow.open(unread, trail) };
   if (!points.length) return undefined;
   return { label: chapter ? "再做不会的" : points.length > 1 ? "再做这几个" : "再做一题", later: "先不做", go: () => flow.retest(points, back) };
 }

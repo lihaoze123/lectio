@@ -62,11 +62,11 @@ export function SearchBox(props: {
         <If
           when={pilot()}
           else={
-            <Action id={props.id + "-clear"} iconOnly icon="close" label="清空搜索" onPress={() => props.change("")} />
+            <Action id={props.id + "-clear"} iconOnly icon="close" label="清空" onPress={() => props.change("")} />
           }
         >
           {/* Smaller than the box it sits in, with the same room on three sides. A finger may land around it. */}
-          <IconTap id={props.id + "-clear"} name="close" label="清空搜索" size={t.space[32]} reach={t.space[8]} small onPress={() => props.change("")} />
+          <IconTap id={props.id + "-clear"} name="close" label="清空" size={t.space[32]} reach={t.space[8]} small onPress={() => props.change("")} />
         </If>
       </If>
     </View>

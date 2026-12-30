@@ -133,7 +133,7 @@ function measure(root: string) {
   const slides = (e: Element | null): boolean => !!e && e !== page && (/auto|scroll/.test(getComputedStyle(e).overflowX) || slides(e.parentElement));
   for (const { at, text, x, right } of inks(page))
     if ((right > innerWidth + 1 || x < -1) && !slides(at)) say(at, "“" + text.slice(0, 20) + "” 伸出了屏幕");
-  for (const e of all(page, '[data-testid$="-broken"]')) say(e, "讲义停下了：" + e.textContent);
+  for (const e of all(page, '[data-testid$="-broken"]')) say(e, "讲义出错了：" + e.textContent);
   return odd;
 }
 // A board that is worked with has to be seen whole. What it says on top may be scrolled away.

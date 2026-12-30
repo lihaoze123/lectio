@@ -27,7 +27,7 @@ export function Neighbours(props: { flow: Flow; point: Point; trail?: Trail; clo
           title={step.title}
           selected={step.id === point.id}
           right={
-            !written(step) ? "样张没写" : flow.again(step) ? (flow.again(step) === "reread" ? "再做一题" : "要再看") : flow.owed(step).length ? flow.owed(step).length + " 题不会" : flow.isDone(step) ? "学完了" : undefined
+            !written(step) ? "样张没写" : flow.again(step) ? (flow.again(step) === "reread" ? "再做一题" : "还不会") : flow.owed(step).length ? flow.owed(step).length + " 题不会" : flow.isDone(step) ? "学完了" : undefined
           }
           onPress={() => {
             props.close?.();
@@ -60,8 +60,8 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
   });
 
   const after = flow.following(point, trail);
-  const home = trail ? "返回清单" : found ? "返回查找" : "返回地图";
-  const onward = !after ? (trail ? "看完了，回清单" : "学完了，回地图") : after.kind === "drill" ? "做小节练习" : "下一个：" + after.title;
+  const home = trail ? "返回" : found ? "返回查找" : "返回地图";
+  const onward = !after ? (trail ? "看完了" : "学完了，回地图") : after.kind === "drill" ? "做小节练习" : "下一个：" + after.title;
   // The set at the end of a section can wait. Nobody asks why.
   const later = () => batch(() => { flow.finish(point.id); flow.skip(after!); flow.home(); });
   const keepPlace = () => {
@@ -77,7 +77,7 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
   // The tools are there from the first line on. Only who has been at the end has read it.
   let read = false;
   const leaf = () => flow.leavePoint(point, trail, read || ended());
-  const short = !after ? (trail ? "回清单" : "回地图") : after.kind === "drill" ? "做练习" : "下一个";
+  const short = !after ? (trail ? "看完了" : "回地图") : after.kind === "drill" ? "做练习" : "下一个";
   // The tools step aside for the one who reads on. At the end they are there with the way on.
   const away = signal(false);
   const reading = tide(away, (v) => away.set(v));

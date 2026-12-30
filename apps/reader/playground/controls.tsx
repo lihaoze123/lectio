@@ -166,7 +166,7 @@ export function Controls() {
       </Panel>
       <Ask
         open={ask()}
-        question={{ title: "移除《操作系统》？", body: "学习记录会留着，以后重新导入可以接着学。", act: "移除", also: { title: "同时清除学习记录", warning: "进度和做题记录都会清空，不能恢复。" } }}
+        question={{ title: "移除《操作系统》？", body: "学习记录会留着，以后重新导入可以继续学。", act: "移除", also: { title: "同时清除学习记录", warning: "进度和做题记录都会清空，不能恢复。" } }}
         close={() => ask.set(false)}
       />
     </View>

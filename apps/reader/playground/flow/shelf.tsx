@@ -241,7 +241,7 @@ export function ShelfTab(props: { flow: Flow; exit?: () => void }) {
         run: () =>
           ask({
             title: "移除《" + book.title + "》？",
-            body: begun(book) ? "学习记录会留着，再导入就能接着学。" : "以后想学，可以再导入。",
+            body: begun(book) ? "学习记录会留着，再导入就能继续学。" : "以后想学，可以再导入。",
             act: "移除",
             also: begun(book) ? { title: "同时清除学习记录", warning: lost } : undefined,
             run: (also) => {

@@ -60,7 +60,7 @@ export function Fill() {
           ? passed()
             ? "全对。2 × 4096 + 13 = 8205。"
             : "对了 " + score() + " 处。用 8205 除以 4096，商和余数各是多少？"
-          : "填好后按回车"
+          : "填完再检查"
       }
       ready={ready()}
       checked={checked()}

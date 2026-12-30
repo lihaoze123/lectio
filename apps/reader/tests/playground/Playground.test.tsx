@@ -280,7 +280,7 @@ test("短窗口答错后能对照选择和正确答案，主动展开才滚动�
   expect(app.layout("answer-1")).toEqual(other);
   expect(app.accessibility("answer-0")?.checked).toBe("true");
   expect(app.accessibility("answer-1")?.checked).toBe("false");
-  expect(app.accessibility("answer-0")?.name).toContain("回答错误");
+  expect(app.accessibility("answer-0")?.name).toContain("你选的，不对");
   expect(app.shows("answer-0-animated")).toBe(true);
   expect(app.shows("answer-1-static")).toBe(true);
   expect(app.shows("answer-1-animated")).toBe(false);
@@ -315,7 +315,7 @@ test("练习取消不判题，减少动态时保留静态判定和反例", async
   expect(app.shows("answer-why")).toBe(false);
   expect(app.enabled("answer-1")).toBe(true);
   await app.keyboard.press("enter");
-  expect(app.accessibility("answer-0")?.name).toContain("回答错误");
+  expect(app.accessibility("answer-0")?.name).toContain("你选的，不对");
   expect(app.accessibility("answer-1")?.name).toContain("正确答案");
   expect(app.shows("answer-0-animated")).toBe(false);
   expect(app.shows("answer-0-static")).toBe(true);
@@ -527,7 +527,7 @@ test("讲义末题固定给出第 11 步，完成预测后揭示结论，重试�
   await app.press("answer-0");
   expect(app.shows("lecture-finish")).toBe(false);
   await app.press("answer-commit");
-  expect(app.accessibility("answer-0")?.name).toContain("回答错误");
+  expect(app.accessibility("answer-0")?.name).toContain("你选的，不对");
   expect(app.accessibility("answer-1")?.name).toContain("四个页框");
   expect(app.texts("lecture-finish").join("")).toContain("Belady");
   expect(app.texts("fifo-step")).toEqual(["第 7 / 12 步"]);

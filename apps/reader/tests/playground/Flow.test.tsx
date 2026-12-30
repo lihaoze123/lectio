@@ -520,7 +520,7 @@ test("练习首页三块：该复习的、按章做题、题集。没有要复�
     await app.press("result-next");
     await app.waitFor("页号查表，");
     // From a list, and back to it.
-    expect(app.texts("proceed")).toEqual(["看完了，回清单"]);
+    expect(app.texts("proceed")).toEqual(["看完了"]);
     await readOn(app);
     await app.waitFor("看过了");
     await app.press("result-leave");

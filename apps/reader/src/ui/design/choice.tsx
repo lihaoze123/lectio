@@ -152,7 +152,7 @@ export function ChoiceList(props: Props) {
           }}
           testID={props.id + "-" + i}
           accessibilityLabel={
-            marked(i) ? label + "，" + (right(i) ? caption(i) : "你选择了这一项，回答错误") : label
+            marked(i) ? label + "，" + (right(i) ? caption(i) : "你选的，不对") : label
           }
           checked={selected(i)}
           disabled={graded()}

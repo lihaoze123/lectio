@@ -29,15 +29,15 @@ function Offer(props: { flow: Flow; step: Step }) {
   const owed = () => flow.owed(step).length;
   const says = () => {
     if (!written(step)) return "样张里还没写这一个，先看看它在书里的位置。";
-    if (flow.again(step) === "reread") return "看过了，做一道题，看看会没会。";
+    if (flow.again(step) === "reread") return "看过了，再做一题试试。";
     if (isPoint(step)) return step.goal;
     if (owed()) return "还有 " + owed() + " 题不会。";
     return step.questions.length + " 道题";
   };
   const label = () => {
-    if (flow.again(step) === "reread") return "做一道题";
+    if (flow.again(step) === "reread") return "再做一题";
     if (isPoint(step)) return flow.isDone(step) ? "再看一遍" : flow.begun(step) ? "继续学" : "开始学";
-    if (owed()) return "重做不会的 " + owed() + " 题";
+    if (owed()) return "重做这几题";
     return flow.begun(step) ? "继续练习" : flow.isDone(step) ? "再练一次" : "开始练习";
   };
   return (
@@ -111,7 +111,7 @@ export function Node(props: {
   // Finished, but not all of it is known. It says so instead of showing a check.
   const note = () => {
     const again = flow.again(step);
-    if (again) return again === "reread" ? "再做一题" : "要再看";
+    if (again) return again === "reread" ? "再做一题" : "还不会";
     const owed = done() ? flow.owed(step).length : 0;
     return owed ? owed + " 题不会" : "";
   };
