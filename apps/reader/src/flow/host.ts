@@ -28,6 +28,8 @@ type Part = (props: { flow: Flow }) => JSX.Element;
 export type Host = {
   courses: (flow: Flow) => Courses;
   exports?: () => Exports;
+  /** Files that come by themselves: opened from the system, or dropped on the window as addresses. */
+  arrivals?: { listen: (take: (load: () => Promise<Got>) => void) => () => void; at: (address: string) => () => Promise<Got> };
   backups?: (flow: Flow) => Backups;
   Updates?: Part;
   /** The first line of the settings, when there is something to say. */

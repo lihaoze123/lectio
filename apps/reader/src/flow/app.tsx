@@ -1,9 +1,9 @@
 // A lesson from start to finish, on the settled design. One window, one flow:
 // map, lesson, questions, result, map again.
-import { Image, Text, View, keymap, linkedSignal, safeArea, windowSize } from "nsh";
+import { Image, Text, View, cleanup, keymap, linkedSignal, safeArea, signal, windowSize } from "nsh";
 import { Row } from "../ui/design/row";
 import mark from "../ui/mark.svg";
-import { low, Ground, ink, t } from "../ui/design/theme";
+import { low, Ground, ink, t, type } from "../ui/design/theme";
 import { Room } from "../content/stage";
 import type { Flow, Route } from "./course";
 import { Dock, Rail, tabs, tide } from "./dock";
@@ -78,13 +78,35 @@ function Side(props: { flow: Flow; away: boolean }) {
   );
 }
 
+// Files are held over the window.
+function Landing(props: { open: boolean }) {
+  return (
+    <If when={props.open}>
+      <View testID="landing" class="absolute inset-0 items-center justify-center" style={{ pointerEvents: "none", padding: t.space[24] }}>
+        <View class="absolute inset-0" style={{ backgroundColor: ink("canvas"), opacity: 0.88 }} />
+        <View class="absolute" style={{ top: t.space[12], bottom: t.space[12], left: t.space[12], right: t.space[12], borderRadius: t.radius.panel, borderCurve: "continuous", borderWidth: 2, borderColor: ink("action") }} />
+        <Text style={{ ...type().heading, color: ink("title") }}>{tr("flow.bring.drop")}</Text>
+      </View>
+    </If>
+  );
+}
+
 const keyOf = (at: Route) => (at.page === "point" ? "point-" + at.id : at.page === "drill" ? "drill-" + at.round : at.page);
 
 export function Learning(props: { flow: Flow }) {
   const { flow } = props;
   const { Over } = flow.host;
   const page = () => flow.route().page;
-  const { bring, busy, Notice } = importer(flow, flow.switchTo);
+  const { bring, take, busy, Notice } = importer(flow, flow.switchTo);
+  const { arrivals } = flow.host;
+  if (arrivals) cleanup(arrivals.listen(take));
+  const over = signal(false);
+  const drop = (uris: string[]) => {
+    over.set(false);
+    const courses = uris.filter((uri) => uri.toLowerCase().endsWith(".lectio"));
+    // Nothing of it is a course. One is enough to be told so.
+    for (const uri of courses.length ? courses : uris.slice(0, 1)) take(arrivals!.at(uri));
+  };
   const onward = () => (flow.wantsBook() ? bring() : flow.resume());
   const top = () => tabs().some((tab) => tab.id === page());
   const room = () => windowSize().width - beside() - safeArea().left - safeArea().right;
@@ -99,6 +121,9 @@ export function Learning(props: { flow: Flow }) {
     <View
       testID="flow"
       class="flex-1 flex-row"
+      onFileDragEnter={arrivals && (() => over.set(true))}
+      onFileDragLeave={arrivals && (() => over.set(false))}
+      onFileDrop={arrivals && ((e) => drop(e.uris))}
       style={{
         backgroundColor: ink("canvas"),
         paddingLeft: safeArea().left,
@@ -190,6 +215,7 @@ export function Learning(props: { flow: Flow }) {
         </If>
       </View>
       <Notice />
+      <Landing open={over()} />
       {Over ? <Over flow={flow} /> : <></>}
     </View>
   );

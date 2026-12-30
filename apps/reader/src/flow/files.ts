@@ -1,5 +1,6 @@
 // Files, in the windows of the system. A copy of each course that is picked stays with the app.
 import { Picker, platform } from "nsh";
+import { Application } from "nsh/desktop";
 import { Books, Export, Place } from "lesson-native";
 import { dated, readBack, written } from "./backup";
 import { bookFrom } from "./book";
@@ -11,29 +12,36 @@ import { tr } from "../ui/words";
 // As much as crates/book takes. A larger file is not read at all.
 const most = 32 * 1024 * 1024;
 
+async function look(name: string, bytes: Uint8Array): Promise<Got> {
+  try {
+    const book = bookFrom(await Books.open(bytes));
+    if (!book) return { trouble: "broken" };
+    return { book, keep: () => putAway(book, bytes) };
+  } catch (error) {
+    // It says what is wrong in words for the author.
+    console.warn(name + ": " + (error as Error).message);
+    return { trouble: (await Books.trouble(bytes)) as Trouble };
+  }
+}
+const at = (path: string) => async (): Promise<Got> => {
+  // Larger than any course, a folder, or gone by now.
+  const bytes = await Place.read(path, most).catch(() => null);
+  return bytes ? look(path, bytes) : { trouble: "alien" };
+};
+
 export const host: Host = {
   courses: () => ({
     async pick() {
       // Some systems let any file through. What it is shows when it is opened.
       const [picked] = await Picker.pickFiles({ filters: [{ name: "Lectio", extensions: ["lectio"] }], maxSize: most });
       if (!picked) return undefined;
-      return async (): Promise<Got> => {
-        const { file } = picked;
-        // Larger than any course.
-        if (!file) return { trouble: "alien" };
-        const bytes = new Uint8Array(await file.arrayBuffer());
-        try {
-          const book = bookFrom(await Books.open(bytes));
-          if (!book) return { trouble: "broken" };
-          return { book, keep: () => putAway(book, bytes) };
-        } catch (error) {
-          // It says what is wrong in words for the author.
-          console.warn(picked.name + ": " + (error as Error).message);
-          return { trouble: (await Books.trouble(bytes)) as Trouble };
-        }
-      };
+      return async () => (picked.file ? look(picked.name, new Uint8Array(await picked.file.arrayBuffer())) : { trouble: "alien" });
     },
   }),
+  arrivals: {
+    listen: (take) => Application.on("openFiles", ({ paths }) => paths.forEach((path) => take(at(path)))),
+    at: (address) => at(decodeURIComponent(address.replace(/^file:\/\//, ""))),
+  },
   // A phone is for reading. It hands the course on as it is.
   exports: () => ({
     forms: platform.os !== "android" && Export.able() ? ["lectio", "html", "pdf"] : ["lectio"],

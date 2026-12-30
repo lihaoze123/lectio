@@ -207,6 +207,7 @@ flow:
     removeDo: { zh: "移除", en: "Remove" }
     removeAlso: { zh: "同时清除学习记录", en: "Also clear progress" }
   bring:
+    drop: { zh: "松开后导入课程", en: "Drop to import the course" }
     pick: { zh: "选一个文件（样张）", en: "Choose a file (sample)" }
     fileNewer: { zh: "%{title}，新版.lectio", en: "%{title}, newer.lectio" }
     fileSame: { zh: "%{title}，同一版.lectio", en: "%{title}, same.lectio" }
@@ -239,6 +240,7 @@ flow:
     version: { zh: "版本", en: "Version" }
     feedback: { zh: "反馈问题", en: "Report a problem" }
     licenses: { zh: "开源许可", en: "Open source licenses" }
+    all: { zh: "所有项目和许可全文", en: "All projects and full licenses" }
     unopened: { zh: "没能打开浏览器", en: "Couldn’t open the browser" }
     unopenedWhy: { zh: "可以复制网址，到别处打开：%{address}", en: "Copy the address and open it elsewhere: %{address}" }
     copy: { zh: "复制网址", en: "Copy address" }

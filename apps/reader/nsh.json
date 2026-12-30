@@ -3,6 +3,8 @@
   "id": "dev.lectio.reader",
   "version": "0.1.0",
   "build": 1,
+  "singleInstance": true,
+  "fileTypes": [{ "name": "Lectio", "extensions": ["lectio"], "mimeTypes": ["application/x-lectio"] }],
   "window": {
     "title": "Lectio",
     "defaultSize": { "width": 1120, "height": 850 },

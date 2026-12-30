@@ -2,6 +2,7 @@
 import { expect, open, test, type App } from "nsh/test";
 import { Books } from "lesson-native";
 import { bookFrom } from "../../src/flow/book";
+import { lessons } from "../../playground/compose/lessons.generated";
 import { course, zip } from "./pack";
 import { sectionsOf, stepsOf, teaches } from "../../src/flow/outline";
 
@@ -153,4 +154,83 @@ test("移除自带的课，再从文件导回来", async () => {
   give(app, "二分查找.lectio", course(["halving"], { id: "dev.lectio.halving", title: "二分查找" }));
   await app.press("import");
   await app.waitFor("open-dev.lectio.halving");
+});
+
+test("拖进来的课直接打开，一次几门也行；不是课程的说清楚", async () => {
+  const files: Record<string, string> = {
+    "/课 程/一.lectio": await Books.open(course(["paging"], { id: "one", title: "第一门" })),
+    "/课 程/二.lectio": await Books.open(course(["demand"], { id: "two", title: "第二门" })),
+  };
+  // Bytes do not come from a stand-in, so the path goes in their place.
+  const app = await open("../../Reader.tsx", {
+    ...desk,
+    platform: "linux",
+    locale: "zh-CN",
+    reducedMotion: true,
+    modules: {
+      "lesson-native": {
+        "Place.read": async (path: string) => (path in files ? { path } : Promise.reject(Error("gone"))),
+        "Books.open": async ({ path }: { path: string }) => files[path],
+      },
+    },
+  });
+  await app.waitFor("welcome");
+  const uri = (path: string) => "file://" + encodeURI(path);
+  await app.dropFiles("flow", [uri("/x.pdf")]);
+  await app.waitFor("这不是课程文件");
+  await app.press("ask-no");
+  await app.waitUntil(() => !app.shows("ask-no"));
+  await app.dropFiles("flow", ["/x.pdf", ...Object.keys(files)].map(uri));
+  await app.waitFor("learn");
+  expect(app.shows("welcome")).toBe(false);
+  await app.waitUntil(() => app.texts("learn").join("").includes("第二门"));
+  await app.press("tab-shelf");
+  const shelf = app.texts("shelf").join("");
+  expect(shelf).toContain("第一门");
+  expect(shelf).not.toContain("x.pdf");
+});
+
+test("讲义真的停住或打不开：画面留着，能重新开始，原因在里面，照样能去下一个", async () => {
+  const stuck = `
+const { jsx } = require("lectio/jsx-runtime");
+const { Board, Button, Text, useState } = require("lectio");
+const Count = () => {
+  const [n, set] = useState(0);
+  return [
+    jsx(Text, { children: "数到 " + n }),
+    jsx(Button, { onPress: () => set(n + 1), children: "加一" }),
+    jsx(Button, { onPress: () => { for (;;); }, children: "停不下来" }),
+  ];
+};
+module.exports.default = () => [
+  jsx("h2", { children: ${JSON.stringify(lessons.paging.manifest.points![0].under)} }),
+  jsx(Board, { children: [jsx("p", { children: "试一下" }), jsx(Count, {})] }),
+];`;
+  const app = await start(desk);
+  await first(app);
+  give(app, "坏.lectio", course(["paging", "demand"], {}, { paging: stuck, demand: "module.exports.default = () => null.page;" }));
+  await app.press("import-first");
+  await app.waitFor("learn");
+  await app.press("continue");
+  await app.waitFor("加一");
+  await app.press("加一");
+  await app.waitFor("数到 1");
+  await app.press("停不下来");
+  await app.waitFor("paper-broken");
+  await app.waitFor("数到 1");
+  await app.press("paper-reason");
+  expect(app.texts("paper-why").join("").length > 0).toBe(true);
+  await app.press("paper-restart");
+  await app.waitFor("数到 0");
+  expect(app.shows("paper-broken")).toBe(false);
+  // The next lesson does not open at all.
+  await app.press("point-back");
+  await app.waitFor("learn");
+  await app.press("step-" + lessons.demand.manifest.points![0].id);
+  await app.press("bubble-start");
+  await app.waitFor("这份讲义打不开");
+  await app.press("paper-restart");
+  await app.waitFor("这份讲义打不开");
+  await app.press("proceed");
+  await app.waitUntil(() => app.texts().join("").includes(lessons.demand.manifest.points![1].title));
 });

@@ -26,6 +26,7 @@ const troubles = {
 
 // Every place that brings a course in says the same while it waits, and when it is done.
 // `then` is what that place does once the course is there.
+type Load = () => Promise<Got>;
 export function importer(flow: Flow, then?: (book: Book) => void) {
   const question = signal<Question | undefined>(undefined);
   const open = signal(false);
@@ -46,10 +47,23 @@ export function importer(flow: Flow, then?: (book: Book) => void) {
     news.set(undefined);
     choosing = true;
     const load = await pick().finally(() => (choosing = false));
-    if (!load || gone) return;
+    if (load && !gone) await begin(load);
+  };
+  async function begin(load: Load) {
     wait.start();
     const got = await load();
     if (!gone) wait.done(() => read(got));
+  }
+  // Those that came by themselves, one after another: each may have something to ask.
+  const line: Load[] = [];
+  const next = () => {
+    if (wait.on() || choosing || open() || gone) return;
+    const load = line.shift();
+    if (load) void begin(load);
+  };
+  const take = (load: Load) => {
+    line.push(load);
+    next();
   };
   const has = (book: Book) => flow.shelf().some((b) => b.id === book.id);
   async function land(book: Book, says?: string, keep?: () => Promise<boolean>) {
@@ -60,6 +74,7 @@ export function importer(flow: Flow, then?: (book: Book) => void) {
     flow.bring(book);
     news.set(says ? { book, says } : undefined);
     then?.(book);
+    next();
   }
   function trouble(kind: Trouble) {
     const { title, why, next } = troubles[kind];
@@ -82,9 +97,9 @@ export function importer(flow: Flow, then?: (book: Book) => void) {
   const Notice = () => (
     <>
       {List ? <List /> : <></>}
-      <Ask open={open()} question={question()} close={() => open.set(false)} />
+      <Ask open={open()} question={question()} close={() => { open.set(false); next(); }} />
     </>
   );
-  return { fresh, bring, busy: wait.told, tell: (book: Book, says: string) => news.set({ book, says }), newsOf: (book: Book) => (news()?.book.id === book.id ? news()?.says : undefined), hush: () => news.set(undefined), Notice };
+  return { fresh, bring, take, busy: wait.told, tell: (book: Book, says: string) => news.set({ book, says }), newsOf: (book: Book) => (news()?.book.id === book.id ? news()?.says : undefined), hush: () => news.set(undefined), Notice };
 }
 export type Importer = ReturnType<typeof importer>;

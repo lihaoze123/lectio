@@ -44,13 +44,13 @@ export function zip(files: Record<string, string>) {
 
 type About = { id?: string; title?: string; version?: string };
 /** A course of these lessons, one to a section, with the first two questions of each at its end. */
-export function course(names: string[], about: About = {}) {
+export function course(names: string[], about: About = {}, programs: Record<string, string> = {}) {
   const files: Record<string, string> = {};
   const entries = names.map((id, i) => {
     const { program, manifest } = lessons[id];
     const { sdk: _, title = id, pictures: __, ...rest } = manifest;
     const practice = lessons[id + ".practice"];
-    files[`lessons/${id}.js`] = program;
+    files[`lessons/${id}.js`] = programs[id] ?? program;
     files[`handout/${id}.json`] = "[]";
     if (practice) files[`practice/${id}.js`] = practice.program;
     const asked = practice?.manifest.questions.map((q) => q.name) ?? [];

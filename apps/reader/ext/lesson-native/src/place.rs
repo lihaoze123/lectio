@@ -3,7 +3,7 @@
 use nsh_core::prelude::{blocking, module};
 use std::{
     fs,
-    io::{self, Write},
+    io::{self, Read, Write},
     path::Path,
 };
 
@@ -31,7 +31,7 @@ pub(crate) fn write(place: &str, bytes: &[u8]) -> Result<(), String> {
     put(Path::new(place), bytes).map_err(|e| e.to_string())
 }
 
-/// Files that leave the app.
+/// Files outside the app, where the reader says.
 #[module]
 pub struct Place;
 
@@ -43,6 +43,18 @@ impl Place {
         return android::ask(name).await;
         #[cfg(not(target_os = "android"))]
         Err(format!("这里不能这样存 {name}"))
+    }
+    /// A file the reader opened or dropped here. It gives nothing when it is over `most` bytes.
+    pub async fn read(path: String, most: u32) -> Result<Option<Vec<u8>>, String> {
+        blocking(move || {
+            let mut bytes = Vec::new();
+            let file = fs::File::open(path)?;
+            file.take(u64::from(most) + 1).read_to_end(&mut bytes)?;
+            Ok((bytes.len() <= most as usize).then_some(bytes))
+        })
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e: io::Error| e.to_string())
     }
     /// Writes a text there, in place of what it held.
     pub async fn write(place: String, text: String) -> Result<(), String> {
