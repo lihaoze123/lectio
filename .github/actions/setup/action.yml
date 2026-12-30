@@ -1,0 +1,32 @@
+name: 准备环境
+description: 腾出磁盘，装 Nix，取回编译缓存
+inputs:
+  cache:
+    description: 用哪一份编译缓存
+    required: true
+outputs:
+  key:
+    description: 缓存的名字
+    value: ${{ steps.cache.outputs.cache-primary-key }}
+  hit:
+    description: 依赖没变过，缓存不用再存
+    value: ${{ steps.cache.outputs.cache-hit }}
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+        df -h /
+    - uses: cachix/install-nix-action@v32
+    # 只取不存。存在 ci.yml 里，只有主线存，免得每个 PR 都占一份，把 10 GB 的总额挤满。
+    - id: cache
+      uses: actions/cache/restore@v6
+      with:
+        path: |
+          ~/.cargo/registry
+          ~/.cache/sccache
+          ~/.cache/nsh
+          ~/.npm
+        key: ${{ inputs.cache }}-v1-${{ hashFiles('flake.lock', '**/Cargo.lock', 'apps/reader/native.lock', '**/package-lock.json') }}
+        restore-keys: ${{ inputs.cache }}-v1-

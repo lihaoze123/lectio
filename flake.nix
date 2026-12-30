@@ -156,6 +156,15 @@
             LIBCLANG_PATH = "${pkgs.libclang.lib}/lib";
             # What a printed lesson is set in (crates/press).
             LECTIO_PRINT_FONTS = "${pkgs.geist-font}/share/fonts:${pkgs.source-han-sans}/share/fonts";
+            # The fonts of CI machines are not those of a desktop. scripts/ci.sh sees only these.
+            LECTIO_CI_FONTS = pkgs.writeText "fonts.conf" ''
+              <?xml version="1.0"?>
+              <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+              <fontconfig>
+                <dir>${pkgs.source-han-sans}/share/fonts</dir>
+                <cachedir prefix="xdg">fontconfig</cachedir>
+              </fontconfig>
+            '';
             shellHook = ''
               # Cache compiled Rust artifacts across workspaces (root + apps/reader/.nsh/rust).
               export RUSTC_WRAPPER="''${RUSTC_WRAPPER:-${pkgs.sccache}/bin/sccache}"

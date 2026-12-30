@@ -1,0 +1,54 @@
+name: 检查
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # 主线每次都跑完，缓存才存得下来。
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  check:
+    name: ${{ matrix.job }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # 编译的东西一样的几组共用一份缓存，由带 save 的那组来存。
+        include:
+          - { job: static, cache: tools }
+          - { job: compiler, cache: tools }
+          - { job: web, cache: tools, save: true }
+          - { job: rust, cache: rust, save: true }
+          - { job: reader, cache: app, save: true }
+          - { job: flow, cache: app }
+          - { job: compose, cache: app }
+          - { job: samples, cache: app }
+          - { job: sdk, cache: sdk, save: true }
+          - { job: restart, cache: restart, save: true }
+    env:
+      SCCACHE_CACHE_SIZE: 1500M
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: setup
+        uses: ./.github/actions/setup
+        with:
+          cache: ${{ matrix.cache }}
+      - run: nix develop -c scripts/ci.sh ${{ matrix.job }}
+      - if: matrix.save && github.ref == 'refs/heads/main' && steps.setup.outputs.hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cache/sccache
+            ~/.cache/nsh
+            ~/.npm
+          key: ${{ steps.setup.outputs.key }}
+      - if: always()
+        run: df -h /

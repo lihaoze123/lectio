@@ -303,7 +303,7 @@ nsh run playground/Handheld.tsx --window-size 1180x820 --port 8792  # 在电脑�
 
 ## 内容与行为
 
-2026-12-28 换成“程序＋清单”，当天连同写法一起定稿。应用一侧在 `src/compose/`，讲义在 `examples/lessons/`，测试是 `Compose.test.tsx` 和 `packages/compiler/test/lesson.test.ts`。运行方式和边界见[讲义程序和沙盒](../architecture/ARCHITECTURE.md#讲义程序和沙盒)。
+2026-12-28 换成“程序＋清单”，当天连同写法一起定稿。应用一侧在 `src/compose/`，讲义在 `examples/lessons/`，测试是 `Compose*.test.tsx` 和 `packages/compiler/test/lesson.test.ts`。运行方式和边界见[讲义程序和沙盒](../architecture/ARCHITECTURE.md#讲义程序和沙盒)。
 
 | 页面 | 作者能做什么 | 样张 |
 | --- | --- | --- |
@@ -480,9 +480,9 @@ nsh run Playground.tsx --window-size 1280x920
 
 ```sh
 # 仓库根，nix develop 内
-scripts/check-playground.sh
-# 在前述检查之外，用隔离的 Xvfb 显示运行 Linux GTK 测试
-scripts/check-playground.sh --linux
+for group in static compiler reader flow compose samples; do scripts/ci.sh $group; done
+# 用隔离的 Xvfb 显示运行 Linux GTK 测试
+scripts/ci.sh linux
 ```
 
 - 随文动作只接受样例内预定义的步骤与页框数。FIFO 使用现有编译快照中的两条轨迹。这里没有加载外部包、执行脚本或实现通用模拟器。
