@@ -332,18 +332,18 @@ function Where(props: { flow: Flow; section: () => Section }) {
 }
 
 // Where the main button of the map leads.
-export function onto(flow: Flow) {
+export function onto(flow: Flow, busy = false) {
   const step = flow.next();
   const any = flow.steps().some(written);
   return {
-    label: step ? tr(flow.own().last ? "flow.map.onward" : "flow.map.begin", { title: step.title }) : tr(any ? "flow.map.through" : "flow.map.empty"),
+    label: flow.wantsBook() ? tr(busy ? "flow.shelf.busy" : "flow.shelf.bring") : step ? tr(flow.own().last ? "flow.map.onward" : "flow.map.begin", { title: step.title }) : tr(any ? "flow.map.through" : "flow.map.empty"),
     // It keeps its place while a bubble offers the same thing, but steps back.
     quiet: flow.offered() !== undefined,
-    off: !any,
+    off: !any || busy,
   };
 }
 
-export function LearnMap(props: { flow: Flow; scroll: (y: number) => void }) {
+export function LearnMap(props: { flow: Flow; scroll: (y: number) => void; onward: () => void; busy: boolean }) {
   const { flow } = props;
   const books = signal(false);
   const { bring, busy, Notice } = importer(flow);
@@ -441,9 +441,9 @@ export function LearnMap(props: { flow: Flow; scroll: (y: number) => void }) {
             id="continue"
             variant={onto(flow).quiet ? "secondary" : "primary"}
             truncate
-            disabled={onto(flow).off}
-            label={onto(flow).label}
-            onPress={flow.resume}
+            disabled={onto(flow, props.busy).off}
+            label={onto(flow, props.busy).label}
+            onPress={props.onward}
           />
         </Column>
       </If>

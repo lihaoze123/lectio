@@ -8,6 +8,7 @@ import { dayOf, review, type Memory } from "./memory";
 import {
   books,
   isPoint,
+  starter,
   stepsOf,
   teaches,
   written,
@@ -81,6 +82,8 @@ type Progress = {
 export type Tab = "learn" | "practice" | "shelf";
 export type Route =
   | { page: Tab }
+  // Before anything else, once.
+  | { page: "welcome" }
   | { page: "search" }
   | { page: "settings" }
   // `found`: come from a search, to the place in the lesson if it was that that was found.
@@ -111,17 +114,17 @@ function midway(today: number): Progress {
   };
 }
 
-export function createFlow(start: "midway" | "empty" = "midway", clock: () => number = Date.now) {
+export function createFlow(start: "midway" | "empty" | "first" = "midway", clock: () => number = Date.now) {
   // Days the specimen was moved forward, to see what comes back.
   const ahead = signal(0);
   const today = () => dayOf(clock()) + ahead();
-  const active = signal(0);
+  const active = signal(start === "first" ? books.indexOf(starter) : 0);
   // Books by their place in the list. The one being read comes first, then the last opened.
-  const shelf = signal<number[]>([0, 1]);
+  const shelf = signal<number[]>(start === "first" ? [books.indexOf(starter)] : [0, 1]);
   // Goes up when the records of a book are cleared, and with them what was done in its lessons.
   const eras = signal<Record<string, number>>({});
   const progress = signal<Record<string, Progress>>(start === "midway" ? { [books[0].id]: midway(dayOf(clock())) } : {});
-  const route = signal<Route>({ page: "learn" });
+  const route = signal<Route>({ page: start === "first" ? "welcome" : "learn" });
   // How the next file behaves. The specimen has no files, so nothing would ever be slow or fail.
   const files = signal<"fine" | "slow" | "bad">("fine");
   // What was last looked for. It is there again on the way back from a lesson.
@@ -479,8 +482,17 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
     chapter.set(next()?.chapter ?? 0);
   }
 
+  // The book that came with the app is all there is, and it is finished: now is the time for a real one.
+  const wantsBook = () => shelf().length === 1 && book() === starter && !next();
+
   chapter.set(next()?.chapter ?? 0);
   return {
+    wantsBook,
+    // Straight into the first lesson. The map comes after it.
+    tryOut: () => {
+      const first = next();
+      if (first) open(first);
+    },
     shelf: () => shelf().map((i) => books[i]),
     book,
     era: (lesson: string) => eras()[books.find((b) => stepsOf(b).some((s) => isPoint(s) && s.lesson === lesson))?.id ?? ""] ?? 0,

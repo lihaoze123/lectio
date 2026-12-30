@@ -127,6 +127,17 @@ for (const [name, width, height] of [["手机", 390, 844], ["平板竖屏", 820,
       await app.press("point-looks");
       await app.waitFor("size-0");
       look("文字和外观", /^(size|scheme|panel)-/);
+      await shut("point-looks", "size-0");
+    }
+    await app.press("point-back");
+    await app.waitFor("learn");
+    await app.press(name === "桌面" ? "settings" : "tab-shelf");
+    await app.press("anew");
+    await app.waitFor("welcome");
+    for (const title of ["欢迎使用 Lectio", "选择外观", "选择文字大小", "选择第一门课"]) {
+      await app.waitFor(title);
+      look(title);
+      if (app.shows("welcome-next")) await app.press("welcome-next");
     }
     expect(found.join("\n")).toBe("");
   });

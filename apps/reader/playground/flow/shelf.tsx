@@ -152,7 +152,8 @@ function BookLine(props: { flow: Flow; book: Book; fresh: boolean; more: () => v
 
 const slow = 2500;
 // Every place that brings a book in says the same while it waits, and when it fails.
-export function importer(flow: Flow) {
+// `then` is for where the reader asked for a book to learn from, not for one more on the shelf.
+export function importer(flow: Flow, then?: (book: Book) => void) {
   const question = signal<Question | undefined>(undefined);
   const open = signal(false);
   const fresh = signal<Book | undefined>(undefined);
@@ -165,7 +166,8 @@ export function importer(flow: Flow) {
   };
   function take() {
     fresh.set(flow.bring());
-    if (!fresh()) say({ title: tr("flow.shelf.noMore"), body: tr("flow.shelf.noMoreWhy") });
+    if (!fresh()) return say({ title: tr("flow.shelf.noMore"), body: tr("flow.shelf.noMoreWhy") });
+    then?.(fresh()!);
   }
   function bring() {
     if (wait.on()) return;
@@ -204,7 +206,7 @@ export function NoBooks(props: { flow: Flow; title: string }) {
   );
 }
 
-export function ShelfTab(props: { flow: Flow; exit?: () => void }) {
+export function ShelfTab(props: { flow: Flow; exit?: () => void; anew?: () => void }) {
   const { flow } = props;
   const chosen = signal<Book | undefined>(undefined);
   const listed = signal(false);
@@ -307,7 +309,7 @@ export function ShelfTab(props: { flow: Flow; exit?: () => void }) {
           <If when={nav() !== "side"}>
             <View testID="settings-part" style={{ marginTop: t.space[48], gap: t.space[24] }}>
               <Text role="header" style={{ ...type().heading, color: ink("title") }}>{tr("flow.settings.title")}</Text>
-              <Settings flow={flow} exit={props.exit} />
+              <Settings flow={flow} exit={props.exit} anew={props.anew} />
             </View>
           </If>
         </Column>

@@ -8,6 +8,22 @@ flow:
     shelf: { zh: "课程", en: "Courses" }
     own: { zh: "我的", en: "You" }
     expand: { zh: "展开导航", en: "Show navigation" }
+  # 第一次打开，一步一件事。标题写这一步做什么，下面一句写怎么做。
+  welcome:
+    progress: { zh: "初次设置", en: "Setup" }
+    at: { zh: "%{n} / %{all}", en: "%{n} / %{all}" }
+    hello: { zh: "欢迎使用 Lectio", en: "Welcome to Lectio" }
+    helloSays: { zh: "先选择界面语言。", en: "Choose a language first." }
+    scheme: { zh: "选择外观", en: "Choose an appearance" }
+    schemeSays: { zh: "点按预览即可切换，以后可以在设置里改。", en: "Press a preview to switch. You can change this later in Settings." }
+    size: { zh: "选择文字大小", en: "Choose a text size" }
+    sizeSays: { zh: "下面的正文会按你选的大小显示。", en: "The text below is shown at the size you choose." }
+    letter: { zh: "文", en: "Aa" }
+    sample: { zh: "从 1 到 31 里猜一个数，每次猜中间的那个，最多五次就能猜中。", en: "To guess a number from 1 to 31, always pick the middle one. Five guesses are enough." }
+    course: { zh: "选择第一门课", en: "Choose your first course" }
+    courseSays: { zh: "没有课程文件的话，可以先学示例。", en: "If you have no course file yet, start with the sample." }
+    starter: { zh: "示例课程，中文", en: "Sample course, in Chinese" }
+    file: { zh: "打开设备上的 .lectio 文件", en: "Open a .lectio file on this device" }
   chapter: { zh: "第 %{n} 章 %{title}", en: "Chapter %{n}: %{title}" }
   drill: { zh: "小节练习", en: "Section practice" }
   finished: { zh: "学完了", en: "Finished" }
@@ -223,4 +239,5 @@ flow:
     slow: { zh: "很慢", en: "Slow" }
     bad: { zh: "出错", en: "Fails" }
     wait: { zh: "往后拨 3 天，看看哪些该复习", en: "Jump 3 days ahead to see what is due" }
+    anew: { zh: "看第一次打开的样子", en: "See the first launch" }
     exit: { zh: "退出，回到 Playground", en: "Exit to Playground" }

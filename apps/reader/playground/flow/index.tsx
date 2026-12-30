@@ -1,6 +1,6 @@
 // A lesson from start to finish, on the settled design. One window, one flow:
 // map, lesson, questions, result, map again. Nothing here is saved.
-import { Image, Text, View, keymap, linkedSignal, safeArea, windowSize } from "nsh";
+import { Image, Text, View, keymap, linkedSignal, safeArea, signal, untracked, windowSize } from "nsh";
 import { Row } from "../../src/ui/design/row";
 import mark from "../../src/ui/mark.svg";
 import { low, Ground, ink, t } from "../../src/ui/design/theme";
@@ -14,8 +14,9 @@ import { Papers } from "./paper";
 import { PointPage } from "./point";
 import { isPoint } from "./outline";
 import { SettingsPage } from "./settings";
-import { NoBooks, ShelfTab } from "./shelf";
+import { NoBooks, ShelfTab, importer } from "./shelf";
 import { ChapterPage, PracticeTab, SearchPage } from "./tabs";
+import { Welcome } from "./welcome";
 import { tr } from "../../src/ui/words";
 
 function Side(props: { flow: Flow }) {
@@ -75,8 +76,25 @@ function Side(props: { flow: Flow }) {
 }
 
 export function LearningFlow(props: { exit?: () => void }) {
-  const flow = createFlow();
+  // The specimen can be opened anew, as on the very first day.
+  const flow = signal(createFlow());
+  const anew = () => {
+    const first = createFlow("first");
+    first.files.set(flow().files());
+    flow.set(first);
+  };
+  return (
+    <Each of={[flow()]} key={(f) => f}>
+      {(f) => <Running flow={untracked(f)} exit={props.exit} anew={anew} />}
+    </Each>
+  );
+}
+
+function Running(props: { flow: Flow; exit?: () => void; anew: () => void }) {
+  const { flow } = props;
   const page = () => flow.route().page;
+  const { bring, busy, Notice } = importer(flow, flow.switchTo);
+  const onward = () => (flow.wantsBook() ? bring() : flow.resume());
   const top = () => tabs().some((tab) => tab.id === page());
   const room = () => windowSize().width - beside() - safeArea().left - safeArea().right;
   // Every visit is a new page, even to the lesson that was just left.
@@ -117,11 +135,17 @@ export function LearningFlow(props: { exit?: () => void }) {
             {(at) => {
               const here = at();
               switch (here.page) {
+                case "welcome":
+                  return (
+                    <Arrive>
+                      <Welcome flow={flow} bring={bring} busy={busy()} />
+                    </Arrive>
+                  );
                 case "learn":
                   return (
                     <Arrive>
                       <If when={flow.shelf().length > 0} else={<NoBooks flow={flow} title={tr("flow.tab.learn")} />}>
-                        <LearnMap flow={flow} scroll={scrolling.move} />
+                        <LearnMap flow={flow} scroll={scrolling.move} onward={onward} busy={busy()} />
                       </If>
                     </Arrive>
                   );
@@ -136,14 +160,14 @@ export function LearningFlow(props: { exit?: () => void }) {
                 case "shelf":
                   return (
                     <Arrive>
-                      <ShelfTab flow={flow} exit={props.exit} />
+                      <ShelfTab flow={flow} exit={props.exit} anew={props.anew} />
                     </Arrive>
                   );
                 case "settings":
                   return (
                     <Arrive>
-                      <If when={nav() === "side"} else={<ShelfTab flow={flow} exit={props.exit} />}>
-                        <SettingsPage flow={flow} exit={props.exit} />
+                      <If when={nav() === "side"} else={<ShelfTab flow={flow} exit={props.exit} anew={props.anew} />}>
+                        <SettingsPage flow={flow} exit={props.exit} anew={props.anew} />
                       </If>
                     </Arrive>
                   );
@@ -173,10 +197,12 @@ export function LearningFlow(props: { exit?: () => void }) {
             flow={flow}
             small={small()}
             expand={scrolling.show}
-            next={page() === "learn" && flow.shelf().length > 0 ? onto(flow) : undefined}
+            onward={onward}
+            next={page() === "learn" && flow.shelf().length > 0 ? onto(flow, busy()) : undefined}
           />
         </If>
       </View>
+      <Notice />
     </View>
   );
 }

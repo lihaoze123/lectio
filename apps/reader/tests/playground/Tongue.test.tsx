@@ -42,6 +42,17 @@ for (const [name, size] of [["手机", { width: 390, height: 844 }], ["桌面", 
     await app.press("more-os");
     await app.waitFor("Export PDF");
     look();
+    await app.press("export-pdf");
+    await app.waitFor("ask-no");
+    await app.press("ask-no");
+    await app.waitUntil(() => !app.shows("ask-no"));
+    if (name === "桌面") await app.press("settings");
+    await app.press("anew");
+    for (const title of ["Welcome to Lectio", "Choose an appearance", "Choose a text size", "Choose your first course"]) {
+      await app.waitFor(title);
+      look();
+      if (app.shows("welcome-next")) await app.press("welcome-next");
+    }
     expect(found).toEqual([]);
   });
 

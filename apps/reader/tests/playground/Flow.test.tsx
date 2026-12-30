@@ -7,7 +7,7 @@ import { isTold, quizzes } from "../../playground/flow/quizzes";
 import { astray } from "../../playground/compose/judge";
 import { lessons } from "../../playground/compose/lessons.generated";
 import { named, said } from "../../playground/flow/find";
-import { books, isPoint, sectionsOf, stepsOf, teaches, type Drill, type Point } from "../../playground/flow/outline";
+import { books, isPoint, starter, sectionsOf, stepsOf, teaches, type Drill, type Point } from "../../playground/flow/outline";
 
 // The rules are asked for their words too, without a window.
 setLocale("zh-CN");
@@ -72,6 +72,10 @@ test("题目的答案与重新推演的结果一致", () => {
   is("window", new Set([2, 1, 3, 2, 4]).size);
   is("decimal", parseInt("1101", 2));
   is("count", 2 ** 5);
+  // The most guesses it takes, always in the middle and always unlucky.
+  const guesses = (n: number): number => (n < 1 ? 0 : 1 + guesses(Math.floor(n / 2)));
+  expect([31, 100].map(guesses)).toEqual([5, 7]);
+  is("halve-count", guesses(200));
 });
 
 test("每道题都有出处，判对错的题都有提示和讲解，标识不重复", () => {
@@ -690,6 +694,67 @@ test("Playground 能进入完整流程，再退回样张", async () => {
   await app.press("settings");
   await app.press("flow-exit");
   await app.waitFor("playground");
+});
+
+for (const [name, size] of [["手机", phone], ["桌面", desktop]] as const)
+  test(name + "第一次打开：一步一件事，选了当场变，能退回，最后进示例的讲义，猜得中", async () => {
+    const app = await open("../../playground/Flow.tsx", { locale: "zh-CN", ...size });
+    await app.press(size === phone ? "tab-shelf" : "settings");
+    await app.press("anew");
+    await app.waitFor("welcome");
+    expect(app.shows("dock") || app.shows("flow-rail")).toBe(false);
+    await app.waitFor("欢迎使用 Lectio");
+    expect(app.shows("welcome-back")).toBe(false);
+    await app.press("welcome-next");
+    await app.waitFor("选择外观");
+    await app.press("welcome-back");
+    await app.waitFor("欢迎使用 Lectio");
+    await app.press("welcome-next");
+    await app.waitFor("选择外观");
+    await app.press("welcome-next");
+    await app.waitFor("选择文字大小");
+    const before = app.layout("looks-sample")!.height;
+    await app.press("size-2");
+    await app.waitUntil(() => app.layout("looks-sample")!.height > before);
+    await app.press("size-0");
+    await app.press("welcome-next");
+    await app.waitFor("选择第一门课");
+    expect(app.shows("welcome-next")).toBe(false);
+    await app.press("begin");
+    await app.waitFor("怎样最快猜中一个数？");
+    await app.waitFor("猜 16");
+    // Always the middle: five guesses, and each says which way to go. 
+    let at = 16;
+    for (const [n, says] of [[16, "16 大了"], [8, "8 小了"], [12, "12 大了"], [10, "10 小了"], [11, "猜中了，用了 5 次"]] as const) {
+      // By the thumb, as a finger does it: the track is as wide as the numbers.
+      const track = app.layout("guess-slider")!.width - 24;
+      if (at !== n) await app.drag("label:你猜，" + at, { x: ((n - at) * track) / 30, y: 0 });
+      at = n;
+      await app.press("猜 " + n);
+      await app.waitFor(says);
+    }
+    await app.press("再来一次");
+    await app.waitFor("1 到 31");
+  });
+
+test("示例学完而手上没有别的书，主按钮是导入，导入后就学那一本", () => {
+  const f = createFlow("first");
+  expect(f.route()).toEqual({ page: "welcome" });
+  expect(f.shelf()).toEqual([starter]);
+  f.tryOut();
+  expect(f.route().page).toBe("point");
+  expect(f.wantsBook()).toBe(false);
+  for (const s of f.steps().filter(isPoint)) f.finish(s.id);
+  expect(f.next()?.kind).toBe("drill");
+  f.drill(f.next() as Drill);
+  f.know();
+  f.know();
+  expect(f.wantsBook()).toBe(true);
+  f.switchTo(f.bring()!);
+  expect([f.book(), f.wantsBook()]).toEqual([books[0], false]);
+  // A book like any other.
+  f.remove(starter);
+  expect(f.shelf()).toEqual([books[0]]);
 });
 
 test("书架记得每本书学到哪，最近打开的在前，清除和移除只管这一本", () => {

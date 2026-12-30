@@ -18,58 +18,54 @@ function Choices(props: { id: string; label: string; items: string[]; index: num
   );
 }
 
-// The choices outlive a visit to this page.
-const picked = signal<"light" | "dark" | "system">("system");
+// The choices outlive a visit to this page. The first launch asks for the same ones.
+const picked = signal(0);
 const schemes = ["system", "light", "dark"] as const;
-const size = signal(0);
+export const scheme = {
+  names: () => [tr("flow.settings.system"), tr("flow.settings.light"), tr("flow.settings.dark")],
+  value: () => picked(),
+  choose: (i: number) => {
+    picked.set(i);
+    setColorScheme(schemes[i]);
+  },
+};
+const sized = signal(0);
 const sizes = ["system", 1.15, 1.35] as const;
-
+export const size = {
+  names: () => [tr("flow.settings.normal"), tr("flow.settings.large"), tr("flow.settings.larger")],
+  value: () => sized(),
+  choose: (i: number) => {
+    sized.set(i);
+    setFontScale(sizes[i]);
+  },
+};
 // Each language by its own name, so that who cannot read this one still finds theirs.
 const tongues = [null, "zh", "en"] as const;
-const tongue = signal<number>(0);
+const tongue = signal(0);
+export const language = {
+  names: () => [tr("flow.settings.system"), "中文", "English"],
+  value: () => tongue(),
+  choose: (i: number) => {
+    tongue.set(i);
+    setLocale(tongues[i]);
+  },
+};
 
 const kinds = ["fine", "slow", "bad"] as const;
 // How the text looks. In a lesson the page behind it is its own sample.
 export function Looks() {
   return (
     <>
-      <Choices
-        id="scheme"
-        label={tr("flow.settings.scheme")}
-        items={[tr("flow.settings.system"), tr("flow.settings.light"), tr("flow.settings.dark")]}
-        index={schemes.indexOf(picked())}
-        select={(i) => {
-          picked.set(schemes[i]);
-          setColorScheme(schemes[i]);
-        }}
-      />
-      <Choices
-        id="size"
-        label={tr("flow.settings.size")}
-        items={[tr("flow.settings.normal"), tr("flow.settings.large"), tr("flow.settings.larger")]}
-        index={size()}
-        select={(i) => {
-          size.set(i);
-          setFontScale(sizes[i]);
-        }}
-      />
+      <Choices id="scheme" label={tr("flow.settings.scheme")} items={scheme.names()} index={scheme.value()} select={scheme.choose} />
+      <Choices id="size" label={tr("flow.settings.size")} items={size.names()} index={size.value()} select={size.choose} />
     </>
   );
 }
-export function Settings(props: { flow: Flow; exit?: () => void; sample?: boolean }) {
+export function Settings(props: { flow: Flow; exit?: () => void; anew?: () => void; sample?: boolean }) {
   const { flow } = props;
   return (
     <>
-      <Choices
-        id="language"
-        label={tr("flow.settings.language")}
-        items={[tr("flow.settings.system"), "中文", "English"]}
-        index={tongue()}
-        select={(i) => {
-          tongue.set(i);
-          setLocale(tongues[i]);
-        }}
-      />
+      <Choices id="language" label={tr("flow.settings.language")} items={language.names()} index={language.value()} select={language.choose} />
       <Looks />
       <If when={props.sample}>
         <View
@@ -126,6 +122,9 @@ export function Settings(props: { flow: Flow; exit?: () => void; sample?: boolea
               flow.go("practice");
             }}
           />
+          <If when={!!props.anew}>
+            <Row id="anew" title={tr("flow.settings.anew")} onPress={() => props.anew?.()} />
+          </If>
           <If when={!!props.exit}>
             <Row id="flow-exit" title={tr("flow.settings.exit")} onPress={() => props.exit?.()} />
           </If>
@@ -136,7 +135,7 @@ export function Settings(props: { flow: Flow; exit?: () => void; sample?: boolea
 }
 
 // The side bar leads here. Without one, the same choices stand under the books.
-export function SettingsPage(props: { flow: Flow; exit?: () => void }) {
+export function SettingsPage(props: { flow: Flow; exit?: () => void; anew?: () => void }) {
   return (
     <Scroll class="flex-1" testID="settings-page">
       <Column top={top()} bottom={tail()}>

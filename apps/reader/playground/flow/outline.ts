@@ -183,7 +183,16 @@ const structures = build("structures", "数据结构与算法分析", [
   { title: "树", sections: [{ title: "二叉树", points: ["遍历", "二叉搜索树", "平衡二叉树"] }] },
 ]);
 
-export const books: Book[] = [{ ...system, cover: systemCover }, binary, structures];
+// Comes with the app, so that whoever has no book yet can see what learning here is like.
+// A book like any other: it can be removed.
+export const starter = build("halving", "二分查找", [
+  {
+    title: "猜数字",
+    sections: [{ title: "二分查找", lesson: "halving", practice: "halving.practice", points: [], questions: ["halve-next", "halve-count"] }],
+  },
+]);
+
+export const books: Book[] = [{ ...system, cover: systemCover }, binary, structures, starter];
 export const sectionsOf = (book: Book) => book.chapters.flatMap((c) => c.sections);
 export const stepsOf = (book: Book) => sectionsOf(book).flatMap((s) => s.steps);
 // A title alone cannot be opened.

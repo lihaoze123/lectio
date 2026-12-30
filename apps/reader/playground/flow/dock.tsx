@@ -107,7 +107,7 @@ function Afloat(props: { height: number; children: JSX.Element }) {
   );
 }
 
-export function Dock(props: { flow: Flow; small: boolean; expand: () => void; next?: { label: string; quiet: boolean; off: boolean } }) {
+export function Dock(props: { flow: Flow; small: boolean; expand: () => void; onward: () => void; next?: { label: string; quiet: boolean; off: boolean } }) {
   const { flow } = props;
   const small = signal(false);
   effect(() => {
@@ -143,7 +143,7 @@ export function Dock(props: { flow: Flow; small: boolean; expand: () => void; ne
               truncate
               disabled={props.next?.off}
               label={props.next?.label ?? ""}
-              onPress={flow.resume}
+              onPress={props.onward}
             />
           </View>
         </If>
