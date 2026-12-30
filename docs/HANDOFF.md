@@ -143,4 +143,4 @@ jj file show -r tlzwyplx docs/execution/M4-REVIEWS.md
 | 177 份盲审的逐轮处置 | `docs/execution/M4-REVIEWS.md`、`M3-PRIMITIVES.md` |
 | M4 的目标、进度、决策全文和分批证据 | `docs/execution/M4-*.md` |
 
-M4 的工程提交是 jj 变更 `tlzowszz`。交付包、隔离学习数据、评审原件和截图在仓库外，都在 `~/Documents/Codex/2026-12-26/nsh-dev-brilliant-org-duolingo-https`：`outputs/Lectio-M4` 是交付包，`work/m4` 是底层证据。
+M4 的工程提交是 jj 变更 `tlzowszz`。交付包、隔离学习数据、评审原件和截图在仓库外，只留在作者的电脑上。
