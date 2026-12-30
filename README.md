@@ -25,3 +25,7 @@ nsh run App.tsx
 ## 许可
 
 Lectio 和自带的示例课用 [Apache-2.0](LICENSE)。用 Lectio 写的课程归作者，许可由作者自己定。用到的其他项目见应用里的“开源许可”。
+
+## 友情链接
+
+[LINUX DO](https://linux.do/)
