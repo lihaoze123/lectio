@@ -1,5 +1,6 @@
-//! Opens courses, and hands their lessons to the sandbox.
+//! Opens and keeps courses, and hands their lessons to the sandbox.
 mod books;
+mod keep;
 
 use lectio_lesson_vm::{Lesson, Turn};
 use nsh_core::prelude::*;
@@ -12,6 +13,7 @@ use std::{
 fn native(registry: &mut Registry) {
     registry.module::<Lessons>();
     registry.module::<books::Books>();
+    registry.module::<keep::Keep>();
 }
 
 const MAX_OPEN: usize = 32;

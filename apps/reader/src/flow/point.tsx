@@ -55,9 +55,17 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
   const length = signal(0);
   let restored = !from;
   effect(() => {
-    if (restored || !height() || length() < from + height()) return;
-    restored = true;
-    requestAnimationFrame(() => scroll?.scrollTo({ y: from, animated: false }));
+    if (restored || !height() || !length()) return;
+    const far = length() - height();
+    const land = () => {
+      restored = true;
+      requestAnimationFrame(() => scroll?.scrollTo({ y: Math.max(0, Math.min(from, far)), animated: false }));
+    };
+    if (far >= from) return land();
+    // Shorter than it was, as when what opened the rest of it was done before the app was
+    // closed. Then as far as it goes.
+    const wait = setTimeout(land, 400);
+    return () => clearTimeout(wait);
   });
 
   const after = flow.following(point, trail);

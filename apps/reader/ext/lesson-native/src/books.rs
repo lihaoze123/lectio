@@ -6,7 +6,7 @@ use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 
 /// Made by scripts/build-starter.sh. A course like any other.
-const STARTER: &[u8] = include_bytes!("../starter.lectio");
+pub(crate) const STARTER: &[u8] = include_bytes!("../starter.lectio");
 
 #[derive(Serialize)]
 struct Opened<'a> {
@@ -21,7 +21,7 @@ struct Opened<'a> {
     cover: Option<String>,
 }
 
-fn open(bytes: Vec<u8>) -> Result<String, String> {
+pub(crate) fn open(bytes: Vec<u8>) -> Result<String, String> {
     let print = Sha256::digest(&bytes)
         .iter()
         .map(|b| format!("{b:02x}"))

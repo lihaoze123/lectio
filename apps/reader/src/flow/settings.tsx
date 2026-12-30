@@ -42,6 +42,29 @@ export const language = {
   },
 };
 
+/** All of the choices, by what they mean and not by where they stand in their row. */
+export type Choice = { scheme: string; size: string | number; language: string | null; slim: boolean; quiet: boolean; buzz: boolean };
+export const choices = {
+  read: (): Choice => ({
+    scheme: schemes[picked()],
+    size: sizes[sized()],
+    language: tongues[tongue()],
+    slim: slim(),
+    quiet: quietMotion(),
+    buzz: buzzes(),
+  }),
+  apply(now: Choice) {
+    // One this version does not have is left as the system has it.
+    const at = (all: readonly unknown[], value: unknown) => Math.max(0, all.indexOf(value));
+    scheme.choose(at(schemes, now.scheme));
+    size.choose(at(sizes, now.size));
+    language.choose(at(tongues, now.language));
+    slim.set(now.slim);
+    quietMotion.set(now.quiet);
+    buzzes.set(now.buzz);
+  },
+};
+
 // How the text looks. In a lesson the page behind it is its own sample.
 export function Looks() {
   return (

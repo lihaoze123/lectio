@@ -5,12 +5,12 @@
 | 位置 | 内容 |
 | --- | --- |
 | `App.tsx` | 正式应用。从本地文件导入教材，个人文件见 [Vault](../../docs/protocol/VAULT.md)。`lectio dev` 也用它打开隔离的[作者预览](../../docs/author/PREVIEW.md) |
-| `Reader.tsx` | 新阅读器，读新格式的 `.lectio`，还不保存。做完后取代 `App.tsx` |
+| `Reader.tsx` | 新阅读器，读新格式的 `.lectio`，进度存在本机。做完后取代 `App.tsx` |
 | `Playground.tsx` | 设计样张，用 `nsh run Playground.tsx` 打开，说明见 [Playground](../../docs/design/PLAYGROUND.md)。不写学习记录 |
 | `src/` | 正式应用的代码。`desktop` 和 `learning` 是旧阅读器。`flow`（地图、讲义页、练习、书架、设置）、`compose`（运行和画讲义）、`content`、`primitives` 是新阅读器，和样张共用。`ui` 是[共用的界面层](src/ui/README.md) |
 | `playground/` | 样张自己的内容和假数据。定稿的界面已经搬进 `src/` |
 | `page/` | 导出的单文件网页，也是作者预览的壳，由 `scripts/build-page.sh` 单独打包 |
-| `ext/` | Rust 扩展，各是独立的工作区。`reader-native` 管文件和预览，`lesson-native` 读课程、接讲义沙盒，里面的 `starter.lectio` 是随应用带的课 |
+| `ext/` | Rust 扩展，各是独立的工作区。`reader-native` 管文件和预览，`lesson-native` 读课程、存进度、接讲义沙盒，里面的 `starter.lectio` 是随应用带的课 |
 | `tests/` | `app` 测旧阅读器，`reader` 测新阅读器，`playground` 测样张 |
 
 NSH 要求能单独启动的入口和 `nsh.json` 放在同一层，否则读不到窗口配置和 Rust 扩展，所以 `Playground.tsx`、`Reader.tsx` 和 `App.tsx` 一起留在根上。

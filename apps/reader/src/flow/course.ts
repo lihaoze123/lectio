@@ -98,6 +98,12 @@ export type Route =
 export const reviewSize = 10;
 export const blank = (): Progress => ({ done: [], skipped: [], visits: {}, memory: {}, said: {}, knew: {}, order: [], rounds: {}, results: {} });
 
+// A round goes on with the questions as they are in the book now, if it still has all of them.
+function fitted(now: Progress, book: Book): Progress {
+  const rounds = Object.values(now.rounds).filter((r) => r.questions.every((q) => book.quizzes[q.id]));
+  return { ...now, rounds: Object.fromEntries(rounds.map((r) => [r.id, { ...r, questions: r.questions.map((q) => book.quizzes[q.id]) }])) };
+}
+
 export type Setup = {
   // All that is at hand. What is on the shelf goes by id, the one being read first.
   books: Book[];
@@ -120,7 +126,12 @@ export function createFlow(setup: Setup, clock: () => number = Date.now) {
   const shelf = signal<string[]>(setup.shelf);
   // Goes up when the records of a book are cleared, and with them what was done in its lessons.
   const eras = signal<Record<string, number>>({});
-  const progress = signal<Record<string, Progress>>(setup.progress ?? {});
+  const progress = signal<Record<string, Progress>>(
+    Object.fromEntries(Object.entries(setup.progress ?? {}).map(([id, now]) => {
+      const book = find(id);
+      return [id, book ? fitted(now, book) : now];
+    })),
+  );
   const saved = signal<Backup | undefined>(undefined);
   const recorded = () => all().filter((b) => progress()[b.id]);
   const route = signal<Route>({ page: setup.first ? "welcome" : "learn" });
@@ -574,6 +585,7 @@ export function createFlow(setup: Setup, clock: () => number = Date.now) {
         route.set({ page: "learn" });
       });
     },
+    records: () => progress(),
     saved,
     recorded,
     save: () => saved.set({ day: today(), books: recorded(), progress: progress() }),
@@ -591,14 +603,11 @@ export function createFlow(setup: Setup, clock: () => number = Date.now) {
       const id = b.id;
       batch(() => {
         const was = find(id);
-        if (was && was !== b) {
-          // Its lessons start again, as they may not be the same.
-          eras.set({ ...eras(), [id]: (eras()[id] ?? 0) + 1 });
-          const now = progress()[id];
-          // A round goes on with the questions as they are now, if it still has all of them.
-          const rounds = Object.values(now?.rounds ?? {}).filter((r) => r.questions.every((q) => b.quizzes[q.id]));
-          if (now) progress.set({ ...progress(), [id]: { ...now, rounds: Object.fromEntries(rounds.map((r) => [r.id, { ...r, questions: r.questions.map((q) => b.quizzes[q.id]) }])) } });
-        }
+        // Its lessons start again, as they may not be the same.
+        if (was && was !== b) eras.set({ ...eras(), [id]: (eras()[id] ?? 0) + 1 });
+        // It may have a record from an earlier time.
+        const now = progress()[id];
+        if (now && was !== b) progress.set({ ...progress(), [id]: fitted(now, b) });
         all.set(was ? all().map((x) => (x.id === id ? b : x)) : [...all(), b]);
         const first = !shelf().length;
         // The one being read keeps the top.

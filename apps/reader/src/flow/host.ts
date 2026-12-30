@@ -6,7 +6,8 @@ import type { Book } from "./outline";
 
 /** Why a file is no course that can be read here. */
 export type Trouble = "broken" | "alien" | "ahead" | "behind" | "full";
-export type Got = { book: Book } | { trouble: Trouble };
+/** `keep` puts the file away for the next start. It says whether that worked. */
+export type Got = { book: Book; keep?: () => Promise<boolean> } | { trouble: Trouble };
 /** Where courses come from. `pick` ends with nothing when the reader chose no file. */
 export type Courses = { pick: () => Promise<(() => Promise<Got>) | undefined>; List?: () => JSX.Element };
 type Part = (props: { flow: Flow }) => JSX.Element;

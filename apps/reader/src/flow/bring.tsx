@@ -52,27 +52,31 @@ export function importer(flow: Flow, then?: (book: Book) => void) {
     if (!gone) wait.done(() => read(got));
   };
   const has = (book: Book) => flow.shelf().some((b) => b.id === book.id);
-  function land(book: Book, says?: string) {
+  async function land(book: Book, says?: string, keep?: () => Promise<boolean>) {
+    // On the device first: a course that is gone the next day was never brought in.
+    if (keep && !(await keep())) return gone ? undefined : trouble("full");
+    if (gone) return flow.bring(book);
     if (!has(book)) fresh.set(book);
     flow.bring(book);
     news.set(says ? { book, says } : undefined);
     then?.(book);
   }
+  function trouble(kind: Trouble) {
+    const { title, why, next } = troubles[kind];
+    say({ title: tr(title), body: tr(why), act: next && tr(next), run: bring });
+  }
   function read(file: Got) {
-    if ("trouble" in file) {
-      const { title, why, next } = troubles[file.trouble];
-      return say({ title: tr(title), body: tr(why), act: next && tr(next), run: bring });
-    }
-    const { book } = file;
-    if (!has(book)) return land(book);
+    if ("trouble" in file) return trouble(file.trouble);
+    const { book, keep } = file;
+    if (!has(book)) return land(book, undefined, keep);
     const now = flow.find(book.id)!;
     if (book.version === now.version && book.print === now.print) return land(now, tr("flow.bring.same"));
-    if (!older(book.version, now.version)) return land(book, tr("flow.bring.updated", { version: book.version }));
+    if (!older(book.version, now.version)) return land(book, tr("flow.bring.updated", { version: book.version }), keep);
     say({
       title: tr("flow.bring.olderAsk", { title: book.title }),
       body: tr("flow.bring.olderWhy", { now: now.version, file: book.version }),
       act: tr("flow.bring.olderDo"),
-      run: () => land(book, tr("flow.bring.wentBack", { version: book.version })),
+      run: () => void land(book, tr("flow.bring.wentBack", { version: book.version }), keep),
     });
   }
   const Notice = () => (
