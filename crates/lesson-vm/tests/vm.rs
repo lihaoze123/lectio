@@ -114,3 +114,17 @@ fn only_known_components_and_props_come_through() {
         }
     }
 }
+
+#[test]
+fn one_made_ready_serves_one_lesson_and_has_no_hole() {
+    let probe = "if (globalThis.left) throw Error('another was here'); globalThis.left = 1; if (typeof eval !== 'undefined' || typeof __lectio !== 'undefined') throw Error('hole'); module.exports = () => ({ tree: [], problems: [] });";
+    for _ in 0..3 {
+        Lesson::prepare(SDK.into()).unwrap();
+        Lesson::prepare(SDK.into()).unwrap();
+        open(probe).unwrap();
+        open(probe).unwrap();
+    }
+    // One that does not end has its own time, not what is left of making it ready.
+    Lesson::prepare(SDK.into()).unwrap();
+    fails("for (;;);", "太长");
+}

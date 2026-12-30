@@ -12,7 +12,10 @@ use rquickjs::{
 use std::{
     cell::Cell,
     rc::Rc,
-    sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel},
+    sync::{
+        Mutex,
+        mpsc::{Receiver, RecvTimeoutError, Sender, channel},
+    },
     thread,
     time::Duration,
 };
@@ -37,6 +40,14 @@ pub struct Lesson {
     stopped: bool,
 }
 
+/// An interpreter that has read the SDK, and waits for its one lesson. To read it takes
+/// longer than most lessons do, and it would keep the reader waiting at every question.
+struct Ready {
+    sdk: String,
+    lesson: Lesson,
+}
+static NEXT: Mutex<Option<Ready>> = Mutex::new(None);
+
 type Entry = (
     intrinsic::Eval,
     intrinsic::Json,
@@ -54,20 +65,44 @@ impl Lesson {
         if sdk.len() > MAX_PROGRAM || program.len() > MAX_PROGRAM {
             return Err("讲义程序太大".into());
         }
+        let ready = NEXT
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .take_if(|r| r.sdk == sdk);
+        let mut lesson = match ready {
+            Some(ready) => ready.lesson,
+            None => Self::spawn(sdk)?,
+        };
+        lesson.events.send(program).map_err(|_| "无法启动讲义")?;
+        // The SDK may still have to be read, and has as long for it.
+        let first = lesson.wait(START * 2)?;
+        Ok((lesson, first))
+    }
+
+    /// Makes an interpreter ready for the next lesson, unless there is one. It does not wait.
+    /// No lesson ever gets one that another has run in.
+    pub fn prepare(sdk: String) -> Result<(), String> {
+        let mut next = NEXT.lock().unwrap_or_else(|e| e.into_inner());
+        if next.as_ref().is_none_or(|r| r.sdk != sdk) {
+            let lesson = Self::spawn(sdk.clone())?;
+            *next = Some(Ready { sdk, lesson });
+        }
+        Ok(())
+    }
+
+    fn spawn(sdk: String) -> Result<Self, String> {
         let (events, inbox) = channel();
         let (outbox, turns) = channel();
         thread::Builder::new()
             .name("lesson".into())
             .stack_size(4 * STACK)
-            .spawn(move || run(&sdk, &program, &inbox, &outbox))
+            .spawn(move || run(&sdk, &inbox, &outbox))
             .map_err(|e| e.to_string())?;
-        let mut lesson = Self {
+        Ok(Self {
             events,
             turns,
             stopped: false,
-        };
-        let first = lesson.wait(START)?;
-        Ok((lesson, first))
+        })
     }
 
     /// An error ends the lesson. Whoever holds it has to open a new one.
@@ -93,12 +128,8 @@ impl Lesson {
     }
 }
 
-fn run(
-    sdk: &str,
-    program: &str,
-    inbox: &Receiver<String>,
-    outbox: &Sender<Result<String, String>>,
-) {
+// The first message is the program, all others are events.
+fn run(sdk: &str, inbox: &Receiver<String>, outbox: &Sender<Result<String, String>>) {
     let spent = Rc::new(Cell::new((ThreadTime::now(), START)));
     let late = Rc::new(Cell::new(false));
     let made = Runtime::new().and_then(|runtime| {
@@ -127,7 +158,12 @@ fn run(
                 message
             }
         };
-        let turn = match start(&ctx, sdk, program) {
+        let kit = load(&ctx, sdk);
+        let Ok(program) = inbox.recv() else { return };
+        if !late.get() {
+            spent.set((ThreadTime::now(), START));
+        }
+        let turn = match kit.and_then(|kit| start(&ctx, &kit, &program)) {
             Ok(turn) => turn,
             Err(message) => {
                 let _ = outbox.send(Err(explain(message)));
@@ -148,8 +184,8 @@ fn run(
     });
 }
 
-fn start<'js>(ctx: &Ctx<'js>, sdk: &str, program: &str) -> Result<Function<'js>, String> {
-    let made = || -> rquickjs::Result<Function<'js>> {
+fn load<'js>(ctx: &Ctx<'js>, sdk: &str) -> Result<Object<'js>, String> {
+    let made = || -> rquickjs::Result<Object<'js>> {
         let mut named = EvalOptions::default();
         named.filename = Some("lectio".into());
         ctx.eval_with_options::<(), _>(sdk, named)?;
@@ -157,6 +193,13 @@ fn start<'js>(ctx: &Ctx<'js>, sdk: &str, program: &str) -> Result<Function<'js>,
         ctx.eval::<(), _>(
             "delete globalThis.__lectio; delete globalThis.eval; delete Math.random; delete globalThis.performance;",
         )?;
+        Ok(kit)
+    };
+    made().catch(ctx).map_err(|e| e.to_string())
+}
+
+fn start<'js>(ctx: &Ctx<'js>, kit: &Object<'js>, program: &str) -> Result<Function<'js>, String> {
+    let made = || -> rquickjs::Result<Function<'js>> {
         let lesson: Function = ctx.eval(format!(
             "(function (require, module, exports) {{{program}\n}})"
         ))?;

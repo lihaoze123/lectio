@@ -53,6 +53,11 @@ impl Lessons {
         Ok(Started { id, turn })
     }
 
+    /// Makes the next `open` quick. It returns at once.
+    pub fn prepare(sdk: String) -> Result<(), String> {
+        Lesson::prepare(sdk)
+    }
+
     /// Passes one event on and gives back the whole tree, checked. An error ends the lesson.
     pub fn send(id: u32, event: String) -> Result<String, String> {
         let mut open = open_lessons();
