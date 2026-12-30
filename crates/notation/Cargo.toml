@@ -2,6 +2,8 @@
 name = "lectio-notation"
 version = "0.1.0"
 edition = "2024"
+license.workspace = true
+repository.workspace = true
 publish = false
 description = "Sets TeX formulas as outlines that need no TeX to be drawn"
 

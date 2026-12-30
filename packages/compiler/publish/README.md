@@ -92,4 +92,4 @@ npx lectio export "dist/第一本书.lectio" --only 1.1 -o dist/示例.html
 
 ## 许可
 
-保留所有权利。用到的第三方软件和字体见 `THIRD-PARTY.txt`，`@lectio/sdk-linux-x64` 里也有一份。
+Apache-2.0，全文见 `LICENSE`。你写的课程归你，许可由你自己定。导出的网页里有 Lectio 的程序，分发时保留里面的许可说明就行。用到的第三方软件和字体见 `THIRD-PARTY.txt`，`@lectio/sdk-linux-x64` 里也有一份。

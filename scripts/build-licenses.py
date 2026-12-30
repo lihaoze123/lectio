@@ -125,6 +125,7 @@ def main():
             else:
                 lacking.append(f"{p['name']} {license}")
         add(p["name"], license, found)
+    add("Lectio", "Apache-2.0", [clean((ROOT / "LICENSE").read_text())])
     fonts = ROOT / "apps/reader/src/ui/design/fonts/OFL.txt"
     add("Geist, Geist Mono", "OFL-1.1", [clean(fonts.read_text())])
     # 桌面版导出 PDF 用，见 flake.nix 的 print-fonts。

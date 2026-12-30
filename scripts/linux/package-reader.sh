@@ -80,6 +80,7 @@ max=$(readelf --version-info "$bin" | grep -Eo 'GLIBC_[0-9.]+' | sort -Vu | tail
 printf '所需 glibc 最高符号版本 %s\n' "$max"
 install -Dm644 "$(dirname "$(command -v nsh)")/../share/licenses/nsh/LICENSE-APACHE" "$app/licenses/NSH-APACHE.txt"
 install -Dm644 src/ui/design/fonts/OFL.txt "$app/licenses/Geist-OFL.txt"
+install -m644 "$repo/LICENSE" "$app/licenses/Lectio.txt"
 install -m644 "$repo/docs/linux/RUN.md" "$app/README.md"
 install -m644 "$repo/docs/licenses/"*.txt "$app/licenses/"
 cp -r --no-preserve=mode -- "$print" "$app/print"

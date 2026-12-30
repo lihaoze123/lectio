@@ -2,6 +2,8 @@
 name = "lectio-lesson-vm"
 version = "0.1.0"
 edition = "2024"
+license.workspace = true
+repository.workspace = true
 publish = false
 description = "Runs one compiled lesson in its own interpreter and checks what it draws"
 

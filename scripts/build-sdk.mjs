@@ -15,7 +15,7 @@ mkdirSync(join(native, "bin"), { recursive: true });
 execFileSync(join(from, "node_modules/.bin/tsc"), ["-p", join(from, "tsconfig.publish.json")], { stdio: "inherit" });
 
 const { name, version, type, dependencies } = json(join(from, "package.json"));
-const about = { version, license: "UNLICENSED", publishConfig: { access: "public", tag: "beta" } };
+const about = { version, license: "Apache-2.0", repository: { type: "git", url: "git+https://github.com/lihaoze123/lectio.git" }, publishConfig: { access: "public", tag: "beta" } };
 write(join(sdk, "package.json"), {
   name,
   description: "用 MDX 写交互讲义，预览并打包成 .lectio。测试版",
@@ -34,6 +34,7 @@ const maker = join(root, "packages/create");
 cpSync(maker, join(out, "create"), { recursive: true });
 const { private: _, ...create } = json(join(maker, "package.json"));
 write(join(out, "create/package.json"), { ...create, ...about });
+for (const folder of [sdk, native, join(out, "create")]) cpSync(join(root, "LICENSE"), join(folder, "LICENSE"));
 for (const file of ["README.md", "tsconfig.json"]) cpSync(join(from, "publish", file), join(sdk, file));
 cpSync(join(root, "target/press/page.html"), join(sdk, "page.html"));
 cpSync(join(root, "skills/lesson/SKILL.md"), join(sdk, "skills/lesson/SKILL.md"));

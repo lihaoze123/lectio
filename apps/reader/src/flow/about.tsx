@@ -16,8 +16,9 @@ const report = (version: string) => {
   return `${issues}?body=${encodeURIComponent(`\n\n---\n${about}`)}`;
 };
 
-// The largest of what goes out with the app. All of it, with the terms, is in `Works`. The names of licenses are the same in every language.
+// Lectio itself, then the largest of what goes out with it. All of it, with the terms, is in `Works`. The names of licenses are the same in every language.
 const works = [
+  { id: "lectio", name: "Lectio", license: "Apache 2.0", at: "https://github.com/lihaoze123/lectio" },
   { id: "nsh", name: "NSH", license: "Apache 2.0", at: "https://github.com/longbridge/nsh" },
   { id: "quickjs", name: "quickjs-jit", license: "MIT", at: "https://github.com/longbridge/quickjs-jit" },
   { id: "ratex", name: "RaTeX", license: "MIT", at: "https://github.com/erweixin/RaTeX" },

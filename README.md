@@ -21,3 +21,7 @@ nsh run App.tsx
 ## 开发
 
 先读[交接](docs/HANDOFF.md)、[协作约定](AGENTS.md)和[文档索引](docs/README.md)。改了什么要跑什么检查，见[验收记录](docs/VERIFICATION.md#怎样检查)。
+
+## 许可
+
+Lectio 和自带的示例课用 [Apache-2.0](LICENSE)。用 Lectio 写的课程归作者，许可由作者自己定。用到的其他项目见应用里的“开源许可”。

@@ -106,7 +106,9 @@ const html = `<!doctype html>
 <script type="text/plain" id="lectio-package"><!--lectio:package--></script>
 <script type="application/json" id="nsh-app">${safe(JSON.stringify(app))}</script>
 <script type="text/plain" id="start">${safe(start)}</script>
-<script type="text/plain" id="licenses">${safe(read(/LICENSES\.txt$/))}</script>
+<script type="text/plain" id="licenses">Lectio, Apache-2.0, https://github.com/lihaoze123/lectio
+
+${safe(read(/LICENSES\.txt$/))}</script>
 <script type="application/json" id="pack">${JSON.stringify(pack)}</script>
 <script>${boot}</script>
 </body>

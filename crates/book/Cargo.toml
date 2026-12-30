@@ -2,6 +2,8 @@
 name = "lectio-book"
 version = "0.1.0"
 edition = "2024"
+license.workspace = true
+repository.workspace = true
 publish = false
 description = "The new .lectio: puts one together, and checks one before anything in it is used"
 

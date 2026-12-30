@@ -2,6 +2,8 @@
 name = "lectio"
 version = "0.1.0"
 edition = "2024"
+license.workspace = true
+repository.workspace = true
 publish = false
 description = "Packs compiled lessons into a .lectio, exports a page or a PDF"
 
