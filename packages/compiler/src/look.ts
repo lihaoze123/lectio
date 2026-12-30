@@ -227,6 +227,20 @@ async function ready(look: Look, tab: Tab) {
   }
   throw Error("网页没有打开。" + tab.errors.join("\n"));
 }
+// The window has the size asked for, and nothing on the page has moved for a few frames.
+// A busy machine lays it out long after it is told to.
+async function sized(tab: Tab, width: number, height: number) {
+  await tab.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width < 600 });
+  await tab.js(`(async () => {
+    let last = "", held = 0;
+    for (const end = Date.now() + 5000; held < 3 && Date.now() < end; ) {
+      await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 50)));
+      const now = innerWidth === ${width} && innerHeight === ${height} ? [...document.querySelectorAll("#app *")].map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }).join() : "";
+      held = now && now === last ? held + 1 : 0;
+      last = now;
+    }
+  })()`);
+}
 // The page scrolls inside itself. A window as tall as the page shows it whole.
 async function grow(tab: Tab) {
   for (let i = 0, last = 0; i < 6; i++) {
@@ -234,8 +248,7 @@ async function grow(tab: Tab) {
     if (height === last) return;
     last = height;
     const width = await tab.js("innerWidth");
-    await tab.send("Emulation.setDeviceMetricsOverride", { width, height: height + (i ? 0 : 1), deviceScaleFactor: 1, mobile: width < 600 });
-    await wait(150);
+    await sized(tab, width, height + (i ? 0 : 1));
   }
 }
 async function whole(look: Look, screen: Screen) {
@@ -260,8 +273,7 @@ async function tooHigh(look: Look, boards: string[]): Promise<Odd[]> {
   // With everything answered nothing waits to be shown.
   const tab = await look.tabs("right", screen);
   await ready(look, tab);
-  await tab.send("Emulation.setDeviceMetricsOverride", { width: screen.width, height: PHONE, deviceScaleFactor: 1, mobile: true });
-  await wait(300);
+  await sized(tab, screen.width, PHONE);
   const all = await run(tab, high);
   await tab.close();
   return all.filter((x) => boards.includes(x.board)).map(({ board, over }) => ({ board, message: "教具在手机上比一屏高 " + over + "，操作时看不全。拆成两个，或者少放一样" }));

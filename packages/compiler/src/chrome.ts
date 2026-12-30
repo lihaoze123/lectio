@@ -1,6 +1,6 @@
 // A real Chrome (CHROME names another one) for the checks and for pictures of a lesson, driven over its own protocol.
 import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -11,17 +11,22 @@ export const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** `pictures`: the folder for screenshots, if any are wanted. */
 export async function browser(pictures?: string) {
   const home = mkdtempSync(join(tmpdir(), "lectio-chrome-"));
-  const port = 9400 + Math.floor(Math.random() * 400);
-  const chrome = spawn(process.env.CHROME ?? "google-chrome-stable", ["--headless=new", "--user-data-dir=" + home, "--remote-debugging-port=" + port, "--no-first-run", ...awake, "about:blank"], { stdio: "ignore" });
+  const chrome = spawn(process.env.CHROME ?? "google-chrome-stable", ["--headless=new", "--user-data-dir=" + home, "--remote-debugging-port=0", "--no-first-run", ...awake, "about:blank"], { stdio: "ignore" });
   let missing = false;
   chrome.on("error", () => (missing = true));
+  // It picks a free port itself and writes down which.
+  let port = "";
   let list: unknown[] | undefined;
-  for (let i = 0; i < 60 && !list?.length && !missing; i++) {
+  for (let i = 0; i < 150 && !list?.length && !missing; i++) {
     await wait(200);
+    const chosen = join(home, "DevToolsActivePort");
+    port ||= existsSync(chosen) ? readFileSync(chosen, "utf8").split("\n")[0] : "";
+    if (!port) continue;
     list = await fetch(`http://127.0.0.1:${port}/json`).then((r) => r.json()).catch(() => undefined);
   }
   if (!list) {
-    rmSync(home, { recursive: true, force: true });
+    chrome.kill();
+    rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
     throw Error("截图要用 Chrome，没有找到或没有启动。装好 google-chrome-stable，或用环境变量 CHROME 写明在哪里");
   }
 
@@ -109,9 +114,13 @@ export async function browser(pictures?: string) {
   return {
     open,
     async close() {
-      chrome.kill();
-      await wait(500);
-      rmSync(home, { recursive: true, force: true });
+      if (chrome.exitCode === null && chrome.signalCode === null) {
+        const gone = new Promise((r) => chrome.once("exit", r));
+        chrome.kill();
+        await gone;
+      }
+      // Its helpers may still be putting things away.
+      rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
     },
   };
 }
