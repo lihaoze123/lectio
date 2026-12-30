@@ -585,7 +585,7 @@ test("整章闪过：全说会，一路点完，回来全打勾", async () => {
   await app.waitFor("chapter-start");
   await app.press("chapter-back");
   await app.press("tab-learn");
-  await app.waitFor("learn");
+  await app.waitFor("step-clock");
   expect(app.accessibility("step-clock")?.name).toContain("已完成");
 });
 

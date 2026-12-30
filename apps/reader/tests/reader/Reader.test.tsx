@@ -50,6 +50,8 @@ for (const [name, size] of [["手机", phone], ["电脑", desk]] as const) {
     await app.press("point-back");
     await app.waitFor("learn");
     expect(app.texts("learn").join("")).toContain("每次猜中间");
+    // The steps come a frame after the map.
+    await app.waitFor("step-halving/drill");
     await app.press("step-halving/drill");
     await app.press("bubble-start");
     await app.waitFor("12");
