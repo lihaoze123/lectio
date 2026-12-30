@@ -13,7 +13,6 @@ import type { Book } from "./outline";
 import { covered } from "./dock";
 import { Caption, Column, Panel, Title, nav, panelPad, tail, top, wide } from "./parts";
 import { Settings } from "./settings";
-import { News } from "./update";
 import { importer, type Importer } from "./bring";
 import { joined, tr } from "../../src/ui/words";
 
@@ -156,7 +155,6 @@ function BookLine(props: { flow: Flow; book: Book; fresh: boolean; news?: string
   );
 }
 
-const slow = 2500;
 const NoBook = (props: { id: string; busy: boolean; bring: () => void }) => (
   <Empty
     id="no-books"
@@ -183,8 +181,9 @@ export function NoBooks(props: { flow: Flow; title: string }) {
   );
 }
 
-export function ShelfTab(props: { flow: Flow; exit?: () => void; anew?: () => void }) {
+export function ShelfTab(props: { flow: Flow }) {
   const { flow } = props;
+  const { News, write: put } = flow.host;
   const chosen = signal<Book | undefined>(undefined);
   const listed = signal(false);
   const asking = signal(false);
@@ -196,24 +195,31 @@ export function ShelfTab(props: { flow: Flow; exit?: () => void; anew?: () => vo
     asking.set(true);
   };
   const wait = waiting();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  cleanup(() => clearTimeout(timer));
-  const write = (book: Book, to: "flow.shelf.exportedLectio" | "flow.shelf.exportedPage" | "flow.shelf.exportedPdf") => () => {
-    const done = () => ask({ title: tr("flow.shelf.exported", { title: book.title }), body: tr(to) });
-    if ((flow.sample?.files() ?? "fine") === "fine") return done();
-    if (flow.sample?.files() === "bad")
-      return ask({ title: tr("flow.shelf.exportFailed", { title: book.title }), body: tr("flow.shelf.exportFailedWhy"), act: tr("flow.shelf.elsewhere"), run: () => {} });
+  // Goes up when the reader gives up on one, whose end is then nobody's business.
+  let turn = 0;
+  cleanup(() => turn++);
+  const done = { lectio: "flow.shelf.exportedLectio", page: "flow.shelf.exportedPage", pdf: "flow.shelf.exportedPdf" } as const;
+  const write = (book: Book, to: keyof typeof done) => async () => {
+    const mine = ++turn;
     listed.set(false);
     wait.start(() => ask({ title: tr("flow.shelf.exporting", { title: book.title }), body: tr("flow.shelf.exportingWhy"), wait: true }));
-    timer = setTimeout(() => wait.done(done), slow);
+    const written = await put!(book, to).then(() => true, () => false);
+    if (mine !== turn) return;
+    wait.done(() =>
+      ask(
+        written
+          ? { title: tr("flow.shelf.exported", { title: book.title }), body: tr(done[to]) }
+          : { title: tr("flow.shelf.exportFailed", { title: book.title }), body: tr("flow.shelf.exportFailedWhy"), act: tr("flow.shelf.elsewhere"), run: () => {} },
+      ),
+    );
   };
   const begun = (book: Book) => flow.place(book) !== undefined;
   const deeds = (book: Book): Item[][] => [
-    [
-      { id: "export-lectio", title: tr("flow.shelf.toLectio"), run: write(book, "flow.shelf.exportedLectio") },
-      { id: "export-page", title: tr("flow.shelf.toPage"), run: write(book, "flow.shelf.exportedPage") },
-      { id: "export-pdf", title: tr("flow.shelf.toPdf"), run: write(book, "flow.shelf.exportedPdf") },
-    ],
+    ...(put ? [[
+      { id: "export-lectio", title: tr("flow.shelf.toLectio"), run: write(book, "lectio") },
+      { id: "export-page", title: tr("flow.shelf.toPage"), run: write(book, "page") },
+      { id: "export-pdf", title: tr("flow.shelf.toPdf"), run: write(book, "pdf") },
+    ]] : []),
     [
       ...(begun(book) ? [{
         id: "clear",
@@ -260,7 +266,7 @@ export function ShelfTab(props: { flow: Flow; exit?: () => void; anew?: () => vo
               </View>
             </View>
             <If when={nav() !== "side"}>
-              <News />
+              {News ? <News flow={flow} /> : <></>}
             </If>
             <If
               when={flow.shelf().length > 0}
@@ -290,7 +296,7 @@ export function ShelfTab(props: { flow: Flow; exit?: () => void; anew?: () => vo
           <If when={nav() !== "side"}>
             <View testID="settings-part" style={{ marginTop: t.space[48], gap: t.space[24] }}>
               <Text role="header" style={{ ...type().heading, color: ink("title") }}>{tr("flow.settings.title")}</Text>
-              <Settings flow={flow} exit={props.exit} anew={props.anew} />
+              <Settings flow={flow} />
             </View>
           </If>
         </Column>
@@ -315,7 +321,7 @@ export function ShelfTab(props: { flow: Flow; exit?: () => void; anew?: () => vo
           </View>
         </Scroll>
       </Panel>
-      <Ask open={asking()} question={question()} close={() => { clearTimeout(timer); wait.stop(); asking.set(false); }} />
+      <Ask open={asking()} question={question()} close={() => { turn++; wait.stop(); asking.set(false); }} />
       <Notice />
     </View>
   );

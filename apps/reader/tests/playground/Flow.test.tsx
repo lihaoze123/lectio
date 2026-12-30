@@ -1,8 +1,8 @@
 import { expect, open, test, type App } from "nsh/test";
 import { setLocale } from "nsh/i18n";
 import { onward } from "../../playground/flow/drill";
-import { review } from "../../playground/flow/memory";
-import { books, quizzes, sampleFlow as createFlow, starter } from "../../playground/flow/samples";
+import { dayOf, review } from "../../playground/flow/memory";
+import { books, quizzes, further, sampleFlow as createFlow, starter } from "../../playground/flow/samples";
 import { astray } from "../../playground/compose/judge";
 import { lessons } from "../../playground/compose/lessons.generated";
 import { named, said } from "../../playground/flow/find";
@@ -1239,7 +1239,7 @@ test("恢复只换备份里的课，别的课不动，地图跟着变", () => {
   expect(f.count(binary).done).toBe(1);
   f.switchTo(os);
   expect(f.next()?.id).toBe("why");
-  f.restore(f.sample!.elsewhere());
+  f.restore(further(dayOf(Date.now())));
   expect(f.next()?.id).not.toBe("why");
 });
 test("备份和恢复：结果写在按过的那一行，会换掉记录时先问，坏文件说清原因", async () => {

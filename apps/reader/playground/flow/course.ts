@@ -18,6 +18,7 @@ import {
   type Section,
   type Step,
 } from "./outline";
+import type { Host } from "./host";
 import { tr } from "../../src/ui/words";
 
 export type Kind = "step" | "owed" | "review" | "pass" | "set";
@@ -106,8 +107,7 @@ export type Setup = {
   // Nobody has been here before.
   first?: boolean;
   progress?: Record<string, Progress>;
-  // Only in the specimen, which has no files and no second device.
-  sample?: { elsewhere: () => Backup };
+  host: Host;
 };
 export function createFlow(setup: Setup, clock: () => number = Date.now) {
   // Days the specimen was moved forward, to see what comes back.
@@ -124,8 +124,6 @@ export function createFlow(setup: Setup, clock: () => number = Date.now) {
   const saved = signal<Backup | undefined>(undefined);
   const recorded = () => all().filter((b) => progress()[b.id]);
   const route = signal<Route>({ page: setup.first ? "welcome" : "learn" });
-  // How the next file behaves. The specimen has no files, so nothing would ever be slow or fail.
-  const files = signal<"fine" | "slow" | "bad">("fine");
   // What was last looked for. It is there again on the way back from a lesson.
   const query = signal("");
   // The step whose bubble the map should already show.
@@ -495,7 +493,8 @@ export function createFlow(setup: Setup, clock: () => number = Date.now) {
     shelf: () => shelf().map((id) => find(id)!),
     find,
     starter: () => find(setup.starter)!,
-    sample: setup.sample && { ...setup.sample, files, missing: () => all().filter((b) => !shelf().includes(b.id)) },
+    all,
+    host: setup.host,
     book,
     era: (id: string) => eras()[id] ?? 0,
     place,
@@ -592,15 +591,21 @@ export function createFlow(setup: Setup, clock: () => number = Date.now) {
       const id = b.id;
       batch(() => {
         const was = find(id);
-        // Its lessons start again, as they may not be the same.
-        if (was && was !== b) eras.set({ ...eras(), [id]: (eras()[id] ?? 0) + 1 });
+        if (was && was !== b) {
+          // Its lessons start again, as they may not be the same.
+          eras.set({ ...eras(), [id]: (eras()[id] ?? 0) + 1 });
+          const now = progress()[id];
+          // A round goes on with the questions as they are now, if it still has all of them.
+          const rounds = Object.values(now?.rounds ?? {}).filter((r) => r.questions.every((q) => b.quizzes[q.id]));
+          if (now) progress.set({ ...progress(), [id]: { ...now, rounds: Object.fromEntries(rounds.map((r) => [r.id, { ...r, questions: r.questions.map((q) => b.quizzes[q.id]) }])) } });
+        }
         all.set(was ? all().map((x) => (x.id === id ? b : x)) : [...all(), b]);
         const first = !shelf().length;
         // The one being read keeps the top.
         const [top, ...rest] = shelf();
         if (first) shelf.set([id]);
         else if (top !== id) shelf.set([top, id, ...rest.filter((x) => x !== id)]);
-        if (first) take(id);
+        if (first || (was && id === active())) take(id);
       });
     },
     // The record stays, so a book that comes back goes on where it was.

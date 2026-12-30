@@ -5,13 +5,13 @@ import { Row, Rows } from "../../src/ui/design/row";
 import { ink, t, tool } from "../../src/ui/design/theme";
 import { tr } from "../../src/ui/words";
 import { Caption, Panel, panelPad } from "./parts";
-import { Updates, version } from "./update";
+import type { Flow } from "./course";
 
 const issues = "https://github.com/lihaoze123/lectio/issues/new";
 // The first questions anyone would ask back. The reader sees them before anything is sent.
-const report = () => {
+const report = (version: string) => {
   const { build } = appInfo();
-  const about = `Lectio ${version()}${build === null ? "" : ` (${build})`}, ${platform.os} ${platform.version}`;
+  const about = `Lectio ${version}${build === null ? "" : ` (${build})`}, ${platform.os} ${platform.version}`;
   return `${issues}?body=${encodeURIComponent(`\n\n---\n${about}`)}`;
 };
 
@@ -24,7 +24,10 @@ const works = [
   { id: "geist", name: "Geist, Geist Mono", license: "OFL 1.1", at: "https://github.com/vercel/geist-font" },
 ];
 
-export function About() {
+export function About(props: { flow: Flow }) {
+  const { flow } = props;
+  const { Updates } = flow.host;
+  const version = () => flow.host.version?.() ?? appInfo().version ?? "";
   const listed = signal(false);
   const open = signal(false);
   const question = signal<Question | undefined>(undefined);
@@ -54,9 +57,9 @@ export function About() {
         <Text style={{ ...tool.content, color: ink("title") }}>{tr("flow.about.version")}</Text>
         <Text style={{ ...t.type.nav, color: ink("secondary"), fontVariant: "tabular-nums" }}>{version()}</Text>
       </View>
-      <Updates />
+      {Updates ? <Updates flow={flow} /> : <></>}
       <Rows>
-        <Row id="feedback" title={tr("flow.about.feedback")} onPress={() => void visit(report(), issues)} />
+        <Row id="feedback" title={tr("flow.about.feedback")} onPress={() => void visit(report(version()), issues)} />
         <Row id="licenses" title={tr("flow.about.licenses")} onPress={() => listed.set(true)} />
       </Rows>
       <Panel open={listed()} title={tr("flow.about.licenses")} close={() => listed.set(false)}>

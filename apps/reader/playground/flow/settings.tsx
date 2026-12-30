@@ -6,9 +6,6 @@ import { buzzes, landed } from "../../src/ui/design/feel";
 import { handheld, ink, quietMotion, t, tool, type } from "../../src/ui/design/theme";
 import type { Flow } from "./course";
 import { About } from "./about";
-import { Backups } from "./backup";
-import { trouble } from "./paper";
-import { Launches, News } from "./update";
 import { Caption, Choices, Column, Title, slim, slimmable, tail, top } from "./parts";
 import { tr } from "../../src/ui/words";
 
@@ -45,8 +42,6 @@ export const language = {
   },
 };
 
-const troubles = ["none", "stops", "blank"] as const;
-const kinds = ["fine", "slow", "bad"] as const;
 // How the text looks. In a lesson the page behind it is its own sample.
 export function Looks() {
   return (
@@ -58,6 +53,7 @@ export function Looks() {
 }
 export function Settings(props: { flow: Flow; exit?: () => void; anew?: () => void; sample?: boolean }) {
   const { flow } = props;
+  const { Backups, Tools } = flow.host;
   return (
     <>
       <Choices id="language" label={tr("flow.settings.language")} items={language.names()} index={language.value()} select={language.choose} />
@@ -113,54 +109,22 @@ export function Settings(props: { flow: Flow; exit?: () => void; anew?: () => vo
           }}
         />
       </If>
-      <Backups flow={flow} />
-      <About />
-      <View style={{ gap: t.gap.label }}>
-        <Caption>{tr("flow.settings.specimen")}</Caption>
-        <Choices
-          id="files"
-          label={tr("flow.settings.files")}
-          items={[tr("flow.settings.fine"), tr("flow.settings.slow"), tr("flow.settings.bad")]}
-          index={kinds.indexOf(flow.sample!.files())}
-          select={(i) => flow.sample!.files.set(kinds[i])}
-        />
-        <Choices
-          id="lessons"
-          label={tr("flow.settings.lessons")}
-          items={[tr("flow.settings.fine"), tr("flow.settings.stops"), tr("flow.settings.blank")]}
-          index={troubles.indexOf(trouble())}
-          select={(i) => trouble.set(troubles[i])}
-        />
-        <Rows>
-          <Row
-            id="wait"
-            title={tr("flow.settings.wait")}
-            onPress={() => {
-              flow.wait(3);
-              flow.go("practice");
-            }}
-          />
-          <Launches flow={flow} />
-          <If when={!!props.anew}>
-            <Row id="anew" title={tr("flow.settings.anew")} onPress={() => props.anew?.()} />
-          </If>
-          <If when={!!props.exit}>
-            <Row id="flow-exit" title={tr("flow.settings.exit")} onPress={() => props.exit?.()} />
-          </If>
-        </Rows>
-      </View>
+      {Backups ? <Backups flow={flow} /> : <></>}
+      <About flow={flow} />
+      {Tools ? <Tools flow={flow} /> : <></>}
     </>
   );
 }
 
 // The side bar leads here. Without one, the same choices stand under the books.
-export function SettingsPage(props: { flow: Flow; exit?: () => void; anew?: () => void }) {
+export function SettingsPage(props: { flow: Flow }) {
+  const { News } = props.flow.host;
   return (
     <Scroll class="flex-1" testID="settings-page">
       <Column top={top()} bottom={tail()}>
         <View style={{ gap: t.space[32] }}>
           <Title>{tr("flow.settings.title")}</Title>
-          <News />
+          {News ? <News flow={props.flow} /> : <></>}
           <Settings {...props} sample />
         </View>
       </Column>

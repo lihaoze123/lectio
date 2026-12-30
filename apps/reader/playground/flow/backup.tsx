@@ -9,8 +9,8 @@ import { listed, tr } from "../../src/ui/words";
 import type { Backup, Flow } from "./course";
 import type { Book } from "./outline";
 import { Caption, Panel, panelPad } from "./parts";
+import { files, slow } from "./world";
 
-const slow = 2500;
 const dated = (day: number) => new Date(day * 86_400_000).toISOString().slice(0, 10);
 // Two are named. With more, the first stands for them all.
 const named = (books: Book[]) =>
@@ -26,17 +26,17 @@ const troubles = {
 type Trouble = keyof typeof troubles;
 type File = { id: string; name: string; holds: Backup | Trouble };
 
-function filesFor(flow: Flow): File[] {
+function filesFor(flow: Flow, elsewhere: Backup): File[] {
   const of = (id: string, from: Backup, key: "flow.backup.fileMine" | "flow.backup.fileOther") => ({ id, name: tr(key, { day: dated(from.day) }), holds: from });
   const mine = flow.saved();
   return [
     ...(mine ? [of("mine", mine, "flow.backup.fileMine")] : []),
-    ...(flow.sample ? [of("other", flow.sample.elsewhere(), "flow.backup.fileOther")] : []),
+    of("other", elsewhere, "flow.backup.fileOther"),
     ...(Object.keys(troubles) as Trouble[]).map((id) => ({ id, name: tr(troubles[id].file), holds: id })),
   ];
 }
 
-export function Backups(props: { flow: Flow }) {
+export function Backups(props: { flow: Flow; elsewhere: () => Backup }) {
   const { flow } = props;
   const picking = signal(false);
   const open = signal(false);
@@ -53,7 +53,7 @@ export function Backups(props: { flow: Flow }) {
     open.set(true);
   };
   const after = (wait: typeof saving, run: () => void) => {
-    if (flow.sample?.files() !== "slow") return run();
+    if (files() !== "slow") return run();
     wait.start();
     timer = setTimeout(() => wait.done(run), slow);
   };
@@ -63,7 +63,7 @@ export function Backups(props: { flow: Flow }) {
     if (!idle()) return;
     news.set(undefined);
     if (!flow.recorded().length) return say({ title: tr("flow.backup.nothing"), body: tr("flow.backup.nothingWhy") });
-    if (flow.sample?.files() === "bad") return say({ title: tr("flow.backup.unsaved"), body: tr("flow.backup.unsavedWhy"), act: tr("flow.shelf.elsewhere"), run: () => {} });
+    if (files() === "bad") return say({ title: tr("flow.backup.unsaved"), body: tr("flow.backup.unsavedWhy"), act: tr("flow.shelf.elsewhere"), run: () => {} });
     after(saving, () => {
       flow.save();
       news.set({ of: "save", says: tr("flow.backup.saved", { titles: named(flow.recorded()) }) });
@@ -108,7 +108,7 @@ export function Backups(props: { flow: Flow }) {
       <Panel open={picking()} title={tr("flow.bring.pick")} close={() => picking.set(false)}>
         <Scroll style={{ flexShrink: 1 }}>
           <View style={{ paddingHorizontal: panelPad(), paddingBottom: t.space[24], gap: t.space[4] }}>
-            <Each of={filesFor(flow)} key={(file) => file.id}>
+            <Each of={filesFor(flow, props.elsewhere())} key={(file) => file.id}>
               {(file) => (
                 <Row
                   id={"backup-" + file().id}

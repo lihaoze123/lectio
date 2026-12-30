@@ -6,6 +6,7 @@ import starterCover from "./halving.svg";
 import { lessons } from "../compose/lessons.generated";
 import { blank, createFlow, type Backup, type Progress } from "./course";
 import { dayOf, review } from "./memory";
+import { stand, type Doors } from "./stand";
 import { isPoint, stepsOf, type Book, type Exam, type Point, type Quiz } from "./outline";
 import { tr } from "../../src/ui/words";
 
@@ -203,7 +204,7 @@ function midway(today: number): Progress {
 }
 
 // As if from a second device, which got further some days ago.
-function further(today: number): Backup {
+export function further(today: number): Backup {
   const [os, binary] = books;
   const first = stepsOf(binary).filter(isPoint)[0];
   const now = midway(today);
@@ -220,7 +221,7 @@ function further(today: number): Backup {
 }
 
 /** The flow on these courses. Nothing in it is saved. */
-export const sampleFlow = (start: "midway" | "empty" | "first" = "midway", clock: () => number = Date.now) =>
+export const sampleFlow = (start: "midway" | "empty" | "first" = "midway", clock: () => number = Date.now, doors?: Doors) =>
   createFlow(
     {
       books,
@@ -228,7 +229,7 @@ export const sampleFlow = (start: "midway" | "empty" | "first" = "midway", clock
       starter: starter.id,
       first: start === "first",
       progress: start === "midway" ? { [books[0].id]: midway(dayOf(clock())) } : {},
-      sample: { elsewhere: () => further(dayOf(clock())) },
+      host: stand(() => further(dayOf(clock())), doors),
     },
     clock,
   );
