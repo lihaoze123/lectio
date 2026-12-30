@@ -6,6 +6,8 @@ node_modules/
 dist/
 result
 *.lectio
+# 随应用带的那门课，由 scripts/build-starter.sh 从 examples/halving 打出来
+!/apps/reader/ext/lesson-native/starter.lectio
 /examples/*/sources/
 
 # Codex 存的附件

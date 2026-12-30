@@ -1,0 +1,9 @@
+{
+  "id": "dev.lectio.halving",
+  "title": "二分查找",
+  "version": "1.0.0",
+  "language": "zh-CN",
+  "authors": ["Lectio"],
+  "source": false,
+  "chapters": [{ "title": "猜数字", "lessons": [{ "file": "halving.mdx", "title": "二分查找", "drill": ["halve-next", "halve-count"] }] }]
+}

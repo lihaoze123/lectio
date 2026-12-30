@@ -1,18 +1,20 @@
-// Builds the lessons of the Playground. The folder is fixed here, not read from a package.
+// Builds the lessons of the Playground. The folders are fixed here, not read from a package.
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { buildLesson, buildSdk, LessonError, type Built as Whole } from "./lesson.ts";
 import { words } from "./words.ts";
 
-export const home = resolve(import.meta.dirname, "../../../examples/lessons");
+const homes = ["lessons", "halving"].map((name) => resolve(import.meta.dirname, "../../../examples", name));
 const reader = resolve(import.meta.dirname, "../../../apps/reader");
 const made = resolve(reader, "playground/compose");
 type Built = Omit<Whole, "handout" | "notices" | "lines" | "trial" | "photos"> & { photos?: Record<string, string> };
 
 
 if (import.meta.main) {
-  const names = readdirSync(home).filter((f) => f.endsWith(".mdx")).sort();
-  const built = await Promise.allSettled(names.map((name) => buildLesson(resolve(home, name))));
+  const all = homes.flatMap((home) => readdirSync(home).filter((f) => f.endsWith(".mdx")).map((name) => ({ name, path: resolve(home, name) })));
+  all.sort((a, b) => (a.name < b.name ? -1 : 1));
+  const names = all.map((f) => f.name);
+  const built = await Promise.allSettled(all.map((f) => buildLesson(f.path)));
   const lessons: Record<string, Built> = {};
   built.forEach((r, i) => {
     if (r.status === "fulfilled") {

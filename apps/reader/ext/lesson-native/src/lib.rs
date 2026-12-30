@@ -1,4 +1,6 @@
-//! Hands lessons to their sandbox. The Playground is the only one to use this.
+//! Opens courses, and hands their lessons to the sandbox.
+mod books;
+
 use lectio_lesson_vm::{Lesson, Turn};
 use nsh_core::prelude::*;
 use std::{
@@ -9,6 +11,7 @@ use std::{
 #[native_module("lesson-native")]
 fn native(registry: &mut Registry) {
     registry.module::<Lessons>();
+    registry.module::<books::Books>();
 }
 
 const MAX_OPEN: usize = 32;

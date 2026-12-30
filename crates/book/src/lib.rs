@@ -355,7 +355,8 @@ impl Book {
     }
 }
 
-fn address(name: &str, bytes: &[u8]) -> String {
+/// An address that holds the picture itself.
+pub fn address(name: &str, bytes: &[u8]) -> String {
     let kind = name.rsplit('.').next().unwrap_or_default();
     let kind = if kind == "jpg" { "jpeg" } else { kind };
     format!("data:image/{kind};base64,{}", BASE64_STANDARD.encode(bytes))

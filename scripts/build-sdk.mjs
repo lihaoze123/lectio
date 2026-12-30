@@ -38,9 +38,9 @@ for (const file of ["README.md", "tsconfig.json"]) cpSync(join(from, "publish", 
 cpSync(join(root, "target/press/page.html"), join(sdk, "page.html"));
 cpSync(join(root, "skills/lesson/SKILL.md"), join(sdk, "skills/lesson/SKILL.md"));
 cpSync(join(root, "docs/protocol/FORMAT.md"), join(sdk, "docs/protocol/FORMAT.md"));
-const samples = join(root, "examples/lessons");
-for (const file of execFileSync("git", ["ls-files"], { cwd: samples, encoding: "utf8" }).trim().split("\n"))
-  if (!/^package|^vite\.config/.test(file)) cpSync(join(samples, file), join(sdk, "examples/lessons", file));
+for (const folder of ["examples/lessons", "examples/halving"])
+  for (const file of execFileSync("git", ["ls-files"], { cwd: join(root, folder), encoding: "utf8" }).trim().split("\n"))
+    if (!/^package|^vite\.config/.test(file)) cpSync(join(root, folder, file), join(sdk, folder, file));
 for (const file of ["lectio-lesson-vm", "lectio-notation", "lectio-press"]) cpSync(join(root, "target/sdk-build/x86_64-unknown-linux-musl/release", file), join(native, "bin", file));
 
 // Everything built in, with the words its license asks to be passed on.
