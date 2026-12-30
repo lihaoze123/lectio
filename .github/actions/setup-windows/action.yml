@@ -8,7 +8,7 @@ runs:
         cd "$RUNNER_TEMP"
         curl -fsSL --retry 3 -O https://github.com/longbridge/nsh/releases/download/v0.11.0/nsh-windows-x86_64.zip
         echo '3872f4cb9644823488c3324f5f98fb683cda577813d0f3163d3d110a228822f6  nsh-windows-x86_64.zip' | sha256sum -c
-        unzip -q nsh-windows-x86_64.zip
+        7z x -bso0 -bsp0 nsh-windows-x86_64.zip
         cygpath -w "$PWD/nsh/bin" >> "$GITHUB_PATH"
         rustup toolchain install 1.100.0 --profile minimal
         rustup default 1.100.0

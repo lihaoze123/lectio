@@ -110,6 +110,10 @@ jobs:
           path: target/print
       - shell: bash
         run: scripts/package-windows.sh "$(cygpath -u "$RUNNER_TEMP")/release"
+      - shell: bash
+        run: |
+          cd "$(cygpath -u "$RUNNER_TEMP")/release"
+          "$OLDPWD/scripts/smoke-windows.sh" dist startup
       - if: always()
         uses: actions/upload-artifact@v7
         with:
