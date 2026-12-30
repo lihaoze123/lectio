@@ -1,6 +1,6 @@
 name: 发布
 # 推 v0.1.0 这样的标签就打包，放进草稿，看过再手动公开。手动运行只打包，不建草稿。
-# 不在每次推送时跑：私有仓库里 Mac 的一分钟算十分钟额度。
+# 不在每次推送时跑，要半个多小时。
 on:
   push:
     tags: ["v*"]
@@ -9,7 +9,7 @@ on:
       only:
         description: 只打哪个平台
         type: choice
-        options: [all, linux, macos, ios]
+        options: [all, linux, windows, macos, ios]
 permissions:
   contents: read
 concurrency:
@@ -17,9 +17,9 @@ concurrency:
 env:
   SCCACHE_CACHE_SIZE: 1500M
 jobs:
-  # Mac 版也要用的网页壳和字体，和系统无关。
+  # Mac 和 Windows 版也要用的网页壳和字体，和系统无关。
   kit:
-    if: github.ref_type == 'tag' || inputs.only == 'all' || inputs.only == 'macos'
+    if: github.ref_type == 'tag' || inputs.only == 'all' || inputs.only == 'macos' || inputs.only == 'windows'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -71,6 +71,52 @@ jobs:
           path: ${{ runner.temp }}/release
           if-no-files-found: ignore
           retention-days: 14
+  # 在真的 Arch 上用 pacman 装一遍，也试 AppImage。
+  arch:
+    needs: linux
+    runs-on: ubuntu-24.04
+    container: archlinux:base
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux
+          path: release
+      - run: scripts/linux/smoke-arch.sh release/dist startup
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: arch
+          path: startup
+          if-no-files-found: ignore
+          retention-days: 14
+  windows:
+    if: github.ref_type == 'tag' || inputs.only == 'all' || inputs.only == 'windows'
+    needs: kit
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-windows
+      - uses: actions/download-artifact@v8
+        with:
+          name: kit
+          path: target/print
+      - shell: bash
+        run: scripts/package-windows.sh "$(cygpath -u "$RUNNER_TEMP")/release"
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: ${{ runner.temp }}/release
+          if-no-files-found: ignore
+          retention-days: 14
   macos:
     if: github.ref_type == 'tag' || inputs.only == 'all' || inputs.only == 'macos'
     needs: kit
@@ -112,7 +158,7 @@ jobs:
           retention-days: 14
   draft:
     if: github.ref_type == 'tag'
-    needs: [linux, macos, ios]
+    needs: [linux, arch, windows, macos, ios]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -126,11 +172,11 @@ jobs:
       # iOS 版没有签名，装不上，不放进去。
       - uses: actions/download-artifact@v8
         with:
-          pattern: "{linux,macos}"
+          pattern: "{linux,windows,macos}"
           path: release
       - run: |
           mkdir dist
-          for name in linux macos; do
+          for name in linux windows macos; do
             (cd "release/$name/dist" && sha256sum -c SHA256SUMS)
             cat "release/$name/dist/SHA256SUMS" >> dist/SHA256SUMS
             cp "release/$name"/dist/Lectio-* dist/
