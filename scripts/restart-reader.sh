@@ -20,7 +20,7 @@ from pathlib import Path
 
 OWN = "dev.lectio.halving"
 
-def launch(root, title, steps, until=lambda: True):
+def launch(root, title, steps, until=lambda: True, entry="Reader.tsx"):
     # 每次都是新进程，做完直接杀掉，不给它收尾的机会。
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
@@ -30,7 +30,7 @@ def launch(root, title, steps, until=lambda: True):
     env = dict(os.environ, XDG_DATA_HOME=str(root / "data"))
     with log.open("w") as output:
         host = subprocess.Popen(
-            ["nsh", "run", "Reader.tsx", "--target", "linux", "--headless", "--offline",
+            ["nsh", "run", entry, "--target", "linux", "--headless", "--offline",
              "--window-size", "1280x700", "--port", port],
             env=env, start_new_session=True, stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT)
         try:
@@ -65,7 +65,7 @@ with tempfile.TemporaryDirectory(prefix="lectio-reader-") as temp:
         return json.loads(file.read_text()) if file and file.exists() else {}
     record = lambda: read(f"records/{name(OWN)}.json").get("progress", {})
 
-    launch(root, "1/3　第一次打开，选深色，读自带的课", """
+    launch(root, "1/4　第一次打开，选深色，读自带的课", """
 await app.waitFor("welcome")
 await app.press("welcome-next")
 await app.press("scheme-2")
@@ -79,7 +79,7 @@ await app.waitFor("paper")
     # 一门课的文件已经放好，书架还没来得及写。
     (folder() / "courses").mkdir()
     shutil.copy("ext/lesson-native/starter.lectio", folder() / "courses" / (name(OWN) + ".lectio"))
-    launch(root, "2/3　被杀掉后重开，不再引导，接着读", """
+    launch(root, "2/4　被杀掉后重开，不再引导，接着读", """
 await app.waitFor("learn")
 if (app.shows("welcome")) throw Error("又走了一遍引导")
 await app.press("settings")
@@ -92,10 +92,29 @@ await app.press("size-1")
     path = folder() / "settings.json"
     path.write_text(path.read_text()[:20])
     before = record()
-    launch(root, "3/3　设置坏了用上一份，学习记录不动", """
+    launch(root, "3/4　设置坏了用上一份，学习记录不动", """
 await app.waitFor("learn")
 if (app.shows("welcome")) throw Error("上一份没有用上")
 """)
     assert record() == before
-print("新阅读器三次独立启动通过。")
+
+    # 系统的保存窗口没法自动点，由这个临时入口替它回答，其余都是真的。
+    out = root / "导出.lectio"
+    probe = Path(f"ExportProbe{os.getpid()}.tsx")
+    try:
+        probe.write_text(f"""import {{ FileDialog }} from "nsh/desktop";
+import "./Reader";
+(FileDialog as any).saveFile = async () => {json.dumps(str(out))};
+""")
+        launch(root, "4/4　导出课程，和放进去的一样", f"""
+await app.waitFor("learn")
+await app.press("tab-shelf")
+await app.press("more-{OWN}")
+await app.press("export-lectio")
+await app.waitFor("已导出 .lectio")
+""", entry=str(probe))
+    finally:
+        probe.unlink(missing_ok=True)
+    assert out.read_bytes() == Path("ext/lesson-native/starter.lectio").read_bytes()
+print("新阅读器四次独立启动通过。")
 PY

@@ -134,9 +134,13 @@ fn at(id: Option<String>) -> Result<PathBuf, String> {
     Ok(id.map_or_else(|| root.join("settings.json"), |id| record(&root, &id)))
 }
 
+/// Where the file of a course is. NSH knows the folder on the engine thread only, so this
+/// is asked before the work goes to another.
+pub(crate) fn place(id: &str) -> Result<PathBuf, String> {
+    Ok(course(&root().ok_or("没有数据目录")?, id))
+}
 /// The course as it came. The one that comes with the app is not among the files.
-pub(crate) fn file(id: &str) -> Result<Vec<u8>, String> {
-    let path = course(&root().ok_or("没有数据目录")?, id);
+pub(crate) fn file(path: &Path, id: &str) -> Result<Vec<u8>, String> {
     match fs::read(path) {
         Err(e) if e.kind() == io::ErrorKind::NotFound => {
             let own = lectio_book::Book::read(STARTER.to_vec())?;
@@ -174,7 +178,7 @@ impl Keep {
     }
     /// Keeps the file of a course, in place of its last edition.
     pub async fn add(id: String, bytes: Vec<u8>) -> Result<(), String> {
-        let path = course(&root().ok_or("没有数据目录")?, &id);
+        let path = place(&id)?;
         blocking(move || replace(&path, &bytes, None))
             .await
             .map_err(|e| e.to_string())?
@@ -182,7 +186,7 @@ impl Keep {
     }
     /// Takes the file of a course away. Its record stays.
     pub fn remove(id: String) -> Result<(), String> {
-        gone(&course(&root().ok_or("没有数据目录")?, &id)).map_err(|e| e.to_string())
+        gone(&place(&id)?).map_err(|e| e.to_string())
     }
 }
 

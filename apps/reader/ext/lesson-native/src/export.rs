@@ -87,12 +87,11 @@ fn make(kit: &Path, course: &[u8], to: &str) -> Result<Option<Vec<u8>>, String> 
     }
 }
 
-fn export(id: &str, to: &str, place: &str) -> Result<&'static str, String> {
-    let course = keep::file(id)?;
-    let made = match to {
+fn export(from: &Path, id: &str, to: &str, place: &str) -> Result<&'static str, String> {
+    let made = keep::file(from, id).and_then(|course| match to {
         "lectio" => Ok(Some(course)),
         _ => make(&kit().ok_or("no lectio-press")?, &course, to),
-    };
+    });
     match made {
         Ok(Some(bytes)) => place::write(place, &bytes).map(|()| "done"),
         Ok(None) => Ok("stopped"),
@@ -116,7 +115,8 @@ impl Export {
     /// Writes a course there as "lectio", "html" or "pdf", and says "done", "stopped", or
     /// "unmade" when the course itself is the trouble. It fails when the place is.
     pub async fn write(id: String, to: String, place: String) -> Result<String, String> {
-        blocking(move || export(&id, &to, &place))
+        let from = keep::place(&id)?;
+        blocking(move || export(&from, &id, &to, &place))
             .await
             .map_err(|e| e.to_string())?
             .map(Into::into)
