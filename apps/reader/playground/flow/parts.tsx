@@ -16,6 +16,8 @@ export const nav = (): "side" | "rail" | "dock" => {
   if (!handheld()) return wide() ? "side" : "dock";
   return width > height && width >= t.window.expanded && height >= t.window.short ? "rail" : "dock";
 };
+// As long as the dock of a phone is wide, clear of what stands in the corners above and below.
+export const railLength = () => Math.min(t.window.short, windowSize().height - safeArea().top - safeArea().bottom - 2 * (t.component.toolbar.height + t.space[8]));
 export const railWidth = t.space[48] * 2;
 export const beside = () => ({ side: t.reader.side, rail: railWidth, dock: 0 })[nav()];
 // An icon with its word under it, and the bar that holds a row of them.

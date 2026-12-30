@@ -97,9 +97,7 @@ function Running(props: { flow: Flow; exit?: () => void; anew: () => void }) {
   const { bring, busy, Notice } = importer(flow, flow.switchTo);
   const onward = () => (flow.wantsBook() ? bring() : flow.resume());
   const top = () => tabs().some((tab) => tab.id === page());
-  // A lesson and a question have the rail's place too.
-  const aside = () => (nav() === "rail" && !top() && page() !== "settings" ? 0 : beside());
-  const room = () => windowSize().width - aside() - safeArea().left - safeArea().right;
+  const room = () => windowSize().width - beside() - safeArea().left - safeArea().right;
   // Every visit is a new page, even to the lesson that was just left.
   const visit = () => [flow.route()];
   tabs().forEach((tab, i) => keymap.bind("mod+" + (i + 1), () => flow.go(tab.id)));

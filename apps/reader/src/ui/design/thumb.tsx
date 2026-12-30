@@ -100,8 +100,7 @@ export function slidingThumb(active: () => number, choose?: (index: number) => v
     },
   });
   // `lit` is the blue ground of where one is.
-  // With a `height` it lies behind the top of a choice only, where its icon is.
-  function Thumb(props: { inset?: number; lit?: boolean; corner?: number; height?: number }) {
+  function Thumb(props: { inset?: number; lit?: boolean; corner?: number }) {
     const inset = props.inset ?? 0;
     const [x, y] = [createAnimatedValue(), createAnimatedValue()];
     // What is left of the way to a finger that took hold somewhere else.
@@ -148,7 +147,7 @@ export function slidingThumb(active: () => number, choose?: (index: number) => v
             left: inset,
             top: inset,
             width: Math.max(0, (box()?.width ?? 0) - 2 * inset),
-            height: props.height ?? Math.max(0, (box()?.height ?? 0) - 2 * inset),
+            height: Math.max(0, (box()?.height ?? 0) - 2 * inset),
             transform: [{ translateX: x }, { translateY: y }, { translateX: restX }, { translateY: restY }],
             borderRadius: props.corner ?? Math.max(0, t.radius.control - inset),
             borderCurve: "continuous",
