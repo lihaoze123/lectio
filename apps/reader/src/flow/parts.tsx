@@ -1,5 +1,5 @@
 // What every screen of the flow shares: the column, the top bar, a list row, a panel.
-import { Text, View, createAnimatedValue, effect, fontScale, keyboardFrame, keymap, safeArea, signal, windowSize, type JSX } from "nsh";
+import { Text, View, cleanup, createAnimatedValue, effect, fontScale, keyboardFrame, keymap, safeArea, signal, untracked, windowSize, type JSX } from "nsh";
 import { BackHandler } from "nsh/mobile";
 import { Segmented } from "../ui/design/segmented";
 import { pad } from "../ui/design/row";
@@ -60,6 +60,23 @@ export function Column(props: { children: JSX.Element; top?: number; bottom?: nu
       {props.children}
     </View>
   );
+}
+
+/** Which parts of a long page are there. Those that are seen at once come with the page, the
+ *  others one with each frame, so that a long chapter opens as fast as a short one. */
+export function inTurn(count: number, seen: (i: number) => boolean) {
+  const all = Array.from({ length: count }, (_, i) => signal(untracked(() => seen(i))));
+  let frame = 0;
+  const next = () => {
+    const one = all.find((there) => !untracked(there));
+    if (!one) return;
+    one.set(true);
+    frame = requestAnimationFrame(next);
+  };
+  // Two frames on: the page itself is to be painted first.
+  frame = requestAnimationFrame(() => (frame = requestAnimationFrame(next)));
+  cleanup(() => cancelAnimationFrame(frame));
+  return (i: number) => all[i]();
 }
 
 // On a tablet the buttons lie under what they are about instead of far below it. The room

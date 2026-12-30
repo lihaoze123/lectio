@@ -1,6 +1,6 @@
 // Draws what a lesson in its sandbox asks for. The lesson sends a tree of known
 // components and gets back presses. Answers and verdicts never leave this side.
-import { locale, Text, View, batch, computed, effect, cleanup, signal, untracked, type AnimatedNode, type JSX, type Signal, type ViewRef, type ViewStyle } from "nsh";
+import { locale, Text, View, batch, computed, effect, cleanup, signal, untracked, type AnimatedNode, type JSX, type Signal, type ViewRef, type ViewStyle, windowSize } from "nsh";
 import { felt } from "../ui/design/feel";
 import { Range } from "../ui/design/range";
 import { Action, StepActions } from "../ui/design/button";
@@ -285,6 +285,15 @@ const inText = (room: Room) => (tex: string, color: Ink) => <InText tex={tex} co
 export function LessonPage(props: { id: string; reading: Reading; part?: string; seek?: Passage; restart: () => void; plainly?: boolean }) {
   const { room, roots, broken, used } = props.reading;
   const nodes = () => (props.part === undefined ? roots() : passage(roots(), props.part));
+  // A long lesson comes from the top down, a little with each frame, so that its beginning is
+  // there at once. Where some place further down is wanted, all of it comes together.
+  const come = signal(props.seek || props.reading.back !== undefined ? Infinity : 6);
+  const whole = () => nodes().length <= come();
+  effect(() => {
+    if (whole()) return;
+    const frame = requestAnimationFrame(() => come.set(untracked(come) + 2));
+    return () => cancelAnimationFrame(frame);
+  });
   // Looked for once. What the reader does on the page later does not move the mark.
   let sought: number | undefined;
   const found = () => (sought ??= props.seek && nodes().find((n) => holds(n, props.seek!))?.id);
@@ -292,11 +301,11 @@ export function LessonPage(props: { id: string; reading: Reading; part?: string;
   return (
     <Photos.Provider value={room.picture}>
     <Formulas.Provider value={inText(room)}>
-    <View testID={props.id} style={{ gap: t.gap.paragraph }}>
+    <View testID={props.id} style={{ gap: t.gap.paragraph, minHeight: whole() ? 0 : windowSize().height * 2 }}>
       <If when={!roots().length && !broken()}>
         <Coming id={props.id + "-coming"} />
       </If>
-      <Nodes of={nodes()} found={found()} room={{ ...room, first: () => (props.part === undefined ? roots()[0]?.id : undefined) }} used={used} back={props.reading.back} after={(id) => <If when={!!broken() && used() === id}>{stopped()}</If>} />
+      <Nodes of={whole() ? nodes() : nodes().slice(0, come())} found={found()} room={{ ...room, first: () => (props.part === undefined ? roots()[0]?.id : undefined) }} used={used} back={props.reading.back} after={(id) => <If when={!!broken() && used() === id}>{stopped()}</If>} />
       <If when={!!broken() && !nodes().some((node) => node.id === used())}>{stopped()}</If>
     </View>
     </Formulas.Provider>

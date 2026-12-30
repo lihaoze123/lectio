@@ -1,10 +1,10 @@
-import { Keyboard, Scroll, Text, View, effect, signal, untracked, type ViewRef } from "nsh";
+import { Canvas, Keyboard, Scroll, Text, View, effect, signal, untracked, type ViewRef } from "nsh";
 import { pad } from "../ui/design/row";
 import { Action } from "../ui/design/button";
 import { Tap, outline } from "../ui/design/tap";
 import { Mark } from "../ui/design/choice";
 import { afterwards, wave } from "../ui/design/motion";
-import { Block, Named, Tile, Tiles, Turn, half, third } from "./blocks";
+import { Block, Named, Tile, Tiles, Turn, half, square, third } from "./blocks";
 import { Disclosure } from "../ui/design/disclosure";
 import { compact, ink, reduced, t, tint, tool, type } from "../ui/design/theme";
 import { sentence } from "../ui/design/type";
@@ -258,24 +258,22 @@ function Explained(props: { point: Point | undefined; close: () => void }) {
 // One small square for each question of a set. Filled is right, hollow is not.
 // Before it is handed in, dark gray says only that something was answered.
 export function Marks(props: { count: number; scores?: Scored[] }) {
-  const missed = (i: number) => props.scores?.[i] === "wrong" || props.scores?.[i] === "blank";
-  const face = (i: number) => {
-    const score = props.scores?.[i];
-    return score === "right" ? ink("action") : score === "given" ? ink("secondary") : missed(i) ? "transparent" : ink("pressed");
-  };
+  const [size, step] = [t.space[8], t.space[8] + t.space[4]];
+  const wide = signal(0);
+  const across = () => Math.max(1, Math.floor((wide() + t.space[4]) / step));
   return (
-    <View accessible={false} class="flex-row flex-wrap" style={{ gap: t.space[4], pointerEvents: "none" }}>
-      {Array.from({ length: props.count }, (_, i) => (
-        <View
-          style={{
-            width: t.space[8],
-            height: t.space[8],
-            borderRadius: t.optical.limit,
-            backgroundColor: face(i),
-            boxShadow: missed(i) ? "inset 0 0 0 " + t.optical.step + "px " + ink("action") : undefined,
-          }}
-        />
-      ))}
+    <View accessible={false} onLayout={(e) => wide.set(e.bounds.size.width)} style={{ pointerEvents: "none" }}>
+      <Canvas
+        accessible={false}
+        style={{ height: Math.ceil(props.count / across()) * step - t.space[4] }}
+        draw={(c) => {
+          for (let i = 0; i < props.count; i++) {
+            const score = props.scores?.[i];
+            const look = score === "right" ? "full" : score === "given" ? "dim" : score === "wrong" || score === "blank" ? "hollow" : "none";
+            square(c, look, (i % across()) * step, Math.floor(i / across()) * step, size, size);
+          }
+        }}
+      />
     </View>
   );
 }

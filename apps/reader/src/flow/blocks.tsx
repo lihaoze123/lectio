@@ -1,14 +1,14 @@
 // A point of the book as the map draws it, small enough to stand among others.
 // Blue with a check is known, a ring to come back to is not, gray was never asked.
 // Read again since, it turns blue, and still waits for its check.
-import { Text, View, createAnimatedValue, type JSX } from "nsh";
+import { Canvas, Text, View, createAnimatedValue, type CanvasRenderingContext2D, type JSX } from "nsh";
 import { press, sprout, wave } from "../ui/design/motion";
 import { SymbolIcon, type SymbolName } from "../ui/design/symbols";
 import { compact, ink, mix, solid, t, tint } from "../ui/design/theme";
 import { sentence } from "../ui/design/type";
 import { Tap, side } from "../ui/design/tap";
 import type { Flow, Mark } from "./course";
-import type { Point } from "./outline";
+import { indexOf, isPoint, type Point } from "./outline";
 import { Caption } from "./parts";
 import { joined, tr } from "../ui/words";
 
@@ -51,50 +51,49 @@ export function Block(props: { mark: Mark; size?: number; tray?: boolean }) {
   );
 }
 
+// Small squares, drawn at once. A long book has hundreds of them on one page, and a view
+// for each would keep the reader waiting for the page.
+type Look = "full" | "dim" | "hollow" | "none";
+export function square(c: CanvasRenderingContext2D, look: Look, x: number, y: number, width: number, height: number) {
+  const line = look === "hollow" ? t.optical.step : 0;
+  c.beginPath();
+  c.roundRect(x + line / 2, y + line / 2, width - line, height - line, t.optical.limit);
+  if (line) {
+    c.lineWidth = line;
+    c.strokeStyle = ink("action");
+    c.stroke();
+  } else {
+    c.fillStyle = ink(look === "full" ? "action" : look === "dim" ? "secondary" : "pressed");
+    c.fill();
+  }
+}
+
 // A chapter at a glance: where the reader has been, and where the holes are.
 // It stays on one line, and one square is as wide in every chapter.
 export function Strip(props: { flow: Flow; chapter: number }) {
   const { flow } = props;
-  const points = (c: number) => flow.steps().filter((s): s is Point => s.kind === "point" && s.chapter === c);
-  const chapters = flow.book().chapters;
-  const most = Math.max(...chapters.map((_, c) => points(c).length));
-  const rest = most - points(props.chapter).length;
-  const [size, gap] = [t.space[8], t.optical.limit];
+  const { points } = indexOf(flow.book());
+  const most = Math.max(...points.map((p) => p.length));
+  const rest = most - points[props.chapter].length;
+  const [size, gap, wide] = [t.space[8], t.optical.limit, t.space[8]];
+  const groups = flow.book().chapters[props.chapter].sections.map((s) => s.steps.filter(isPoint)).filter((own) => own.length);
+  const look: Record<Mark, Look> = { known: "full", missed: "hollow", reread: "hollow", new: "none" };
   return (
-    <View
+    <Canvas
       testID={"strip-" + props.chapter}
       accessible={false}
-      class="flex-row"
-      style={{ gap: t.space[8], maxWidth: most * (size + gap) + chapters.length * t.space[8], pointerEvents: "none" }}
-    >
-      {chapters[props.chapter].sections.map((section) => {
-        const own = section.steps.filter((s): s is Point => s.kind === "point");
-        return (
-          <View class="flex-row" style={{ gap, flexGrow: own.length, flexShrink: 1, flexBasis: 0 }}>
-            {own.map((point) => {
-              const mark = () => flow.mark(point.id);
-              const missed = () => mark() === "missed" || mark() === "reread";
-              return (
-                <View
-                  style={{
-                    flexGrow: 1,
-                    flexShrink: 1,
-                    flexBasis: 0,
-                    height: size,
-                    borderRadius: t.optical.limit,
-                    backgroundColor: mark() === "known" ? ink("action") : missed() ? "transparent" : ink("pressed"),
-                    boxShadow: missed() ? "inset 0 0 0 " + t.optical.step + "px " + ink("action") : undefined,
-                  }}
-                />
-              );
-            })}
-          </View>
-        );
-      })}
-      <If when={rest > 0}>
-        <View style={{ flexGrow: rest, flexShrink: 1, flexBasis: 0 }} />
-      </If>
-    </View>
+      style={{ height: size, maxWidth: most * (size + gap) + points.length * wide, pointerEvents: "none" }}
+      draw={(c, { width }) => {
+        // What the longest chapter has more is left free at the end.
+        const room = (width - wide * (groups.length - (rest ? 0 : 1))) / most;
+        let x = 0;
+        for (const own of groups) {
+          const each = room - (gap * (own.length - 1)) / own.length;
+          own.forEach((point, i) => square(c, look[flow.mark(point.id)], x + i * (each + gap), 0, each, size));
+          x += room * own.length + wide;
+        }
+      }}
+    />
   );
 }
 

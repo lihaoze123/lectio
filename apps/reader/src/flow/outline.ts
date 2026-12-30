@@ -55,14 +55,22 @@ export const teaches = (step: Step, quiz: Quiz): step is Point =>
 
 // A whole textbook has hundreds of points and questions, and every page asks which belong
 // together. A book does not change once it is there, so that is looked up only once.
-type Index = { sections: readonly Section[]; steps: readonly Step[]; step: Map<string, Step>; owner: Map<string, Point>; asked: Map<string, string[]> };
+type Index = {
+  sections: readonly Section[];
+  steps: readonly Step[];
+  // By chapter.
+  points: readonly (readonly Point[])[];
+  step: Map<string, Step>;
+  owner: Map<string, Point>;
+  asked: Map<string, string[]>;
+};
 const indexes = new WeakMap<Book, Index>();
 export function indexOf(book: Book): Index {
   let index = indexes.get(book);
   if (index) return index;
   const sections = book.chapters.flatMap((c) => c.sections);
   const steps = sections.flatMap((s) => s.steps);
-  index = { sections, steps, step: new Map(), owner: new Map(), asked: new Map() };
+  index = { sections, steps, points: book.chapters.map((_, c) => steps.filter(isPoint).filter((s) => s.chapter === c)), step: new Map(), owner: new Map(), asked: new Map() };
   const taught = new Map<string, Point[]>();
   for (const s of steps) {
     if (!index.step.has(s.id)) index.step.set(s.id, s);

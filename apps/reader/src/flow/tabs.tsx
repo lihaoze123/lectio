@@ -4,7 +4,7 @@ import { Empty } from "../ui/design/waiting";
 import { Action } from "../ui/design/button";
 import { SearchBox } from "../ui/design/search";
 import { compact, ink, t, tint, tool, type } from "../ui/design/theme";
-import { Bar, Bleed, Caption, Column, Flush, Keys, Title, inner, tail, top, wide } from "./parts";
+import { Bar, Bleed, Caption, Column, Flush, Keys, Title, inTurn, inner, tail, top, wide } from "./parts";
 import { covered } from "./dock";
 import { Tap, outline } from "../ui/design/tap";
 import type { Flow, Route, Scored } from "./course";
@@ -102,6 +102,8 @@ export function PracticeTab(props: { flow: Flow }) {
   };
   const unsure = () => flow.book().chapters.flatMap((_, c) => flow.unsure(c));
   const here: Route = { page: "practice" };
+  // The sets lie below, and come right after.
+  const there = inTurn(1, () => false);
   const next = () => onward(flow, unsure(), here, here, true);
   const score = (set: Exam) => {
     const last = flow.own().results[set.id];
@@ -148,7 +150,7 @@ export function PracticeTab(props: { flow: Flow }) {
               ))}
             </Rows>
           </View>
-          <If when={flow.book().sets.length > 0}>
+          <If when={flow.book().sets.length > 0 && there(0)}>
             <View style={{ gap: t.gap.inline }}>
               <Heading>{tr("flow.practice.sets")}</Heading>
               <View class="flex-row flex-wrap" style={{ gap: t.space[12] }}>
@@ -179,6 +181,7 @@ export function ChapterPage(props: { flow: Flow; index: number }) {
   const { flow, index } = props;
   const chapter = flow.book().chapters[index];
   const sections = chapter.sections.filter((s) => flow.asks(s.steps).length);
+  const there = inTurn(sections.length, (i) => i < shown);
   const back = () => flow.go("practice");
   const list: Route = { page: "chapter", index };
   const points = flow.unsure(index);
@@ -229,7 +232,8 @@ export function ChapterPage(props: { flow: Flow; index: number }) {
                 </View>
               </If>
             </View>
-            {sections.map((section) => (
+            {sections.map((section, i) => (
+              <If when={there(i)}>
               <View style={{ gap: t.gap.paragraph }}>
                 <View class="flex-row items-center justify-between" style={{ gap: t.gap.inline }}>
                   <View class="flex-1">
@@ -251,6 +255,7 @@ export function ChapterPage(props: { flow: Flow; index: number }) {
                   ))}
                 </Tiles>
               </View>
+              </If>
             ))}
           </View>
         </Column>

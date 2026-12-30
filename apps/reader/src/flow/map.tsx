@@ -1,4 +1,4 @@
-import { Canvas, Scroll, Text, View, createAnimatedValue, effect, fontScale, signal, untracked, windowSize, type JSX, type ScrollRef } from "nsh";
+import { Canvas, Scroll, Text, View, computed, createAnimatedValue, effect, fontScale, signal, untracked, windowSize, type JSX, type ScrollRef } from "nsh";
 import { Row } from "../ui/design/row";
 import { Action } from "../ui/design/button";
 import { Disclosure } from "../ui/design/disclosure";
@@ -9,7 +9,7 @@ import { compact, ink, mix, reduced, solid, t, tint, tool, type } from "../ui/de
 import { IconTap, Tap, side, type Touch } from "../ui/design/tap";
 import { sentence } from "../ui/design/type";
 import { covered } from "./dock";
-import { Caption, Column, Panel, beside, inset, lift, nav, panelPad, railWidth, wide } from "./parts";
+import { Caption, Column, Panel, beside, inTurn, inset, lift, nav, panelPad, railWidth, wide } from "./parts";
 import { importer } from "./bring";
 import { PickBook } from "./shelf";
 import type { Flow } from "./course";
@@ -230,7 +230,7 @@ function Contents(props: { flow: Flow; close: () => void }) {
   return (
     <View testID="contents" style={{ paddingHorizontal: panelPad(), paddingBottom: panelPad(), gap: t.space[4] }}>
       {flow.book().chapters.map((chapter, c) => {
-        const count = () => flow.count(flow.book(), c);
+        const count = computed(() => flow.count(flow.book(), c));
         return (
           <View>
             <Row
@@ -564,7 +564,20 @@ function Path(props: {
     recalled = props.recall();
     bring(flow.next()?.id, animated());
   });
-  let index = -1;
+  // How high a section is, before its steps are there.
+  const tall = (i: number) => heading(i) + chapter.sections[i].steps.length * row();
+  const before = chapter.sections.map((_, i) => chapter.sections.slice(0, i).reduce((n, s) => n + s.steps.length, 0));
+  // Opened somewhere in the middle, that is what is seen first.
+  const from = untracked(() => {
+    const id = flow.target() ?? flow.offered() ?? flow.next()?.id;
+    return Math.max(0, chapter.sections.findIndex((s) => s.id === id || s.steps.some((x) => x.id === id)));
+  });
+  const there = inTurn(chapter.sections.length, (i) => {
+    const [a, b] = [Math.min(i, from), Math.max(i, from)];
+    let between = 0;
+    for (let k = a; k < b; k++) between += tall(k);
+    return i < from ? between < windowSize().height / 2 : between < windowSize().height;
+  });
   return (
     <Scroll
       testID="path"
@@ -586,6 +599,7 @@ function Path(props: {
         {chapter.sections.map((section, s) => (
           <View
             testID={"path-" + section.id}
+            style={{ minHeight: tall(s) }}
             onLayout={(e) => {
               const next = [...tops()];
               next[s] = e.bounds.origin.y;
@@ -604,11 +618,12 @@ function Path(props: {
                 </View>
               </If>
             </View>
+            <If when={there(s)}>
             {section.steps.map((step, i) => (
               <Node
                 flow={flow}
                 step={step}
-                index={++index}
+                index={before[s] + i}
                 before={section.steps[i - 1]}
                 current={flow.next()?.id === step.id}
                 open={() => {
@@ -619,6 +634,7 @@ function Path(props: {
                 }}
               />
             ))}
+            </If>
           </View>
         ))}
         <View

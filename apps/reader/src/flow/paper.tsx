@@ -40,7 +40,15 @@ export function Papers(props: { flow: Flow; children: JSX.Element }) {
       open.set(untracked(open).map((o) => (o === now ? { ...now, run: now.run + 1 } : o)));
     },
   };
+  // The page comes first, and the lesson into it with the next frame. To start one takes longer
+  // than a frame, and nobody is to wonder whether the press was felt.
   function Run(own: { id: string }) {
+    const go = signal(false);
+    const frame = requestAnimationFrame(() => go.set(true));
+    cleanup(() => cancelAnimationFrame(frame));
+    return <If when={go()}><Begin id={own.id} /></If>;
+  }
+  function Begin(own: { id: string }) {
     const { book, lesson } = untracked(() => open().find((o) => key(o) === own.id)!);
     const reading = read("lesson", untracked(() => flow.find(book)!).lessons[lesson], left[lesson]);
     left[lesson] = undefined;

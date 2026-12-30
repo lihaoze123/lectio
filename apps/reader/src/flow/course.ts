@@ -568,9 +568,10 @@ export function createFlow(setup: Setup, clock: () => number = Date.now) {
     leave,
     // How many points of a book, or of one chapter, are learnt.
     count: (b: Book, c?: number) => {
-      const done = progress()[b.id]?.done ?? [];
-      const all = stepsOf(b).filter((s) => isPoint(s) && (c === undefined || s.chapter === c));
-      return { done: all.filter((s) => done.includes(s.id)).length, all: all.length };
+      const done = new Set(progress()[b.id]?.done);
+      const { points } = indexOf(b);
+      const all = c === undefined ? points.flat() : points[c];
+      return { done: all.filter((s) => done.has(s.id)).length, all: all.length };
     },
     go: (tab: Tab) => {
       batch(() => {
