@@ -3,7 +3,9 @@
 # 数据放在临时目录，不碰这台机器上的学习记录。
 set -euo pipefail
 cd "$(dirname "$0")/../apps/reader"
-export GDK_BACKEND=x11 GDK_SCALE=1
+# 界面跟着系统语言走，下面按中文核对。
+export GDK_BACKEND=x11 GDK_SCALE=1 LANG=zh_CN.UTF-8 LANGUAGE=zh_CN
+unset LC_ALL LC_MESSAGES
 unset WAYLAND_DISPLAY WAYLAND_SOCKET
 
 exec python3 -u - <<'PY'
@@ -27,6 +29,7 @@ def launch(root, title, steps, until=lambda: True, entry="App.tsx"):
         port = str(sock.getsockname()[1])
     print(title)
     log = root / "host.log"
+    # 第一次要从头编译宿主，慢的机器上要很久。
     env = dict(os.environ, XDG_DATA_HOME=str(root / "data"))
     with log.open("w") as output:
         host = subprocess.Popen(
@@ -34,7 +37,7 @@ def launch(root, title, steps, until=lambda: True, entry="App.tsx"):
              "--window-size", "1280x700", "--port", port],
             env=env, start_new_session=True, stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT)
         try:
-            deadline = time.monotonic() + 180
+            deadline = time.monotonic() + 1800
             while " connected, build" not in log.read_text(errors="replace"):
                 if host.poll() is not None or time.monotonic() > deadline:
                     raise RuntimeError("Linux 宿主未就绪")
