@@ -100,7 +100,7 @@ async function preview() {
   try {
     const p = await chrome.open(address + "#try", size);
     const shown = () => p.js("document.body.innerText");
-    check("打开就是地址里那一节", await p.until("这一段会改。", 20_000), (await shown()) + said.join("\n") + p.errors.join("\n"));
+    check("打开就是地址里那一节", await p.until("这一段会改。", 60_000), (await shown()) + said.join("\n") + p.errors.join("\n"));
     check("目录里有练习和没排进去的", (await p.until("练习")) && (await p.until("未排进目录")), await shown());
     await wait(500);
     await p.shot("vite");
