@@ -12,8 +12,8 @@ import {
 } from "nsh";
 import { Radio, RadioGroup, Slider, type SliderRef } from "nsh/base";
 import { Action, StepActions } from "./button";
-import { respond, travel, teaching, follow, hurried, replacement } from "./motion";
-import { chosen, depth, digit, ink, pilot, reduced, ring, stageCorner, stageInset, t, tint, tool } from "./theme";
+import { respond, teaching, follow, hurried, replacement } from "./motion";
+import { chosen, depth, digit, ink, reduced, ring, stageCorner, stageInset, t, tint, tool } from "./theme";
 import { slidingThumb } from "./thumb";
 
 export type Trace = { step: number; frames: 3 | 4; compare: boolean };
@@ -108,14 +108,12 @@ function Capacity(props: { model: Model; compact: boolean; short: boolean }) {
       accessibilityLabel="页框数"
       style={{
         gap: t.gap.label,
-        backgroundColor: pilot() ? tint("well") : undefined,
+        backgroundColor: tint("well"),
         borderRadius: t.radius.control,
         borderCurve: "continuous",
       }}
     >
-      <If when={pilot()}>
-        <Thumb inset={t.optical.limit} />
-      </If>
+      <Thumb inset={t.optical.limit} />
       {rows.map(({ n, frames }, i) => (
         <Radio
           onLayout={measure(i)}
@@ -134,13 +132,13 @@ function Capacity(props: { model: Model; compact: boolean; short: boolean }) {
             paddingVertical: t.space[4],
             borderRadius: t.radius.control,
             borderCurve: "continuous",
-            backgroundColor: capacity() === n && !pilot() ? ink("selected") : "transparent",
+            backgroundColor: "transparent",
             transitionProperty: "background-color",
             transitionDuration: respond(),
           }}
           hoverStyle={{
             backgroundColor:
-              capacity() === n ? (pilot() ? "transparent" : ink("selected")) : ink("hover"),
+              capacity() === n ? "transparent" : ink("hover"),
           }}
           activeStyle={{ backgroundColor: ink("pressed") }}
           focusVisibleStyle={{ boxShadow: ring(undefined, true) }}
@@ -148,7 +146,7 @@ function Capacity(props: { model: Model; compact: boolean; short: boolean }) {
           <Text
             style={{
               ...chosen(),
-              color: ink(capacity() === n ? (pilot() ? "title" : "onSelected") : pilot() ? "secondary" : "body"),
+              color: ink(capacity() === n ? "title" : "secondary"),
               fontVariant: "tabular-nums",
             }}
           >
@@ -162,7 +160,7 @@ function Capacity(props: { model: Model; compact: boolean; short: boolean }) {
               minWidth: t.type.caption.fontSize * 5,
               textAlign: "center",
               fontVariant: "tabular-nums",
-              color: ink(capacity() === n && !pilot() ? "onSelected" : "secondary"),
+              color: ink("secondary"),
             }}
           >
             缺页 {frames[step()].misses}
@@ -302,7 +300,7 @@ function AccessSequence(props: { model: Model; landscape?: boolean }) {
             borderRadius: t.radius.control,
             borderCurve: "continuous",
             backgroundColor:
-              step() === i + 1 && pilot() ? tint("tile") : ink(step() === i + 1 ? "selected" : "experiment"),
+              step() === i + 1 ? tint("tile") : ink("experiment"),
           }}
           hoverStyle={{ backgroundColor: ink("hover") }}
           activeStyle={{ backgroundColor: ink("pressed") }}
@@ -310,7 +308,7 @@ function AccessSequence(props: { model: Model; landscape?: boolean }) {
           <Text
             style={{
               ...t.type.control,
-              color: ink(step() === i + 1 ? (pilot() ? "title" : "onSelected") : "body"),
+              color: ink(step() === i + 1 ? "title" : "body"),
               fontVariant: "tabular-nums",
             }}
           >
@@ -319,7 +317,7 @@ function AccessSequence(props: { model: Model; landscape?: boolean }) {
           <Text
             style={{
               ...t.type.caption,
-              color: ink(step() === i + 1 ? (pilot() ? "title" : "onSelected") : "secondary"),
+              color: ink(step() === i + 1 ? "title" : "secondary"),
               fontVariant: "tabular-nums",
             }}
           >
@@ -408,7 +406,7 @@ function AccessSequence(props: { model: Model; landscape?: boolean }) {
                     ...t.type.figure,
                     fontVariant: "tabular-nums",
                     color: ink(i + 1 === step() ? "action" : i < step() ? "body" : "secondary"),
-                    fontWeight: i + 1 === step() ? (pilot() ? t.weight.strong : t.weight.bold) : t.weight.medium,
+                    fontWeight: i + 1 === step() ? t.weight.strong : t.weight.medium,
                   }}
                 >
                   {page}
@@ -565,11 +563,10 @@ export function PageQueue(props: {
     );
   const height = () => Math.round((size() * t.fifo.height) / t.fifo.width);
   const pitch = () => size() + gap();
-  const numberType = () =>
-    pilot() ? digit(size() < t.fifo.width) : size() >= t.fifo.width ? t.type.regular.title : t.type.compact.title;
+  const numberType = () => digit(size() < t.fifo.width);
   const dark = () => colorScheme() === "dark";
   const paper = () => t.fifo.paper[colorScheme()];
-  const paperCorner = () => (pilot() ? t.radius.control : t.radius.small);
+  const paperCorner = () => t.radius.control;
   const ribbon = createAnimatedValue();
 
   const palette = Object.values(t.fifo.pages);
@@ -613,7 +610,7 @@ export function PageQueue(props: {
       } else if (slot >= 0 && from !== slot) {
         const to = slot * spacing;
         if (from < 0) {
-          x.set(to + delta * gap() * (pilot() ? 2 : 1));
+          x.set(to + delta * gap() * 2);
           opacity.set(0);
           void opacity.keyframes([0, 1], beats.arrive.fade);
         }
@@ -628,12 +625,8 @@ export function PageQueue(props: {
       ribbon.set(-height() * 0.24);
       void ribbon.timing(0, teaching());
       // The page that was hit answers with one small hop.
-      if (pilot()) {
-        const lift = -t.space[8];
-        void tiles
-          .find((tile) => tile.page === current())
-          ?.hop.keyframes([0, lift, 0], teaching());
-      }
+      const lift = -t.space[8];
+      void tiles.find((tile) => tile.page === current())?.hop.keyframes([0, lift, 0], teaching());
     }
     previous = next;
     previousStep = step();
@@ -685,7 +678,7 @@ export function PageQueue(props: {
                 height: height(),
                 borderRadius: paperCorner(),
                 borderCurve: "continuous",
-                backgroundColor: pilot() ? tint("well") : ink("pressed"),
+                backgroundColor: tint("well"),
               }}
             />
           </If>
@@ -706,7 +699,7 @@ export function PageQueue(props: {
               borderCurve: "continuous",
               backgroundColor: dark() ? pigment.darkPaper : pigment.paper,
               backgroundImage: "linear-gradient(135deg, " + paper().lit + ", " + paper().shade + ")",
-              boxShadow: pilot() ? depth("rest") : paper().shadow,
+              boxShadow: depth("rest"),
             }}
           >
             <Text
@@ -797,9 +790,9 @@ function Single(props: { model: Model; available: number; narrow: boolean }) {
           "第" + step() + "步。" + result() + "共缺页" + frame().misses + "次。" + comparison()
         }
         style={{
-          ...resultType(props.narrow),
+          ...resultType,
           minHeight: terse()
-            ? Math.ceil(resultType(props.narrow).lineHeight * fontScale() * 2)
+            ? Math.ceil(resultType.lineHeight * fontScale() * 2)
             : undefined,
           marginTop: t.gap.action,
           textAlign: "center",
@@ -880,8 +873,7 @@ function ComparedQueue(props: { model: Model; count: FrameCount; available: numb
 }
 
 // What just happened is read like the material, so it never drops to 14 px.
-const resultType = (narrow: boolean) =>
-  pilot() ? tool.content : narrow ? t.type.control : t.type.compact.body;
+const resultType = tool.content;
 
 // Match the single queue's two captions and result block, so the controls
 // remain under the pointer when the two columns are opened or closed.
@@ -890,7 +882,7 @@ const singleHeight = () =>
   t.gap.caption +
   t.fifo.height +
   t.gap.action +
-  resultType(false).lineHeight +
+  resultType.lineHeight +
   t.gap.label +
   t.type.nav.lineHeight;
 
@@ -919,7 +911,7 @@ export function FifoDemo(props: { model: Model }) {
   const { sequence } = props.model.trace;
   const width = signal(288);
   const narrow = () => width() < t.container.sequence;
-  const inset = () => (pilot() ? stageInset(width()) : narrow() ? t.space[12] : t.space[24]);
+  const inset = () => stageInset(width());
   const available = () => width() - 2 * inset();
   // Leave both action targets intact even with large text on a narrow phone.
   const shortLabels = () =>
@@ -945,11 +937,11 @@ export function FifoDemo(props: { model: Model }) {
       selectable={false}
       onLayout={(e) => width.set(e.bounds.size.width)}
       style={{
-        borderRadius: pilot() ? stageCorner(width()) : t.component.experiment.corner,
+        borderRadius: stageCorner(width()),
         borderCurve: "continuous",
         backgroundColor: ink("experiment"),
         paddingHorizontal: inset(),
-        paddingVertical: pilot() ? inset() : narrow() ? t.space[12] : t.space[16],
+        paddingVertical: inset(),
       }}
     >
       <View class="flex-row items-center justify-between">
@@ -963,7 +955,7 @@ export function FifoDemo(props: { model: Model }) {
               accessibilityLabel={announcement()}
               accessibilityLiveRegion="polite"
               style={{
-                ...(pilot() ? tool.prompt : { ...t.type.compact.body, fontWeight: t.weight.strong }),
+                ...tool.prompt,
                 color: ink("title"),
               }}
             >
@@ -1013,7 +1005,6 @@ export function FifoDemo(props: { model: Model }) {
 // Both presentations read exactly the same model and frozen trace.
 export function LandscapeFifo(props: { model: Model }) {
   const { step, seek, comparing } = props.model;
-  const { sequence } = props.model.trace;
   const width = signal<number>(t.container.compare);
   const available = () => Math.floor((width() - 2 * t.space[16] - t.gap.block) / 2);
   return (

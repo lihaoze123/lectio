@@ -1,7 +1,7 @@
 import { View, Text, setColorScheme, signal, effect, inputModality, type ViewRef } from "nsh";
 import { Radio, RadioGroup, Tooltip } from "nsh/base";
 import { respond, tipMotion } from "./motion";
-import { ink, isSmall, narrowPreview, pilot, ring, shellHit, t, tint } from "./theme";
+import { ink, isSmall, narrowPreview, ring, shellHit, t, tint } from "./theme";
 import { slidingThumb } from "./thumb";
 import { Menu } from "./floating";
 import { SymbolIcon } from "./symbols";
@@ -36,7 +36,7 @@ function WidthPreview(props: { buttonRef: (node: ViewRef) => void }) {
       style={{ minHeight: shellHit(t.component.button.height), gap: t.gap.inline, paddingHorizontal: t.space[12] }}
     >
       <SymbolIcon name="phone" active={narrowPreview()} size={t.component.icon.inline} />
-      <Text style={{ ...t.type.control, color: ink(narrowPreview() ? (pilot() ? "title" : "onSelected") : "body") }}>
+      <Text style={{ ...t.type.control, color: ink(narrowPreview() ? "title" : "body") }}>
         {title()}
       </Text>
     </Tap>
@@ -78,15 +78,13 @@ export function PreviewTools() {
             accessibilityLabel="外观"
             class="flex-row items-center"
             style={{
-              backgroundColor: pilot() ? tint("well") : ink("experiment"),
+              backgroundColor: tint("well"),
               borderRadius: t.radius.panel,
               borderCurve: "continuous",
               padding: t.space[4],
             }}
           >
-            <If when={pilot()}>
-              <Thumb />
-            </If>
+            <Thumb />
             {themes.map((item, i) => (
               <Radio
                 onLayout={measure(i)}
@@ -110,11 +108,11 @@ export function PreviewTools() {
                 style={{
                   ...control(),
                   paddingHorizontal: item.id === "system" ? t.space[8] : 0,
-                  backgroundColor: current(item) && !pilot() ? ink("selected") : "transparent",
+                  backgroundColor: "transparent",
                 }}
                 hoverStyle={{
                   backgroundColor:
-                    pilot() && current(item) ? "transparent" : ink(current(item) ? "selected" : "hover"),
+                    current(item) ? "transparent" : ink("hover"),
                 }}
                 activeStyle={{ backgroundColor: ink("pressed") }}
                 focusVisibleStyle={{ boxShadow: ring() }}
@@ -123,7 +121,7 @@ export function PreviewTools() {
                   <Text
                     style={{
                       ...t.type.control,
-                      color: ink(current(item) ? (pilot() ? "title" : "onSelected") : "secondary"),
+                      color: ink(current(item) ? "title" : "secondary"),
                     }}
                   >
                     {item.label}

@@ -1,8 +1,8 @@
-import { signal, Text, View, type ViewRef } from "nsh";
+import { Text, View, type ViewRef } from "nsh";
 import { Button, Tooltip } from "nsh/base";
 import { Icon, type Glyph } from "../icons";
 import { press, pressing, tipMotion } from "./motion";
-import { compact, hit, ink, isSmall, pilot, raise, reduced, ring, scaled, type Ink, type Shown, type Tint, t, tint } from "./theme";
+import { compact, hit, ink, isSmall, raise, reduced, ring, scaled, type Ink, type Shown, type Tint, t, tint } from "./theme";
 import { tr } from "../words";
 
 type Props = {
@@ -54,9 +54,8 @@ export function Action(props: Props) {
   const idle = () => !!props.disabled || !!props.busy;
   const among = () => props.among ?? (props.doing ? [props.label, props.doing] : undefined);
   const says = () => (props.busy && props.doing) || props.label;
-  const { down, on, sink } = pressing(() => (idle() || !pilot() ? 0 : primary() ? raise().travel : t.optical.step));
+  const { down, on, sink } = pressing(() => (idle() ? 0 : primary() ? raise().travel : t.optical.step));
   const held = () => (down() || props.show === "active") && !idle();
-  const off = () => pilot() && idle();
   const primary = () => props.variant === "primary";
   const raised = () => primary() && !idle();
   const filled = () => primary() || props.variant === "secondary";
@@ -100,17 +99,8 @@ export function Action(props: Props) {
     edge() +
     "px 0 " +
     tone("Edge");
-  const focusRing = () =>
-    "0 0 0 " +
-    t.component.focus.width +
-    "px " +
-    ink("canvas") +
-    ", 0 0 0 " +
-    t.component.focus.width * 2 +
-    "px " +
-    ink("focus");
   const hover = () => ({
-    backgroundColor: off()
+    backgroundColor: idle()
       ? surface()
       : held()
         ? pressed()
@@ -122,11 +112,7 @@ export function Action(props: Props) {
     ...(secondary() ? { boxShadow: "inset 0 0 0 " + t.optical.step + "px " + ink("action") } : {}),
   });
   const focused = () => ({
-    boxShadow: pilot()
-      ? ring(raised() ? bevel() : undefined)
-      : raised()
-        ? bevel() + ", " + focusRing()
-        : focusRing(),
+    boxShadow: ring(raised() ? bevel() : undefined),
   });
   return (
     <Button
@@ -157,9 +143,9 @@ export function Action(props: Props) {
       hitSlop={props.snug && compact() ? t.optical.limit : 0}
       class="items-center justify-center"
       hoverStyle={hover()}
-      activeStyle={off() ? {} : { backgroundColor: pressed() }}
+      activeStyle={idle() ? {} : { backgroundColor: pressed() }}
       focusVisibleStyle={focused()}
-      disabledStyle={{ opacity: filled() || pilot() ? 1 : t.state.disabledOpacity }}
+      disabledStyle={{ opacity: 1 }}
       style={{
         flexShrink: props.truncate ? 1 : 0,
         maxWidth: "100%",
@@ -184,10 +170,9 @@ export function Action(props: Props) {
           maxWidth: "100%",
           minWidth: among() ? Math.max(...among()!.map(ems)) * scaled(t.type.control.fontSize) + (props.icon ? t.component.icon.inline + t.component.button.gap : 0) : 0,
           gap: t.component.button.gap,
-          transform: [{ translateY: props.show || !pilot() ? (primary() ? travel() : 0) : sink }],
-          ...(pilot() ? {} : { transitionProperty: "transform", transitionDuration: press(held()) }),
+          transform: [{ translateY: props.show ? (primary() ? travel() : 0) : sink }],
           // The side is no part of the face, so the words stand in the middle of what is above it.
-          paddingBottom: primary() && pilot() ? raise().edge - t.optical.step : 0,
+          paddingBottom: primary() ? raise().edge - t.optical.step : 0,
         }}
       >
         <If when={props.icon && !trailing()}>
@@ -195,7 +180,7 @@ export function Action(props: Props) {
             name={props.icon!}
             size={props.iconOnly ? t.component.icon.size : t.component.icon.inline}
             ink={face()}
-            color={off() ? tint("disabled") : undefined}
+            color={idle() ? tint("disabled") : undefined}
           />
         </If>
         <If when={!props.iconOnly}>
@@ -204,15 +189,15 @@ export function Action(props: Props) {
               ...t.type.control,
               flexShrink: 1,
               numberOfLines: props.truncate ? 1 : undefined,
-              fontWeight: filled() && !pilot() ? t.weight.strong : t.weight.medium,
-              color: off() ? tint("disabled") : props.danger && raised() ? tint("onDanger") : ink(label()),
+              fontWeight: t.weight.medium,
+              color: idle() ? tint("disabled") : props.danger && raised() ? tint("onDanger") : ink(label()),
             }}
           >
             {says()}
           </Text>
         </If>
         <If when={props.icon && trailing()}>
-          <Icon name={props.icon!} size={t.component.icon.inline} ink={face()} color={off() ? tint("disabled") : undefined} />
+          <Icon name={props.icon!} size={t.component.icon.inline} ink={face()} color={idle() ? tint("disabled") : undefined} />
         </If>
       </View>
     </Button>

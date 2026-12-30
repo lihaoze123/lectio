@@ -3,5 +3,5 @@ import { Window } from "nsh/desktop";
 import { installDesign } from "./src/ui/design/theme";
 import { Playground } from "./playground/shell";
 
-installDesign({ pilot: true });
+installDesign();
 mount(() => <Window id="main">{() => <Playground />}</Window>);

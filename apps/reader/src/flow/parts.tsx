@@ -7,7 +7,7 @@ import { Panel as Sheet } from "../ui/design/floating";
 import { glide, respond, reveal } from "../ui/design/motion";
 import { Paragraph } from "../ui/design/type";
 import { Stage } from "../content/stage";
-import { wide, compact, handheld, hit, ink, reduced, roomy, t, tint, tool, type } from "../ui/design/theme";
+import { wide, compact, handheld, ink, reduced, roomy, t, tint, tool, type } from "../ui/design/theme";
 import { joined, tr } from "../ui/words";
 
 export { wide };

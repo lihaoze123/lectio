@@ -12,7 +12,7 @@ import { Radio, RadioGroup } from "nsh/base";
 import check from "../icons/check.svg";
 import cross from "../icons/close.svg";
 import { finale, press, pressing, refuse, rejoice, respond, teach, teaching } from "./motion";
-import { ink, over, pilot, raise, reduced, ring, solid, t, tint, tool } from "./theme";
+import { ink, over, raise, reduced, ring, solid, t, tint, tool } from "./theme";
 import { joined, tr } from "../words";
 
 type Props = {
@@ -72,13 +72,7 @@ export function Mark(props: { correct: boolean; chosen: boolean; id: string; del
           enter: {
             keyframes: {
               // A wrong answer never bounces. The reader keeps the accepted cross for now.
-              scale: pilot()
-                ? [t.space[12] / size, 1]
-                : [
-                    t.space[12] / size,
-                    { value: 1 + t.optical.step / size, offset: respond() / teach() },
-                    1,
-                  ],
+              scale: [t.space[12] / size, 1],
             },
             ...teaching(props.delay),
           },
@@ -116,33 +110,23 @@ export function ChoiceList(props: Props) {
     if (right(i)) return tr(selected(i) ? "lesson.look.wasRight" : "lesson.look.answer");
     return tr("lesson.look.yourPick");
   };
-  const tone = (i: number) =>
-    pilot() ? "title" : graded() ? (right(i) ? "success" : "body") : selected(i) ? "onSelected" : "body";
   const edge = (i: number) => {
     const line = (width: number, color: string) => "inset 0 0 0 " + width + "px " + color;
-    if (!pilot()) return undefined;
     if (!selected(i)) return line(t.optical.step, solid("plain").edge);
     if (graded()) return line(t.optical.step, ink(right(i) ? "success" : "error"));
     return line(t.component.focus.width, ink("action"));
   };
   // It can be pressed, so it shows a thin side, in the color of its line.
   const under = (i: number, down: boolean) =>
-    !pilot()
-      ? undefined
-      : edge(i) + ", inset 0 -" + (raise().edge - (down && !graded() ? raise().travel : 0)) + "px 0 " +
-        (!selected(i) ? solid("plain").edge : graded() ? ink(right(i) ? "success" : "error") : ink("action"));
-  const fill = (i: number) => {
-    if (pilot()) return selected(i) && graded() && right(i) ? ink("correctSurface") : tint("tile");
-    if (!selected(i)) return "transparent";
-    if (!graded()) return ink("selected");
-    return ink(right(i) ? "correctSurface" : "experiment");
-  };
+    edge(i) + ", inset 0 -" + (raise().edge - (down && !graded() ? raise().travel : 0)) + "px 0 " +
+    (!selected(i) ? solid("plain").edge : graded() ? ink(right(i) ? "success" : "error") : ink("action"));
+  const fill = (i: number) => (selected(i) && graded() && right(i) ? ink("correctSurface") : tint("tile"));
   return (
-    <RadioGroup axis="vertical" accessibilityLabel={props.prompt} style={{ gap: pilot() ? t.space[8] : t.space[4] }}>
+    <RadioGroup axis="vertical" accessibilityLabel={props.prompt} style={{ gap: t.space[8] }}>
       {props.options.map((label, i) => {
-        const tap = pressing(() => (pilot() && !graded() ? raise().travel : 0));
-        const up = rejoice(() => pilot() && !props.silent && graded() && right(i) && selected(i), t.space[4]);
-        const no = refuse(() => pilot() && !props.silent && graded() && !right(i) && selected(i));
+        const tap = pressing(() => (graded() ? 0 : raise().travel));
+        const up = rejoice(() => !props.silent && graded() && right(i) && selected(i), t.space[4]);
+        const no = refuse(() => !props.silent && graded() && !right(i) && selected(i));
         return (
         <Radio
           {...tap.on}
@@ -193,27 +177,23 @@ export function ChoiceList(props: Props) {
             minHeight: t.component.option.height,
             paddingHorizontal: t.space[12],
             paddingTop: t.space[8],
-            paddingBottom: t.space[8] + (pilot() ? raise().edge : 0),
+            paddingBottom: t.space[8] + raise().edge,
             transform: [{ translateY: tap.sink }, { translateY: up }, { translateX: no }],
             gap: t.space[12],
             borderRadius: t.component.option.corner,
             borderCurve: "continuous",
             backgroundColor: fill(i),
             boxShadow: under(i, tap.down()),
-            transitionProperty: pilot() ? "background-color, box-shadow" : "background-color",
+            transitionProperty: "background-color, box-shadow",
             transitionDuration:
-              graded() ? (pilot() && right(i) && !props.silent ? teach() : 0) : tap.down() ? press(true) : props.value === null ? 0 : respond(),
+              graded() ? (right(i) && !props.silent ? teach() : 0) : tap.down() ? press(true) : props.value === null ? 0 : respond(),
           }}
           hoverStyle={{
-            backgroundColor: pilot()
-              ? graded()
+            backgroundColor: graded()
                 ? fill(i)
-                : over("tile", "hover")
-              : selected(i)
-                ? ink("selected")
-                : ink("hover"),
+                : over("tile", "hover"),
           }}
-          activeStyle={{ backgroundColor: pilot() ? (graded() ? fill(i) : over("tile", "pressed")) : ink("pressed") }}
+          activeStyle={{ backgroundColor: graded() ? fill(i) : over("tile", "pressed") }}
           focusVisibleStyle={{ boxShadow: ring(under(i, false)) }}
         >
           <View
@@ -250,9 +230,9 @@ export function ChoiceList(props: Props) {
           <Text
             class="flex-1"
             style={{
-              ...(pilot() ? tool.content : t.type.compact.body),
-              color: ink(tone(i)),
-              fontWeight: right(i) && !pilot() ? t.weight.medium : t.weight.regular,
+              ...tool.content,
+              color: ink("title"),
+              fontWeight: t.weight.regular,
             }}
           >
             {label}

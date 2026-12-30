@@ -4,5 +4,5 @@ import { Window } from "nsh/desktop";
 import { installDesign } from "../src/ui/design/theme";
 import { LearningFlow } from "./flow";
 
-installDesign({ pilot: true });
+installDesign();
 mount(() => <Window id="main">{() => <LearningFlow />}</Window>);

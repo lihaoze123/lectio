@@ -7,7 +7,7 @@ import { Tap } from "../ui/design/tap";
 import { drawTerm, layoutSource, quantity } from "./notation";
 import { knot } from "../ui/design/lines";
 import { Paragraph } from "../ui/design/type";
-import { depth, hit, ink, ring, t, type, type Ink } from "../ui/design/theme";
+import { hit, ink, ring, t, type, type Ink } from "../ui/design/theme";
 import type { Plan } from "./manifest";
 import { tr } from "../ui/words";
 

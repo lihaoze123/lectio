@@ -3,7 +3,7 @@
 // One press moves one thing, the rest only changes color. What is pressed often stays
 // quiet: only a result and an end bounce. scripts/check-design.py keeps it that way.
 import { LayoutAnimation, cleanup, createAnimatedValue, effect, signal, untracked, type AnimatedValue } from "nsh";
-import { pilot, reduced, t } from "./theme";
+import { reduced, t } from "./theme";
 
 const m = t.pilot.motion;
 const easing = "easeOut" as const;
@@ -29,7 +29,7 @@ const physics = (kind: Kind, far = 0) => {
   return { stiffness: stiffness / pace() ** 2, damping: (2 * ratio * Math.sqrt(stiffness)) / pace() };
 };
 /** For what fades in or out, or draws a line: most of it is there at once. */
-const swift = (): "easeOut" | Curve => (pilot() ? [0.2, 0, 0, 1] : easing);
+const swift = (): Curve => [0.2, 0, 0, 1];
 type Curve = [number, number, number, number];
 
 // 回应: a hover, a press, a chosen color. Nothing travels.
@@ -90,7 +90,7 @@ export const place = () => ms(m.place);
 export const travel = () => ({ duration: place(), easing });
 /** The smaller it is, the quicker it gets there. */
 export async function glide(value: AnimatedValue, to: number, size: "small" | "medium" | "large" = "small") {
-  if (!reduced()) return pilot() ? value.spring(to, physics(size)) : value.timing(to, travel());
+  if (!reduced()) return value.spring(to, physics(size));
   value.set(to);
   return { finished: true };
 }
@@ -220,18 +220,10 @@ export function wave(index: number, count: number) {
   return ms(index * Math.min(m.teach.wave, (m.teach.total - m.teach.single) / (count - 1)));
 }
 // Steps pressed faster than one replacement plays would lag behind the reader.
-export const hurried = (since: number) => pilot() && since < m.teach.total * pace();
+export const hurried = (since: number) => since < m.teach.total * pace();
 // One page out, the others up, the new one in: three beats that overlap.
 export function replacement(evicts: boolean, rapid: boolean) {
   const timing = (duration: number, delay = 0) => ({ duration: ms(duration), delay: ms(delay), easing });
-  if (!pilot()) {
-    const move = timing(t.motion.normal);
-    return {
-      leave: { move, fade: timing(t.motion.pressIn) },
-      shift: move,
-      arrive: { move, fade: timing(t.motion.normal - t.motion.pressIn, t.motion.pressIn) },
-    };
-  }
   const only = timing(rapid ? m.teach.rapid : m.teach.single);
   if (rapid || !evicts) return { leave: { move: only, fade: only }, shift: only, arrive: { move: only, fade: only } };
   const leave = timing(m.teach.leave);
@@ -245,33 +237,23 @@ export function replacement(evicts: boolean, rapid: boolean) {
 
 // 出入: it appears where it came from, and leaves faster than it came.
 export const reveal = (visible: boolean) => ({ duration: ms(visible ? m.enter.content : m.exit), easing: swift() });
-export const tipMotion = () =>
-  pilot()
-    ? {
-        startingStyle: { opacity: 0 },
-        style: { transitionProperty: "opacity", transitionDuration: ms(m.enter.tip) },
-      }
-    : {};
-export const menuMotion = () =>
-  pilot()
-    ? {
-        popupStartingStyle: {
-          opacity: 0,
-          transform: [{ translateY: -m.enter.shift }, { scale: m.enter.scale }],
-        },
-        popupEndingStyle: { opacity: 0, transitionDuration: ms(m.exit) },
-      }
-    : {};
+export const tipMotion = () => ({
+  startingStyle: { opacity: 0 },
+  style: { transitionProperty: "opacity", transitionDuration: ms(m.enter.tip) },
+});
+export const menuMotion = () => ({
+  popupStartingStyle: {
+    opacity: 0,
+    transform: [{ translateY: -m.enter.shift }, { scale: m.enter.scale }],
+  },
+  popupEndingStyle: { opacity: 0, transitionDuration: ms(m.exit) },
+});
 export const menuSurface = (origin: string) => ({
-  ...(pilot()
-    ? {
-        transformOrigin: origin,
-        transitionProperty: "opacity, transform",
-        transitionDuration: ms(m.enter.menu),
-        // It is to be read at once: it moves by a few points only, too few for a spring to be seen.
-        transitionTimingFunction: "cubic-bezier(0.2, 0, 0, 1)" as const,
-      }
-    : {}),
+  transformOrigin: origin,
+  transitionProperty: "opacity, transform",
+  transitionDuration: ms(m.enter.menu),
+  // It is to be read at once: it moves by a few points only, too few for a spring to be seen.
+  transitionTimingFunction: "cubic-bezier(0.2, 0, 0, 1)" as const,
 });
 
 // 演: a step of a demonstration, acted out on one clock, so that it can be held

@@ -1,7 +1,7 @@
 import { Text, View, computed, context, fontScale, windowSize, openUrl, type JSX } from "nsh";
 import { TextView, type TextViewCustomNode, type TextViewDocument } from "nsh/base";
 import { lines, parts, space, stiff, tie } from "./lines";
-import { type Ink, ink, pilot, t, type } from "./theme";
+import { type Ink, ink, t, type } from "./theme";
 
 // A short heading can offer phrase boundaries. Keep a single accessible
 // heading and let the native layout decide how many phrases fit per line.
@@ -99,7 +99,7 @@ export function Paragraph(props: {
 }) {
   const formula = Formulas();
   const blocks = computed(() =>
-    props.prose && pilot() ? (props.document ?? TextView.parse(props.markdown ?? "", { html: false, math: true })).blocks : undefined,
+    props.prose ? (props.document ?? TextView.parse(props.markdown ?? "", { html: false, math: true })).blocks : undefined,
   );
   const language = Written();
   const even = () => square(language) && !props.narrow && roomy() && !!blocks() && !stiff(blocks()!);
@@ -108,7 +108,6 @@ export function Paragraph(props: {
     <TextView
       testID={props.id}
       selectable
-      classes={{ paragraph: props.prose && !pilot() ? "text-pretty" : undefined }}
       markdown={document() ? undefined : props.markdown}
       document={document()}
       renderCustom={(node) => (node.name === tie ? <Tie /> : node.name === space ? <Space tied={"tied" in (node.attributes ?? {})} /> : props.custom?.(node))}
@@ -122,11 +121,11 @@ export function Paragraph(props: {
         paragraph: { ...type().body, ...(even() ? { textAlign: "justify" as const } : {}), ...(props.medium ? { fontWeight: t.weight.medium } : {}), color: ink(props.color ?? "body") },
         // Left alone, it is 13 points whatever stands around it.
         code: { fontSize: type().body.fontSize * 0.92 },
-        strong: { color: ink("title"), fontWeight: pilot() ? t.pilot.weight.heading : t.weight.strong },
-        ...(pilot() ? { listMarker: { ...type().body, fontVariant: "tabular-nums" as const, color: ink("secondary") } } : {}),
+        strong: { color: ink("title"), fontWeight: t.pilot.weight.heading },
+        listMarker: { ...type().body, fontVariant: "tabular-nums", color: ink("secondary") },
         link: {
           color: ink("onSelected"),
-          fontWeight: pilot() ? t.weight.regular : t.weight.medium,
+          fontWeight: t.weight.regular,
           textDecorationLine: "underline",
           textUnderlineOffset: t.space[4],
         },

@@ -1,13 +1,12 @@
 // What belongs to the whole app: how it looks and moves.
 import { Scroll, Text, View, setColorScheme, setFontScale, signal } from "nsh";
 import { setLocale } from "nsh/i18n";
-import { Row, Rows } from "../ui/design/row";
 import { buzzes, landed } from "../ui/design/feel";
-import { handheld, ink, quietMotion, t, tool, type } from "../ui/design/theme";
+import { handheld, ink, quietMotion, t, type } from "../ui/design/theme";
 import type { Flow } from "./course";
 import { About } from "./about";
 import { BackupRows } from "./backup";
-import { Caption, Choices, Column, Title, slim, slimmable, tail, top } from "./parts";
+import { Choices, Column, Title, slim, slimmable, tail, top } from "./parts";
 import { tr } from "../ui/words";
 
 // The choices outlive a visit to this page. The first launch asks for the same ones.

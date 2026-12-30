@@ -10,7 +10,7 @@ import { Warm } from "./src/flow/parts";
 import { keepUp, kept } from "./src/flow/keep";
 import { installDesign } from "./src/ui/design/theme";
 
-installDesign({ pilot: true });
+installDesign();
 runLessonsIn(native);
 const flow = createFlow({ ...kept(), host });
 // Opened again, or with a file, it is this window that comes forward.

@@ -5,14 +5,10 @@ import { tokens as t } from "./tokens.generated";
 export { t };
 
 export type Ink = keyof typeof t.color.light;
-// Only Playground.tsx turns this on. The reader keeps its accepted look until
-// the direction is confirmed.
-let trial = false;
-export const pilot = () => trial;
 // `scheme` is for what stays light in the dark, like a photo and the marks on it.
 type Scheme = ReturnType<typeof colorScheme>;
 export const ink = (name: Ink, scheme: Scheme = colorScheme()): string => {
-  const tuned: Partial<Record<Ink, string>> = trial ? t.pilot.color[scheme] : {};
+  const tuned: Partial<Record<Ink, string>> = t.pilot.color[scheme];
   return tuned[name] ?? t.color[scheme][name];
 };
 export const tint = (name: keyof typeof t.pilot.color.light, scheme: Scheme = colorScheme()) => t.pilot.color[scheme][name];
@@ -31,7 +27,7 @@ export function mix(below: string, above: string) {
 }
 export const quietMotion = signal(false);
 /** The side a button shows, and how much of it a press takes. */
-export const raise = () => (trial ? t.pilot.raise : t.component.primary);
+export const raise = () => t.pilot.raise;
 /** A color a thing is made of: its face, and the side under it. */
 export const solid = (hue: keyof typeof t.pilot.block.light) => t.pilot.block[colorScheme()][hue];
 export const reduced = () => reduceMotion() || quietMotion();
@@ -40,7 +36,7 @@ export const isSmall = () => windowSize().width < t.window.medium;
 export const compact = () => isSmall() || narrowPreview();
 export const type = () => {
   const size = compact() ? "compact" : "regular";
-  return trial ? { ...t.type[size], ...t.pilot.type[size] } : t.type[size];
+  return { ...t.type[size], ...t.pilot.type[size] };
 };
 // Text inside a teaching tool keeps its size in every window. Only digits step
 // down, with the card that carries them.
@@ -79,14 +75,13 @@ export const Ground = context<Shade>("canvas");
 export const ring = (own?: string, snug = false) => {
   const line = t.component.focus.width;
   const around = "0 0 0 " + line + "px " + ink("focus");
-  if (!trial) return around;
   const parts = snug
     ? [around]
     : ["0 0 0 " + line + "px " + shade(Ground()), "0 0 0 " + 2 * line + "px " + ink("focus")];
   return [...parts, ...(own ? [own] : [])].join(", ");
 };
 // The current item changes ink and ground, never weight, so its words hold still.
-export const chosen = () => (trial ? t.type.control : t.type.navSelected);
+export const chosen = () => t.type.control;
 // Lets the state sheet draw a state nobody is causing.
 export type Shown = "hover" | "active" | "focus";
 
@@ -110,8 +105,7 @@ function colors(c: Record<Ink, string>, divider = c.pressed) {
     destructive: c.error,
   };
 }
-export function installDesign(options?: { pilot?: boolean }) {
-  trial = !!options?.pilot;
+export function installDesign() {
   // Font imports register the faces before the first frame. A specimen subset must
   // never stand in for the full Chinese font supplied by the reading system.
   if (!t.font.sans.startsWith(geist + ",") || !t.font.code.startsWith(mono + ",")) {
@@ -119,8 +113,8 @@ export function installDesign(options?: { pilot?: boolean }) {
   }
   setTheme({
     cssVars: {
-      light: colors({ ...t.color.light, ...(trial ? t.pilot.color.light : {}) }, trial ? t.pilot.color.light.divider : undefined),
-      dark: colors({ ...t.color.dark, ...(trial ? t.pilot.color.dark : {}) }, trial ? t.pilot.color.dark.divider : undefined),
+      light: colors({ ...t.color.light, ...t.pilot.color.light }, t.pilot.color.light.divider),
+      dark: colors({ ...t.color.dark, ...t.pilot.color.dark }, t.pilot.color.dark.divider),
     },
   });
 }

@@ -1,8 +1,7 @@
 import { View, signal, type InputRef } from "nsh";
 import { Input } from "nsh/base";
-import { ink, pilot, ring, t } from "./theme";
+import { ink, ring, t } from "./theme";
 import { SymbolIcon } from "./symbols";
-import { Action } from "./button";
 import { motion } from "./library";
 import { IconTap } from "./tap";
 import { tr } from "../words";
@@ -27,9 +26,9 @@ export function SearchBox(props: {
       style={{
         ...motion(),
         backgroundColor: ink("experiment"),
-        boxShadow: active() ? ring(undefined, pilot()) : undefined,
+        boxShadow: active() ? ring(undefined, true) : undefined,
         paddingLeft: t.space[12],
-        paddingRight: pilot() ? t.space[8] : t.space[12],
+        paddingRight: t.space[8],
         gap: t.gap.inline,
       }}
     >
@@ -60,15 +59,8 @@ export function SearchBox(props: {
         }}
       />
       <If when={!!props.value}>
-        <If
-          when={pilot()}
-          else={
-            <Action id={props.id + "-clear"} iconOnly icon="close" label={tr("design.empty")} onPress={() => props.change("")} />
-          }
-        >
-          {/* Smaller than the box it sits in, with the same room on three sides. A finger may land around it. */}
-          <IconTap id={props.id + "-clear"} name="close" label={tr("design.empty")} size={t.space[32]} reach={t.space[8]} small onPress={() => props.change("")} />
-        </If>
+        {/* Smaller than the box it sits in, with the same room on three sides. A finger may land around it. */}
+        <IconTap id={props.id + "-clear"} name="close" label={tr("design.empty")} size={t.space[32]} reach={t.space[8]} small onPress={() => props.change("")} />
       </If>
     </View>
   );

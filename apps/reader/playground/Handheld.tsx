@@ -4,6 +4,6 @@ import { Window } from "nsh/desktop";
 import { handheld, installDesign } from "../src/ui/design/theme";
 import { LearningFlow } from "./flow";
 
-installDesign({ pilot: true });
+installDesign();
 handheld.set(true);
 mount(() => <Window id="main">{() => <LearningFlow />}</Window>);

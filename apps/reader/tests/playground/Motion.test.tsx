@@ -1,14 +1,8 @@
 import { expect, open, test } from "nsh/test";
 import { hurried, replacement, slowMotion, sprung, teaching, wave } from "../../src/ui/design/motion";
-import { installDesign } from "../../src/ui/design/theme";
 
-test("换页三拍在 300 ms 内收完，连点压到 100 ms，正式阅读器保持原时长", () => {
+test("换页三拍在 300 ms 内收完，连点压到 100 ms", () => {
   const end = (c: { delay: number; duration: number }) => c.delay + c.duration;
-  installDesign();
-  expect(replacement(true, false).shift.duration).toBe(180);
-  expect(replacement(true, false).leave.fade.duration).toBe(64);
-  expect(hurried(0)).toBe(false);
-  installDesign({ pilot: true });
   const beats = replacement(true, false);
   expect([end(beats.leave.move), end(beats.shift), end(beats.arrive.move)]).toEqual([100, 220, 300]);
   expect(beats.leave.move.delay < beats.shift.delay && beats.shift.delay < beats.arrive.move.delay).toBe(true);
@@ -20,7 +14,6 @@ test("换页三拍在 300 ms 内收完，连点压到 100 ms，正式阅读器�
   slowMotion.set(true);
   expect(end(replacement(true, false).arrive.move)).toBe(1500);
   slowMotion.set(false);
-  installDesign();
 });
 
 for (const quiet of [false, true])
@@ -81,13 +74,11 @@ test("连着换滑块、放下、答对和学完一个，都走得到头", async
 });
 
 test("弹簧从多远的地方来，冲过头都不超过 8", () => {
-  installDesign({ pilot: true });
   for (const far of [40, 160, 640, 1600]) {
     let most = 0;
     for (let time = 0; time < 1200; time += 4) most = Math.max(most, (sprung(time, 460, "lively", far) - 1) * far);
     expect(most > 1 && most <= 8.01).toBe(true);
   }
-  installDesign();
 });
 
 for (const quiet of [false, true])

@@ -8,7 +8,7 @@ import { Drawer } from "./floating";
 import { SymbolIcon, type SymbolName } from "./symbols";
 import { Tap } from "./tap";
 import { respond } from "./motion";
-import { low, Ground, ink, isSmall, pilot, ring, shellHit, t, tint } from "./theme";
+import { low, Ground, ink, isSmall, ring, shellHit, t, tint } from "./theme";
 import { tr } from "../words";
 
 type Entry = { id: string; title: string; book?: string; icon: SymbolName };
@@ -77,7 +77,7 @@ function Destination(props: {
     platform.desktop &&
     (props.pointed ? props.pointed === item.id : focus() && inputModality() === "keyboard");
   const selectedFill = () => props.active && !item.book;
-  const chosenFill = () => (pilot() ? tint("hover") : ink("selected"));
+  const chosenFill = () => tint("hover");
   return (
     <Button
       ref={props.buttonRef}
@@ -95,12 +95,12 @@ function Destination(props: {
       style={{
         minHeight: props.overlay
           ? t.hit.touch
-          : pilot() && !item.book && !isSmall()
+          : !item.book && !isSmall()
             ? t.pilot.nav.height
             : shellHit(t.component.nav.height),
         paddingHorizontal: t.space[12],
         paddingVertical:
-          props.inHeader || (pilot() && !item.book)
+          props.inHeader || !item.book
             ? t.space[4]
             : item.book && !props.tight
               ? t.space[12]
@@ -130,18 +130,14 @@ function Destination(props: {
       <View class="flex-1">
         <Text
           style={{
-            ...(item.book || (props.active && !pilot())
+            ...(item.book
               ? t.type.navSelected
-              : pilot() && !props.overlay && !isSmall()
+              : !props.overlay && !isSmall()
                 ? t.pilot.type.nav
                 : t.type.nav),
             fontWeight:
-              pilot() && (props.active || !!item.book)
-                ? t.weight.medium
-                : item.book || props.active
-                  ? t.weight.strong
-                  : t.weight.regular,
-            color: ink(pilot() ? (props.active ? "title" : "secondary") : props.active ? "onSelected" : "body"),
+              props.active || item.book ? t.weight.medium : t.weight.regular,
+            color: ink(props.active ? "title" : "secondary"),
           }}
         >
           {item.book ?? item.title}
@@ -211,7 +207,7 @@ export function Rail(props: RailProps) {
             paddingRight: props.overlay ? t.space[12] : t.space[16],
             paddingVertical: short() ? t.space[4] : 0,
             minHeight: props.overlay && tight() ? t.hit.touch : t.component.toolbar.height,
-            marginTop: pilot() || (props.overlay && tight()) ? 0 : t.space[8],
+            marginTop: 0,
           }}
         >
           <If
@@ -241,7 +237,7 @@ export function Rail(props: RailProps) {
                   accessible={false}
                   style={{ width: t.space[24], height: t.space[24], tintColor: ink("action") }}
                 />
-                <Text style={{ ...t.type.compact.heading, ...(pilot() ? { fontWeight: t.weight.strong } : {}), fontFamily: t.font.latin, color: ink("title") }}>
+                <Text style={{ ...t.type.compact.heading, fontWeight: t.weight.strong, fontFamily: t.font.latin, color: ink("title") }}>
                   Lectio
                 </Text>
               </View>
