@@ -48,9 +48,8 @@ for (const [name, size] of [["手机", phone], ["电脑", desk]] as const) {
     for (const n of [8, 12, 10, 11]) await app.press("guess-" + n);
     await app.waitFor("猜中了，用了 4 次");
     await app.press("point-back");
-    await app.waitFor("learn");
-    expect(app.texts("learn").join("")).toContain("每次猜中间");
     // The steps come a frame after the map.
+    await app.waitUntil(() => app.texts("learn").join("").includes("每次猜中间"));
     await app.waitFor("step-halving/drill");
     await app.press("step-halving/drill");
     await app.press("bubble-start");

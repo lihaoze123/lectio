@@ -41,7 +41,8 @@ test("屏幕上读到的文字里没有多余的字符", async () => {
   const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 1120, height: 1500, platform: "linux" });
   await app.waitFor("playground");
   await app.press("nav-paging");
-  await app.waitFor("paging");
+  // The end of a lesson comes some frames after its beginning.
+  await app.waitUntil(() => app.texts("paging").join("").includes("要读第 2 页，快表里没有它的记录。"));
   const said = app.texts("paging").join("");
   expect(said).toContain("这么大的表只能放在内存里。");
   expect(said).toContain("要读第 2 页，快表里没有它的记录。这说明什么？");

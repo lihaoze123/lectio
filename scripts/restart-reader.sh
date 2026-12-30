@@ -71,9 +71,12 @@ with tempfile.TemporaryDirectory(prefix="lectio-reader-") as temp:
     launch(root, "1/4　第一次打开，选深色，读自带的课", """
 await app.waitFor("welcome")
 await app.press("welcome-next")
+await app.waitFor("scheme-2")
 await app.press("scheme-2")
 await app.press("welcome-next")
+await app.waitFor("size-1")
 await app.press("welcome-next")
+await app.waitFor("begin")
 await app.press("begin")
 await app.waitFor("paper")
 """, lambda: record().get("last") == "halving" and read("settings.json").get("welcomed"))
