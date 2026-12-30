@@ -1182,3 +1182,61 @@ test("底栏标出现在这一页", async () => {
   await app.press("tab-practice");
   await app.waitUntil(() => lit().join() === "practice");
 });
+test("恢复只换备份里的课，别的课不动，地图跟着变", () => {
+  const f = createFlow();
+  const [os, binary] = books;
+  expect(f.recorded()).toEqual([os]);
+  f.save();
+  f.switchTo(binary);
+  f.finish(f.steps().filter(isPoint)[0].id);
+  f.clear(os);
+  expect(f.recorded()).toEqual([binary]);
+  f.restore(f.saved()!);
+  expect(f.recorded()).toEqual([os, binary]);
+  expect(f.place(os)).not.toBe(undefined);
+  expect(f.count(binary).done).toBe(1);
+  f.switchTo(os);
+  expect(f.next()?.id).toBe("why");
+  f.restore(f.elsewhere());
+  expect(f.next()?.id).not.toBe("why");
+});
+test("备份和恢复：结果写在按过的那一行，会换掉记录时先问，坏文件说清原因", async () => {
+  const app = await open("../../playground/Handheld.tsx", { locale: "zh-CN", width: 390, height: 1500, platform: "linux", reducedMotion: true });
+  await app.press("tab-shelf");
+  const line = (id: string) => app.accessibility(id)?.name ?? "";
+  const pick = async (id: string) => {
+    await app.press("restore");
+    await app.waitFor("backup-" + id);
+    await app.press("backup-" + id);
+    await app.waitUntil(() => !app.shows("backup-" + id));
+  };
+  await app.press("backup");
+  await app.waitUntil(() => line("backup").includes("已备份《操作系统》的记录"));
+  await pick("other");
+  await app.waitFor("ask-yes");
+  expect(app.texts("ask").join("")).toContain("《操作系统》现在的学习记录会换成备份里的，不能撤销");
+  await app.press("ask-yes");
+  await app.waitUntil(() => line("restore").includes("已恢复《操作系统》、《二进制入门》的记录"));
+  expect(line("open-binary")).not.toContain("还没开始");
+  for (const [id, title, again] of [["broken", "这份备份打不开", true], ["alien", "这不是备份文件", true], ["ahead", "需要更新 Lectio", false]] as const) {
+    await pick(id);
+    await app.waitFor(title);
+    expect(app.shows("ask-yes")).toBe(again);
+    await app.press("ask-no");
+    await app.waitUntil(() => !app.shows("ask-no"));
+  }
+  // Nothing there to replace: nothing to ask. The course itself has to come back by hand.
+  for (const id of ["os", "binary"]) {
+    await app.press("more-" + id);
+    await app.press("remove");
+    await app.press("ask-also");
+    await app.press("ask-yes");
+    await app.waitUntil(() => !app.shows("open-" + id) && !app.shows("ask-yes"));
+  }
+  await app.press("backup");
+  await app.waitFor("还没有学习记录");
+  await app.press("ask-no");
+  await app.waitUntil(() => !app.shows("ask-no"));
+  await pick("mine");
+  await app.waitUntil(() => line("restore").includes("导入《操作系统》后就能接着学"));
+});

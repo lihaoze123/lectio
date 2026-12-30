@@ -238,6 +238,36 @@ flow:
     fullWhy: { zh: "这门课程没有存下来。腾出一些空间再试。", en: "The course wasn’t saved. Free up some space and try again." }
     another: { zh: "换一个文件", en: "Choose another file" }
     again: { zh: "再试一次", en: "Try again" }
+  backup:
+    name: { zh: "学习记录", en: "Progress" }
+    title: { zh: "《%{title}》", en: "“%{title}”" }
+    many: { zh: "《%{title}》等 %{n} 门课", en: "“%{title}” and others, %{n} in all" }
+    save: { zh: "备份学习记录", en: "Back up progress" }
+    saveHint: { zh: "存成一个文件，换设备时用", en: "Saves a file to use on another device" }
+    saving: { zh: "正在备份", en: "Backing up" }
+    saved: { zh: "已备份%{titles}的记录", en: "Backed up: %{titles}" }
+    restore: { zh: "从备份恢复", en: "Restore from backup" }
+    restoreHint: { zh: "课程不在备份里，要另外导入", en: "Courses aren’t in the backup. Import them separately." }
+    restoring: { zh: "正在恢复", en: "Restoring" }
+    restored: { zh: "已恢复%{titles}的记录", en: "Restored: %{titles}" }
+    restoredSome: { zh: "已恢复%{titles}的记录。导入%{lost}后就能接着学", en: "Restored: %{titles}. Import %{lost} to continue." }
+    ask: { zh: "恢复 %{day} 的备份？", en: "Restore the backup from %{day}?" }
+    askWhy: { zh: "%{titles}现在的学习记录会换成备份里的，不能撤销。", en: "Current progress in %{titles} will be replaced by the backup. This can’t be undone." }
+    askDo: { zh: "恢复", en: "Restore" }
+    nothing: { zh: "还没有学习记录", en: "No progress yet" }
+    nothingWhy: { zh: "学过一个知识点以后再来备份。", en: "Learn a topic first, then back it up." }
+    unsaved: { zh: "备份没有存下来", en: "The backup wasn’t saved" }
+    unsavedWhy: { zh: "存放的位置空间不够。腾出一些空间，或换个位置再试。", en: "There isn’t enough space there. Free some up, or choose another place." }
+    fileMine: { zh: "Lectio 学习记录 %{day}.lectio-backup", en: "Lectio progress %{day}.lectio-backup" }
+    fileOther: { zh: "另一台设备 %{day}.lectio-backup", en: "Another device %{day}.lectio-backup" }
+    fileBroken: { zh: "没下载完的备份.lectio-backup", en: "Unfinished download.lectio-backup" }
+    fileAlien: { zh: "操作系统.lectio", en: "Operating systems.lectio" }
+    fileAhead: { zh: "更新版本的 Lectio 存的.lectio-backup", en: "From a newer Lectio.lectio-backup" }
+    broken: { zh: "这份备份打不开", en: "This backup can’t be opened" }
+    brokenWhy: { zh: "文件不完整，可能没有下载完。现在的学习记录没有变。", en: "The file is incomplete. The download may have stopped early. Your current progress hasn’t changed." }
+    alien: { zh: "这不是备份文件", en: "This isn’t a backup" }
+    alienWhy: { zh: "备份文件的名字以 .lectio-backup 结尾。课程文件要从“导入课程”打开。", en: "The name of a backup ends in .lectio-backup. To open a course, use “Import a course”." }
+    aheadWhy: { zh: "这份备份是更新版本的 Lectio 存的。更新后再恢复一次。", en: "This backup was made by a newer version of Lectio. Update the app, then restore it again." }
   settings:
     title: { zh: "设置", en: "Settings" }
     language: { zh: "语言", en: "Language" }

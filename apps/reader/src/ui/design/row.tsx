@@ -11,6 +11,8 @@ export function Row(props: {
   id: string;
   title: string;
   hint?: string;
+  // What just came of pressing it. It stands where the hint was.
+  news?: string;
   right?: string;
   icon?: SymbolName;
   selected?: boolean;
@@ -31,7 +33,7 @@ export function Row(props: {
       id={props.id}
       selected={props.selected}
       expanded={props.expanded}
-      label={[props.title, props.hint, props.spoken, props.right].filter(Boolean).join("，")}
+      label={[props.title, props.news ?? props.hint, props.spoken, props.right].filter(Boolean).join("，")}
       onPress={props.onPress}
       rest={props.selected ? tint("hover") : undefined}
       class="flex-row items-center"
@@ -62,8 +64,8 @@ export function Row(props: {
             <Text style={{ ...t.type.nav, color: ink("secondary") }}>{props.right}</Text>
           </If>
         </View>
-        <If when={!!props.hint}>
-          <Text style={{ ...t.type.nav, color: ink("secondary") }}>{props.hint}</Text>
+        <If when={!!(props.news ?? props.hint)}>
+          <Text style={{ ...t.type.nav, color: ink(props.news ? "onSelected" : "secondary") }}>{props.news ?? props.hint}</Text>
         </If>
         {props.below}
       </View>

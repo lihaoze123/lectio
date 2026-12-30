@@ -79,6 +79,8 @@ type Progress = {
   // By set: the last result.
   results: Record<string, { right: number; total: number }>;
 };
+/** The records of some courses, as they were on a day. */
+export type Backup = { day: number; books: Book[]; progress: Record<string, Progress> };
 export type Tab = "learn" | "practice" | "shelf";
 export type Route =
   | { page: Tab }
@@ -114,6 +116,23 @@ function midway(today: number): Progress {
   };
 }
 
+// As if from a second device, which got further some days ago.
+function further(today: number): Backup {
+  const [os, binary] = books;
+  const first = stepsOf(binary).filter(isPoint)[0];
+  const now = midway(today);
+  const on = stepsOf(os).filter(isPoint).filter((s) => s.id === "why" || s.id === "fifo").map((s) => s.id);
+  const learnt = (ids: string[]) => Object.fromEntries(ids.map((id) => [id, review(undefined, true, today - 3)]));
+  return {
+    day: today - 3,
+    books: [os, binary],
+    progress: {
+      [os.id]: { ...now, done: [...now.done, ...on], last: on.at(-1), memory: { ...now.memory, ...learnt(on) } },
+      [binary.id]: { ...blank(), done: [first.id], last: first.id, memory: learnt([first.id]), place: stepsOf(binary).filter(isPoint)[1]?.title },
+    },
+  };
+}
+
 export function createFlow(start: "midway" | "empty" | "first" = "midway", clock: () => number = Date.now) {
   // Days the specimen was moved forward, to see what comes back.
   const ahead = signal(0);
@@ -124,6 +143,8 @@ export function createFlow(start: "midway" | "empty" | "first" = "midway", clock
   // Goes up when the records of a book are cleared, and with them what was done in its lessons.
   const eras = signal<Record<string, number>>({});
   const progress = signal<Record<string, Progress>>(start === "midway" ? { [books[0].id]: midway(dayOf(clock())) } : {});
+  const saved = signal<Backup | undefined>(undefined);
+  const recorded = () => books.filter((b) => progress()[b.id]);
   const route = signal<Route>({ page: start === "first" ? "welcome" : "learn" });
   const editions = signal<Record<string, number>>({});
   // How the next file behaves. The specimen has no files, so nothing would ever be slow or fail.
@@ -574,6 +595,19 @@ export function createFlow(start: "midway" | "empty" | "first" = "midway", clock
         take(index);
         shelf.set([index, ...shelf().filter((i) => i !== index)]);
         route.set({ page: "learn" });
+      });
+    },
+    saved,
+    recorded,
+    save: () => saved.set({ day: today(), books: recorded(), progress: progress() }),
+    elsewhere: () => further(dayOf(clock())),
+    // Only the courses in it. The others keep what they have.
+    restore: (from: Backup) => {
+      batch(() => {
+        progress.set({ ...progress(), ...from.progress });
+        eras.set({ ...eras(), ...Object.fromEntries(from.books.map((b) => [b.id, (eras()[b.id] ?? 0) + 1])) });
+        offered.set(undefined);
+        chapter.set(next()?.chapter ?? 0);
       });
     },
     missing: () => books.filter((_, i) => !shelf().includes(i)),
