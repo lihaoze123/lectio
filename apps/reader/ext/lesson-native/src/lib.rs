@@ -5,6 +5,7 @@ mod draw;
 mod export;
 mod keep;
 mod place;
+mod works;
 
 use lectio_lesson_vm::{Lesson, Turn};
 use nsh_core::prelude::*;
@@ -20,6 +21,7 @@ fn native(registry: &mut Registry) {
     registry.module::<keep::Keep>();
     registry.module::<place::Place>();
     registry.module::<export::Export>();
+    registry.module::<works::Works>();
 }
 
 const MAX_OPEN: usize = 32;

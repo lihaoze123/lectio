@@ -1,5 +1,6 @@
 // Which Lectio this is, where to write when something is wrong, and whose work it stands on.
-import { Clipboard, Scroll, Text, View, appInfo, openUrl, platform, signal } from "nsh";
+import { Clipboard, List, Scroll, Text, View, appInfo, openUrl, platform, signal } from "nsh";
+import { Works, type Work } from "lesson-native";
 import { Ask, type Question } from "../ui/design/floating";
 import { Row, Rows } from "../ui/design/row";
 import { ink, t, tool } from "../ui/design/theme";
@@ -15,7 +16,7 @@ const report = (version: string) => {
   return `${issues}?body=${encodeURIComponent(`\n\n---\n${about}`)}`;
 };
 
-// What goes out with the app. The names of licenses are the same in every language.
+// The largest of what goes out with the app. All of it, with the terms, is in `Works`. The names of licenses are the same in every language.
 const works = [
   { id: "nsh", name: "NSH", license: "Apache 2.0", at: "https://github.com/longbridge/nsh" },
   { id: "quickjs", name: "quickjs-jit", license: "MIT", at: "https://github.com/longbridge/quickjs-jit" },
@@ -29,6 +30,11 @@ export function About(props: { flow: Flow }) {
   const { Updates } = flow.host;
   const version = () => flow.host.version?.() ?? appInfo().version ?? "";
   const listed = signal(false);
+  // All of them, and the one whose terms are being read.
+  const all = signal<(Work & { index: number })[] | undefined>(undefined);
+  const read = signal<(Work & { index: number }) | undefined>(undefined);
+  // One step back at a time.
+  const back = () => (read() ? read.set(undefined) : all() ? all.set(undefined) : listed.set(false));
   const open = signal(false);
   const question = signal<Question | undefined>(undefined);
   // Without a browser the address can still be taken elsewhere.
@@ -62,14 +68,31 @@ export function About(props: { flow: Flow }) {
         <Row id="feedback" title={tr("flow.about.feedback")} onPress={() => void visit(report(version()), issues)} />
         <Row id="licenses" title={tr("flow.about.licenses")} onPress={() => listed.set(true)} />
       </Rows>
-      <Panel open={listed()} title={tr("flow.about.licenses")} close={() => listed.set(false)}>
+      <Panel open={listed()} title={read()?.name ?? tr(all() ? "flow.about.all" : "flow.about.licenses")} close={back}>
+        <If when={!!all()}>
+          <List each={all()!} keyExtractor={(work) => work.name} estimatedItemSize={t.space[32] * 2} style={{ display: read() ? "none" : "flex", flexShrink: 1, height: all()!.length * t.space[32] * 2 }}>
+            {(work) => <View style={{ paddingHorizontal: panelPad() }}><Row id={"work-" + work().name} title={work().name} hint={work().license} onPress={() => read.set(work())} /></View>}
+          </List>
+        </If>
+        <If when={!!read()}>
+          <Scroll style={{ flexShrink: 1 }} testID="terms">
+            <View style={{ paddingHorizontal: panelPad() + t.space[12], paddingBottom: t.space[24], gap: t.space[32] }}>
+              {Works.terms(read()!.index).map((text) => (
+                <Text style={{ ...t.type.nav, color: ink("body"), userSelect: "text" }}>{text}</Text>
+              ))}
+            </View>
+          </Scroll>
+        </If>
+        <If when={!all()}>
         <Scroll style={{ flexShrink: 1 }}>
           <View style={{ paddingHorizontal: panelPad(), paddingBottom: t.space[24], gap: t.space[4] }}>
             {works.map((work) => (
               <Row id={"license-" + work.id} title={work.name} right={work.license} onPress={() => void visit(work.at, work.at)} />
             ))}
+            <Row id="licenses-all" title={tr("flow.about.all")} trailing onPress={() => all.set(Works.list().map((work, index) => ({ ...work, index })))} />
           </View>
         </Scroll>
+        </If>
       </Panel>
       <Ask open={open()} question={question()} close={() => open.set(false)} />
     </View>

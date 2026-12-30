@@ -1310,7 +1310,12 @@ test("关于：反馈带上版本和系统，许可能点开，没有浏览器�
   await app.waitFor("license-nsh");
   await app.press("license-nsh");
   await app.waitUntil(() => app.openedUrls().length === 2);
+  await app.press("licenses-all");
+  await app.press("work-adler2");
+  await app.waitUntil(() => app.texts("terms").join("").includes("Apache License"));
   await app.failOpenUrls("https://github.com/*");
+  await app.press("panel-close");
+  await app.press("panel-close");
   await app.press("license-geist");
   await app.waitFor("没能打开浏览器");
   expect(app.shows("license-geist")).toBe(false);
