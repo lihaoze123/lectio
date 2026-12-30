@@ -18,6 +18,12 @@ fn making() -> MutexGuard<'static, Option<Child>> {
     MAKING.lock().unwrap_or_else(|e| e.into_inner())
 }
 
+const LECTIO: &str = if cfg!(windows) {
+    "lectio.exe"
+} else {
+    "lectio"
+};
+
 /// `lectio`, `page.html` and `fonts`, put together by scripts/build-print.sh.
 fn kit() -> Option<PathBuf> {
     // A signed Mac app keeps nothing but programs beside its own.
@@ -34,7 +40,7 @@ fn kit() -> Option<PathBuf> {
     [Some(beside), own]
         .into_iter()
         .flatten()
-        .find(|dir| dir.join("lectio").is_file() && dir.join("page.html").is_file())
+        .find(|dir| dir.join(LECTIO).is_file() && dir.join("page.html").is_file())
 }
 
 /// Gone with whatever is in it when it is dropped.
@@ -58,7 +64,10 @@ fn make(kit: &Path, course: &[u8], to: &str) -> Result<Option<Vec<u8>>, String> 
     let desk = Desk::new()?;
     let (from, out) = (desk.0.join("course.lectio"), desk.0.join("out"));
     fs::write(&from, course).map_err(|e| e.to_string())?;
-    let mut run = Command::new(kit.join("lectio"));
+    let mut run = Command::new(kit.join(LECTIO));
+    // Otherwise a black window comes up for as long as it runs.
+    #[cfg(windows)]
+    std::os::windows::process::CommandExt::creation_flags(&mut run, 0x0800_0000);
     run.arg("export")
         .arg(&from)
         .args(["--to", to, "-o"])

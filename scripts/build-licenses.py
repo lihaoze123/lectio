@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """应用用到的开源项目和许可全文，写进 apps/reader/ext/lesson-native/licenses.json。
 
-在 nix develop 里运行，换了依赖以后重跑。清单由 Cargo 给出，包括 NSH 的 Linux 和安卓运行时、
+在 nix develop 里运行，换了依赖以后重跑。清单由 Cargo 给出，包括 NSH 在各个系统上的运行时、
 自己的原生模块和 lectio，不含只在编译时用的。加 --check 只核对，不改文件。
 """
 import hashlib, json, re, subprocess, sys, tempfile
@@ -66,8 +66,10 @@ def linked(folder, target, *options):
 
 def packages():
     """版本以提交的两份锁为准，不然依赖一出新版，清单就变。"""
-    linux, android = "x86_64-unknown-linux-gnu", "aarch64-linux-android"
-    found = linked(ROOT / "crates/press", linux, "--locked")
+    desktop = ["x86_64-unknown-linux-gnu", "x86_64-pc-windows-msvc", "aarch64-apple-darwin"]
+    found = {}
+    for target in desktop:
+        found |= linked(ROOT / "crates/press", target, "--locked")
     with tempfile.TemporaryDirectory() as temp:
         temp = Path(temp)
         (temp / "src").mkdir()
@@ -86,8 +88,14 @@ lesson-native = {{ path = "{ROOT}/apps/reader/ext/lesson-native" }}
 nsh-linux-app = "{NSH}"
 [target.'cfg(target_os = "android")'.dependencies]
 nsh-platform-android = "{NSH}"
+[target.'cfg(windows)'.dependencies]
+nsh-windows-app = "{NSH}"
+[target.'cfg(target_os = "macos")'.dependencies]
+nsh-macos-app = "{NSH}"
+[target.'cfg(target_os = "ios")'.dependencies]
+nsh-ios-app = "{NSH}"
 """)
-        for target in (linux, android):
+        for target in (*desktop, "aarch64-linux-android", "aarch64-apple-ios"):
             found |= linked(temp, target)
     return list(found.values())
 
