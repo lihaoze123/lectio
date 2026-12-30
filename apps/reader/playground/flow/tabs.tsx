@@ -1,5 +1,6 @@
 import { Scroll, Text, View, computed, type InputRef, type JSX } from "nsh";
 import { Row, Rows, pad } from "../../src/ui/design/row";
+import { Empty } from "../../src/ui/design/waiting";
 import { Action } from "../../src/ui/design/button";
 import { SearchBox } from "../../src/ui/design/search";
 import { compact, ink, t, tint, tool, type } from "../../src/ui/design/theme";
@@ -195,7 +196,19 @@ export function ChapterPage(props: { flow: Flow; index: number }) {
           <View style={{ gap: t.space[32] }}>
             <View style={{ gap: t.gap.block }}>
               <Title>{tr("flow.chapter", { n: index + 1, title: chapter.title })}</Title>
-              <If when={sections.length > 0} else={<Caption>{tr("flow.practice.unwritten")}</Caption>}>
+              <If when={sections.length > 0} else={
+                <Empty says={tr("flow.practice.unwritten")}>
+                  <Action
+                    id="chapter-learn"
+                    variant="primary"
+                    label={tr("flow.practice.toChapter")}
+                    onPress={() => {
+                      flow.chapter.set(index);
+                      flow.show(undefined, chapter.sections[0].id);
+                    }}
+                  />
+                </Empty>
+              }>
                 <View style={{ gap: t.gap.paragraph }}>
                   <View style={{ gap: t.gap.action, flexDirection: compact() ? "column" : "row" }}>
                     <Action
@@ -298,9 +311,7 @@ export function SearchPage(props: { flow: Flow }) {
       <Scroll class="flex-1" keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         <Column top={t.space[8]} bottom={tail()}>
           <If when={!names().length && !lines().length}>
-            <Caption>
-              {tr(flow.query().trim() ? "flow.search.none" : "flow.search.about")}
-            </Caption>
+            <Empty says={tr(flow.query().trim() ? "flow.search.none" : "flow.search.about")} />
           </If>
           <View style={{ gap: t.gap.block }}>
             <If when={names().length > 0}>

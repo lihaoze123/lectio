@@ -337,7 +337,9 @@ export const tokens = {
     "normal": 180,
     "reduced": 0,
     "pressIn": 64,
-    "release": 100
+    "release": 100,
+    "unnoticed": 300,
+    "readable": 600
   },
   "state": {
     "disabledOpacity": 0.5

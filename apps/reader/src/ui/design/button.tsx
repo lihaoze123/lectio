@@ -31,6 +31,9 @@ type Props = {
   blocked?: () => boolean;
   // When a button changes its purpose in place, swap ink and fill in the same frame.
   swapLabel?: boolean;
+  // What it says while its work is under way. It keeps its place, its width and the focus.
+  doing?: string;
+  busy?: boolean;
   // All the names it takes in this place. It is as wide as the longest from the start.
   among?: readonly string[];
   expanded?: boolean;
@@ -48,26 +51,29 @@ const ems = (text: string) => [...text].reduce((sum, c) => sum + (/[\u2e80-\uffe
 
 // Pressing moves the face inside the hit area. Only the native button may commit.
 export function Action(props: Props) {
-  const { down, on, sink } = pressing(() => (props.disabled || !pilot() ? 0 : primary() ? raise().travel : t.optical.step));
-  const held = () => (down() || props.show === "active") && !props.disabled;
-  const off = () => pilot() && !!props.disabled;
+  const idle = () => !!props.disabled || !!props.busy;
+  const among = () => props.among ?? (props.doing ? [props.label, props.doing] : undefined);
+  const says = () => (props.busy && props.doing) || props.label;
+  const { down, on, sink } = pressing(() => (idle() || !pilot() ? 0 : primary() ? raise().travel : t.optical.step));
+  const held = () => (down() || props.show === "active") && !idle();
+  const off = () => pilot() && idle();
   const primary = () => props.variant === "primary";
-  const raised = () => primary() && !props.disabled;
+  const raised = () => primary() && !idle();
   const filled = () => primary() || props.variant === "secondary";
   const large = () => filled() || props.size === "large";
-  const secondary = () => props.variant === "secondary" && !props.disabled;
+  const secondary = () => props.variant === "secondary" && !idle();
   const face = () =>
     raised()
       ? "primary-foreground"
       : secondary()
         ? "primary"
-        : (props.disabled && filled()) || (props.shell && props.iconOnly)
+        : (idle() && filled()) || (props.shell && props.iconOnly)
           ? "muted-foreground"
           : "foreground";
   const tone = (part: "" | "Top" | "Pressed" | "Edge" | "Glint") =>
     props.danger ? tint(("danger" + part) as Tint) : ink(("action" + part) as Ink);
   const label = () =>
-    raised() ? "onAction" : secondary() ? "onSelected" : props.disabled && filled() ? "secondary" : "title";
+    raised() ? "onAction" : secondary() ? "onSelected" : idle() && filled() ? "secondary" : "title";
   const trailing = () => props.icon === "next" && !props.iconOnly;
   const travel = () => (held() && !reduced() ? raise().travel : 0);
   const small = () => (props.shell ? isSmall() : compact());
@@ -129,15 +135,15 @@ export function Action(props: Props) {
       testID={props.id}
       onFocusIn={() => props.onFocusIn?.()}
       onFocusOut={() => props.onFocusOut?.()}
-      accessibilityLabel={props.accessibilityLabel ?? props.label}
+      accessibilityLabel={(!props.busy && props.accessibilityLabel) || says()}
       accessibilityHint={props.hint}
       expanded={props.expanded}
       hasPopup={props.popup}
       {...on}
       onPress={() => {
-        if (!props.disabled && !props.blocked?.()) props.onPress();
+        if (!idle() && !props.blocked?.()) props.onPress();
       }}
-      accessibilityState={props.retainAtLimit && props.disabled ? { disabled: true } : undefined}
+      accessibilityState={props.busy ? { busy: true, disabled: true } : props.retainAtLimit && props.disabled ? { disabled: true } : undefined}
       disabled={props.disabled && !props.retainAtLimit}
       tooltip={
         <Tooltip
@@ -176,7 +182,7 @@ export function Action(props: Props) {
         class="flex-row items-center justify-center"
         style={{
           maxWidth: "100%",
-          minWidth: props.among ? Math.max(...props.among.map(ems)) * scaled(t.type.control.fontSize) + (props.icon ? t.component.icon.inline + t.component.button.gap : 0) : 0,
+          minWidth: among() ? Math.max(...among()!.map(ems)) * scaled(t.type.control.fontSize) + (props.icon ? t.component.icon.inline + t.component.button.gap : 0) : 0,
           gap: t.component.button.gap,
           transform: [{ translateY: props.show || !pilot() ? (primary() ? travel() : 0) : sink }],
           ...(pilot() ? {} : { transitionProperty: "transform", transitionDuration: press(held()) }),
@@ -202,7 +208,7 @@ export function Action(props: Props) {
               color: off() ? tint("disabled") : props.danger && raised() ? tint("onDanger") : ink(label()),
             }}
           >
-            {props.label}
+            {says()}
           </Text>
         </If>
         <If when={props.icon && trailing()}>

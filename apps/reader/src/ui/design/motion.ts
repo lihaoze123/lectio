@@ -313,3 +313,48 @@ export function sprout(value: AnimatedValue, delay = 0) {
   if (reduced()) value.set(1);
   else setTimeout(() => void value.spring(1, spring()), delay);
 }
+
+/**
+ * Work that may take a moment. `told` turns on only once it has taken long enough to be
+ * noticed, and then stays long enough to be read: what is quick must not flicker.
+ */
+export function waiting() {
+  const told = signal(false);
+  let on = false;
+  let since = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const stop = () => {
+    clearTimeout(timer);
+    on = false;
+    told.set(false);
+  };
+  cleanup(() => clearTimeout(timer));
+  return {
+    told,
+    /** Whether it is under way, noticed or not. */
+    on: () => on,
+    start(tell?: () => void) {
+      stop();
+      on = true;
+      timer = setTimeout(() => {
+        since = Date.now();
+        told.set(true);
+        tell?.();
+      }, t.motion.unnoticed);
+    },
+    /** The work is done. `then` shows what came of it. */
+    done(then: () => void) {
+      if (!on) return;
+      clearTimeout(timer);
+      const left = told() ? since + t.motion.readable - Date.now() : 0;
+      const end = () => {
+        stop();
+        then();
+      };
+      if (left > 0) timer = setTimeout(end, left);
+      else end();
+    },
+    /** Given up: nothing comes of it. */
+    stop,
+  };
+}

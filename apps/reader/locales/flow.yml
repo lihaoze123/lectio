@@ -150,7 +150,8 @@ flow:
     unsure:
       one: { zh: "%{n} 个还不会", en: "%{n} not known yet" }
       other: { zh: "%{n} 个还不会", en: "%{n} not known yet" }
-    unwritten: { zh: "样张里还没写这一章的题。", en: "The sample has no questions for this chapter yet." }
+    unwritten: { zh: "这一章没有练习题。", en: "This chapter has no practice questions." }
+    toChapter: { zh: "去学这一章", en: "Learn this chapter" }
     resume: { zh: "继续做", en: "Continue" }
     whole: { zh: "整章做一遍", en: "Do the whole chapter" }
     section: { zh: "只做这节", en: "Do this section" }

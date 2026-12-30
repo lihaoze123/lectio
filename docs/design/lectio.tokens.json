@@ -272,7 +272,9 @@
     "normal": {"$type": "duration", "$value": {"value": 180, "unit": "ms"}},
     "reduced": {"$type": "duration", "$value": {"value": 0, "unit": "ms"}},
     "pressIn": {"$type": "duration", "$value": {"value": 64, "unit": "ms"}},
-    "release": {"$type": "duration", "$value": "{motion.fast}"}
+    "release": {"$type": "duration", "$value": "{motion.fast}"},
+    "unnoticed": {"$type": "duration", "$value": {"value": 300, "unit": "ms"}, "$description": "等待不到这么久就什么都不说。"},
+    "readable": {"$type": "duration", "$value": {"value": 600, "unit": "ms"}, "$description": "“正在……”一旦出现，至少留这么久。"}
   },
   "state": {
     "disabledOpacity": {"$type": "number", "$value": 0.5}

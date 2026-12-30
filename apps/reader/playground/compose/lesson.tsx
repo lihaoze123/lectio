@@ -27,6 +27,7 @@ import { Formula, InText, Prose } from "./words";
 import type { Passage, Plan, Question } from "./manifest";
 import { run as start } from "./sandbox";
 import { kinds, kindOf, type Thing } from "./views";
+import { Coming } from "../../src/ui/design/waiting";
 import { tr } from "../../src/ui/words";
 
 type Call = { call: string };
@@ -281,6 +282,9 @@ export function LessonPage(props: { id: string; reading: Reading; part?: string;
     <Photos.Provider value={room.picture}>
     <Formulas.Provider value={inText(room)}>
     <View testID={props.id} style={{ gap: t.gap.paragraph }}>
+      <If when={!roots().length && !broken()}>
+        <Coming id={props.id + "-coming"} />
+      </If>
       <Nodes of={nodes()} found={found()} room={{ ...room, first: () => (props.part === undefined ? roots()[0]?.id : undefined) }} />
       <If when={!!broken()}>
         <View testID={props.id + "-broken"} accessibilityLiveRegion="polite" class="flex-row flex-wrap items-center" style={{ gap: t.gap.inline }}>

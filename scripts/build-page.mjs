@@ -94,11 +94,13 @@ const html = `<!doctype html>
 <meta name="referrer" content="no-referrer">
 <title><!--lectio:title--></title>
 <meta name="color-scheme" content="light dark">
-<style>${read(/^nsh-page.*\.css$/)}</style>
+<style>${read(/^nsh-page.*\.css$/)}
+/* Nothing at first: most pages are there at once. */
+.late{animation:late 0s .3s both}.late::after{content:"Opening"}:lang(zh) .late::after{content:"正在打开"}@keyframes late{from{visibility:hidden}}</style>
 </head>
 <body>
 <div id="app"></div>
-<div id="status" role="status" aria-live="polite"><div class="spinner" aria-label="Lectio"></div></div>
+<div id="status" role="status" aria-live="polite"><p class="late"></p></div>
 <noscript>需要打开 JavaScript 才能阅读。 JavaScript is needed to read this.</noscript>
 <script type="application/json" id="nsh-params"><!--lectio:params--></script>
 <script type="text/plain" id="lectio-package"><!--lectio:package--></script>

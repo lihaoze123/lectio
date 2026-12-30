@@ -1,6 +1,8 @@
 // Every control there is, to be tried, and what each is for.
 import { Text, View, signal, type JSX } from "nsh";
 import { Action } from "../src/ui/design/button";
+import { Empty } from "../src/ui/design/waiting";
+import { waiting } from "../src/ui/design/motion";
 import { Check } from "../src/ui/design/check";
 import { Blank, Draft } from "../src/ui/design/field";
 import { Ask, Bubble, Menu, Panel } from "../src/ui/design/floating";
@@ -45,6 +47,12 @@ const Opener = (props: { id: string; label: string; onPress?: () => void }) => (
 export function Controls() {
   const [on, step, level, amount] = [signal(0), signal(0), signal(-1), signal(3)];
   const [agree, bubble, panel, ask] = [signal(false), signal(false), signal(false), signal(false)];
+  const wait = waiting();
+  const work = (ms: number) => () => {
+    if (wait.on()) return;
+    wait.start();
+    setTimeout(() => wait.done(() => {}), ms);
+  };
   const [page, words, query] = [signal(""), signal(""), signal("")];
   return (
     <View style={{ gap: t.pilot.gap.section }}>
@@ -57,6 +65,12 @@ export function Controls() {
             <Action id="control-primary" variant="primary" label="开始练习" onPress={() => {}} />
             <Action id="control-secondary" variant="secondary" label="再练一次" onPress={() => {}} />
             <Action id="control-quiet" size="large" label="稍后" onPress={() => {}} />
+          </View>
+        </One>
+        <One title="在等的按钮" name="waiting" says="不到 0.3 秒就好的什么都不说。更久才改说“正在……”，宽度不变，这时再按没有用。">
+          <View class="flex-row flex-wrap" style={{ gap: t.gap.inline }}>
+            <Action id="control-slow" variant="secondary" label="导入，要 2 秒" doing="正在导入" busy={wait.told()} onPress={work(2000)} />
+            <Action id="control-quick" variant="secondary" label="导入，要 0.2 秒" onPress={work(200)} />
           </View>
         </One>
         <One title="图标按钮" name="IconTap" says="只有图标，用在谁都认得的动作上。">
@@ -151,6 +165,11 @@ export function Controls() {
           </One>
           <One title="面板" name="Panel" says="一整块内容，如目录。">
             <Opener id="control-panel" label="目录" onPress={() => panel.set(true)} />
+          </One>
+          <One title="空状态" name="Empty" says="一句话说清为什么是空的，下面是能做的那一件事。">
+            <Empty says="还没有教材。导入一本 .lectio 教材就可以开始学。">
+              <Action id="control-empty" variant="secondary" label="导入教材" onPress={() => {}} />
+            </Empty>
           </One>
           <One title="确认" name="Ask" says="不能恢复的事，先问一句。">
             <Opener id="control-ask" label="移除" onPress={() => ask.set(true)} />

@@ -5,6 +5,7 @@ design:
   and: { zh: "、", en: ", " }
   semicolon: { zh: "；", en: "; " }
   pair: { zh: "%{name}：%{value}", en: "%{name}: %{value}" }
+  opening: { zh: "正在打开", en: "Opening" }
   close: { zh: "关闭", en: "Close" }
   cancel: { zh: "取消", en: "Cancel" }
   fine: { zh: "知道了", en: "OK" }

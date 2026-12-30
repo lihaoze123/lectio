@@ -4,13 +4,14 @@ import { Row, Rows, pad } from "../../src/ui/design/row";
 import { Ask, Menu, type Item, type Question } from "../../src/ui/design/floating";
 import { IconTap, Tap } from "../../src/ui/design/tap";
 import { Action } from "../../src/ui/design/button";
-import { press, reveal } from "../../src/ui/design/motion";
+import { Empty } from "../../src/ui/design/waiting";
+import { press, reveal, waiting } from "../../src/ui/design/motion";
 import { SymbolIcon } from "../../src/ui/design/symbols";
 import { compact, hit, ink, reduced, t, tint, tool, type } from "../../src/ui/design/theme";
 import type { Flow } from "./course";
 import type { Book } from "./outline";
 import { covered } from "./dock";
-import { Caption, Column, Panel, Title, inset, nav, panelPad, tail, top, wide } from "./parts";
+import { Caption, Column, Panel, Title, nav, panelPad, tail, top, wide } from "./parts";
 import { Settings } from "./settings";
 import { joined, tr } from "../../src/ui/words";
 
@@ -155,7 +156,7 @@ export function importer(flow: Flow) {
   const question = signal<Question | undefined>(undefined);
   const open = signal(false);
   const fresh = signal<Book | undefined>(undefined);
-  const busy = signal(false);
+  const wait = waiting();
   let timer: ReturnType<typeof setTimeout> | undefined;
   cleanup(() => clearTimeout(timer));
   const say = (q: Question) => {
@@ -163,33 +164,30 @@ export function importer(flow: Flow) {
     open.set(true);
   };
   function take() {
-    busy.set(false);
     fresh.set(flow.bring());
     if (!fresh()) say({ title: tr("flow.shelf.noMore"), body: tr("flow.shelf.noMoreWhy") });
   }
   function bring() {
-    if (busy()) return;
+    if (wait.on()) return;
     if (flow.files() === "bad")
       return say({ title: tr("flow.shelf.broken"), body: tr("flow.shelf.brokenWhy"), act: tr("flow.shelf.another"), run: () => {} });
     if (flow.files() === "fine") return take();
-    busy.set(true);
-    timer = setTimeout(take, slow);
+    wait.start();
+    timer = setTimeout(() => wait.done(take), slow);
   }
-  return { fresh, bring, busy, Notice: () => <Ask open={open()} question={question()} close={() => open.set(false)} /> };
+  return { fresh, bring, busy: wait.told, Notice: () => <Ask open={open()} question={question()} close={() => open.set(false)} /> };
 }
 
 // Without a book there is nothing to learn from yet.
 export function NoBooks(props: { flow: Flow }) {
   const { bring, busy, Notice } = importer(props.flow);
   return (
-    <View class="flex-1 items-center justify-center" testID="no-books" style={{ padding: inset(), gap: t.space[24] }}>
-      <View class="items-center" style={{ gap: t.space[8] }}>
-        <Title>{tr("flow.shelf.empty")}</Title>
-        <Caption>{tr("flow.shelf.how")}</Caption>
-      </View>
-      <Action id="import-first" variant="primary" disabled={busy()} label={tr(busy() ? "flow.shelf.busy" : "flow.shelf.bring")} onPress={bring} />
+    <Column top={top()} bottom={tail()}>
+      <Empty id="no-books" title={tr("flow.shelf.empty")} says={tr("flow.shelf.how")}>
+        <Action id="import-first" variant="primary" label={tr("flow.shelf.bring")} doing={tr("flow.shelf.busy")} busy={busy()} onPress={bring} />
+      </Empty>
       <Notice />
-    </View>
+    </Column>
   );
 }
 
@@ -205,6 +203,7 @@ export function ShelfTab(props: { flow: Flow; exit?: () => void }) {
     question.set(q);
     asking.set(true);
   };
+  const wait = waiting();
   let timer: ReturnType<typeof setTimeout> | undefined;
   cleanup(() => clearTimeout(timer));
   const write = (book: Book, to: "flow.shelf.exportedLectio" | "flow.shelf.exportedPage" | "flow.shelf.exportedPdf") => () => {
@@ -212,8 +211,9 @@ export function ShelfTab(props: { flow: Flow; exit?: () => void }) {
     if (flow.files() === "fine") return done();
     if (flow.files() === "bad")
       return ask({ title: tr("flow.shelf.exportFailed", { title: book.title }), body: tr("flow.shelf.exportFailedWhy"), act: tr("flow.shelf.elsewhere"), run: () => {} });
-    ask({ title: tr("flow.shelf.exporting", { title: book.title }), body: tr("flow.shelf.exportingWhy"), wait: true });
-    timer = setTimeout(done, slow);
+    listed.set(false);
+    wait.start(() => ask({ title: tr("flow.shelf.exporting", { title: book.title }), body: tr("flow.shelf.exportingWhy"), wait: true }));
+    timer = setTimeout(() => wait.done(done), slow);
   };
   const begun = (book: Book) => flow.place(book) !== undefined;
   const deeds = (book: Book): Item[][] => [
@@ -263,17 +263,16 @@ export function ShelfTab(props: { flow: Flow; exit?: () => void }) {
               <Title>{tr(nav() === "side" ? "flow.tab.shelf" : "flow.tab.own")}</Title>
               <View class="flex-row items-center" style={{ marginVertical: slack(), gap: t.gap.inline }}>
                 <If when={flow.shelf().length > 0}>
-                  <Action id="import" variant="secondary" disabled={busy()} label={tr(busy() ? "flow.shelf.busy" : "flow.shelf.bring")} onPress={bring} />
+                  <Action id="import" variant="secondary" label={tr("flow.shelf.bring")} doing={tr("flow.shelf.busy")} busy={busy()} onPress={bring} />
                 </If>
               </View>
             </View>
             <If
               when={flow.shelf().length > 0}
               else={
-                <View class="items-start" style={{ gap: t.space[24] }}>
-                  <Text style={{ ...tool.content, color: ink("body") }}>{tr("flow.shelf.emptyHow")}</Text>
-                  <Action id="import" variant="primary" disabled={busy()} label={tr(busy() ? "flow.shelf.busy" : "flow.shelf.bring")} onPress={bring} />
-                </View>
+                <Empty says={tr("flow.shelf.emptyHow")}>
+                  <Action id="import" variant="primary" label={tr("flow.shelf.bring")} doing={tr("flow.shelf.busy")} busy={busy()} onPress={bring} />
+                </Empty>
               }
             >
               <Rows>
@@ -322,7 +321,7 @@ export function ShelfTab(props: { flow: Flow; exit?: () => void }) {
           </View>
         </Scroll>
       </Panel>
-      <Ask open={asking()} question={question()} close={() => { clearTimeout(timer); asking.set(false); }} />
+      <Ask open={asking()} question={question()} close={() => { clearTimeout(timer); wait.stop(); asking.set(false); }} />
       <Notice />
     </View>
   );
