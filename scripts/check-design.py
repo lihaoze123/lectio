@@ -30,7 +30,7 @@ OWN = [
 ]
 
 # 界面文字写在 locales/，按名字取。这些文件里的中文是样张内容、给作者看的提示，或认字用的规则。
-WORDS = ("src/ui/design", "playground/flow", "playground/compose", "playground/content")
+WORDS = ("src/ui/design", "src/flow", "src/compose", "src/content", "playground/flow", "playground/compose", "playground/content")
 SAMPLES = {"samples.ts", "find.ts", "index.tsx", "check.ts", "fifo.tsx", "samples.tsx", "toolbar.tsx", "navigation.tsx", "theme.ts", "lines.ts"}
 
 
@@ -68,7 +68,7 @@ def problems(name, text):
 def main():
     files = [
         path
-        for folder in ("src/ui/design", "playground", "page")
+        for folder in ("src/ui/design", "src/flow", "src/compose", "src/content", "src/primitives", "playground", "page")
         for path in sorted((READER / folder).rglob("*.ts*"))
         if path.name not in SKIP and ".nsh" not in path.parts
     ]
@@ -76,7 +76,7 @@ def main():
         sys.exit("没有找到要检查的组件")
     failed = False
     for path in files:
-        if path.relative_to(READER).parts[0] != "src":
+        if "ui" not in path.relative_to(READER).parts:
             for line, reason in controls(path.read_text(encoding="utf-8")):
                 failed = True
                 print(f"{path.relative_to(READER)}:{line}　{reason}，请改用 src/ui/design 里的控件，见 DESIGN.md“控件”", file=sys.stderr)

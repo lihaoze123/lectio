@@ -1,8 +1,8 @@
 import { host } from "nsh";
-import { checker } from "../playground/compose/check";
-import { reason, type Sandbox } from "../playground/compose/sandbox";
-import { sdk } from "../playground/compose/sdk.generated";
-import { shapes, words } from "../playground/compose/words.generated";
+import { checker } from "../src/compose/check";
+import { reason, type Sandbox } from "../src/compose/sandbox";
+import { sdk } from "../src/compose/sdk.generated";
+import { shapes, words } from "../src/compose/words.generated";
 
 const check = checker(shapes, words);
 /** A frame of the browser's, made by page/host.js. One event at a time, in order. */

@@ -1,8 +1,8 @@
 // Two long rows on a small screen, one of which its author wants to see whole.
 import { Text, View, mount } from "nsh";
 import { Window } from "nsh/desktop";
-import { fit } from "../../playground/compose/fit";
-import "../../playground/compose/views";
+import { fit } from "../../src/compose/fit";
+import "../../src/compose/views";
 
 const items = Array.from({ length: 60 }, (_, i) => ({ id: String(i + 1), text: String(i) }));
 const pictures = () => ["one", "two"].map((id) => ({ id, now: "", thing: { kind: "sequence", id, items } as never }));

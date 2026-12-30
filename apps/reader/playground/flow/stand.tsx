@@ -4,10 +4,10 @@ import { Row, Rows } from "../../src/ui/design/row";
 import { t } from "../../src/ui/design/theme";
 import { tr } from "../../src/ui/words";
 import { Backups } from "./backup";
-import type { Backup, Flow } from "./course";
-import type { Courses, Got, Host, Trouble } from "./host";
-import type { Book } from "./outline";
-import { Caption, Choices, Panel, panelPad } from "./parts";
+import type { Backup, Flow } from "../../src/flow/course";
+import type { Courses, Got, Host, Trouble } from "../../src/flow/host";
+import type { Book } from "../../src/flow/outline";
+import { Caption, Choices, Panel, panelPad } from "../../src/flow/parts";
 import { Launches, News, UpdatePanel, Updates, version } from "./update";
 import { files, kinds, slow, trouble, troubles } from "./world";
 

@@ -4,10 +4,10 @@
 import systemCover from "./system.svg";
 import starterCover from "./halving.svg";
 import { lessons } from "../compose/lessons.generated";
-import { blank, createFlow, type Backup, type Progress } from "./course";
-import { dayOf, review } from "./memory";
+import { blank, createFlow, type Backup, type Progress } from "../../src/flow/course";
+import { dayOf, review } from "../../src/flow/memory";
 import { stand, type Doors } from "./stand";
-import { isPoint, stepsOf, type Book, type Exam, type Point, type Quiz } from "./outline";
+import { isPoint, stepsOf, type Book, type Exam, type Point, type Quiz } from "../../src/flow/outline";
 import { tr } from "../../src/ui/words";
 
 export const quizzes: Record<string, Quiz> = Object.fromEntries(

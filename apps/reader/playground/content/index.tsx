@@ -2,10 +2,10 @@
 import { View, signal, type JSX } from "nsh";
 import { Heading, Paragraph, Section } from "../../src/ui/design/type";
 import { t } from "../../src/ui/design/theme";
-import { Code } from "./code";
-import { Formula } from "./formula";
-import { Example, Figure, Pitfall } from "./prose";
-import { Table } from "./table";
+import { Code } from "../../src/content/code";
+import { Formula } from "../../src/content/formula";
+import { Example, Figure, Pitfall } from "../../src/content/prose";
+import { Table } from "../../src/content/table";
 import light from "./lookup-light.svg";
 import dark from "./lookup-dark.svg";
 

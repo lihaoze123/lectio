@@ -2,7 +2,7 @@ import { Text, View, signal } from "nsh";
 import { Draft } from "../../src/ui/design/field";
 import { place } from "../../src/ui/design/motion";
 import { depth, ink, over, t, tint, tool, scaled } from "../../src/ui/design/theme";
-import { Bench, useTask } from "./kit";
+import { Bench, useTask } from "../../src/primitives/kit";
 import { Option } from "../../src/ui/design/option";
 
 function Caption(props: { children: string }) {

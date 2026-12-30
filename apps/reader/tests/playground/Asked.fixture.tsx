@@ -1,9 +1,9 @@
 // Questions made to be practised, put into a lesson as they are. Only Compose.test.tsx opens it.
 import { Scroll, View, mount } from "nsh";
-import { LessonView } from "../../playground/compose/lesson";
+import { LessonView } from "../../src/compose/lesson";
 import { lessons } from "../../playground/compose/lessons.generated";
-import { native } from "../../playground/compose/native";
-import { runLessonsIn } from "../../playground/compose/sandbox";
+import { native } from "../../src/compose/native";
+import { runLessonsIn } from "../../src/compose/sandbox";
 
 runLessonsIn(native);
 mount(() => (

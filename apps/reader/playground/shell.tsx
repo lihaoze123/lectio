@@ -23,7 +23,7 @@ import { Controls } from "./controls";
 import { Interactions } from "./interactions";
 import { Primitive, primitives } from "./primitives";
 import { Skeleton } from "./skeleton";
-import { Room } from "./stage";
+import { Room } from "../src/content/stage";
 import { Content } from "./content";
 import { Allotment, Charted, Demand, Drawn, Linked, Moves, Moving, Own, Paging, Pictured, Ready, Whole } from "./compose";
 import { LearningFlow } from "./flow";

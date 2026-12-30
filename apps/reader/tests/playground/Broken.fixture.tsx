@@ -1,8 +1,8 @@
 // A lesson that never finishes one of its events. Only Compose.test.tsx opens it.
 import { View, mount } from "nsh";
-import { LessonView } from "../../playground/compose/lesson";
-import { native } from "../../playground/compose/native";
-import { runLessonsIn } from "../../playground/compose/sandbox";
+import { LessonView } from "../../src/compose/lesson";
+import { native } from "../../src/compose/native";
+import { runLessonsIn } from "../../src/compose/sandbox";
 
 runLessonsIn(native);
 

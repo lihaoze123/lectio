@@ -1,7 +1,7 @@
 // What the specimen pretends, chosen at the end of its settings.
 import { signal, untracked } from "nsh";
-import { native } from "../compose/native";
-import { runLessonsIn } from "../compose/sandbox";
+import { native } from "../../src/compose/native";
+import { runLessonsIn } from "../../src/compose/sandbox";
 import { tr } from "../../src/ui/words";
 
 // It has no files, so nothing would ever be slow or fail.

@@ -3,7 +3,7 @@ import { Blank } from "../../src/ui/design/field";
 import { wave } from "../../src/ui/design/motion";
 import { ink, t, tool } from "../../src/ui/design/theme";
 import { Mark } from "../../src/ui/design/choice";
-import { Bench, useTask } from "./kit";
+import { Bench, useTask } from "../../src/primitives/kit";
 
 const page = 4096;
 const address = 8205;

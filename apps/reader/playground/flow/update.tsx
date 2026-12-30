@@ -7,8 +7,8 @@ import { waiting } from "../../src/ui/design/motion";
 import { Row, Rows } from "../../src/ui/design/row";
 import { compact, handheld, ink, t, tool } from "../../src/ui/design/theme";
 import { tr } from "../../src/ui/words";
-import type { Flow } from "./course";
-import { Caption, Choices, Panel, Progress, panelPad } from "./parts";
+import type { Flow } from "../../src/flow/course";
+import { Caption, Choices, Panel, Progress, panelPad } from "../../src/flow/parts";
 
 const next = "0.2.0";
 const size = 16;

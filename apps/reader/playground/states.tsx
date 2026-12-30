@@ -2,7 +2,7 @@ import { Text, View, signal, type JSX } from "nsh";
 import { Action } from "../src/ui/design/button";
 import { Note, Section } from "../src/ui/design/type";
 import { ink, stageCorner, stageInset, t, type Shown, scaled } from "../src/ui/design/theme";
-import { Stage } from "./stage";
+import { Stage } from "../src/content/stage";
 import { Piece } from "../src/ui/design/piece";
 import { Option } from "../src/ui/design/option";
 

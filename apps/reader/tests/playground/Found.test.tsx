@@ -1,7 +1,7 @@
 import { expect, open, test } from "nsh/test";
 import { lessons } from "../../playground/compose/lessons.generated";
-import { said } from "../../playground/flow/find";
-import { isPoint, stepsOf } from "../../playground/flow/outline";
+import { said } from "../../src/flow/find";
+import { isPoint, stepsOf } from "../../src/flow/outline";
 import { books } from "../../playground/flow/samples";
 
 const phone = { width: 390, height: 844, platform: "linux", reducedMotion: true } as const;

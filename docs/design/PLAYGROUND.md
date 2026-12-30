@@ -303,7 +303,7 @@ nsh run playground/Handheld.tsx --window-size 1180x820 --port 8792  # 在电脑�
 
 ## 内容与行为
 
-2026-12-28 换成“程序＋清单”，当天连同写法一起定稿。未接入正式阅读器，知识包协议没有改。应用一侧在 `playground/compose/`，讲义在 `examples/lessons/`，测试是 `Compose.test.tsx` 和 `packages/compiler/test/lesson.test.ts`。运行方式和边界见[讲义程序和沙盒](../architecture/ARCHITECTURE.md#讲义程序和沙盒)。
+2026-12-28 换成“程序＋清单”，当天连同写法一起定稿。未接入正式阅读器，知识包协议没有改。应用一侧在 `src/compose/`，讲义在 `examples/lessons/`，测试是 `Compose.test.tsx` 和 `packages/compiler/test/lesson.test.ts`。运行方式和边界见[讲义程序和沙盒](../architecture/ARCHITECTURE.md#讲义程序和沙盒)。
 
 | 页面 | 作者能做什么 | 样张 |
 | --- | --- | --- |

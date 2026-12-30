@@ -24,7 +24,7 @@ Skill / 编辑器 / 未来 MCP
 | crates/notation | 把 TeX 公式排成图形。正式阅读器在运行时用，讲义编译器在构建时经 `lectio-notation` 命令用 |
 | crates/book | 压和读新的 `.lectio`，读的时候逐项核对。不带排版引擎，应用和 `lectio-press` 共用 |
 | crates/press | 命令 `lectio-press`，打包新的 `.lectio`，再从它导出网页和 PDF。正式的 `lectio` 命令没有改 |
-| apps/reader | TSX 负责界面与瞬时状态。`src` 是正式应用，`playground` 是样张，`page` 是导出网页的外壳。ext/reader-native 为独立 Cargo 工作区，通过 nshm 暴露类型化接口 |
+| apps/reader | TSX 负责界面与瞬时状态。`src` 是正式代码，其中 `flow`、`compose`、`content`、`primitives` 是新阅读器，和样张共用。`playground` 只放样张，`page` 是导出网页的外壳。ext/reader-native 为独立 Cargo 工作区，通过 nshm 暴露类型化接口 |
 | 后续 engine、vault、runtime | 分别管理证据解释、用户文件和包执行。需要时拆 crate，不预建空模块 |
 
 ## 讲义程序和沙盒
@@ -60,7 +60,7 @@ Skill / 编辑器 / 未来 MCP
 
 **网页**　外观 2026-12-28 定稿。[空壳](../../scripts/build-page.sh)事先构建好，导出时只填讲义。整本带目录和“下载 .lectio”，节选两样都没有，也不含其他讲义的内容。没有地图、“我的”和学习记录。
 
-**网页里的隔离**　每份讲义在自己的 Worker 里跑，Worker 又在一个没有来源的 `sandbox` 框架里。[框架的安全策略](../../apps/reader/page/host.js)不许联网和加载任何东西，框架碰不到外面的页面和存储。返回的界面树由[同一份词表](../../apps/reader/playground/compose/check.ts)再核对，与 `tree.rs` 跑同一组用例。启动 5 秒、每次操作 1 秒没有回答就停下。[真浏览器测试](../../scripts/check-page.mjs)里，捣乱的讲义逃出包装、保留全部名字，试 12 种途径都连不出去。
+**网页里的隔离**　每份讲义在自己的 Worker 里跑，Worker 又在一个没有来源的 `sandbox` 框架里。[框架的安全策略](../../apps/reader/page/host.js)不许联网和加载任何东西，框架碰不到外面的页面和存储。返回的界面树由[同一份词表](../../apps/reader/src/compose/check.ts)再核对，与 `tree.rs` 跑同一组用例。启动 5 秒、每次操作 1 秒没有回答就停下。[真浏览器测试](../../scripts/check-page.mjs)里，捣乱的讲义逃出包装、保留全部名字，试 12 种途径都连不出去。
 
 和应用沙盒的差别：**浏览器不能限制内存**，讲义可能把自己的标签页撑垮。时间上限也宽一些。只在 Chrome 上测过。
 

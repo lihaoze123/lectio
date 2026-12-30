@@ -2,7 +2,7 @@
 import { Text, View, effect, mount, signal, untracked } from "nsh";
 import { Button } from "nsh/base";
 import { Window } from "nsh/desktop";
-import { clock } from "../../playground/compose/timeline";
+import { clock } from "../../src/compose/timeline";
 
 function Clock() {
   const been = signal<number[]>([]);

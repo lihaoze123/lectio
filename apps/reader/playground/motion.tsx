@@ -8,11 +8,11 @@ import { wave } from "../src/ui/design/motion";
 import { Segmented } from "../src/ui/design/segmented";
 import { Note } from "../src/ui/design/type";
 import { hit, ink, over, t, tint, tool, scaled } from "../src/ui/design/theme";
-import type { BlocksThing } from "./compose/blocks";
-import { Timeline, Told, clock, inView } from "./compose/timeline";
-import { kindOf } from "./compose/views";
-import { Panel } from "./stage";
-import { inside } from "./primitives/kit";
+import type { BlocksThing } from "../src/compose/blocks";
+import { Timeline, Told, clock, inView } from "../src/compose/timeline";
+import { kindOf } from "../src/compose/views";
+import { Panel } from "../src/content/stage";
+import { inside } from "../src/primitives/kit";
 import { Piece, type Box } from "../src/ui/design/piece";
 
 export function Stops() {

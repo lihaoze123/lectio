@@ -1,6 +1,6 @@
 import { mount } from "nsh";
 import { Window } from "nsh/desktop";
-import { runLessonsIn } from "../playground/compose/sandbox";
+import { runLessonsIn } from "../src/compose/sandbox";
 import { Page } from ".";
 import { frame } from "./frame";
 import { installDesign } from "../src/ui/design/theme";

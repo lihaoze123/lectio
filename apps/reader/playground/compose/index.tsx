@@ -2,11 +2,11 @@ import { Text, View, signal } from "nsh";
 import { Segmented } from "../../src/ui/design/segmented";
 import { Heading, Paragraph } from "../../src/ui/design/type";
 import { ink, t } from "../../src/ui/design/theme";
-import { Code } from "../content/code";
+import { Code } from "../../src/content/code";
 import { lessons } from "./lessons.generated";
-import { LessonView } from "./lesson";
-import { native } from "./native";
-import { runLessonsIn } from "./sandbox";
+import { LessonView } from "../../src/compose/lesson";
+import { native } from "../../src/compose/native";
+import { runLessonsIn } from "../../src/compose/sandbox";
 
 runLessonsIn(native);
 

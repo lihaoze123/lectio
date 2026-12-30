@@ -3,7 +3,7 @@ import { Range } from "../../src/ui/design/range";
 import { teach } from "../../src/ui/design/motion";
 import { chosen, digit, ink, t, tint, scaled } from "../../src/ui/design/theme";
 import { Action } from "../../src/ui/design/button";
-import { Bench } from "./kit";
+import { Bench } from "../../src/primitives/kit";
 
 const sequence = [1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5];
 export const max = 6;

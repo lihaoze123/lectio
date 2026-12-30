@@ -16,7 +16,7 @@ import { IconTap, Tap } from "../src/ui/design/tap";
 import { compact, ink, t, tint, tool } from "../src/ui/design/theme";
 import { Heading, Note, Section } from "../src/ui/design/type";
 import { Pace } from "./pace";
-import { Panel as Board } from "./stage";
+import { Panel as Board } from "../src/content/stage";
 
 /** One control: what it is called, here and in the code, what it is for, and itself. */
 function One(props: { title: string; name: string; says: string; children: JSX.Element }) {

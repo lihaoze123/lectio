@@ -6,9 +6,9 @@ import { Row, Rows } from "../../src/ui/design/row";
 import { waiting } from "../../src/ui/design/motion";
 import { t } from "../../src/ui/design/theme";
 import { listed, tr } from "../../src/ui/words";
-import type { Backup, Flow } from "./course";
-import type { Book } from "./outline";
-import { Caption, Panel, panelPad } from "./parts";
+import type { Backup, Flow } from "../../src/flow/course";
+import type { Book } from "../../src/flow/outline";
+import { Caption, Panel, panelPad } from "../../src/flow/parts";
 import { files, slow } from "./world";
 
 const dated = (day: number) => new Date(day * 86_400_000).toISOString().slice(0, 10);

@@ -1,6 +1,6 @@
 import { signal } from "nsh";
 import { Scale } from "../../src/ui/design/scale";
-import { Bench, useTask } from "./kit";
+import { Bench, useTask } from "../../src/primitives/kit";
 
 const levels = [
   ["还讲不清", "先对照两条队列，只看第一次不同的那一步。"],

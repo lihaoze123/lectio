@@ -2,7 +2,7 @@ import { PanResponder, Text, View, signal } from "nsh";
 import { Tap } from "../../src/ui/design/tap";
 import { teach } from "../../src/ui/design/motion";
 import { ink, t, tint, tool, scaled } from "../../src/ui/design/theme";
-import { Bench, inside, useTask } from "./kit";
+import { Bench, inside, useTask } from "../../src/primitives/kit";
 import { type Box } from "../../src/ui/design/piece";
 
 // Phrases wrap as the sentence does. Answers name phrases, never coordinates.

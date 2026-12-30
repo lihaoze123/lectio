@@ -63,7 +63,7 @@
 | --- | --- |
 | 首次启动 | 四步：语言、外观、文字大小、第一门课，每步都有默认值。点开 `.lectio` 启动的直接进那门课。不做教程翻页 |
 | 示例教材 | 随应用带一本，只有一节，约 3 分钟，是普通的 `.lectio`，能移除。用法在里面边做边学，题目不需要基础，不从《操作系统》里截。讲二分查找，见[讲义](../examples/lessons/halving.mdx)。英文界面下要不要另备一份英文的还没定 |
-| 导入 | 同一本书的新版直接更新，进度保留。旧版先问。坏文件说清原因。真接上时还差两样：版本号相同但内容不同的，按更新处理，免得作者忘了改版本号就导不进去。`book.rs` 现在把“太旧”和“太新”报成同一句，要分开 |
+| 导入 | 同一本书的新版直接更新，进度保留。旧版先问。坏文件说清原因。真接上时还差两样：版本号相同但内容不同的，按更新处理，免得作者忘了改版本号就导不进去。`crates/book` 现在把“太旧”和“太新”报成同一句，要分开 |
 | 从别处打开 | 桌面支持双击和拖入。安卓要真机试，应用内导入始终保留。NSH 怎样登记文件类型、能否调用系统分享还没查实 |
 | 备份 | “备份学习记录”和“从备份恢复”，按课替换，不合并。文件格式还没定。安卓系统备份每个应用限 25 MB，只适合放记录 |
 | 讲义出错 | 留住最后的画面，可以重新开始或跳到下一个 |
@@ -83,13 +83,13 @@
 | 教材工程、诊断和生成 | `crates/cli`、`crates/protocol`、[发行协议](protocol/PACKAGE.md)、`examples/courses/virtual-memory` |
 | 正式阅读器 | `apps/reader/App.tsx`、`src/desktop`、`src/learning`、`ext/reader-native` |
 | 样张 | `apps/reader/Playground.tsx`、`apps/reader/playground`，各页说明见 [Playground](design/PLAYGROUND.md) |
-| 讲义的写法、沙盒 | `packages/compiler`、`crates/lesson-vm`、`apps/reader/playground/compose`、`examples/lessons` |
+| 讲义的写法、沙盒 | `packages/compiler`、`crates/lesson-vm`、`apps/reader/src/compose`、`examples/lessons` |
 | 导出网页和 PDF | `crates/press`、`apps/reader/page` |
 | 作者的预览和打包 | `packages/compiler/src/vite.ts`、`packages/compiler/preview`、`apps/reader/page/preview.tsx` |
 
 各目录的分工见[阅读器说明](../apps/reader/README.md)。
 
-学习流程的代码在 `apps/reader/playground/flow/`。
+学习流程的代码在 `apps/reader/src/flow/`。
 
 | 文件 | 内容 |
 | --- | --- |

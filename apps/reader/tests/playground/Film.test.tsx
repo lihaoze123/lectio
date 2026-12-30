@@ -1,6 +1,6 @@
 import { expect, open, test } from "nsh/test";
 import { act } from "../../src/ui/design/motion";
-import { cut } from "../../playground/compose/film";
+import { cut } from "../../src/compose/film";
 
 test("一步里的几张图依次演，连着变的按时间排开，没有图的一步不动", () => {
   const all = Array.from({ length: 25 }, (_, i) => i + 2);

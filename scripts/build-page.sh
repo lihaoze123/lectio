@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 out=target/press
 rm -rf -- "$out/app" "$out/site"
 mkdir -p "$out/app"
-cp -r apps/reader/{src,playground,page,locales} "$out/app/"
+cp -r apps/reader/{src,page,locales} "$out/app/"
 mv "$out"/app/page/{nsh.json,host.js} "$out/app/"
 echo '{ "extends": "./.nsh/tsconfig.json", "include": ["page/Page.tsx"] }' > "$out/app/tsconfig.json"
 (cd "$out/app" && nsh package --target web -o ../site)

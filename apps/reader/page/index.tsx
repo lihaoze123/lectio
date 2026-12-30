@@ -7,9 +7,9 @@ import { Action } from "../src/ui/design/button";
 import { MenuTrigger } from "../src/ui/design/navigation";
 import { Ground, compact, ink, roomy, t, tint } from "../src/ui/design/theme";
 import { Heading, Written } from "../src/ui/design/type";
-import { LessonView, type Runs } from "../playground/compose/lesson";
-import type { Plan, Question } from "../playground/compose/manifest";
-import { Room } from "../playground/stage";
+import { LessonView, type Runs } from "../src/compose/lesson";
+import type { Plan, Question } from "../src/compose/manifest";
+import { Room } from "../src/content/stage";
 import { Faults, type Draft } from "./preview";
 import { listed, tr } from "../src/ui/words";
 

@@ -1,10 +1,10 @@
 import { Adjust } from "./adjust";
-import { Assemble } from "./assemble";
+import { Assemble } from "../../src/primitives/assemble";
 import { Fill } from "./fill";
-import { Connect, Match } from "./link";
+import { Connect, Match } from "../../src/primitives/link";
 import { MarkText } from "./mark";
-import { Order } from "./order";
-import { Classify, Place } from "./sorter";
+import { Order } from "../../src/primitives/order";
+import { Classify, Place } from "../../src/primitives/sorter";
 import { Judge, Multiple, Single } from "./choose";
 import { Rate } from "./rate";
 import { Recall, Rubric } from "./reflect";

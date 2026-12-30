@@ -6,17 +6,17 @@ import { ChoiceList } from "../src/ui/design/choice";
 import { depth, ink, t, tool, scaled } from "../src/ui/design/theme";
 import { slidingThumb } from "../src/ui/design/thumb";
 import { Heading, Paragraph, Section } from "../src/ui/design/type";
-import { Touched } from "./compose/blocks";
+import { Touched } from "../src/compose/blocks";
 import { felt } from "../src/ui/design/feel";
-import type { Look } from "./compose/link";
-import { Tile, Tiles } from "./flow/blocks";
+import type { Look } from "../src/compose/link";
+import { Tile, Tiles } from "../src/flow/blocks";
 import { sampleFlow } from "./flow/samples";
-import { Spot, tabs } from "./flow/dock";
-import { Node } from "./flow/map";
-import { isPoint } from "./flow/outline";
+import { Spot, tabs } from "../src/flow/dock";
+import { Node } from "../src/flow/map";
+import { isPoint } from "../src/flow/outline";
 import { Pace } from "./pace";
 import { Beats, Comings, Loose, Praise, Stops } from "./motion";
-import { Panel } from "./stage";
+import { Panel } from "../src/content/stage";
 
 const nothing = () => {};
 

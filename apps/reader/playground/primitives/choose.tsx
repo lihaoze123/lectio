@@ -2,7 +2,7 @@ import { PanResponder, Text, View, createAnimatedValue, signal } from "nsh";
 import { respond, settle } from "../../src/ui/design/motion";
 import { Option, Options, type Verdict } from "../../src/ui/design/option";
 import { compact, depth, ink, reduced, scaled, t, tint, tool } from "../../src/ui/design/theme";
-import { Bench, useTask } from "./kit";
+import { Bench, useTask } from "../../src/primitives/kit";
 
 const claim = "访问顺序不变时，给 FIFO 多加页框，缺页不会变多。";
 

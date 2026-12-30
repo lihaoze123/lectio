@@ -1,12 +1,12 @@
 import { expect, open, test, type App } from "nsh/test";
 import { setLocale } from "nsh/i18n";
-import { onward } from "../../playground/flow/drill";
-import { dayOf, review } from "../../playground/flow/memory";
+import { onward } from "../../src/flow/drill";
+import { dayOf, review } from "../../src/flow/memory";
 import { books, quizzes, further, sampleFlow as createFlow, starter } from "../../playground/flow/samples";
-import { astray } from "../../playground/compose/judge";
+import { astray } from "../../src/compose/judge";
 import { lessons } from "../../playground/compose/lessons.generated";
-import { named, said } from "../../playground/flow/find";
-import { isPoint, isTold, sectionsOf, stepsOf, teaches, type Drill, type Point } from "../../playground/flow/outline";
+import { named, said } from "../../src/flow/find";
+import { isPoint, isTold, sectionsOf, stepsOf, teaches, type Drill, type Point } from "../../src/flow/outline";
 
 // The rules are asked for their words too, without a window.
 setLocale("zh-CN");

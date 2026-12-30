@@ -1,6 +1,6 @@
 // A lesson from start to finish, on the settled design. Nothing here is saved.
 import { signal, untracked } from "nsh";
-import { Learning } from "./app";
+import { Learning } from "../../src/flow/app";
 import { sampleFlow } from "./samples";
 
 export function LearningFlow(props: { exit?: () => void }) {

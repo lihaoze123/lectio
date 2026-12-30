@@ -6,7 +6,7 @@ import { compact, reduced, t } from "../src/ui/design/theme";
 import memory from "./memory.svg";
 import { Walkthrough, QueueSnapshot } from "./queues";
 import { Checkpoint } from "./practice";
-import { Stage } from "./stage";
+import { Stage } from "../src/content/stage";
 
 // Let an open table of contents handle Escape before the inline comparison.
 function ComparisonKeys(props: { close: () => void }) {

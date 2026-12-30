@@ -2,7 +2,7 @@ import { Text, View, keymap, platform, signal } from "nsh";
 import { Action, StepActions } from "../src/ui/design/button";
 import { Heading, Note, Paragraph, Section } from "../src/ui/design/type";
 import { chosen, compact, digit, ink, stageCorner, stageInset, t, type } from "../src/ui/design/theme";
-import { Stage } from "./stage";
+import { Stage } from "../src/content/stage";
 import { Pace } from "./pace";
 import { MotionSystem } from "./system";
 import { StateSheet } from "./states";

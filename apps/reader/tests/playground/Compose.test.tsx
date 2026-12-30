@@ -1,8 +1,8 @@
 import { expect, open, test } from "nsh/test";
 import { lessons } from "../../playground/compose/lessons.generated";
 import { act, along } from "../../src/ui/design/motion";
-import { course } from "../../playground/compose/blocks";
-import { hold, match, places, strung, type Held } from "../../playground/compose/tween";
+import { course } from "../../src/compose/blocks";
+import { hold, match, places, strung, type Held } from "../../src/compose/tween";
 import { t } from "../../src/ui/design/theme";
 
 const start = async (page: string, width = 1120) => {

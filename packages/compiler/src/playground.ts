@@ -5,7 +5,8 @@ import { buildLesson, buildSdk, LessonError, type Built as Whole } from "./lesso
 import { words } from "./words.ts";
 
 export const home = resolve(import.meta.dirname, "../../../examples/lessons");
-const made = resolve(import.meta.dirname, "../../../apps/reader/playground/compose");
+const reader = resolve(import.meta.dirname, "../../../apps/reader");
+const made = resolve(reader, "playground/compose");
 type Built = Omit<Whole, "handout" | "notices" | "lines" | "trial" | "photos"> & { photos?: Record<string, string> };
 
 
@@ -32,14 +33,14 @@ if (import.meta.main) {
     return "import photo" + i + ' from "./photos/' + file + '";\n';
   }).join("");
   const files = {
-    "lessons.generated.ts": head + 'import type { Built } from "./manifest";\n' + taken + "\nexport const lessons: Record<string, Built> = " + text + ";\n",
-    "sdk.generated.ts": head + "export const sdk = " + JSON.stringify(await buildSdk()) + ";\n",
-    "words.generated.ts": head + "export const shapes = " + JSON.stringify(shapes) + ";\nexport const words = " + JSON.stringify(choices) + ";\n",
+    "playground/compose/lessons.generated.ts": head + 'import type { Built } from "../../src/compose/manifest";\n' + taken + "\nexport const lessons: Record<string, Built> = " + text + ";\n",
+    "src/compose/sdk.generated.ts": head + "export const sdk = " + JSON.stringify(await buildSdk()) + ";\n",
+    "src/compose/words.generated.ts": head + "export const shapes = " + JSON.stringify(shapes) + ";\nexport const words = " + JSON.stringify(choices) + ";\n",
   };
   for (const [name, text] of Object.entries(files))
     if (process.exitCode) console.error("没有写入 " + name);
-    else if (!process.argv.includes("--check")) writeFileSync(resolve(made, name), text);
-    else if (readFileSync(resolve(made, name), "utf8") !== text) throw Error(name + " 与讲义不一致，请运行 npm run playground --prefix packages/compiler");
+    else if (!process.argv.includes("--check")) writeFileSync(resolve(reader, name), text);
+    else if (readFileSync(resolve(reader, name), "utf8") !== text) throw Error(name + " 与讲义不一致，请运行 npm run playground --prefix packages/compiler");
   const folder = resolve(made, "photos");
   mkdirSync(folder, { recursive: true });
   const [there, wanted] = [readdirSync(folder).sort(), Object.keys(photos).sort()];

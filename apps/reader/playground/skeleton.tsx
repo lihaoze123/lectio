@@ -4,7 +4,7 @@ import { Segmented } from "../src/ui/design/segmented";
 import { SymbolIcon, type SymbolName } from "../src/ui/design/symbols";
 import { Heading, Note, Section } from "../src/ui/design/type";
 import { isSmall, ink, roomy, stageCorner, stageInset, stageOutset, t, tint } from "../src/ui/design/theme";
-import { Stage } from "./stage";
+import { Stage } from "../src/content/stage";
 
 const windows = [
   { name: "宽", width: 1120, inset: t.reader.wideInset, top: t.pilot.page.top.wide },
