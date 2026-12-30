@@ -4,6 +4,7 @@
 import { lessons } from "../compose/lessons.generated";
 import type { Passage } from "../compose/manifest";
 import { isPoint, sectionsOf, type Book, type Point, type Section } from "./outline";
+import { tr } from "../../src/ui/words";
 
 export type Named = { id: string; title: string; hint: string; point?: Point; section: Section };
 // A stretch of a sentence, `lit` where it is what was typed.
@@ -26,10 +27,10 @@ function fold(text: string) {
 }
 const wordsOf = (query: string) => query.trim().split(/\s+/).map((w) => fold(w).plain).filter(Boolean);
 
-// 3, 3.4, 第 3 章, 第三章, 第 3.4 节.
+// 3, 3.4, 第 3 章, 第三章, 第 3.4 节, Chapter 3, Section 3.4. Either way, whatever language is shown.
 const numerals = "一二三四五六七八九";
 function numberIn(q: string) {
-  const found = /^第?(\d+(?:\.\d*)?|[一二三四五六七八九])(章|节)?$/.exec(q);
+  const found = /^(?:第|chapter|section)?(\d+(?:\.\d*)?|[一二三四五六七八九])(章|节)?$/.exec(q);
   if (!found) return;
   return numerals.includes(found[1]) ? (q.length > 1 ? String(numerals.indexOf(found[1]) + 1) : undefined) : found[1];
 }
@@ -53,11 +54,11 @@ export function named(book: Book, query: string): Named[] {
     if (rank >= 0) found.push({ ...hit, rank });
   };
   book.chapters.forEach((chapter, c) => {
-    const title = "第 " + (c + 1) + " 章 " + chapter.title;
+    const title = tr("flow.chapter", { n: c + 1, title: chapter.title });
     add(number ? (number === String(c + 1) ? 0 : -1) : rank(chapter.title) < 0 ? rank(title) : rank(chapter.title) + 0.6, {
       id: "chapter-" + c,
       title,
-      hint: chapter.sections[0].number + " 到 " + chapter.sections.at(-1)!.number,
+      hint: tr("flow.search.range", { from: chapter.sections[0].number, to: chapter.sections.at(-1)!.number }),
       section: chapter.sections[0],
     });
     for (const section of chapter.sections) {
@@ -87,7 +88,7 @@ function around(text: string, words: string[]): Piece[] {
     for (let i = plain.indexOf(w); i >= 0; i = plain.indexOf(w, i + w.length))
       for (let k = at[i]; k <= at[i + w.length - 1]; k++) lit.add(k);
   const first = Math.min(...lit);
-  let from = Math.max(...["。", "！", "？", "；"].map((c) => text.lastIndexOf(c, first - 1) + 1));
+  let from = Math.max(...["。", "！", "？", "；", ". ", "! ", "? ", "; "].map((c) => text.lastIndexOf(c, first - 1) + 1));
   const cut = first - from > before * 1.5;
   if (cut) from = first - before;
   while (/\s/.test(text[from])) from++;

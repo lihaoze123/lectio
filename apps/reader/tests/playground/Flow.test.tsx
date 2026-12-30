@@ -1,4 +1,5 @@
 import { expect, open, test, type App } from "nsh/test";
+import { setLocale } from "nsh/i18n";
 import { createFlow } from "../../playground/flow/course";
 import { onward } from "../../playground/flow/drill";
 import { review } from "../../playground/flow/memory";
@@ -8,6 +9,8 @@ import { lessons } from "../../playground/compose/lessons.generated";
 import { named, said } from "../../playground/flow/find";
 import { books, isPoint, sectionsOf, stepsOf, teaches, type Drill, type Point } from "../../playground/flow/outline";
 
+// The rules are asked for their words too, without a window.
+setLocale("zh-CN");
 const phone = { width: 390, height: 844, platform: "linux", reducedMotion: true } as const;
 const desktop = { ...phone, width: 1280, height: 860 } as const;
 
@@ -330,7 +333,7 @@ for (const [name, size] of [
   ["桌面", desktop],
 ] as const)
   test(name + "学 FIFO：只看讲义里的那一段，读完接下一段，回地图已打勾", async () => {
-    const app = await open("../../playground/Flow.tsx", size);
+    const app = await open("../../playground/Flow.tsx", { locale: "zh-CN", ...size });
     await enter(app, "fifo");
     expect(app.shows("tab-learn")).toBe(false);
     expect(app.texts("reading").join("")).toContain("谁先来，");
@@ -347,7 +350,7 @@ for (const [name, size] of [
   });
 
 test("讲义里做到哪，离开再回来还在，清空记录才没有", async () => {
-  const app = await open("../../playground/Flow.tsx", phone);
+  const app = await open("../../playground/Flow.tsx", { locale: "zh-CN", ...phone });
   await enter(app, "lru");
   await app.press("unused-table-1-1");
   await app.press("unused-check");
@@ -373,7 +376,7 @@ test("讲义里做到哪，离开再回来还在，清空记录才没有", async
 });
 
 test("最后一段可以先不做小节练习", async () => {
-  const app = await open("../../playground/Flow.tsx", phone);
+  const app = await open("../../playground/Flow.tsx", { locale: "zh-CN", ...phone });
   await enter(app, "compare");
   expect(app.texts("proceed")).toEqual(["做小节练习"]);
   await app.press("later");
@@ -382,7 +385,7 @@ test("最后一段可以先不做小节练习", async () => {
 });
 
 test("别的小节和另一本书也从讲义取", async () => {
-  const app = await open("../../playground/Flow.tsx", phone);
+  const app = await open("../../playground/Flow.tsx", { locale: "zh-CN", ...phone });
   await app.press("where");
   await app.press("section-os-3-2");
   await app.waitFor("step-translation");
@@ -404,7 +407,7 @@ for (const [name, size] of [
   ["桌面", desktop],
 ] as const)
   test(name + "从目录跳到别的章，再回到正在学的地方", async () => {
-    const app = await open("../../playground/Flow.tsx", size);
+    const app = await open("../../playground/Flow.tsx", { locale: "zh-CN", ...size });
     await app.waitFor("step-why");
     expect(app.shows("recall")).toBe(false);
     expect(app.texts("where-section")).toEqual(["3.4 页面置换"]);
@@ -420,7 +423,7 @@ for (const [name, size] of [
 
 test("路径绕着页面中线摆，小节名只写一次，放得下气泡时页面不动", async () => {
   for (const size of [phone, { ...phone, width: 765, height: 980 }, desktop]) {
-    const app = await open("../../playground/Flow.tsx", size);
+    const app = await open("../../playground/Flow.tsx", { locale: "zh-CN", ...size });
     await app.waitFor("step-why");
     const bar = app.layout("where")!;
     const middle = bar.x + bar.width / 2;
@@ -439,7 +442,7 @@ test("路径绕着页面中线摆，小节名只写一次，放得下气泡时�
 });
 
 test("样张没写的节点说明白，不给开始按钮", async () => {
-  const app = await open("../../playground/Flow.tsx", phone);
+  const app = await open("../../playground/Flow.tsx", { locale: "zh-CN", ...phone });
   await app.press("open-search");
   await app.type("search-field", "银行家");
   await app.press("hit-os-2-5-3");
@@ -449,7 +452,7 @@ test("样张没写的节点说明白，不给开始按钮", async () => {
 });
 
 test("小节练习：可以作答，可以直接说会，做完列出还不会的知识点", async () => {
-  const app = await open("../../playground/Flow.tsx", phone);
+  const app = await open("../../playground/Flow.tsx", { locale: "zh-CN", ...phone });
   await drilling(app);
   expect(app.accessibility("proceed")?.name).toBe("会，下一题");
   // Once something is pressed, the same button checks it.
@@ -498,7 +501,7 @@ async function through(app: App) {
 }
 test("练习首页三块：该复习的、按章做题、题集。没有要复习的就不提", async () => {
   for (const size of [phone, desktop]) {
-    const app = await open("../../playground/Flow.tsx", size);
+    const app = await open("../../playground/Flow.tsx", { locale: "zh-CN", ...size });
     await app.press("tab-practice");
     await app.waitFor("review-names");
     expect(app.texts("review-names")).toEqual(["页与页框地址转换快表缺页处理"]);
@@ -542,7 +545,7 @@ test("练习首页三块：该复习的、按章做题、题集。没有要复�
 });
 
 test("复习先看答案再说会不会，点错了两边都能改", async () => {
-  const app = await open("../../playground/Flow.tsx", phone);
+  const app = await open("../../playground/Flow.tsx", { locale: "zh-CN", ...phone });
   await app.press("tab-practice");
   await app.press("review-start");
   await app.waitFor("ask-blank-0");
@@ -563,7 +566,7 @@ test("复习先看答案再说会不会，点错了两边都能改", async () =>
 });
 
 test("整章闪过：全说会，一路点完，回来全打勾", async () => {
-  const app = await open("../../playground/Flow.tsx", phone);
+  const app = await open("../../playground/Flow.tsx", { locale: "zh-CN", ...phone });
   await app.press("tab-practice");
   await app.press("chapter-0");
   await app.waitFor("样张里还没写这一章的题。");
@@ -582,7 +585,7 @@ test("整章闪过：全说会，一路点完，回来全打勾", async () => {
 });
 
 test("题集里各种作答都能先填着，320 宽时填空和图不越出底板", async () => {
-  const app = await open("../../playground/Flow.tsx", { ...phone, width: 320, height: 640 });
+  const app = await open("../../playground/Flow.tsx", { locale: "zh-CN", ...phone, width: 320, height: 640 });
   await app.press("tab-practice");
   await app.press("set-chapter-3");
   await app.press("set-start");
@@ -638,14 +641,14 @@ async function drilling(app: App) {
 }
 
 test("键盘能退出知识点页", async () => {
-  const app = await open("../../playground/Flow.tsx", desktop);
+  const app = await open("../../playground/Flow.tsx", { locale: "zh-CN", ...desktop });
   await enter(app, "fifo");
   await app.keyboard.press("escape");
   await app.waitFor("learn");
 });
 
 test("地图节点的悬停只落在节点上，整行不变灰", async () => {
-  const app = await open("../../playground/Flow.tsx", desktop);
+  const app = await open("../../playground/Flow.tsx", { locale: "zh-CN", ...desktop });
   await app.waitFor("continue");
   const face = () => app.viewStyle("node-fifo")!.backgroundColor;
   const rest = face();
@@ -661,7 +664,7 @@ test("窄到 320、矮到 400，图和主按钮不越界", async () => {
     [320, 640],
     [844, 400],
   ] as const) {
-    const app = await open("../../playground/Flow.tsx", { ...phone, width, height });
+    const app = await open("../../playground/Flow.tsx", { locale: "zh-CN", ...phone, width, height });
     for (const [id, part] of [
       ["fifo", "victim"],
       ["opt", "next"],
@@ -680,7 +683,7 @@ test("窄到 320、矮到 400，图和主按钮不越界", async () => {
 });
 
 test("Playground 能进入完整流程，再退回样张", async () => {
-  const app = await open("../../Playground.tsx", { ...desktop, height: 1000 });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", ...desktop, height: 1000 });
   await app.press("nav-flow");
   await app.waitFor("learn");
   await app.press("tab-shelf");
@@ -715,7 +718,7 @@ for (const [name, size] of [
   ["桌面", desktop],
 ] as const)
   test(name + "的书和设置：点封面接着学，先问清楚再移除，空了能再导入，设置哪页都打得开", async () => {
-    const app = await open("../../playground/Flow.tsx", size);
+    const app = await open("../../playground/Flow.tsx", { locale: "zh-CN", ...size });
     await app.press("tab-shelf");
     await app.waitFor("shelf");
     expect(app.accessibility("open-os")?.name).toBe("操作系统，正在学，3.4 页面置换");
@@ -773,7 +776,7 @@ for (const [name, size] of [
   });
 
 test("移除时可以一起清除记录，没学过的书没有记录可清", async () => {
-  const app = await open("../../playground/Flow.tsx", phone);
+  const app = await open("../../playground/Flow.tsx", { locale: "zh-CN", ...phone });
   await app.press("tab-shelf");
   await app.press("more-binary");
   await app.waitFor("remove");
@@ -836,7 +839,7 @@ test("查找讲义正文：每个知识点一条，名字命中的不重复，�
 });
 for (const [name, size] of [["手机", phone], ["桌面", desktop]] as const)
   test(name + "点讲义里的一句，翻到那一段，返回还是刚才的结果，学到哪不变", async () => {
-    const app = await open("../../playground/Flow.tsx", size);
+    const app = await open("../../playground/Flow.tsx", { locale: "zh-CN", ...size });
     await app.waitFor("learn");
     const before = app.texts("continue");
     await app.press("open-search");
@@ -861,7 +864,7 @@ for (const [name, size] of [["手机", phone], ["桌面", desktop]] as const)
     expect(app.value("search-field")).toBe("");
   });
 test("在教具里找到的，翻到那个教具", async () => {
-  const app = await open("../../playground/Flow.tsx", phone);
+  const app = await open("../../playground/Flow.tsx", { locale: "zh-CN", ...phone });
   await app.press("open-search");
   await app.type("search-field", "两边打平");
   await app.press("line-belady");
@@ -871,7 +874,7 @@ test("在教具里找到的，翻到那个教具", async () => {
 
 // A tablet on a desk: the same entry tells the app it is held in the hands.
 const held = (width: number, height: number) =>
-  open("../../playground/Handheld.tsx", { width, height, platform: "linux", reducedMotion: true, safeArea: { top: 40, right: 0, bottom: 24, left: 0 } });
+  open("../../playground/Handheld.tsx", { locale: "zh-CN", width, height, platform: "linux", reducedMotion: true, safeArea: { top: 40, right: 0, bottom: 24, left: 0 } });
 test("手机和竖着的平板用底栏，横着的平板用左侧窄栏，三项都是学习、练习、我的", async () => {
   for (const [width, height, wide] of [[390, 844, false], [820, 1180, false], [1180, 820, true]] as const) {
     const app = await held(width, height);
@@ -924,7 +927,7 @@ test("讲义的底栏往下读时退出，往回滚和读到末尾时在", async
   await app.waitUntil(() => app.texts("paper").join("").includes("Belady"));
 });
 test("软键盘出来时，做题的按钮在它上面", async () => {
-  const app = await open("../../playground/Handheld.tsx", { width: 390, height: 844, platform: "android", keyboardHeight: 300, reducedMotion: true, safeArea: { top: 40, right: 0, bottom: 24, left: 0 } });
+  const app = await open("../../playground/Handheld.tsx", { locale: "zh-CN", width: 390, height: 844, platform: "android", keyboardHeight: 300, reducedMotion: true, safeArea: { top: 40, right: 0, bottom: 24, left: 0 } });
   await app.press("tab-practice");
   await app.press("chapter-2");
   await app.press("chapter-start");
@@ -935,7 +938,9 @@ test("软键盘出来时，做题的按钮在它上面", async () => {
 test("导入和导出要等时说在等，能取消，出错时说原因和下一步", async () => {
   const app = await held(390, 844);
   await app.press("tab-shelf");
+  await app.scroll("shelf", 400);
   await app.press("files-2");
+  await app.scroll("shelf", -400);
   await app.press("import");
   await app.waitFor("这本教材打不开");
   await app.press("ask-yes");
@@ -945,7 +950,9 @@ test("导入和导出要等时说在等，能取消，出错时说原因和下�
   await app.waitFor("没能导出《操作系统》");
   await app.press("ask-no");
   await app.waitUntil(() => !app.shows("ask-no"));
+  await app.scroll("shelf", 400);
   await app.press("files-1");
+  await app.scroll("shelf", -400);
   await app.press("import");
   await app.waitUntil(() => app.texts("import").join("") === "正在导入");
   await app.waitFor("open-structures");
@@ -959,7 +966,7 @@ test("导入和导出要等时说在等，能取消，出错时说原因和下�
   expect(app.shows("ask-no")).toBe(false);
 });
 test("系统的返回键和左上角的返回一样，在地图上才离开", async () => {
-  const app = await open("../../playground/Handheld.tsx", { width: 390, height: 844, platform: "android", reducedMotion: true });
+  const app = await open("../../playground/Handheld.tsx", { locale: "zh-CN", width: 390, height: 844, platform: "android", reducedMotion: true });
   await enter(app, "why");
   await app.back();
   await app.waitFor("learn");
@@ -1021,7 +1028,7 @@ test("小节练习全会，一步进下一节的讲义", async () => {
   expect(app.texts("reading").join("")).toContain("页框分配与抖动");
 });
 test("快快点一下也看得见按下去", async () => {
-  const app = await open("../../playground/Handheld.tsx", { width: 390, height: 844, platform: "linux", reducedMotion: true, clock: {} });
+  const app = await open("../../playground/Handheld.tsx", { locale: "zh-CN", width: 390, height: 844, platform: "linux", reducedMotion: true, clock: {} });
   // A press here goes down and up in the same instant, as a quick tap does on a page that
   // scrolls. The clock stands still, so the look does not depend on how busy the machine is.
   const seen = async (id: string, face: string, after = async () => {}) => {

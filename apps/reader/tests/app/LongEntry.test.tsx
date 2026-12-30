@@ -51,6 +51,7 @@ async function launch(part: Part = entry, width = 1120) {
     { digest: "a", count: 0, diagnostics: [], package: JSON.stringify({ book, manifest: {}, assets: [] }) },
   ];
   const app = await open("../../App.tsx", {
+    locale: "zh-CN",
     width,
     height: 850,
     platform: "linux",

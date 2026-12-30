@@ -51,7 +51,7 @@ function tight(app: App, width: number, height: number, only?: RegExp) {
 
 for (const [name, width, height] of [["手机", 390, 844], ["平板竖屏", 820, 1180], ["平板横屏", 1180, 820], ["桌面", 1280, 860]] as const)
   test("能点的东西都留了气口，" + name, async () => {
-    const app = await open("../../playground/" + (name === "桌面" ? "Flow" : "Handheld") + ".tsx", { width, height, platform: "linux", reducedMotion: true });
+    const app = await open("../../playground/" + (name === "桌面" ? "Flow" : "Handheld") + ".tsx", { locale: "zh-CN", width, height, platform: "linux", reducedMotion: true });
     const found: string[] = [];
     // What lies over a page is measured alone, not against the page under it.
     const look = (page: string, only?: RegExp) => found.push(...tight(app, width, height, only).map((s) => page + "：" + s));

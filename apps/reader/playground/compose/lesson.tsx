@@ -1,6 +1,6 @@
 // Draws what a lesson in its sandbox asks for. The lesson sends a tree of known
 // components and gets back presses. Answers and verdicts never leave this side.
-import { Text, View, batch, computed, effect, cleanup, signal, untracked, type AnimatedNode, type JSX, type Signal, type ViewRef, type ViewStyle } from "nsh";
+import { locale, Text, View, batch, computed, effect, cleanup, signal, untracked, type AnimatedNode, type JSX, type Signal, type ViewRef, type ViewStyle } from "nsh";
 import { felt } from "../../src/ui/design/feel";
 import { Range } from "../../src/ui/design/range";
 import { Action, StepActions } from "../../src/ui/design/button";
@@ -27,6 +27,7 @@ import { Formula, InText, Prose } from "./words";
 import type { Passage, Plan, Question } from "./manifest";
 import { run as start } from "./sandbox";
 import { kinds, kindOf, type Thing } from "./views";
+import { tr } from "../../src/ui/words";
 
 type Call = { call: string };
 type Props = Record<string, unknown>;
@@ -283,8 +284,8 @@ export function LessonPage(props: { id: string; reading: Reading; part?: string;
       <Nodes of={nodes()} found={found()} room={{ ...room, first: () => (props.part === undefined ? roots()[0]?.id : undefined) }} />
       <If when={!!broken()}>
         <View testID={props.id + "-broken"} accessibilityLiveRegion="polite" class="flex-row flex-wrap items-center" style={{ gap: t.gap.inline }}>
-          <Text style={{ ...t.type.control, color: ink("error"), flexShrink: 1 }}>{"这份讲义出错了：" + broken()}</Text>
-          <Action id={props.id + "-restart"} label="重新开始" icon="reset" onPress={props.restart} />
+          <Text style={{ ...t.type.control, color: ink("error"), flexShrink: 1 }}>{failure(broken())}</Text>
+          <Action id={props.id + "-restart"} label={tr("lesson.restart")} icon="reset" onPress={props.restart} />
         </View>
       </If>
     </View>
@@ -638,7 +639,7 @@ function Words(props: { name: string; run: Run }) {
           id={props.name + "-text"}
           label={label}
           value={draft?.text() ?? ""}
-          placeholder="想到什么先写什么"
+          placeholder={tr("lesson.write")}
           height={t.space[48] * 2 + t.space[24]}
           locked={checked()}
           onChange={(text) => draft!.set(text)}
@@ -662,12 +663,17 @@ function Going(props: { name: string; task: string; run: Run; room: Room }) {
         {walk.said()}
       </Text>
       <If when={!!walk.back}>
-        <Action id={props.name + "-back"} label="上一步" onPress={() => walk.back?.()} />
+        <Action id={props.name + "-back"} label={tr("lesson.previous")} onPress={() => walk.back?.()} />
       </If>
     </View>
   );
 }
 
+/** The sandbox gives its reasons in Chinese, for authors. A reader of another language is not shown them. */
+function failure(why = "", question = false) {
+  const foreign = /\p{Script=Han}/u.test(why) && !locale().startsWith("zh");
+  return why && !foreign ? tr(question ? "lesson.brokenQuestion" : "lesson.broken", { why }) : tr(question ? "lesson.brokenQuestionPlain" : "lesson.brokenPlain");
+}
 // Words of one's own are neither right nor wrong.
 const outcome = (run: Run) => ({ checked: run.checked, passed: () => (run.draft ? undefined : run.passed()), tried: run.ready });
 
@@ -701,7 +707,7 @@ export function QuestionPart(props: { id: string; reading: Reading; task: Questi
         <Words name={props.id} run={run} />
       </If>
       <If when={!!broken()}>
-        <Text testID={props.id + "-broken"} style={{ ...t.type.control, color: ink("error") }}>{"这道题出错了：" + broken()}</Text>
+        <Text testID={props.id + "-broken"} style={{ ...t.type.control, color: ink("error") }}>{failure(broken(), true)}</Text>
       </If>
     </View>
     </Formulas.Provider>

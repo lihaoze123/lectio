@@ -214,6 +214,7 @@ async function launch(platform: "linux" | "android") {
     { count: 0, diagnostics: [], digest: "a", package: JSON.stringify({ book, manifest: {}, assets: [] }) },
   ];
   const app = await open("../../App.tsx", {
+    locale: "zh-CN",
     width: platform === "linux" ? 1120 : 360,
     height: 850,
     platform,

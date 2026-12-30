@@ -1,0 +1,134 @@
+# 讲义里的教具和题。应用里跟界面语言，导出的网页跟讲义语言。
+_version: 2
+lesson:
+  check: { zh: "检查", en: "Check" }
+  retry: { zh: "再试一次", en: "Try again" }
+  resume: { zh: "从这一步重来", en: "Redo from this step" }
+  clear: { zh: "从头开始", en: "Start over" }
+  previous: { zh: "上一步", en: "Back" }
+  next: { zh: "下一步", en: "Next" }
+  restart: { zh: "重新开始", en: "Restart" }
+  broken: { zh: "这份讲义出错了：%{why}", en: "Something went wrong in this lesson: %{why}" }
+  brokenPlain: { zh: "这份讲义出错了", en: "Something went wrong in this lesson" }
+  brokenQuestionPlain: { zh: "这道题出错了", en: "Something went wrong in this question" }
+  brokenQuestion: { zh: "这道题出错了：%{why}", en: "Something went wrong in this question: %{why}" }
+  # 判完之后。作者写了自己的话就用作者的。
+  right: { zh: "对。", en: "Correct." }
+  wrong: { zh: "不对。", en: "Incorrect." }
+  allRight: { zh: "全对。", en: "All correct." }
+  score: { zh: "对了 %{right} 处，共 %{all} 处。", en: "%{right} of %{all} correct." }
+  model: { zh: "参考说法", en: "Sample answer" }
+  modelIs: { zh: "参考说法：%{text}", en: "Sample answer: %{text}" }
+  compare: { zh: "对照一下", en: "Compare" }
+  edit: { zh: "接着改", en: "Keep editing" }
+  reveal: { zh: "揭开下一处", en: "Reveal next" }
+  cover: { zh: "重新遮上", en: "Cover again" }
+  write: { zh: "想到什么先写什么", en: "Write whatever comes to mind" }
+  how:
+    option: { zh: "选一项", en: "Choose one" }
+    place: { zh: "点一处", en: "Tap one place" }
+    mark: { zh: "点一下标上，再点一下去掉", en: "Tap to mark, tap again to unmark" }
+    marked:
+      one: { zh: "已标 %{n} 处", en: "%{n} marked" }
+      other: { zh: "已标 %{n} 处", en: "%{n} marked" }
+    fill: { zh: "填完再检查", en: "Fill in every blank, then check" }
+    covered:
+      one: { zh: "还遮着 %{n} 处", en: "%{n} still covered" }
+      other: { zh: "还遮着 %{n} 处", en: "%{n} still covered" }
+    think: { zh: "先自己想，再揭开", en: "Think first, then reveal" }
+    write: { zh: "写给自己看，不算对错", en: "For yourself, not graded" }
+    order: { zh: "拖动，或点一下拿起再点目标位置", en: "Drag, or tap to pick up and tap where it goes" }
+    sort: { zh: "拖进框里，或点一下方块再点框", en: "Drag into a box, or tap a block, then a box" }
+    link: { zh: "拖动圆点，或依次点两端", en: "Drag a dot, or tap one end, then the other" }
+    assemble: { zh: "点词块放上去，或直接拖", en: "Tap a piece to add it, or drag it" }
+    walk: { zh: "走完再检查", en: "Take every step, then check" }
+  walk:
+    at: { zh: "第 %{n} 步，共 %{all} 步", en: "Step %{n} of %{all}" }
+    over: { zh: "走完了，共 %{all} 步", en: "Done, %{all} steps" }
+    stopped: { zh: "停在第 %{n} 步", en: "Stopped at step %{n}" }
+    stoppedAfter: { zh: "前 %{right} 步都对，停在第 %{n} 步", en: "Correct up to step %{right}, stopped at step %{n}" }
+    wrongFirst: { zh: "第 1 步就不对。", en: "Step 1 is incorrect." }
+    wrong: { zh: "前 %{right} 步都对，第 %{n} 步不对。", en: "Correct up to step %{right}. Step %{n} is incorrect." }
+  # 读屏听到的，和教具上不常见的几个字。
+  look:
+    lit: { zh: "正看到这里", en: "now here" }
+    marked: { zh: "已标记", en: "marked" }
+    picked: { zh: "已选中", en: "selected" }
+    covered: { zh: "遮着", en: "covered" }
+    right: { zh: "正确", en: "correct" }
+    wrong: { zh: "不对", en: "incorrect" }
+    missed: { zh: "漏了", en: "missed" }
+    missedShort: { zh: "漏", en: "Missed" }
+    yours: { zh: "你选的，不对", en: "your answer, incorrect" }
+    yourPick: { zh: "你的选择", en: "Your answer" }
+    wasRight: { zh: "答对了", en: "Correct" }
+    answer: { zh: "正确答案", en: "Correct answer" }
+  kind:
+    code: { zh: "代码", en: "Code" }
+    table: { zh: "表格", en: "Table" }
+    sequence: { zh: "序列", en: "Sequence" }
+    picture: { zh: "图", en: "Picture" }
+    which: { zh: "看哪一样", en: "What to show" }
+  part:
+    item: { zh: "第 %{n} 次", en: "Item %{n}" }
+    place: { zh: "第 %{n} 处", en: "Place %{n}" }
+    blank: { zh: "第 %{n} 处空", en: "Blank %{n}" }
+    line: { zh: "第 %{n} 行", en: "Line %{n}" }
+    step: { zh: "第 %{n} 步", en: "Step %{n}" }
+    source: { zh: "出处 %{n}", en: "Source %{n}" }
+    noSource: { zh: "没有找到这条出处。", en: "This source is missing." }
+    none: { zh: "没有", en: "none" }
+    formula: { zh: "公式，可以横向滚动", en: "Formula, scrolls sideways" }
+  picture:
+    title: { zh: "插图", en: "Picture" }
+    enlarge: { zh: "放大", en: "Enlarge" }
+    enlargeIt: { zh: "放大插图", en: "Enlarge picture" }
+    look: { zh: "放大看", en: "enlarge" }
+    in: { zh: "放大", en: "Zoom in" }
+    out: { zh: "缩小", en: "Zoom out" }
+  play:
+    start: { zh: "播放", en: "Play" }
+    pause: { zh: "暂停", en: "Pause" }
+    again: { zh: "重播", en: "Replay" }
+    progress: { zh: "进度", en: "Progress" }
+    at: { zh: "第 %{n} 步，共 %{all} 步。%{what}", en: "Step %{n} of %{all}. %{what}" }
+    speed: { zh: "速度，%{n} 倍", en: "Speed, %{n}×" }
+    times: { zh: "%{n} 倍", en: "%{n} times" }
+  blocks:
+    row: { zh: "从左到右：%{names}", en: "Left to right: %{names}" }
+    empty: { zh: "都空着", en: "all empty" }
+    left:
+      one: { zh: "空 %{n} 格", en: "%{n} empty slot" }
+      other: { zh: "空 %{n} 格", en: "%{n} empty slots" }
+  change:
+    label: { zh: "可以改的一串，左右键选一格，按数字或上下键换", en: "A sequence you can change. Left and right pick a place, a number or up and down change it" }
+    hint: { zh: "点一格来改", en: "Tap one to change it" }
+    at: { zh: "第 %{n} 次换成", en: "Change item %{n} to" }
+    to: { zh: "换成 %{text}", en: "Change to %{text}" }
+    drop: { zh: "去掉", en: "Remove" }
+    dropIt: { zh: "去掉这一格", en: "Remove this item" }
+    add: { zh: "加一格", en: "Add" }
+    addIt: { zh: "在最后加一格", en: "Add an item at the end" }
+    reset: { zh: "恢复原样", en: "Reset" }
+  code:
+    fold: { zh: "只看这一步的代码", en: "Only this step" }
+    whole: { zh: "展开全部 %{n} 行", en: "Show all %{n} lines" }
+  table:
+    more:
+      one: { zh: "左右滑动，看其余 %{n} 列", en: "Swipe sideways for %{n} more column" }
+      other: { zh: "左右滑动，看其余 %{n} 列", en: "Swipe sideways for %{n} more columns" }
+    scroll: { zh: "左右查看其余各列", en: "scroll sideways for more columns" }
+  example: { zh: "例题", en: "Example" }
+  pitfall: { zh: "容易弄错", en: "Common mistake" }
+  # 能拿起来放下的几种题，读屏听到的位置。
+  board:
+    holds: { zh: "已放%{names}", en: "holds %{names}" }
+    empty: { zh: "空", en: "empty" }
+    loose: { zh: "未放", en: "not placed" }
+    in: { zh: "在%{name}", en: "in %{name}" }
+    unlinked: { zh: "未连接", en: "not connected" }
+    linked: { zh: "连到%{name}", en: "connected to %{name}" }
+    linkedBack: { zh: "已与%{name}相连", en: "connected to %{name}" }
+    line: { zh: "算式：%{words}", en: "Your line: %{words}" }
+    nth: { zh: "算式第 %{n} 块", en: "piece %{n} in the line" }
+    unused: { zh: "未用", en: "not used" }

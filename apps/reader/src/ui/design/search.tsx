@@ -5,6 +5,7 @@ import { SymbolIcon } from "./symbols";
 import { Action } from "./button";
 import { motion } from "./library";
 import { IconTap } from "./tap";
+import { tr } from "../words";
 
 export function SearchBox(props: {
   value: string;
@@ -62,11 +63,11 @@ export function SearchBox(props: {
         <If
           when={pilot()}
           else={
-            <Action id={props.id + "-clear"} iconOnly icon="close" label="清空" onPress={() => props.change("")} />
+            <Action id={props.id + "-clear"} iconOnly icon="close" label={tr("design.empty")} onPress={() => props.change("")} />
           }
         >
           {/* Smaller than the box it sits in, with the same room on three sides. A finger may land around it. */}
-          <IconTap id={props.id + "-clear"} name="close" label="清空" size={t.space[32]} reach={t.space[8]} small onPress={() => props.change("")} />
+          <IconTap id={props.id + "-clear"} name="close" label={tr("design.empty")} size={t.space[32]} reach={t.space[8]} small onPress={() => props.change("")} />
         </If>
       </If>
     </View>

@@ -6,6 +6,7 @@ import { ink, over as tone, t, tint, tool, scaled } from "../../src/ui/design/th
 import { Bench, inside, useTask } from "./kit";
 import { Piece, tall, type Box } from "../../src/ui/design/piece";
 import { type Verdict } from "../../src/ui/design/option";
+import { joined, listed, tr } from "../../src/ui/words";
 
 type Item = { label: string; answer: number | null; hue?: Hue };
 type Spec = {
@@ -164,11 +165,7 @@ export function SortBoard(props: {
         <Tap
           id={spec.id + "-bin-" + i}
           label={
-            name +
-            "，" +
-            (members(i).length
-              ? "已放" + members(i).map((id) => spec.items[id].label).join("、")
-              : "空")
+            joined(name, members(i).length ? tr("lesson.board.holds", { names: listed(members(i).map((id) => spec.items[id].label)) }) : tr("lesson.board.empty"))
           }
           disabled={props.locked() || held() === null}
           onPress={() => choose(i)}
@@ -200,7 +197,7 @@ export function SortBoard(props: {
         <Piece
           id={spec.id + "-item-" + id}
           label={item.label}
-          place={places()[id] === null ? "未放" : "在" + spec.bins[places()[id]!]}
+          place={places()[id] === null ? tr("lesson.board.loose") : tr("lesson.board.in", { name: spec.bins[places()[id]!] })}
           box={() => box(id)}
           width={width}
           held={() => held() === id}

@@ -9,6 +9,7 @@ import { knot } from "../../src/ui/design/lines";
 import { Paragraph } from "../../src/ui/design/type";
 import { depth, hit, ink, ring, t, type, type Ink } from "../../src/ui/design/theme";
 import type { Plan } from "./manifest";
+import { tr } from "../../src/ui/words";
 
 const mark = /^#note=(\d+)$/;
 /** `note` gives the words behind a number. */
@@ -51,7 +52,7 @@ function Cite(props: { n: number; note?: string }) {
         <Tap
           id={"cite-" + props.n}
           popup
-          label={"出处 " + props.n}
+          label={tr("lesson.part.source", { n: props.n })}
           reach={(hit(t.space[24]) - size) / 2}
           corner={t.radius.small}
           style={{ paddingHorizontal: t.optical.limit }}
@@ -61,7 +62,7 @@ function Cite(props: { n: number; note?: string }) {
       }
     >
       <View testID="cite-note">
-        <Paragraph prose outside narrow markdown={props.note ?? "没有找到这条出处。"} />
+        <Paragraph prose outside narrow markdown={props.note ?? tr("lesson.part.noSource")} />
       </View>
     </Bubble>
     </View>
@@ -158,7 +159,7 @@ export function Formula(props: { id: string; tex: string; plan?: Plan }) {
   return (
     <View onLayout={(e) => available.set(e.bounds.size.width)}>
       <If when={box().width > available()} else={<View class="items-center">{drawn()}</View>}>
-        <Scroll horizontal focusable testID={props.id + "-scroll"} accessibilityLabel="公式，可以横向滚动" focusVisibleStyle={{ boxShadow: ring() }}>
+        <Scroll horizontal focusable testID={props.id + "-scroll"} accessibilityLabel={tr("lesson.part.formula")} focusVisibleStyle={{ boxShadow: ring() }}>
           {drawn()}
         </Scroll>
       </If>

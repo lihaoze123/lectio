@@ -118,6 +118,7 @@ const fault = {
 
 function launch(queue: PreviewUpdate[], width = 1120) {
   return open("../../App.tsx", {
+    locale: "zh-CN",
     width,
     height: 850,
     platform: "linux",

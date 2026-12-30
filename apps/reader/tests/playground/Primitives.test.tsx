@@ -1,7 +1,7 @@
 import { expect, open, test, type App } from "nsh/test";
 
 async function page(id: string, size = { width: 1280, height: 1000 }) {
-  const app = await open("../../Playground.tsx", { ...size, platform: "linux" });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", ...size, platform: "linux" });
   await app.waitFor("fifo-demo");
   if (size.width < 840) await app.press("nav-open");
   await app.press("nav-" + id);

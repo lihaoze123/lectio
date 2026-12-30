@@ -1,5 +1,6 @@
 // What an answer is worth. No view here: a lesson and the learning flow judge alike.
 import type { Question } from "./manifest";
+import { listed, tr } from "../../src/ui/words";
 
 /** Parts touched, in order. For blanks what stands in each, for words of one's own the text. */
 export type Given = readonly string[];
@@ -45,11 +46,11 @@ export function passed(task: Question, given: Given): boolean {
 /** The answer in words, where it cannot be seen on the content. */
 export function inWords({ use, pieces = [], places = [], answer = [], blanks, path }: Question): string {
   if (path) return firstWay(path).map((step, i) => i + 1 + ". " + step.name).join("　");
-  if (blanks) return blanks.map((b) => b.answer).join("，");
+  if (blanks) return blanks.map((b) => b.answer).join(tr("design.comma"));
   if (use === "order") return answer.map((x, i) => i + 1 + ". " + pieces[Number(x)]).join("　");
   if (use === "assemble") return answer.map((x) => pieces[Number(x)]).join(" ");
-  if (use === "sort") return places.map((name, i) => name + "：" + pieces.filter((_, n) => answer[n] === String(i)).join("、")).join("；");
-  return pieces.map((name, i) => name + "：" + (answer[i] ? places[Number(answer[i])] : "没有")).join("；");
+  if (use === "sort") return places.map((name, i) => tr("design.pair", { name, value: listed(pieces.filter((_, n) => answer[n] === String(i))) })).join(tr("design.semicolon"));
+  return pieces.map((name, i) => tr("design.pair", { name, value: answer[i] ? places[Number(answer[i])] : tr("lesson.part.none") })).join(tr("design.semicolon"));
 }
 /** The word for the slip met first, when the author has one. */
 export function slip(task: Question, given: Given): string | undefined {

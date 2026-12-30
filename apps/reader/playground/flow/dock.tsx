@@ -9,12 +9,13 @@ import { Tap } from "../../src/ui/design/tap";
 import { slidingThumb } from "../../src/ui/design/thumb";
 import type { Flow, Tab } from "./course";
 import { dockHeight, lift, nav, railWidth, spot } from "./parts";
+import { tr } from "../../src/ui/words";
 
 export const tabs = (): { id: Tab; title: string; icon: SymbolName }[] => [
-  { id: "learn", title: "学习", icon: "path" },
-  { id: "practice", title: "练习", icon: "quiz" },
+  { id: "learn", title: tr("flow.tab.learn"), icon: "path" },
+  { id: "practice", title: tr("flow.tab.practice"), icon: "quiz" },
   // Beside a side bar that has the settings it holds only books. Elsewhere it holds both.
-  nav() === "side" ? { id: "shelf", title: "书架", icon: "shelf" } : { id: "shelf", title: "我的", icon: "person" },
+  nav() === "side" ? { id: "shelf", title: tr("flow.tab.shelf"), icon: "shelf" } : { id: "shelf", title: tr("flow.tab.own"), icon: "person" },
 ];
 
 // Down is away, back up is here again. A place jumped to is no scrolling.
@@ -158,7 +159,7 @@ export function Dock(props: { flow: Flow; small: boolean; expand: () => void; ne
               ))}
             </>}
           >
-            <Spot id="tabs-open" icon={here()?.icon ?? "path"} title="展开导航" bare here onPress={props.expand} />
+            <Spot id="tabs-open" icon={here()?.icon ?? "path"} title={tr("flow.tab.expand")} bare here onPress={props.expand} />
           </If>
         </View>
       </View>

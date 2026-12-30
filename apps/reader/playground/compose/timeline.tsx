@@ -8,6 +8,7 @@ import { Action, StepActions } from "../../src/ui/design/button";
 import { lead, pause, reading, run as even, wind } from "../../src/ui/design/motion";
 import { compact, ink, reduced, ring, t, tint, tool } from "../../src/ui/design/theme";
 import { Tempo } from "./tempo";
+import { tr } from "../../src/ui/words";
 
 /** How long it takes to get to each step, and when something lands on the way. The first is where it begins. */
 export type Act = { lasts: number; lands?: number };
@@ -252,7 +253,7 @@ export function Timeline(props: { id: string; clock: Clock; bar: boolean; /** Al
             <Action
               id={props.id + "-play"}
               icon={it.on() ? "pause" : it.over() ? "reset" : "play"}
-              label={it.on() ? "暂停" : it.over() ? "重播" : "播放"}
+              label={tr(it.on() ? "lesson.play.pause" : it.over() ? "lesson.play.again" : "lesson.play.start")}
               iconOnly={compact()}
               size="large"
               swapLabel
@@ -294,8 +295,8 @@ function Bar(props: { id: string; clock: Clock; words: (step: number) => string 
       <KeyRange
         sliderRef={(ref) => { slider = ref; }}
         id={props.id}
-        label="进度"
-        text={"第 " + (it.now() + 1) + " 步，共 " + it.count() + " 步。" + props.words(it.now())}
+        label={tr("lesson.play.progress")}
+        text={tr("lesson.play.at", { n: it.now() + 1, all: it.count(), what: props.words(it.now()) })}
         max={last()}
         value={it.now()}
         change={(to) => {

@@ -4,7 +4,7 @@ import { lessons } from "../../playground/compose/lessons.generated";
 // One lesson more and Compose.test.tsx would have too many open at once.
 for (const width of [1120, 320])
   test(`${width} 宽时走一遍：走完才判，停在第一步错的地方，从那里重做`, async () => {
-    const app = await open("../../Playground.tsx", { width, height: 1500, platform: "linux" });
+    const app = await open("../../Playground.tsx", { locale: "zh-CN", width, height: 1500, platform: "linux" });
     if (width < 1048) {
       await app.keyboard.press("mod+b");
       await app.waitFor("nav-moves");

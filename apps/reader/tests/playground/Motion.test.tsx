@@ -25,7 +25,7 @@ test("换页三拍在 300 ms 内收完，连点压到 100 ms，正式阅读器�
 
 for (const quiet of [false, true])
   test("动效总览里就位、落定、讲解和出入都能操作" + (quiet ? "，减少动态时结果相同" : ""), async () => {
-    const app = await open("../../Playground.tsx", { width: 1200, height: 940, platform: "linux", reducedMotion: quiet });
+    const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 1200, height: 940, platform: "linux", reducedMotion: quiet });
     await app.press("nav-motion");
     await app.press("stop-3");
     expect(app.accessibility("stop-3")?.checked).toBe("true");
@@ -56,7 +56,7 @@ for (const quiet of [false, true])
   });
 
 test("320 px 下动效总览不溢出", async () => {
-  const app = await open("../../Playground.tsx", { width: 320, height: 900, platform: "linux" });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 320, height: 900, platform: "linux" });
   await app.keyboard.press("mod+b");
   await app.waitFor("nav-motion");
   await app.press("nav-motion");
@@ -68,7 +68,7 @@ test("320 px 下动效总览不溢出", async () => {
 });
 
 test("连着换滑块、放下、答对和学完一个，都走得到头", async () => {
-  const app = await open("../../Playground.tsx", { width: 1200, height: 940 });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 1200, height: 940 });
   await app.press("nav-motion");
   await app.press("lively-tab-shelf");
   const from = app.accessibility("loose")?.name;
@@ -92,7 +92,7 @@ test("弹簧从多远的地方来，冲过头都不超过 8", () => {
 
 for (const quiet of [false, true])
   test("答错后解释当即写好，重试收起，再错还会出现" + (quiet ? "，减少动态时相同" : ""), async () => {
-    const app = await open("../../Playground.tsx", { width: 1100, height: 900, reducedMotion: quiet });
+    const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 1100, height: 900, reducedMotion: quiet });
     await app.press("nav-single");
     for (const wrong of ["single-0", "single-3"]) {
       await app.press(wrong);

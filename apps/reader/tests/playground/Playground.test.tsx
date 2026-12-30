@@ -1,7 +1,7 @@
 import { expect, open, test } from "nsh/test";
 
 test("FIFO 换出队首，命中时仅标记访问页，后退可撤销标记", async () => {
-  const app = await open("../../Playground.tsx", { width: 1280, height: 980, platform: "linux" });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 1280, height: 980, platform: "linux" });
   await app.waitFor("fifo-demo");
   expect(app.texts("fifo-step")).toEqual(["第 6 / 12 步"]);
   expect(app.accessibility("fifo-queue")?.name).toBe("队首到队尾为4、1、2，待访问第5页");
@@ -22,7 +22,7 @@ test("FIFO 换出队首，命中时仅标记访问页，后退可撤销标记", 
 });
 
 test("FIFO 结束时切换页框保留步数，重置清空队列并恢复前进", async () => {
-  const app = await open("../../Playground.tsx", { width: 1280, height: 980, platform: "linux" });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 1280, height: 980, platform: "linux" });
   await app.waitFor("fifo-demo");
   for (let step = 6; step < 12; step++) await app.press("fifo-next");
   expect(app.enabled("fifo-next")).toBe(false);
@@ -48,7 +48,7 @@ test("FIFO 结束时切换页框保留步数，重置清空队列并恢复前进
 });
 
 test("FIFO 窄窗可对照同一步的命中与换出，队尾只标在已占用的页框上", async () => {
-  const app = await open("../../Playground.tsx", { width: 320, height: 920, platform: "linux" });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 320, height: 920, platform: "linux" });
   await app.waitFor("fifo-demo");
   const anchor = app.layout("fifo-next");
   expect(app.layout("fifo-sequence")?.height).toBe(48);
@@ -76,7 +76,7 @@ test("FIFO 窄窗可对照同一步的命中与换出，队尾只标在已占用
 });
 
 test("同步对比共享游标，命中只在对应队列落书签，展开收起后步进按钮留在原位", async () => {
-  const app = await open("../../Playground.tsx", { width: 1280, height: 980, platform: "linux" });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 1280, height: 980, platform: "linux" });
   await app.waitFor("fifo-demo");
   expect(app.shows("fifo-pair")).toBe(false);
   const anchor = app.layout("fifo-next");
@@ -104,7 +104,7 @@ test("同步对比共享游标，命中只在对应队列落书签，展开收�
 });
 
 test("窄窗把对比上下排列，正文跳步与从头开始同步，Escape 先关目录再关对比", async () => {
-  const app = await open("../../Playground.tsx", { width: 320, height: 1100, platform: "linux" });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 320, height: 1100, platform: "linux" });
   await app.waitFor("fifo-compare");
   expect(app.layout("fifo-compare")!.height >= 48).toBe(true);
   expect(app.layout("fifo-reset")!.x + app.layout("fifo-reset")!.width <= 304).toBe(true);
@@ -137,7 +137,7 @@ test("窄窗把对比上下排列，正文跳步与从头开始同步，Escape �
 });
 
 test("主题与预览宽度保留推演现场，窄屏目录不改变桌面偏好", async () => {
-  const app = await open("../../Playground.tsx", { width: 1280, height: 980, platform: "linux" });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 1280, height: 980, platform: "linux" });
   await app.waitFor("design-nav");
   expect(app.layout("design-nav")?.width).toBe(264);
   expect(app.shows("design-location")).toBe(false);
@@ -177,7 +177,7 @@ test("主题与预览宽度保留推演现场，窄屏目录不改变桌面偏�
 });
 
 test("顶栏外观跨断点保留选择，窄窗大字完整显示标题与菜单", async () => {
-  const app = await open("../../Playground.tsx", { width: 600, height: 810, platform: "linux", fontScale: 1.35 });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 600, height: 810, platform: "linux", fontScale: 1.35 });
   await app.waitFor("appearance-group");
   await app.keyboard.press("mod+4");
   await app.press("theme-dark");
@@ -208,7 +208,7 @@ test("顶栏外观跨断点保留选择，窄窗大字完整显示标题与菜�
 });
 
 test("顶栏外观归焦后方向键不改选答案，点击正文恢复练习快捷键", async () => {
-  const app = await open("../../Playground.tsx", { width: 390, height: 850, platform: "linux" });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 390, height: 850, platform: "linux" });
   await app.keyboard.press("mod+7");
   await app.waitFor("answer-0");
   await app.press("appearance");
@@ -230,7 +230,7 @@ test("顶栏外观归焦后方向键不改选答案，点击正文恢复练习�
 });
 
 test("顶栏外观菜单先响应 Escape，保留讲义对比", async () => {
-  const app = await open("../../Playground.tsx", { width: 390, height: 920, platform: "linux" });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 390, height: 920, platform: "linux" });
   await app.waitFor("fifo-compare");
   await app.press("fifo-compare");
   await app.press("appearance");
@@ -243,7 +243,7 @@ test("顶栏外观菜单先响应 Escape，保留讲义对比", async () => {
 });
 
 test("单选可用方向键改选，确认后锁定，重试清空", async () => {
-  const app = await open("../../Playground.tsx", { width: 1200, height: 880, platform: "linux" });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 1200, height: 880, platform: "linux" });
   await app.press("nav-choice");
   expect(app.enabled("answer-commit")).toBe(false);
   await app.press("answer-0");
@@ -268,7 +268,7 @@ test("单选可用方向键改选，确认后锁定，重试清空", async () =>
 });
 
 test("短窗口答错后能对照选择和正确答案，主动展开才滚动到反例", async () => {
-  const app = await open("../../Playground.tsx", { width: 340, height: 510, platform: "linux" });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 340, height: 510, platform: "linux" });
   await app.keyboard.press("mod+7");
   await app.press("answer-0");
   const choice = app.layout("answer-0");
@@ -305,7 +305,7 @@ test("短窗口答错后能对照选择和正确答案，主动展开才滚动�
 });
 
 test("练习取消不判题，减少动态时保留静态判定和反例", async () => {
-  const app = await open("../../Playground.tsx", { width: 1120, height: 840, platform: "linux" });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 1120, height: 840, platform: "linux" });
   await app.keyboard.press("mod+6");
   await app.press("motion-1");
   await app.keyboard.press("mod+7");
@@ -334,7 +334,7 @@ test("练习取消不判题，减少动态时保留静态判定和反例", async
 });
 
 test("移出按钮松手取消，减少动态不影响单步前进", async () => {
-  const app = await open("../../Playground.tsx", { width: 1200, height: 880, platform: "linux" });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 1200, height: 880, platform: "linux" });
   await app.press("nav-actions");
   const initial = app.texts("press-result");
   await app.drag("press-next", { x: 160, y: 0 });
@@ -347,7 +347,7 @@ test("移出按钮松手取消，减少动态不影响单步前进", async () =>
 });
 
 test("样例联动字重、主题色、同心圆角与图标", async () => {
-  const app = await open("../../Playground.tsx", { width: 1200, height: 960, platform: "linux" });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 1200, height: 960, platform: "linux" });
   await app.press("nav-type");
   await app.press("weight-2");
   expect(app.spanStyle("id:type-example >> text:页面大小").fontWeight).toBe(600);
@@ -366,7 +366,7 @@ test("样例联动字重、主题色、同心圆角与图标", async () => {
 });
 
 test("讲义正文和三步推演共用起点，标题和问题按可用宽度排版", async () => {
-  const app = await open("../../Playground.tsx", { width: 1180, height: 960, platform: "linux" });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 1180, height: 960, platform: "linux" });
   await app.waitFor("lecture-title");
   expect(app.accessibility("lecture-title")?.name).toBe("页框越多，缺页越少吗？");
   expect(app.shows("lecture-art")).toBe(true);
@@ -423,6 +423,7 @@ test("讲义正文和三步推演共用起点，标题和问题按可用宽度�
 
 test("讲义字号放大时标题按分句重排，步号与提示不被挤出视口", async () => {
   const app = await open("../../Playground.tsx", {
+   locale: "zh-CN",
     width: 350,
     height: 1320,
     platform: "linux",
@@ -448,7 +449,7 @@ test("讲义字号放大时标题按分句重排，步号与提示不被挤出�
 });
 
 test("讲义中的选步、切换页框数和查看完整轨迹都能接回上方推演", async () => {
-  const app = await open("../../Playground.tsx", { width: 1280, height: 980, platform: "linux" });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 1280, height: 980, platform: "linux" });
   await app.press("observation-7");
   expect(app.texts("fifo-step")).toEqual(["第 7 / 12 步"]);
   await app.press("id:lecture-four >> text:四个页框");
@@ -470,7 +471,7 @@ test("讲义中的选步、切换页框数和查看完整轨迹都能接回上�
 });
 
 test("手机展开相邻步骤就地对照，独立保留每一步的队列和计数", async () => {
-  const app = await open("../../Playground.tsx", { width: 320, height: 740, platform: "linux" });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 320, height: 740, platform: "linux" });
   await app.waitFor("observation-7");
   await app.scroll("specimen-scroll", app.layout("observation-7")!.y - 112);
   const start = app.layout("observation-7")!.y;
@@ -497,7 +498,7 @@ test("手机展开相邻步骤就地对照，独立保留每一步的队列和�
 });
 
 test("直接阅读结论不产生作答，也不替读者提交已有选择", async () => {
-  const app = await open("../../Playground.tsx", { width: 320, height: 658, fontScale: 1.35, platform: "linux" });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 320, height: 658, fontScale: 1.35, platform: "linux" });
   await app.waitFor("answer-peek");
   expect(app.layout("fifo-reset")!.x + app.layout("fifo-reset")!.width <= 304).toBe(true);
   await app.scroll("specimen-scroll", 4400);
@@ -517,7 +518,7 @@ test("直接阅读结论不产生作答，也不替读者提交已有选择", as
 });
 
 test("讲义末题固定给出第 11 步，完成预测后揭示结论，重试不重置推演", async () => {
-  const app = await open("../../Playground.tsx", { width: 390, height: 844, platform: "linux" });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 390, height: 844, platform: "linux" });
   await app.waitFor("answer-0");
   await app.press("fifo-next");
   await app.scroll("specimen-scroll", 4000);
@@ -541,7 +542,7 @@ test("讲义末题固定给出第 11 步，完成预测后揭示结论，重试�
 });
 
 test("目录遮挡时不触发练习快捷键，Escape 收起后可作答", async () => {
-  const app = await open("../../Playground.tsx", { width: 390, height: 844, platform: "linux" });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 390, height: 844, platform: "linux" });
   await app.keyboard.press("mod+7");
   await app.waitFor("answer-0");
   await app.press("nav-open");
@@ -556,7 +557,7 @@ test("目录遮挡时不触发练习快捷键，Escape 收起后可作答", asyn
 });
 
 test("栅格与侧栏按边界切换，短窗口也能访问目录", async () => {
-  const app = await open("../../Playground.tsx", { width: 1200, height: 920, platform: "linux" });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 1200, height: 920, platform: "linux" });
   await app.press("nav-space");
   for (const [width, columns] of [
     [1048, 12],
@@ -587,7 +588,7 @@ test("栅格与侧栏按边界切换，短窗口也能访问目录", async () =>
 });
 
 test("主操作在原地按入，移出立即复位，减少动态仅改变颜色", async () => {
-  const app = await open("../../Playground.tsx", { width: 1200, height: 920, platform: "linux" });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 1200, height: 920, platform: "linux" });
   await app.press("nav-actions");
   const id = "press-next";
   const bounds = app.layout(id);
@@ -619,7 +620,7 @@ test("主操作在原地按入，移出立即复位，减少动态仅改变颜�
 });
 
 test("教具和按钮样例统一左退右进，首尾禁用的主操作收平", async () => {
-  const app = await open("../../Playground.tsx", { width: 1200, height: 940, platform: "linux" });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 1200, height: 940, platform: "linux" });
   const order = (prefix: string) => {
     const back = app.layout(prefix + "-prev")!;
     const next = app.layout(prefix + "-next")!;
@@ -657,7 +658,7 @@ test("教具和按钮样例统一左退右进，首尾禁用的主操作收平",
 });
 
 test("320 px 下检查和重试共用热区，显示解析不推开入口", async () => {
-  const app = await open("../../Playground.tsx", { width: 320, height: 820, platform: "linux" });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 320, height: 820, platform: "linux" });
   await app.keyboard.press("mod+7");
   const id = "answer-commit";
   const bounds = app.layout(id)!;
@@ -689,7 +690,7 @@ test("320 px 下检查和重试共用热区，显示解析不推开入口", asyn
 });
 
 test("目录完全关闭后恢复键盘提示，指针步进清除旧焦点", async () => {
-  const app = await open("../../Playground.tsx", { width: 320, height: 805, platform: "linux" });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 320, height: 805, platform: "linux" });
   const ring = () => app.viewStyle("nav-open")?.boxShadow?.some((s) => !s.inset) ?? false;
   await app.keyboard.press("mod+6");
   await app.waitFor("press-next");
@@ -706,7 +707,7 @@ test("目录完全关闭后恢复键盘提示，指针步进清除旧焦点", as
 });
 
 test("桌面收起按钮在品牌右侧，收起后左上角可重新展开", async () => {
-  const app = await open("../../Playground.tsx", { width: 1180, height: 760, platform: "linux" });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 1180, height: 760, platform: "linux" });
   await app.waitFor("nav-hide");
   const brand = app.layout("nav-brand")!;
   const button = app.layout("nav-hide")!;
@@ -728,7 +729,7 @@ test("桌面收起按钮在品牌右侧，收起后左上角可重新展开", as
 });
 
 test("讲义选中只强调书名，重复选择保留阅读位置", async () => {
-  const app = await open("../../Playground.tsx", { width: 1180, height: 760, platform: "linux" });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 1180, height: 760, platform: "linux" });
   await app.waitFor("nav-lesson");
   const title = () => app.spanStyle("id:nav-lesson >> text:虚拟内存").color;
   const caption = () => app.spanStyle("id:nav-lesson >> text:交互讲义").color;
@@ -756,7 +757,7 @@ test("讲义选中只强调书名，重复选择保留阅读位置", async () =>
 });
 
 test("短窗目录保留触控热区，打开时当前项完整可见，收起回到原选择", async () => {
-  const app = await open("../../Playground.tsx", { width: 320, height: 438, platform: "linux" });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 320, height: 438, platform: "linux" });
   await app.keyboard.press("mod+7");
   await app.waitFor("answer-commit");
   await app.press("nav-open");
@@ -791,7 +792,7 @@ test("短窗目录保留触控热区，打开时当前项完整可见，收起�
 });
 
 test("大字下轨迹列与页号和缺页次数对齐，窄屏保留全部 12 列", async () => {
-  const app = await open("../../Playground.tsx", { width: 390, height: 880, platform: "linux", fontScale: 1.35 });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 390, height: 880, platform: "linux", fontScale: 1.35 });
   await app.keyboard.press("mod+7");
   await app.keyboard.press("down");
   await app.keyboard.press("enter");
@@ -818,7 +819,7 @@ test("大字下轨迹列与页号和缺页次数对齐，窄屏保留全部 12 �
 });
 
 test("内容滚到顶栏下才出现细线，换页后撤去，骨架示意按窗口切换导航", async () => {
-  const app = await open("../../Playground.tsx", { width: 1200, height: 760, platform: "linux" });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 1200, height: 760, platform: "linux" });
   await app.waitFor("toolbar-line");
   const line = () => app.viewStyle("toolbar-line")!.backgroundColor;
   const rest = line();

@@ -7,6 +7,7 @@ import type { Box } from "../../src/ui/design/piece";
 import { Heading, sentence } from "../../src/ui/design/type";
 import { ink, stageCorner, stageInset, t, tool } from "../../src/ui/design/theme";
 import { Stage } from "../stage";
+import { tr } from "../../src/ui/words";
 
 export type Pigment = (typeof t.fifo.pages)[keyof typeof t.fifo.pages];
 export const pigments: readonly Pigment[] = Object.values(t.fifo.pages);
@@ -100,7 +101,7 @@ export function Tray(props: TrayProps) {
               <If when={props.dirty && !props.checked && !!props.onClear}>
                 <Action
                   id={props.id + "-clear"}
-                  label="从头开始"
+                  label={tr("lesson.clear")}
                   icon="reset"
                   iconOnly
                   onPress={() => props.onClear?.()}
@@ -110,11 +111,11 @@ export function Tray(props: TrayProps) {
                 <Action
                   id={props.id + "-check"}
                   swapLabel
-                  among={props.labels ?? ["检查", "再试一次"]}
+                  among={props.labels ?? [tr("lesson.check"), tr("lesson.retry")]}
                   size="large"
                   variant={props.checked ? "quiet" : "primary"}
                   icon={(props.icons ?? ["check", "reset"])[props.checked ? 1 : 0]}
-                  label={(props.labels ?? ["检查", "再试一次"])[props.checked ? 1 : 0]}
+                  label={(props.labels ?? [tr("lesson.check"), tr("lesson.retry")])[props.checked ? 1 : 0]}
                   disabled={!props.ready && !props.checked}
                   onPress={() => (props.checked ? props.onRetry?.() : props.onCheck?.())}
                 />

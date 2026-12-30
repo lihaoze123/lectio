@@ -2,7 +2,7 @@ import { expect, open, test } from "nsh/test";
 
 for (const width of [1120, 320])
   test(`${width} 宽时图片点开放大，放得进窗口，Escape 关上`, async () => {
-    const app = await open("../../Playground.tsx", { width, height: 900, platform: "linux" });
+    const app = await open("../../Playground.tsx", { locale: "zh-CN", width, height: 900, platform: "linux" });
     if (width < 1048) {
       await app.keyboard.press("mod+b");
       await app.waitFor("nav-pictured");

@@ -15,6 +15,7 @@ import { ink, reduced, t, tint, tool, scaled } from "../../src/ui/design/theme";
 import { Mark } from "../../src/ui/design/choice";
 import { Bench, inside, pigmentInk, pigments, useTask } from "./kit";
 import { markPlace, type Box } from "../../src/ui/design/piece";
+import { joined, tr } from "../../src/ui/words";
 
 type Spec = {
   id: string;
@@ -265,7 +266,7 @@ export function LinkBoard(props: {
     const label = end === "left" ? spec.left[i] : spec.right[i];
     const box = () => (end === "left" ? leftBox(i) : rightBox(i));
     const owner = () => (end === "left" ? i : linkedTo(i));
-    const joined = () => (end === "left" ? links()[i] !== null : linkedTo(i) >= 0);
+    const tied = () => (end === "left" ? links()[i] !== null : linkedTo(i) >= 0);
     const active = () => 
       end === "left"
         ? held() === i || live() === i || aimLeft() === i
@@ -280,11 +281,11 @@ export function LinkBoard(props: {
     const partner = () =>
       end === "left"
         ? links()[i] === null
-          ? "未连接"
-          : "连到" + spec.right[links()[i]!]
-        : joined()
-          ? "已与" + spec.left[linkedTo(i)] + "相连"
-          : "未连接";
+          ? tr("lesson.board.unlinked")
+          : tr("lesson.board.linked", { name: spec.right[links()[i]!] })
+        : tied()
+          ? tr("lesson.board.linkedBack", { name: spec.left[linkedTo(i)] })
+          : tr("lesson.board.unlinked");
     return (
       <View
         class="absolute"
@@ -298,7 +299,7 @@ export function LinkBoard(props: {
           }}
           id={spec.id + "-" + end + "-" + i}
           label={
-            label + "，" + partner() + (props.checked() && end === "left" ? (props.ok(i) ? "，正确" : "，不对") : "")
+            joined(label, partner(), props.checked() && end === "left" && tr(props.ok(i) ? "lesson.look.right" : "lesson.look.wrong"))
           }
           selected={end === "left" ? held() === i : heldRight() === i}
           wrong={end === "left" && props.checked() && !props.ok(i)}
@@ -329,9 +330,9 @@ export function LinkBoard(props: {
             top: box().h / 2 - t.space[12] / 2,
             left: end === "left" ? box().w - t.space[12] / 2 : -t.space[12] / 2,
             backgroundColor:
-              joined() || live() === i && end === "left" ? pigmentInk(pigments[owner()]) : tint("tile"),
+              tied() || live() === i && end === "left" ? pigmentInk(pigments[owner()]) : tint("tile"),
             borderWidth: t.optical.limit,
-            borderColor: joined() || (live() === i && end === "left") ? tint("tile") : ink("outline"),
+            borderColor: tied() || (live() === i && end === "left") ? tint("tile") : ink("outline"),
           }}
         />
       </View>

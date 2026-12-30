@@ -5,6 +5,7 @@ import { Radio, RadioGroup } from "nsh/base";
 import { stepped } from "./feel";
 import { glide, respond } from "./motion";
 import { compact, depth, ink, reduced, ring, scaled, t, tint } from "./theme";
+import { joined, tr } from "../words";
 
 // Its own component, so choosing never rebuilds the groove under a moving finger.
 export function Scale(props: { id: string; label: string; levels: readonly string[]; width: () => number; value: Signal<number>; locked: () => boolean }) {
@@ -99,7 +100,7 @@ export function Scale(props: { id: string; label: string; levels: readonly strin
           >
             <Radio
               testID={props.id + "-" + i}
-              accessibilityLabel={label + "，第 " + (i + 1) + " 档，共 " + levels.length + " 档"}
+              accessibilityLabel={joined(label, tr("design.level", { n: i + 1, all: levels.length }))}
               checked={props.value() === i}
               disabled={props.locked()}
               onChange={(e) => {

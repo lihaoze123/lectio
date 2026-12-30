@@ -22,7 +22,7 @@ test("一步里的几张图依次演，连着变的按时间排开，没有图�
 });
 
 const page = async (nav: string, board: string, width = 1120) => {
-  const app = await open("../../Playground.tsx", { width, height: 1100, platform: "linux" });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width, height: 1100, platform: "linux" });
   await app.waitFor("playground");
   if (width < 1048) {
     await app.keyboard.press("mod+b");
@@ -65,7 +65,7 @@ test("一步里先后演两拍，点着的部位一直亮着", async () => {
 });
 
 test("走到不动的一步，时间线只往前走，不跳回开头", async () => {
-  const app = await open("./Clock.fixture.tsx", { width: 400, height: 300 });
+  const app = await open("./Clock.fixture.tsx", { locale: "zh-CN", width: 400, height: 300 });
   const been = () => app.texts("been")[0].split(" ").map(Number);
   for (const step of [1, 2, 3]) {
     await app.press("next");

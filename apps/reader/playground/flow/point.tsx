@@ -13,6 +13,7 @@ import { RailFrame, Spot, Tools, tide } from "./dock";
 import { Arrive, Bar, Caption, Column, Keys, Main, Panel, Side, dockHeight, inset, nav, lift, panelPad, tail, top } from "./parts";
 import { Sight, type Page } from "../compose/fit";
 import { Looks } from "./settings";
+import { many, tr } from "../../src/ui/words";
 
 // What lies around this page: the points of the same section, never the whole book.
 export function Neighbours(props: { flow: Flow; point: Point; trail?: Trail; close?: () => void }) {
@@ -27,7 +28,7 @@ export function Neighbours(props: { flow: Flow; point: Point; trail?: Trail; clo
           title={step.title}
           selected={step.id === point.id}
           right={
-            !written(step) ? "样张没写" : flow.again(step) ? (flow.again(step) === "reread" ? "再做一题" : "还不会") : flow.owed(step).length ? flow.owed(step).length + " 题不会" : flow.isDone(step) ? "学完了" : undefined
+            !written(step) ? tr("flow.state.unwritten") : flow.again(step) ? tr(flow.again(step) === "reread" ? "flow.state.retry" : "flow.state.missed") : flow.owed(step).length ? many("flow.state.owed", flow.owed(step).length) : flow.isDone(step) ? tr("flow.finished") : undefined
           }
           onPress={() => {
             props.close?.();
@@ -60,8 +61,8 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
   });
 
   const after = flow.following(point, trail);
-  const home = trail ? "返回" : found ? "返回查找" : "返回地图";
-  const onward = !after ? (trail ? "看完了" : "学完了，回地图") : after.kind === "drill" ? "做小节练习" : "下一个：" + after.title;
+  const home = tr(trail ? "flow.back.plain" : found ? "flow.back.search" : "flow.back.map");
+  const onward = !after ? tr(trail ? "flow.point.read" : "flow.point.home") : after.kind === "drill" ? tr("flow.point.drill") : tr("flow.point.next", { title: after.title });
   // The set at the end of a section can wait. Nobody asks why.
   const later = () => batch(() => { flow.finish(point.id); flow.skip(after!); flow.home(); });
   const keepPlace = () => {
@@ -77,7 +78,7 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
   // The tools are there from the first line on. Only who has been at the end has read it.
   let read = false;
   const leaf = () => flow.leavePoint(point, trail, read || ended());
-  const short = !after ? (trail ? "看完了" : "回地图") : after.kind === "drill" ? "做练习" : "下一个";
+  const short = tr(!after ? (trail ? "flow.point.read" : "flow.point.homeShort") : after.kind === "drill" ? "flow.point.drillShort" : "flow.point.nextShort");
   // The tools step aside for the one who reads on. At the end they are there with the way on.
   const away = signal(false);
   const reading = tide(away, (v) => away.set(v));
@@ -105,7 +106,7 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
         >
           <View class="flex-row items-center justify-between" style={{ minHeight: t.component.toolbar.height }}>
             <Action id="point-back" shell icon="back" label={home} onPress={back} />
-            <Action id="rail-hide" shell icon="panel" iconOnly label="收起目录" onPress={() => rail.set(false)} />
+            <Action id="rail-hide" shell icon="panel" iconOnly label={tr("flow.point.hide")} onPress={() => rail.set(false)} />
           </View>
           <View style={{ gap: t.gap.inline }}>
             <View style={{ paddingHorizontal: t.space[12] }}>
@@ -117,10 +118,10 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
       </If>
       <If when={nav() === "rail"}>
         <RailFrame
-          top={<Spot id="point-back" icon="back" title="返回" label={home} onPress={back} />}
-          bottom={<Spot id="point-looks" icon="type" title="文字" label="文字和外观" popup onPress={style} />}
+          top={<Spot id="point-back" icon="back" title={tr("flow.back.plain")} label={home} onPress={back} />}
+          bottom={<Spot id="point-looks" icon="type" title={tr("flow.point.looksShort")} label={tr("flow.point.looks")} popup onPress={style} />}
         >
-          <Spot id="point-contents" icon="stack" title="目录" label="这一小节的内容" popup onPress={list} />
+          <Spot id="point-contents" icon="stack" title={tr("flow.contents")} label={tr("flow.point.section")} popup onPress={list} />
           <Spot id="next" icon="right" title={short} label={onward} onPress={leaf} />
         </RailFrame>
       </If>
@@ -138,10 +139,10 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
           right={
             <If
               when={nav() === "side"}
-              else={<IconTap id="point-looks" name="type" label="文字和外观" popup onPress={style} />}
+              else={<IconTap id="point-looks" name="type" label={tr("flow.point.looks")} popup onPress={style} />}
             >
               <If when={!docked()}>
-              <Action id="point-contents" shell icon="panelOpen" iconOnly label="这一小节的内容" onPress={() => rail.set(true)} />
+              <Action id="point-contents" shell icon="panelOpen" iconOnly label={tr("flow.point.section")} onPress={() => rail.set(true)} />
               </If>
             </If>
           }
@@ -171,7 +172,7 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
                 <View class="flex-row items-center justify-end" style={{ marginTop: t.pilot.gap.section, gap: t.gap.action }}>
                   <If when={after?.kind === "drill" && !flow.isDone(point)}>
                     <Side>
-                      <Action id="later" snug size="large" label="先不做" onPress={later} />
+                      <Action id="later" snug size="large" label={tr("flow.point.later")} onPress={later} />
                     </Side>
                   </If>
                   <If when={nav() !== "dock"}>
@@ -186,11 +187,11 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
         </Arrive>
         <If when={nav() === "dock"}>
           <Tools away={away() || busy().length > 0} show={show} main={{ label: onward, last: ended(), onPress: leaf }}>
-            <Spot id="point-contents" icon="stack" title="目录" label="这一小节的内容" popup onPress={list} />
+            <Spot id="point-contents" icon="stack" title={tr("flow.contents")} label={tr("flow.point.section")} popup onPress={list} />
           </Tools>
         </If>
       </View>
-      <Panel open={looks()} side={nav() === "rail" ? "left" : undefined} title="文字和外观" close={() => looks.set(false)}>
+      <Panel open={looks()} side={nav() === "rail" ? "left" : undefined} title={tr("flow.point.looks")} close={() => looks.set(false)}>
         <View class="w-full self-center" style={{ maxWidth: t.window.short, paddingHorizontal: t.space[24], paddingTop: t.space[8], paddingBottom: t.space[24], gap: t.space[24] }}>
           <Looks />
         </View>

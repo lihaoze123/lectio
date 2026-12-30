@@ -2,7 +2,7 @@ import { expect, open, test } from "nsh/test";
 
 // Headless only: under --target linux the test keyboard does not move focus on Tab.
 test("焦点环空出间隙并保留选中边，选中不改变字重", async () => {
-  const app = await open("../../Playground.tsx", { width: 1200, height: 920, platform: "linux" });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 1200, height: 920, platform: "linux" });
   await app.press("nav-single");
   await app.press("single-0");
   const layers = () => app.viewStyle("single-0")!.boxShadow ?? [];
@@ -26,7 +26,7 @@ test("焦点环空出间隙并保留选中边，选中不改变字重", async ()
 });
 
 test("讲义里的滑块能用键盘改", async () => {
-  const app = await open("../../Playground.tsx", { width: 1120, height: 3400, platform: "linux" });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 1120, height: 3400, platform: "linux" });
   await app.press("nav-own");
   await app.waitFor("split-slider");
   await app.press("guess-7");

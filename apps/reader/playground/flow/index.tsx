@@ -16,6 +16,7 @@ import { isPoint } from "./outline";
 import { SettingsPage } from "./settings";
 import { NoBooks, ShelfTab } from "./shelf";
 import { ChapterPage, PracticeTab, SearchPage } from "./tabs";
+import { tr } from "../../src/ui/words";
 
 function Side(props: { flow: Flow }) {
   const { flow } = props;
@@ -63,7 +64,7 @@ function Side(props: { flow: Flow }) {
             id="settings"
             dense
             icon="gear"
-            title="设置"
+            title={tr("flow.settings.title")}
             selected={flow.route().page === "settings"}
             onPress={() => flow.route.set({ page: "settings" })}
           />

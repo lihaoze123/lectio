@@ -4,6 +4,7 @@ import { Scroll, Text, View, fontScale, signal, type ScrollRef, type TextStyle, 
 import { compact, ink, ring, t, tint, tool, scaled } from "../../src/ui/design/theme";
 import { Note } from "../../src/ui/design/type";
 import { Part, pieces, slot, type Link } from "../compose/link";
+import { joined, many, tr } from "../../src/ui/words";
 
 export type Column = { id: string; name: string; number?: boolean };
 export type Line = { id: string; cells: readonly string[] };
@@ -229,7 +230,7 @@ function Pinned(props: Props & { width: number }) {
   const hidden = () => props.columns.length - 1 - Math.floor((props.width - names()) / each());
   return (
     <View style={{ gap: t.gap.caption }}>
-    <Note>{"左右滑动，看其余 " + hidden() + " 列"}</Note>
+    <Note>{many("lesson.table.more", hidden())}</Note>
       <View class="flex-row">
       {column(0)}
       <Scroll
@@ -237,7 +238,7 @@ function Pinned(props: Props & { width: number }) {
         class="flex-1"
         testID={props.id + "-scroll"}
         focusable
-        accessibilityLabel={props.label + "，左右查看其余各列"}
+        accessibilityLabel={joined(props.label, tr("lesson.table.scroll"))}
         focusVisibleStyle={{ boxShadow: ring() }}
         captureKeys={["left", "right"]}
         ref={(node) => {

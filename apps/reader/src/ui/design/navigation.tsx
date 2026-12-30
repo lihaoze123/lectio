@@ -9,6 +9,7 @@ import { SymbolIcon, type SymbolName } from "./symbols";
 import { Tap } from "./tap";
 import { respond } from "./motion";
 import { Ground, ink, isSmall, pilot, ring, shellHit, t, tint } from "./theme";
+import { tr } from "../words";
 
 type Entry = { id: string; title: string; book?: string; icon: SymbolName };
 type Group = { label: string; items: readonly Entry[] };
@@ -33,7 +34,7 @@ export function MenuTrigger(props: {
     <Tap
       nodeRef={props.buttonRef}
       id={props.close ? "nav-hide" : "nav-open"}
-      label={props.close ? "关闭目录" : "打开目录"}
+      label={tr(props.close ? "design.contents.close" : "design.contents.open")}
       expanded={props.close ? undefined : props.open}
       popup={!props.close}
       onPress={props.onPress}

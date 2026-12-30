@@ -8,6 +8,7 @@ import { ink, scaled, stageCorner, t, tool } from "../../src/ui/design/theme";
 import { Segmented } from "../../src/ui/design/segmented";
 import { Fade } from "../content/fade";
 import { kindOf, type Thing } from "./views";
+import { tr } from "../../src/ui/words";
 
 /** The page a board lies on: how much of it is seen at once, and how far it is scrolled. */
 export type Page = {
@@ -92,7 +93,7 @@ export function fit(props: { width: () => number; inset: () => number; foot: num
     least: (id) => (turns() && some().some((x) => x.id === id) ? Math.max(0, Math.min(left(), Math.max(...some().map((x) => high(x))))) : 0),
     shown: (id) => !turns() || !some().some((x) => x.id === id) || some()[at()].id === id,
     names: () => {
-      const names = some().map((x) => kind(x)?.name ?? "图");
+      const names = some().map((x) => tr(kind(x)?.name ?? "lesson.kind.picture"));
       return names.map((name, i) => (names.indexOf(name) === names.lastIndexOf(name) ? name : name + " " + (names.slice(0, i).filter((x) => x === name).length + 1)));
     },
     turn: at,
@@ -130,7 +131,7 @@ export function lies(board: string, it: Fit, view: () => ViewRef | null | undefi
 export function Turns(props: { id: string; fit: Fit }) {
   return (
     <If when={props.fit.turns()}>
-      <Segmented id={props.id + "-turn"} label="看哪一样" labels={props.fit.names()} value={props.fit.turn()} choose={props.fit.choose} />
+      <Segmented id={props.id + "-turn"} label={tr("lesson.kind.which")} labels={props.fit.names()} value={props.fit.turn()} choose={props.fit.choose} />
     </If>
   );
 }
@@ -171,8 +172,8 @@ export function InRow(props: { id: string; fit: Fit; text: string; first: boolea
         {/* A number stays with its unit. */}
         {props.text.replace(/(\d) (?=\p{Script=Han})/gu, "$1\u00a0")}
       </Text>
-      <Action id={props.id + "-prev"} icon="back" iconOnly={props.fit.width() < t.container.sequence} label="上一步" size="large" variant="quiet" disabled={props.first} onPress={props.previous} />
-      <Action id={props.id + "-next"} icon="next" label="下一步" variant="primary" disabled={props.last} onPress={props.next} />
+      <Action id={props.id + "-prev"} icon="back" iconOnly={props.fit.width() < t.container.sequence} label={tr("lesson.previous")} size="large" variant="quiet" disabled={props.first} onPress={props.previous} />
+      <Action id={props.id + "-next"} icon="next" label={tr("lesson.next")} variant="primary" disabled={props.last} onPress={props.next} />
     </View>
   );
 }

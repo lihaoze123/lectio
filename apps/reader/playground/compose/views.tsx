@@ -9,6 +9,7 @@ import { Part, pieces, type Link } from "./link";
 import { Strip } from "./strip";
 import type { Reel } from "./flight";
 import type { Clock } from "./timeline";
+import { tr } from "../../src/ui/words";
 
 export type Thing = { id: string; kind: string; [field: string]: unknown };
 export type Shown<T extends Thing = Thing> = {
@@ -30,7 +31,7 @@ export type Kind<T extends Thing = Thing> = {
   parts: (thing: T) => readonly string[];
   View: (props: Shown<T>) => JSX.Element;
   /** What a tab calls it. */
-  name?: string;
+  name?: `lesson.kind.${"code" | "table" | "sequence" | "picture"}`;
   /** How high it will be, for a kind that can tell, and when it shows only so many rows. */
   high?: (thing: T, width: number, rows?: number) => number;
   /** Low enough to stay when the others take turns. */
@@ -47,21 +48,21 @@ export const kindOf = (thing: Thing) => kinds[thing.kind] as unknown as Kind;
 export type CodeThing = Thing & { kind: "code"; language: string; lines: readonly CodeLine[] };
 register<CodeThing>("code", {
   parts: (thing) => thing.lines.map((line) => line.id),
-  name: "代码",
+  name: "lesson.kind.code",
   high: (thing, width, rows) => codeHeight(thing.lines, width, rows),
   View: (props) => <Code id={props.id} lines={props.thing.lines} link={props.link} rows={props.rows} />,
 });
 
 export type TableThing = Thing & { kind: "table"; label: string; use: "lookup" | "compare"; columns: readonly Column[]; rows: readonly Line[] };
 register<TableThing>("table", {
-  name: "表格",
+  name: "lesson.kind.table",
   parts: (thing) => thing.rows.flatMap((row) => thing.columns.map((column) => row.id + "-" + column.id)),
   View: (props) => <Table {...props.thing} id={props.id} link={props.link} />,
 });
 
 export type SequenceThing = Thing & { kind: "sequence"; items: readonly { id: string; text: string }[]; /** The one being read, from 1. Those before it are over. */ reading?: number };
 register<SequenceThing>("sequence", {
-  name: "序列",
+  name: "lesson.kind.sequence",
   strip: true,
   high: (thing, width, rows) => {
     const [each, tall] = [scaled(t.space[48]) + t.space[4], scaled(t.space[48]) + t.space[4] + scaled(t.type.caption.lineHeight)];
@@ -95,7 +96,7 @@ register<SequenceThing>("sequence", {
                 <Part
                   id={props.id + "-" + item.id}
                   part={item.id}
-                  name={"第 " + (i + 1) + " 次"}
+                  name={tr("lesson.part.item", { n: i + 1 })}
                   text={item.text}
                   link={link}
                   sign="corner"
@@ -139,7 +140,7 @@ type Plan = {
 export type DiagramThing = Thing & { kind: "diagram"; label: string; caption?: string; wide: Plan; tall: Plan };
 const box = { w: 96, h: 56 };
 register<DiagramThing>("diagram", {
-  name: "图",
+  name: "lesson.kind.picture",
   high: (thing, width) => scaled((width < scaled(thing.wide.width) * 0.75 ? thing.tall : thing.wide).height),
   parts: (thing) => thing.wide.nodes.map((node) => node.id),
   View: (props) => {

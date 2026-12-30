@@ -1,0 +1,16 @@
+# 公用控件自带的字，和把几段并列起来用的标点。
+_version: 2
+design:
+  comma: { zh: "，", en: ", " }
+  and: { zh: "、", en: ", " }
+  semicolon: { zh: "；", en: "; " }
+  pair: { zh: "%{name}：%{value}", en: "%{name}: %{value}" }
+  close: { zh: "关闭", en: "Close" }
+  cancel: { zh: "取消", en: "Cancel" }
+  fine: { zh: "知道了", en: "OK" }
+  empty: { zh: "清空", en: "Clear" }
+  contents:
+    open: { zh: "打开目录", en: "Open contents" }
+    close: { zh: "关闭目录", en: "Close contents" }
+  level: { zh: "第 %{n} 档，共 %{all} 档", en: "level %{n} of %{all}" }
+  progress: { zh: "%{done} / %{all}", en: "%{done} of %{all}" }

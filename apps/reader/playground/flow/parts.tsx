@@ -6,6 +6,7 @@ import { Panel as Sheet } from "../../src/ui/design/floating";
 import { glide, respond, reveal } from "../../src/ui/design/motion";
 import { Stage } from "../stage";
 import { compact, handheld, hit, ink, reduced, roomy, t, tint, type } from "../../src/ui/design/theme";
+import { joined, tr } from "../../src/ui/words";
 
 export const wide = () => roomy() && windowSize().height >= t.window.short;
 // Where the way around the app lies: a side bar for a pointer, a dock under the thumb,
@@ -200,7 +201,7 @@ export function Progress(props: { filled: number; total: number; label: string; 
         accessible
         role="progressbar"
         onLayout={(e) => width.set(e.bounds.size.width)}
-        accessibilityLabel={props.label + "，" + props.filled + " / " + props.total}
+        accessibilityLabel={joined(props.label, tr("design.progress", { done: props.filled, all: props.total }))}
         style={{
           height: t.space[8],
           borderRadius: t.radius.small,

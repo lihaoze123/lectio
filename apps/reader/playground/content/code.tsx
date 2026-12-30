@@ -8,6 +8,7 @@ import { glide, respond } from "../../src/ui/design/motion";
 import { Part, pieces, type Link } from "../compose/link";
 import { Plate } from "./plate";
 import { Fade } from "./fade";
+import { tr } from "../../src/ui/words";
 
 // A line is a part of the block: text elsewhere can point at it by its id.
 export type CodeLine = { id: string; text: string };
@@ -112,7 +113,7 @@ export function Code(props: { id: string; title?: string; lines: readonly CodeLi
             <Line
               link={props.link}
               line={line}
-              name={"第 " + (i + 1) + " 行"}
+              name={tr("lesson.part.line", { n: i + 1 })}
               testID={props.id + "-" + line.id}
               on={on()}
               keep={(node) => {
@@ -177,7 +178,7 @@ export function Code(props: { id: string; title?: string; lines: readonly CodeLi
       </View>
       <If when={long()}>
         <View class="self-start" style={{ marginTop: t.space[4], marginLeft: -t.space[8] }}>
-          <Action id={props.id + "-whole"} snug expanded={opened()} label={opened() ? "只看这一步的代码" : "展开全部 " + props.lines.length + " 行"} onPress={() => opened.set(!opened())} />
+          <Action id={props.id + "-whole"} snug expanded={opened()} label={opened() ? tr("lesson.code.fold") : tr("lesson.code.whole", { n: props.lines.length })} onPress={() => opened.set(!opened())} />
         </View>
       </If>
     </Ground>

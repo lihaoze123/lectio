@@ -131,6 +131,7 @@ async function reader(
   };
   const queue = [update];
   const app = await open("../../App.tsx", {
+    locale: "zh-CN",
     width,
     height,
     platform,

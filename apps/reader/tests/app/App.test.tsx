@@ -15,7 +15,7 @@ test("首次启动必须可添加自己的教材，书库从空白开始", async
     [1280, 800],
     [844, 390],
   ]) {
-    const app = await open("../../App.tsx", { width, height, platform: "linux", modules, reducedMotion: true });
+    const app = await open("../../App.tsx", { locale: "zh-CN", width, height, platform: "linux", modules, reducedMotion: true });
     await app.waitFor("welcome");
     await app.waitFor("add-book");
     expect(app.layout("add-book")!.clipped).toBe(false);

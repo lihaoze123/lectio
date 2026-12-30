@@ -4,6 +4,7 @@
 import systemCover from "./system.svg";
 import { lessons } from "../compose/lessons.generated";
 import { quizzes, type Quiz } from "./quizzes";
+import { tr } from "../../src/ui/words";
 
 export type Point = {
   kind: "point";
@@ -56,7 +57,9 @@ function build(id: string, title: string, chapters: { title: string; sections: S
             {
               kind: "drill",
               id: section + "-drill",
-              title: "小节练习",
+              get title() {
+                return tr("flow.drill");
+              },
               questions: (source.questions ?? []).filter((q) => quizzes[q]),
               chapter: c,
               section,

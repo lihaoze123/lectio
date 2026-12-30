@@ -8,6 +8,7 @@ import { respond } from "../../src/ui/design/motion";
 import { ink, reduced, t, tint } from "../../src/ui/design/theme";
 import { Note } from "../../src/ui/design/type";
 import { Captioned } from "../content/prose";
+import { joined, tr } from "../../src/ui/words";
 
 export type Source = string | ImageAsset;
 /** The picture a lesson calls by this name. */
@@ -36,7 +37,7 @@ export function Photo(props: Given) {
       <View class="items-center">
         <Tap
           id={props.id}
-          label={props.label + "，放大看"}
+          label={joined(props.label, tr("lesson.picture.look"))}
           popup
           onPress={() => open.set(true)}
           onMouseMove={() => over.set(true)}
@@ -71,9 +72,9 @@ function Large(props: Given & { open: boolean; close: () => void }) {
   return (
     <Full id={props.id + "-large"} open={props.open} label={props.label} close={props.close}>
       <View class="flex-row items-center justify-end" style={{ minHeight: t.component.toolbar.height, gap: t.space[4], paddingHorizontal: t.space[8] }}>
-        <Action id={props.id + "-out"} shell icon="minus" iconOnly label="缩小" retainAtLimit disabled={!near()} onPress={() => to(zoom() / step)} />
-        <Action id={props.id + "-in"} shell icon="plus" iconOnly label="放大" retainAtLimit disabled={zoom() > most() - 0.01} onPress={() => to(zoom() * step)} />
-        <Action id={props.id + "-close"} shell icon="close" iconOnly label="关闭" onPress={props.close} />
+        <Action id={props.id + "-out"} shell icon="minus" iconOnly label={tr("lesson.picture.out")} retainAtLimit disabled={!near()} onPress={() => to(zoom() / step)} />
+        <Action id={props.id + "-in"} shell icon="plus" iconOnly label={tr("lesson.picture.in")} retainAtLimit disabled={zoom() > most() - 0.01} onPress={() => to(zoom() * step)} />
+        <Action id={props.id + "-close"} shell icon="close" iconOnly label={tr("design.close")} onPress={props.close} />
       </View>
       <View class="flex-1" style={{ marginHorizontal: t.space[16] }} onLayout={(e) => room.set(e.bounds.size)}>
         <If when={room().width > 0}>

@@ -277,6 +277,7 @@ function launch(
   return {
     log,
     app: open("../../App.tsx", {
+      locale: "zh-CN",
       width: 320,
       height: 568,
       platform,

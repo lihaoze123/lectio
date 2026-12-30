@@ -6,6 +6,7 @@ import { Mark } from "./choice";
 import { glide, press, pressing, refuse, rejoice, respond, settle, teach } from "./motion";
 import type { Verdict } from "./option";
 import { depth, digit, ink, mix, reduced, ring, scaled, type Shown, solid, t, tint, tool } from "./theme";
+import { joined, tr } from "../words";
 
 export type Box = { x: number; y: number; w: number; h: number };
 // How tall a piece has to be for the longest of these. A full-width glyph is one em.
@@ -162,7 +163,7 @@ export function Piece(props: PieceProps) {
         }}
         testID={props.id}
         accessibilityLabel={
-          props.label + "，" + props.place + (verdict() ? (verdict() === "right" ? "，正确" : "，不对") : "")
+          joined(props.label, props.place, verdict() && tr(verdict() === "right" ? "lesson.look.right" : "lesson.look.wrong"))
         }
         selected={props.held()}
         disabled={props.locked()}

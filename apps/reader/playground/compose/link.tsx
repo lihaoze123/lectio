@@ -7,6 +7,7 @@ import { respond } from "../../src/ui/design/motion";
 import { hit, ink, solid, t, tint } from "../../src/ui/design/theme";
 import check from "../../src/ui/icons/check.svg";
 import cross from "../../src/ui/icons/close.svg";
+import { joined, tr } from "../../src/ui/words";
 
 export type Look = "plain" | "lit" | "marked" | "picked" | "covered" | "right" | "wrong" | "missed";
 // `whole` is for a blank that is all its part holds: it takes the place of the part.
@@ -25,16 +26,8 @@ export type Link = {
   blank?: (part: string) => Blank | undefined;
 };
 
-export const words: Record<Look, string> = {
-  plain: "",
-  lit: "，正看到这里",
-  marked: "，已标记",
-  picked: "，已选中",
-  covered: "，遮着",
-  right: "，正确",
-  wrong: "，不对",
-  missed: "，漏了",
-};
+/** What a screen reader says of a part besides its name. */
+export const spoken = (look: Look) => (look === "plain" ? "" : tr(`lesson.look.${look}`));
 const inside = (color: string) => outline(color, t.component.focus.width);
 // One meaning, one look, on every kind of content.
 function dress(look: Look) {
@@ -79,7 +72,7 @@ export function Part(props: {
   // Another thing may come to lie in the same place.
   const look = () => link.look(props.part);
   const label = () =>
-    props.name + (look() === "covered" ? "" : "，" + props.text) + words[look()];
+    joined(props.name, look() !== "covered" && props.text, spoken(look()));
   const live = () => !!link.press && (link.takes?.(props.part) ?? true);
   const ground = () => dress(look()).ground ?? props.rest;
   const side = (): Edge => {
@@ -159,7 +152,7 @@ export function Sign(props: { look: Look; at: "left" | "right" | "corner" | "mid
       <View accessible={false} style={{ position: "absolute", pointerEvents: "none", ...place() }}>
         <If
           when={props.look !== "missed"}
-          else={<Text style={{ ...t.type.caption, color: ink("secondary") }}>漏</Text>}
+          else={<Text style={{ ...t.type.caption, color: ink("secondary") }}>{tr("lesson.look.missedShort")}</Text>}
         >
           <Image
             src={props.look === "right" ? check : cross}

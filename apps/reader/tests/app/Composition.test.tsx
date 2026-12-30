@@ -116,6 +116,7 @@ function launch(question: Composite, platform: "linux" | "android" = "linux") {
     },
   ];
   return open("../../App.tsx", {
+    locale: "zh-CN",
     width: platform === "linux" ? 1152 : 320,
     height: 1000,
     platform,

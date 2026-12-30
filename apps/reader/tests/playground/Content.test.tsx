@@ -1,7 +1,7 @@
 import { expect, open, test } from "nsh/test";
 
 const start = async (width: number, fontScale = 1) => {
-  const app = await open("../../Playground.tsx", { width, height: 1500, fontScale, platform: "linux" });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width, height: 1500, fontScale, platform: "linux" });
   await app.waitFor("playground");
   if (width < 1048) {
     await app.keyboard.press("mod+b");

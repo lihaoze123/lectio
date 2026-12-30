@@ -1,7 +1,7 @@
 import { expect, open, test, type App } from "nsh/test";
 
 const start = async (width: number, height: number, page = "linked", first = "lookup-steps-next") => {
-  const app = await open("../../Playground.tsx", { width, height, reducedMotion: true });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width, height, reducedMotion: true });
   if (width < 1000) await app.press("nav-open");
   await app.press("nav-" + page);
   await app.waitFor(first);
@@ -91,13 +91,13 @@ test("题目说明占了两行时，序列也会缩，方块还看得到", async
 });
 
 test("作者说要一直露着的那一样不缩", async () => {
-  const app = await open("./Fit.fixture.tsx", { width: 360, height: 640 });
+  const app = await open("./Fit.fixture.tsx", { locale: "zh-CN", width: 360, height: 640 });
   expect(app.texts("all").join()).toBe("5,5 true");
   expect(app.texts("kept").join()).toBe("5,整个 true");
 });
 
 test("教具自己的按钮贴底时，讲义底栏让开，过去了再回来", async () => {
-  const app = await open("../../playground/Handheld.tsx", { width: 360, height: 640, reducedMotion: true });
+  const app = await open("../../playground/Handheld.tsx", { locale: "zh-CN", width: 360, height: 640, reducedMotion: true });
   await app.waitFor("path");
   await app.scroll("path", app.layout("step-fifo")!.y - 250);
   await app.press("step-fifo");

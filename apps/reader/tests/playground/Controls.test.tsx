@@ -2,7 +2,7 @@ import { open, test } from "nsh/test";
 
 for (const width of [390, 1100])
   test(`${width} 宽时，控件页的菜单、面板和确认都能打开和关上`, async () => {
-    const app = await open("../../Playground.tsx", { width, height: 844, reducedMotion: true });
+    const app = await open("../../Playground.tsx", { locale: "zh-CN", width, height: 844, reducedMotion: true });
     if (width < 600) {
       await app.press("nav-open");
       await app.waitFor("nav-controls");

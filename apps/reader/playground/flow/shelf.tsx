@@ -12,6 +12,7 @@ import type { Book } from "./outline";
 import { covered } from "./dock";
 import { Caption, Column, Panel, Title, inset, nav, panelPad, tail, top, wide } from "./parts";
 import { Settings } from "./settings";
+import { joined, tr } from "../../src/ui/words";
 
 // A book without a picture keeps one color for good.
 const papers = Object.values(t.fifo.pages);
@@ -55,12 +56,12 @@ function Cover(props: { book: Book; small?: boolean }) {
 // One book, drawn the same on the shelf and where another one is picked.
 function BookButton(props: { flow: Flow; book: Book; id: string; small?: boolean; onPress: () => void }) {
   const { flow, book } = props;
-  const note = () => flow.place(book) ?? "还没开始";
+  const note = () => flow.place(book) ?? tr("flow.shelf.unread");
   const now = () => flow.book() === book;
   return (
     <Tap
       id={props.id + "-" + book.id}
-      label={[book.title, now() ? "正在学" : "", note()].filter(Boolean).join("，")}
+      label={joined(book.title, now() && tr("flow.current"), note())}
       onPress={props.onPress}
       corner={t.radius.panel}
       class="flex-row items-center"
@@ -76,7 +77,7 @@ function BookButton(props: { flow: Flow; book: Book; id: string; small?: boolean
         <View class="flex-row flex-wrap items-center" style={{ columnGap: t.space[12] }}>
           <Text style={{ ...tool.prompt, color: ink("title") }}>{book.title}</Text>
           <If when={now()}>
-            <Text style={{ ...t.type.nav, color: ink("onSelected") }}>正在学</Text>
+            <Text style={{ ...t.type.nav, color: ink("onSelected") }}>{tr("flow.current")}</Text>
           </If>
         </View>
         <Caption>{note()}</Caption>
@@ -107,7 +108,7 @@ export function PickBook(props: { flow: Flow; busy: boolean; bring: () => void; 
       </Each>
       <Tap
         id="import"
-        label={props.busy ? "正在导入" : "导入教材"}
+        label={tr(props.busy ? "flow.shelf.busy" : "flow.shelf.bring")}
         disabled={props.busy}
         onPress={props.bring}
         corner={t.radius.panel}
@@ -123,7 +124,7 @@ export function PickBook(props: { flow: Flow; busy: boolean; bring: () => void; 
         <View class="items-center" style={{ width: t.space[48] }}>
           <SymbolIcon name="add" />
         </View>
-        <Text style={{ ...tool.content, color: ink(props.busy ? "secondary" : "title") }}>{props.busy ? "正在导入" : "导入教材"}</Text>
+        <Text style={{ ...tool.content, color: ink(props.busy ? "secondary" : "title") }}>{tr(props.busy ? "flow.shelf.busy" : "flow.shelf.bring")}</Text>
       </Tap>
     </View>
   );
@@ -134,7 +135,7 @@ function BookLine(props: { flow: Flow; book: Book; fresh: boolean; more: () => v
   const shown = createAnimatedValue(props.fresh && !reduced() ? 0 : 1);
   if (props.fresh && !reduced()) void shown.timing(1, reveal(true));
   const dots = (press: () => void) => (
-    <IconTap popup id={"more-" + book.id} name="more" label={"《" + book.title + "》的更多操作"} onPress={press} />
+    <IconTap popup id={"more-" + book.id} name="more" label={tr("flow.shelf.more", { title: book.title })} onPress={press} />
   );
   return (
     <View testID={"line-" + book.id} style={{ opacity: shown }}>
@@ -148,7 +149,6 @@ function BookLine(props: { flow: Flow; book: Book; fresh: boolean; more: () => v
   );
 }
 
-const lost = "进度、做题和复习记录都会清空，不能恢复。";
 const slow = 2500;
 // Every place that brings a book in says the same while it waits, and when it fails.
 export function importer(flow: Flow) {
@@ -165,12 +165,12 @@ export function importer(flow: Flow) {
   function take() {
     busy.set(false);
     fresh.set(flow.bring());
-    if (!fresh()) say({ title: "没有更多教材了", body: "正式的应用会打开系统的选文件窗口。样张只备了三本书，都在书架上了。" });
+    if (!fresh()) say({ title: tr("flow.shelf.noMore"), body: tr("flow.shelf.noMoreWhy") });
   }
   function bring() {
     if (busy()) return;
     if (flow.files() === "bad")
-      return say({ title: "这本教材打不开", body: "文件不完整，可能没有下载完。请重新下载，或请作者再发一次。", act: "换一个文件", run: () => {} });
+      return say({ title: tr("flow.shelf.broken"), body: tr("flow.shelf.brokenWhy"), act: tr("flow.shelf.another"), run: () => {} });
     if (flow.files() === "fine") return take();
     busy.set(true);
     timer = setTimeout(take, slow);
@@ -184,10 +184,10 @@ export function NoBooks(props: { flow: Flow }) {
   return (
     <View class="flex-1 items-center justify-center" testID="no-books" style={{ padding: inset(), gap: t.space[24] }}>
       <View class="items-center" style={{ gap: t.space[8] }}>
-        <Title>还没有教材</Title>
-        <Caption>导入一本 .lectio 教材就可以开始学。</Caption>
+        <Title>{tr("flow.shelf.empty")}</Title>
+        <Caption>{tr("flow.shelf.how")}</Caption>
       </View>
-      <Action id="import-first" variant="primary" disabled={busy()} label={busy() ? "正在导入" : "导入教材"} onPress={bring} />
+      <Action id="import-first" variant="primary" disabled={busy()} label={tr(busy() ? "flow.shelf.busy" : "flow.shelf.bring")} onPress={bring} />
       <Notice />
     </View>
   );
@@ -207,43 +207,43 @@ export function ShelfTab(props: { flow: Flow; exit?: () => void }) {
   };
   let timer: ReturnType<typeof setTimeout> | undefined;
   cleanup(() => clearTimeout(timer));
-  const write = (book: Book, file: string) => () => {
-    const done = () => ask({ title: "导出《" + book.title + "》", body: "正式的应用会让你选存到哪里，然后写出" + file + "。样张不写文件。" });
+  const write = (book: Book, to: "flow.shelf.exportedLectio" | "flow.shelf.exportedPage" | "flow.shelf.exportedPdf") => () => {
+    const done = () => ask({ title: tr("flow.shelf.exported", { title: book.title }), body: tr(to) });
     if (flow.files() === "fine") return done();
     if (flow.files() === "bad")
-      return ask({ title: "没能导出《" + book.title + "》", body: "存放的位置空间不够。腾出一些空间，或换个位置再试。", act: "换个位置", run: () => {} });
-    ask({ title: "正在导出《" + book.title + "》", body: "书越大，等得越久。", wait: true });
+      return ask({ title: tr("flow.shelf.exportFailed", { title: book.title }), body: tr("flow.shelf.exportFailedWhy"), act: tr("flow.shelf.elsewhere"), run: () => {} });
+    ask({ title: tr("flow.shelf.exporting", { title: book.title }), body: tr("flow.shelf.exportingWhy"), wait: true });
     timer = setTimeout(done, slow);
   };
   const begun = (book: Book) => flow.place(book) !== undefined;
   const deeds = (book: Book): Item[][] => [
     [
-      { id: "export-lectio", title: "导出 .lectio", run: write(book, "一个 .lectio 文件") },
-      { id: "export-page", title: "导出网页", run: write(book, "一个网页文件") },
-      { id: "export-pdf", title: "导出 PDF", run: write(book, " PDF") },
+      { id: "export-lectio", title: tr("flow.shelf.toLectio"), run: write(book, "flow.shelf.exportedLectio") },
+      { id: "export-page", title: tr("flow.shelf.toPage"), run: write(book, "flow.shelf.exportedPage") },
+      { id: "export-pdf", title: tr("flow.shelf.toPdf"), run: write(book, "flow.shelf.exportedPdf") },
     ],
     [
       ...(begun(book) ? [{
         id: "clear",
-        title: "清除学习记录",
+        title: tr("flow.shelf.clear"),
         run: () =>
           ask({
-            title: "清除《" + book.title + "》的学习记录？",
-            body: lost,
-            act: "清除记录",
+            title: tr("flow.shelf.clearAsk", { title: book.title }),
+            body: tr("flow.shelf.clearWhy"),
+            act: tr("flow.shelf.clearDo"),
             danger: true,
             run: () => flow.clear(book),
           }),
       }] : []),
       {
         id: "remove",
-        title: "移除这本书",
+        title: tr("flow.shelf.remove"),
         run: () =>
           ask({
-            title: "移除《" + book.title + "》？",
-            body: begun(book) ? "学习记录会留着，再导入就能继续学。" : "以后想学，可以再导入。",
-            act: "移除",
-            also: begun(book) ? { title: "同时清除学习记录", warning: lost } : undefined,
+            title: tr("flow.shelf.removeAsk", { title: book.title }),
+            body: tr(begun(book) ? "flow.shelf.removeKept" : "flow.shelf.removePlain"),
+            act: tr("flow.shelf.removeDo"),
+            also: begun(book) ? { title: tr("flow.shelf.removeAlso"), warning: tr("flow.shelf.clearWhy") } : undefined,
             run: (also) => {
               if (also) flow.clear(book);
               flow.remove(book);
@@ -260,10 +260,10 @@ export function ShelfTab(props: { flow: Flow; exit?: () => void }) {
         <Column top={top()} bottom={tail(covered())}>
           <View style={{ gap: t.space[16] }}>
             <View class="flex-row items-center justify-between">
-              <Title>{nav() === "side" ? "书架" : "我的"}</Title>
+              <Title>{tr(nav() === "side" ? "flow.tab.shelf" : "flow.tab.own")}</Title>
               <View class="flex-row items-center" style={{ marginVertical: slack(), gap: t.gap.inline }}>
                 <If when={flow.shelf().length > 0}>
-                  <Action id="import" variant="secondary" disabled={busy()} label={busy() ? "正在导入" : "导入教材"} onPress={bring} />
+                  <Action id="import" variant="secondary" disabled={busy()} label={tr(busy() ? "flow.shelf.busy" : "flow.shelf.bring")} onPress={bring} />
                 </If>
               </View>
             </View>
@@ -271,8 +271,8 @@ export function ShelfTab(props: { flow: Flow; exit?: () => void }) {
               when={flow.shelf().length > 0}
               else={
                 <View class="items-start" style={{ gap: t.space[24] }}>
-                  <Text style={{ ...tool.content, color: ink("body") }}>还没有教材。导入一本 .lectio 教材就可以开始学。</Text>
-                  <Action id="import" variant="primary" disabled={busy()} label={busy() ? "正在导入" : "导入教材"} onPress={bring} />
+                  <Text style={{ ...tool.content, color: ink("body") }}>{tr("flow.shelf.emptyHow")}</Text>
+                  <Action id="import" variant="primary" disabled={busy()} label={tr(busy() ? "flow.shelf.busy" : "flow.shelf.bring")} onPress={bring} />
                 </View>
               }
             >
@@ -296,7 +296,7 @@ export function ShelfTab(props: { flow: Flow; exit?: () => void }) {
           </View>
           <If when={nav() !== "side"}>
             <View testID="settings-part" style={{ marginTop: t.space[48], gap: t.space[24] }}>
-              <Text role="header" style={{ ...type().heading, color: ink("title") }}>设置</Text>
+              <Text role="header" style={{ ...type().heading, color: ink("title") }}>{tr("flow.settings.title")}</Text>
               <Settings flow={flow} exit={props.exit} />
             </View>
           </If>

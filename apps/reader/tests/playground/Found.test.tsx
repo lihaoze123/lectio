@@ -8,7 +8,7 @@ const phone = { width: 390, height: 844, platform: "linux", reducedMotion: true 
 // Every passage of a lesson can be reached: the page finds the node it stands in.
 test("讲义里每一段都翻得到", async () => {
   const points = stepsOf(books[0]).filter(isPoint).filter((p) => p.lesson);
-  const app = await open("../../playground/Flow.tsx", phone);
+  const app = await open("../../playground/Flow.tsx", { locale: "zh-CN", ...phone });
   const lost: string[] = [];
   for (const point of points)
     for (const { text, under } of lessons[point.lesson!].manifest.text) {

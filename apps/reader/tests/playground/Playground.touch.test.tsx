@@ -5,7 +5,7 @@ for (const [platform, width, height] of [
   ["android", 320, 640],
 ] as const) {
   test(`FIFO 在 ${platform} 上横拖选步，竖滑和取消不改步`, async () => {
-    const app = await open("../../Playground.tsx", { width, height, platform });
+    const app = await open("../../Playground.tsx", { locale: "zh-CN", width, height, platform });
     const strip = "fifo-scrub";
     const frame = () => app.layout(strip)!;
     await app.waitFor(strip);
@@ -49,7 +49,7 @@ for (const [platform, width, height] of [
 }
 
 test("访问序列保留原生滑块的读屏角色和键盘焦点", async () => {
-  const app = await open("../../Playground.tsx", { width: 390, height: 844, platform: "linux" });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 390, height: 844, platform: "linux" });
   await app.waitFor("fifo-scrub");
   expect(app.count("role:adjustable")).toBe(1);
   expect(app.accessibility("label:访问序列")?.role).toBe("adjustable");

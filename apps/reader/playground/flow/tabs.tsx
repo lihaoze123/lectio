@@ -11,6 +11,7 @@ import { Named as Block, Strip, Tile, Tiles } from "./blocks";
 import { Marks, learn, onward } from "./drill";
 import { named, said, type Named, type Piece } from "./find";
 import type { Exam, Point } from "./outline";
+import { joined, many, tr } from "../../src/ui/words";
 
 function Heading(props: { children: string }) {
   return (
@@ -31,7 +32,7 @@ function Sheet(props: { set: Exam; note?: string; scores?: Scored[]; onPress: ()
   return (
     <Tap
       id={"set-" + set.id}
-      label={[set.title, props.note].filter(Boolean).join("，")}
+      label={joined(set.title, props.note)}
       onPress={props.onPress}
       rest={ink("canvas")}
       line={outline(tint("divider"))}
@@ -82,7 +83,7 @@ function First(props: { id: string; title: string; flow: Flow; points: Point[]; 
             </Each>
           </View>
           <If when={props.points.length > shown}>
-            <Caption>{"还有 " + (props.points.length - shown) + " 个"}</Caption>
+            <Caption>{many("flow.practice.more", props.points.length - shown)}</Caption>
           </If>
           <View style={wideButton()}>{props.children}</View>
         </View>
@@ -103,43 +104,43 @@ export function PracticeTab(props: { flow: Flow }) {
   const next = () => onward(flow, unsure(), here, here, true);
   const score = (set: Exam) => {
     const last = flow.own().results[set.id];
-    return flow.pending("set-" + set.id) ? "没做完" : last ? "上次 " + last.right + " / " + last.total : undefined;
+    return flow.pending("set-" + set.id) ? tr("flow.practice.unfinished") : last ? tr("flow.practice.last", { right: last.right, all: last.total }) : undefined;
   };
   return (
     <Scroll class="flex-1" testID="practice">
       <Column top={top()} bottom={tail(covered())}>
         <View style={{ gap: t.space[32] }}>
-          <Title>练习</Title>
+          <Title>{tr("flow.tab.practice")}</Title>
           {/* The one thing most worth doing now. With nothing to say, it is not there. */}
           <If
             when={waiting().length > 0}
             else={
               <If when={!!next()}>
-                <First id="unsure" title="还不会" flow={flow} points={unsure()}>
+                <First id="unsure" title={tr("flow.state.missed")} flow={flow} points={unsure()}>
                   <Action id="unsure-next" variant="primary" label={next()?.label ?? ""} onPress={() => next()?.go()} />
                 </First>
               </If>
             }
           >
-            <First id="review" title="复习" flow={flow} points={waiting()}>
+            <First id="review" title={tr("flow.practice.review")} flow={flow} points={waiting()}>
               <Action
                 id="review-start"
                 variant="primary"
-                label={pending() ? "继续复习" : "开始复习"}
+                label={tr(pending() ? "flow.practice.reviewMore" : "flow.practice.reviewStart")}
                 onPress={flow.reviewDue}
               />
             </First>
           </If>
           <View style={{ gap: t.gap.inline }}>
-            <Heading>做题</Heading>
+            <Heading>{tr("flow.practice.chapters")}</Heading>
             <Rows>
               {flow.book().chapters.map((chapter, i) => (
                 <Row
                   id={"chapter-" + i}
-                  title={"第 " + (i + 1) + " 章 " + chapter.title}
+                  title={tr("flow.chapter", { n: i + 1, title: chapter.title })}
                   below={<View style={{ paddingTop: t.space[4] }}><Strip flow={flow} chapter={i} /></View>}
-                  spoken={flow.unsure(i).length ? flow.unsure(i).length + " 个还不会" : undefined}
-                  right={flow.pending("pass-" + i) ? "没做完" : undefined}
+                  spoken={flow.unsure(i).length ? many("flow.practice.unsure", flow.unsure(i).length) : undefined}
+                  right={flow.pending("pass-" + i) ? tr("flow.practice.unfinished") : undefined}
                   trailing
                   onPress={() => flow.route.set({ page: "chapter", index: i })}
                 />
@@ -148,7 +149,7 @@ export function PracticeTab(props: { flow: Flow }) {
           </View>
           <If when={flow.book().sets.length > 0}>
             <View style={{ gap: t.gap.inline }}>
-              <Heading>题集</Heading>
+              <Heading>{tr("flow.practice.sets")}</Heading>
               <View class="flex-row flex-wrap" style={{ gap: t.space[12] }}>
                 {flow.book().sets.map((set) => (
                   <Sheet
@@ -186,21 +187,21 @@ export function ChapterPage(props: { flow: Flow; index: number }) {
       <Keys map={{ escape: back }} />
       <Column>
         <Flush>
-          <Bar left={<Action id="chapter-back" shell icon="back" iconOnly label="返回练习" onPress={back} />} />
+          <Bar left={<Action id="chapter-back" shell icon="back" iconOnly label={tr("flow.back.practice")} onPress={back} />} />
         </Flush>
       </Column>
       <Scroll class="flex-1">
         <Column top={top()} bottom={tail()}>
           <View style={{ gap: t.space[32] }}>
             <View style={{ gap: t.gap.block }}>
-              <Title>{"第 " + (index + 1) + " 章 " + chapter.title}</Title>
-              <If when={sections.length > 0} else={<Caption>样张里还没写这一章的题。</Caption>}>
+              <Title>{tr("flow.chapter", { n: index + 1, title: chapter.title })}</Title>
+              <If when={sections.length > 0} else={<Caption>{tr("flow.practice.unwritten")}</Caption>}>
                 <View style={{ gap: t.gap.paragraph }}>
                   <View style={{ gap: t.gap.action, flexDirection: compact() ? "column" : "row" }}>
                     <Action
                       id="chapter-start"
                       variant="primary"
-                      label={flow.pending("pass-" + index) ? "继续做" : "整章做一遍"}
+                      label={tr(flow.pending("pass-" + index) ? "flow.practice.resume" : "flow.practice.whole")}
                       onPress={() => flow.passChapter(index)}
                     />
                     <If when={!!next}>
@@ -209,7 +210,7 @@ export function ChapterPage(props: { flow: Flow; index: number }) {
                       </View>
                     </If>
                   </View>
-                  <Caption>每个知识点一道题。会的直接过，不会的再去学。</Caption>
+                  <Caption>{tr("flow.practice.how")}</Caption>
                 </View>
               </If>
             </View>
@@ -223,8 +224,8 @@ export function ChapterPage(props: { flow: Flow; index: number }) {
                     <Action
                       id={"pass-" + section.id}
                       snug
-                      label={flow.pending("pass-" + section.id) ? "继续做" : "只做这节"}
-                      accessibilityLabel={(flow.pending("pass-" + section.id) ? "继续做 " : "只做 ") + section.title}
+                      label={tr(flow.pending("pass-" + section.id) ? "flow.practice.resume" : "flow.practice.section")}
+                      accessibilityLabel={tr(flow.pending("pass-" + section.id) ? "flow.practice.resumeNamed" : "flow.practice.sectionNamed", { title: section.title })}
                       onPress={() => flow.passSection(section)}
                     />
                   </View>
@@ -277,7 +278,7 @@ export function SearchPage(props: { flow: Flow }) {
       {/* As far down as the button on the map that leads here. */}
       <Column top={wide() ? t.space[16] : 0}>
         <Flush>
-          <Bar left={<Action id="search-back" shell icon="back" iconOnly label="返回地图" onPress={back} />}>
+          <Bar left={<Action id="search-back" shell icon="back" iconOnly label={tr("flow.back.map")} onPress={back} />}>
             <SearchBox
               id="search-field"
               value={flow.query()}
@@ -288,8 +289,8 @@ export function SearchPage(props: { flow: Flow }) {
                 if (anew) requestAnimationFrame(() => node.focus());
               }}
               submit={first}
-              label="查找"
-              placeholder="想找什么？比如 FIFO"
+              label={tr("flow.search.label")}
+              placeholder={tr("flow.search.placeholder")}
             />
           </Bar>
         </Flush>
@@ -298,7 +299,7 @@ export function SearchPage(props: { flow: Flow }) {
         <Column top={t.space[8]} bottom={tail()}>
           <If when={!names().length && !lines().length}>
             <Caption>
-              {flow.query().trim() ? "没有找到。换个说法试试。" : "可以输入知识点、章节，或讲义里的一个词。"}
+              {tr(flow.query().trim() ? "flow.search.none" : "flow.search.about")}
             </Caption>
           </If>
           <View style={{ gap: t.gap.block }}>
@@ -311,7 +312,7 @@ export function SearchPage(props: { flow: Flow }) {
             </If>
             <If when={lines().length > 0}>
               <View testID="lines" style={{ gap: t.gap.label }}>
-                <Text role="header" style={{ ...t.type.control, color: ink("secondary") }}>讲义里提到</Text>
+                <Text role="header" style={{ ...t.type.control, color: ink("secondary") }}>{tr("flow.search.lines")}</Text>
                 <Rows>
                   {/* A new sentence is a new row: its words are not signals. */}
                   <Each of={lines()} key={(l) => l.id + l.pieces.map((p) => (p.lit ? "[" + p.text + "]" : p.text)).join("")}>

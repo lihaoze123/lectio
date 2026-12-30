@@ -3,6 +3,7 @@ import { wave } from "../../src/ui/design/motion";
 import { compact, ink, t, tint, tool, scaled } from "../../src/ui/design/theme";
 import { Bench, useTask } from "./kit";
 import { Piece, type Box } from "../../src/ui/design/piece";
+import { tr } from "../../src/ui/words";
 
 const words = ["页内偏移", "×", "页框号", "+", "虚拟页号", "页大小"];
 const answer = [2, 1, 5, 3, 0];
@@ -72,7 +73,7 @@ export function WordBoard(props: {
       <View
         testID={props.id + "-line"}
         accessible
-        accessibilityLabel={"算式：" + (line().map((id) => words[id]).join(" ") || "空")}
+        accessibilityLabel={tr("lesson.board.line", { words: line().map((id) => words[id]).join(" ") || tr("lesson.board.empty") })}
         class="absolute"
         style={{
           left: 0,
@@ -106,7 +107,7 @@ export function WordBoard(props: {
         <Piece
           id={props.id + "-word-" + id}
           label={word}
-          place={line().includes(id) ? "算式第 " + (line().indexOf(id) + 1) + " 块" : "未用"}
+          place={line().includes(id) ? tr("lesson.board.nth", { n: line().indexOf(id) + 1 }) : tr("lesson.board.unused")}
           box={() => box(id)}
           width={width}
           held={() => false}

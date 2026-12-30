@@ -1,0 +1,9 @@
+# 导出的网页，和作者写讲义时的预览。跟讲义语言。
+_version: 2
+page:
+  contents: { zh: "目录", en: "Contents" }
+  whole: { zh: "看完整教材", en: "See the full book" }
+  download: { zh: "下载 .lectio", en: "Download .lectio" }
+  before: { zh: "上一节", en: "Previous" }
+  after: { zh: "下一节", en: "Next" }
+  cut: { zh: "节选自《%{title}》，%{authors}", en: "From “%{title}” by %{authors}" }

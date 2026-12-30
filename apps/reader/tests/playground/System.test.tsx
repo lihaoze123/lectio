@@ -2,7 +2,7 @@ import { expect, open, test } from "nsh/test";
 
 for (const width of [1120, 390])
   test(`${width} 宽时回应、就位、落定和完成都能在一页里试和重播`, async () => {
-    const app = await open("../../Playground.tsx", { width, height: 900, platform: "linux" });
+    const app = await open("../../Playground.tsx", { locale: "zh-CN", width, height: 900, platform: "linux" });
     await app.waitFor("playground");
     if (width < 1048) {
       await app.keyboard.press("mod+b");

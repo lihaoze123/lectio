@@ -38,7 +38,7 @@ test("公式里有一段很长又断不开时，这一段不两端对齐", () =>
 });
 
 test("屏幕上读到的文字里没有多余的字符", async () => {
-  const app = await open("../../Playground.tsx", { width: 1120, height: 1500, platform: "linux" });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 1120, height: 1500, platform: "linux" });
   await app.waitFor("playground");
   await app.press("nav-paging");
   await app.waitFor("paging");

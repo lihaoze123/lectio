@@ -13,9 +13,10 @@ import { QuestionPart, read } from "../compose/lesson";
 import { lessons } from "../compose/lessons.generated";
 import { Paper } from "./paper";
 import { Arrive, Bar, Caption, Column, Flush, Foot, Keys, Main, Panel, Progress, Side, Title, near, top } from "./parts";
-import type { Answer, Flow, Route, Scored } from "./course";
+import { nameOf, type Answer, type Flow, type Route, type Scored } from "./course";
 import { isTold, type Quiz } from "./quizzes";
 import { sectionsOf, type Exam, type Point } from "./outline";
+import { joined, many, tr } from "../../src/ui/words";
 
 export function DrillPage(props: { flow: Flow }) {
   const { flow } = props;
@@ -39,7 +40,7 @@ function Body(props: { id: string; quiz: Quiz; held: Held }) {
 function Fits(props: { task: Quiz["task"] }) {
   return (
     <Text testID="answers" style={{ ...tool.content, color: ink("title") }}>
-      {(props.task.path ? "正确走法：" : "正确答案：") + inWords(props.task)}
+      {tr(props.task.path ? "flow.ask.way" : "flow.ask.answer", { answer: inWords(props.task) })}
     </Text>
   );
 }
@@ -63,17 +64,17 @@ function Asking(props: { flow: Flow }) {
   // What the buttons at the foot say and do. Every state of a question is one line here.
   type Go = { label: string; go: () => void; quiet?: boolean; disabled?: boolean };
   const buttons = (): { main: Go; side?: Go } => {
-    if (exam) return { main: { label: last() ? "交卷" : given() ? "下一题" : "先跳过", go: flow.advance, quiet: !last() && !given() } };
+    if (exam) return { main: { label: tr(last() ? "flow.ask.handIn" : given() ? "flow.ask.next" : "flow.ask.skip"), go: flow.advance, quiet: !last() && !given() } };
     const { checked, knew } = a();
-    const known: Go = { label: last() ? "会，做完了" : "会，下一题", go: flow.know, quiet: true };
-    const unknown: Go = { label: "不会", go: flow.giveUp };
-    const look: Go = { label: "看答案", go: flow.look };
+    const known: Go = { label: tr(last() ? "flow.ask.knownLast" : "flow.ask.known"), go: flow.know, quiet: true };
+    const unknown: Go = { label: tr("flow.ask.unknown"), go: flow.giveUp };
+    const look: Go = { label: tr("flow.ask.look"), go: flow.look };
     // The check has settled it, or the reader has.
-    if (checked && knew !== undefined) return { main: { label: "继续", go: flow.advance } };
+    if (checked && knew !== undefined) return { main: { label: tr("flow.ask.onward"), go: flow.advance } };
     if (checked) return { main: known, side: unknown };
     // In a review nothing is taken for known before the answer has been seen.
     if (!tried()) return review ? { main: look } : { main: known, side: unknown };
-    return { main: { label: isTold(q()) ? "对照一下" : "检查", go: flow.check, disabled: !given() }, side: review ? look : unknown };
+    return { main: { label: tr(isTold(q()) ? "lesson.compare" : "lesson.check"), go: flow.check, disabled: !given() }, side: review ? look : unknown };
   };
   const proceed = () => {
     const { main } = buttons();
@@ -92,17 +93,17 @@ function Asking(props: { flow: Flow }) {
       <Column>
         <Flush>
         <Bar
-          left={<Action id="drill-close" shell icon="close" iconOnly label="退出，保留进度" onPress={flow.leave} />}
+          left={<Action id="drill-close" shell icon="close" iconOnly label={tr("flow.ask.leave")} onPress={flow.leave} />}
           right={
             <If when={!exam && round().index > 0}>
-              <Action id="previous" shell label="上一题" onPress={flow.goBack} />
+              <Action id="previous" shell label={tr("flow.ask.previous")} onPress={flow.goBack} />
             </If>
           }
         >
           <Progress
             filled={round().index + (a().checked ? 1 : 0)}
             total={round().questions.length}
-            label={"第 " + (round().index + 1) + " 题"}
+            label={tr("flow.ask.at", { n: round().index + 1 })}
             count={round().index + 1 + " / " + round().questions.length}
           />
         </Bar>
@@ -145,7 +146,7 @@ function Asking(props: { flow: Flow }) {
                         {sentence(task.label)}
                       </Text>
                       <If when={isTold(quiz)}>
-                        <Caption>写下来，或在心里说一遍。</Caption>
+                        <Caption>{tr("flow.ask.aloud")}</Caption>
                       </If>
                     </View>
                     <Body id="ask" quiz={quiz} held={held} />
@@ -158,7 +159,7 @@ function Asking(props: { flow: Flow }) {
                         </Disclosure>
                         <If when={!mine().hint}>
                           <View class="self-start" style={{ marginLeft: -pad() }}>
-                            <Action id="ask-hint" snug label="提示" onPress={() => flow.answer({ hint: true })} />
+                            <Action id="ask-hint" snug label={tr("flow.ask.hint")} onPress={() => flow.answer({ hint: true })} />
                           </View>
                         </If>
                       </View>
@@ -166,7 +167,7 @@ function Asking(props: { flow: Flow }) {
                     <Disclosure open={mine().checked}>
                       <View ref={(node) => { said = node; }} style={{ gap: t.gap.label, opacity: why }} accessibilityLiveRegion="polite">
                         <If when={isTold(quiz)}>
-                          <Caption>参考说法</Caption>
+                          <Caption>{tr("lesson.model")}</Caption>
                         </If>
                         <If when={task.path ? empty(mine().given) : (!!task.blanks || !!task.pieces) && !good() && !empty(mine().given)}>
                           <Fits task={task} />
@@ -177,13 +178,13 @@ function Asking(props: { flow: Flow }) {
                         <If when={!good()}>
                           <View class="flex-row" style={{ marginLeft: -pad(), gap: t.gap.inline }}>
                             <If when={!!lesson()}>
-                              <Action id="explain" snug label="看讲解" popup onPress={() => explain.set(true)} />
+                              <Action id="explain" snug label={tr("flow.ask.explain")} popup onPress={() => explain.set(true)} />
                             </If>
                             {/* A slip of the hand is not a gap in knowledge. The reader's word counts. */}
                             <If when={mine().knew !== undefined}>
                               <Action
                                 id="knew"
-                                label={mine().knew ? "其实不会" : "其实我会"}
+                                label={tr(mine().knew ? "flow.ask.notReally" : "flow.ask.afterAll")}
                                 onPress={mine().knew ? flow.giveUp : flow.know}
                               />
                             </If>
@@ -200,7 +201,7 @@ function Asking(props: { flow: Flow }) {
       </Each>
       <If when={exam && last() && blank() > 0}>
         <Column>
-          <Caption>{"还有 " + blank() + " 题没做，交卷后按不会算。"}</Caption>
+          <Caption>{many("flow.ask.blank", blank())}</Caption>
         </Column>
       </If>
       <Foot>
@@ -219,7 +220,7 @@ function Asking(props: { flow: Flow }) {
             id="previous"
             snug
             size="large"
-            label="上一题"
+            label={tr("flow.ask.previous")}
             disabled={round().index === 0}
             onPress={flow.goBack}
           />
@@ -294,7 +295,7 @@ function Looked(props: { id: string; quiz: Quiz; answer: Answer; point: Point; e
       <Body id={props.id + "-shown"} quiz={quiz} held={held} />
       <View style={{ gap: t.gap.label }}>
         <If when={empty(answer.given)}>
-          <Text style={{ ...tool.content, color: ink("title") }}>这题没答。</Text>
+          <Text style={{ ...tool.content, color: ink("title") }}>{tr("flow.ask.unanswered")}</Text>
         </If>
         <If when={(!!quiz.task.blanks || !!quiz.task.pieces || !!quiz.task.path) && !passed(quiz.task, answer.given)}>
           <Fits task={quiz.task} />
@@ -302,7 +303,7 @@ function Looked(props: { id: string; quiz: Quiz; answer: Answer; point: Point; e
         <Text style={{ ...tool.content, color: ink("body") }}>{sentence(quiz.task.right ?? "")}</Text>
         <If when={!!point.lesson}>
           <View class="self-start" style={{ marginLeft: -pad() }}>
-            <Action id={props.id + "-explain"} snug label="看讲解" popup onPress={() => props.explain(point)} />
+            <Action id={props.id + "-explain"} snug label={tr("flow.ask.explain")} popup onPress={() => props.explain(point)} />
           </View>
         </If>
       </View>
@@ -321,9 +322,9 @@ export function onward(flow: Flow, points: Point[], list: Route, back: Route | u
   const lessons = points.filter((p) => p.lesson);
   const trail = { points: lessons.map((p) => p.id), back: list };
   const unread = lessons.find((p) => flow.own().said[p.id] === "unknown");
-  if (unread) return { label: unread !== lessons[0] ? (chapter ? "继续学不会的" : "继续学") : chapter ? "先学不会的" : "从这些学起", later: "先不学", go: () => flow.open(unread, trail) };
+  if (unread) return { label: tr(unread !== lessons[0] ? (chapter ? "flow.onward.chapterMore" : "flow.onward.learnMore") : chapter ? "flow.onward.chapterFirst" : "flow.onward.learnFirst"), later: tr("flow.onward.skipLearning"), go: () => flow.open(unread, trail) };
   if (!points.length) return undefined;
-  return { label: chapter ? "再做不会的" : points.length > 1 ? "再做这几个" : "再做一题", later: "先不做", go: () => flow.retest(points, back) };
+  return { label: tr(chapter ? "flow.onward.chapterRedo" : points.length > 1 ? "flow.onward.redo" : "flow.onward.one"), later: tr("flow.onward.skip"), go: () => flow.retest(points, back) };
 }
 // One that is not known leads on through the list. Any other is only looked up.
 export function learn(flow: Flow, point: Point, points: Point[], back: Route) {
@@ -340,12 +341,12 @@ function Known(props: { flow: Flow }) {
   const points = flow.unknown(round);
   const ahead = points.length || round.back ? undefined : flow.beyond();
   const next: { label: string; later?: string; go: () => void } | undefined = ahead
-    ? { label: "下一节：" + sectionsOf(flow.book()).find((x) => x.id === ahead.section)!.title, go: () => flow.open(ahead) }
+    ? { label: tr("flow.onward.section", { title: sectionsOf(flow.book()).find((x) => x.id === ahead.section)!.title }), go: () => flow.open(ahead) }
     : onward(flow, points, list, round.back);
-  const home = round.back ? "完成" : "回地图";
+  const home = tr(round.back ? "flow.result.done" : "flow.result.home");
   const known = flow.covered(round).filter((p) => !points.some((x) => x.id === p.id));
   const { right, claimed } = flow.tally(round);
-  const split = [right ? "答对 " + right + " 题" : "", claimed ? "自己说会 " + claimed + " 题" : ""].filter(Boolean).join("，");
+  const split = joined(right > 0 && many("flow.result.right", right), claimed > 0 && many("flow.result.claimed", claimed));
   const turn = (index: number) => ({ index, count: points.length + known.length, still: round.seen });
   requestAnimationFrame(() => flow.seen(round.id));
   const go = next?.go ?? flow.leave;
@@ -361,12 +362,12 @@ function Known(props: { flow: Flow }) {
                   {!points.length
                     ? claimed
                       ? split
-                      : "都会了"
+                      : tr("flow.result.allKnown")
                     : known.length
-                      ? "会 " + known.length + " 个，还有 " + points.length + " 个不会"
-                      : "这 " + points.length + " 个还不会"}
+                      ? tr("flow.result.split", { known: known.length, missed: points.length })
+                      : many("flow.result.missed", points.length)}
                 </Title>
-                <Caption>{round.title}</Caption>
+                <Caption>{nameOf(round)}</Caption>
                 <If when={points.length > 0 && claimed > 0}>
                   <Caption>{split}</Caption>
                 </If>
@@ -441,15 +442,15 @@ function SetResult(props: { flow: Flow }) {
           <Column top={top() + t.space[48]} bottom={t.space[24]}>
             <View style={{ gap: t.gap.block }}>
               <View style={{ gap: t.gap.inline }}>
-                <Title>{wrong ? "答对 " + (total - wrong) + " 题，共 " + total + " 题" : "全部答对"}</Title>
-                <Caption>{round.title}</Caption>
+                <Title>{wrong ? tr("flow.result.score", { right: total - wrong, all: total }) : tr("flow.result.allRight")}</Title>
+                <Caption>{nameOf(round)}</Caption>
               </View>
               <View class="flex-row flex-wrap" style={{ gap: t.space[8] }}>
                 {right.map((good, i) => (
                   <Tap
                     id={"answer-" + i}
                     selected={at() === i}
-                    label={"第 " + (i + 1) + " 题，" + (good ? "答对了" : scores[i] === "blank" ? "没答" : "答错了")}
+                    label={joined(tr("flow.ask.at", { n: i + 1 }), tr(good ? "flow.result.wasRight" : scores[i] === "blank" ? "flow.result.wasBlank" : "flow.result.wasWrong"))}
                     onPress={() => at.set(i)}
                     rest={ink(good ? "correctSurface" : "experiment")}
                     line={at() === i ? outline(ink("action"), t.component.focus.width) : undefined}
@@ -475,7 +476,7 @@ function SetResult(props: { flow: Flow }) {
                 <Action
                   id="set-again"
                   snug
-                  label="整套重做"
+                  label={tr("flow.result.whole")}
                   onPress={() => flow.route.set({ page: "set", id: round.id.slice("set-".length) })}
                 />
               </View>
@@ -486,11 +487,11 @@ function SetResult(props: { flow: Flow }) {
       <Foot>
         <If when={!!next}>
           <Side>
-            <Action id="result-leave" snug size="large" label="完成" onPress={flow.leave} />
+            <Action id="result-leave" snug size="large" label={tr("flow.result.done")} onPress={flow.leave} />
           </Side>
         </If>
         <Main>
-          <Action id="result-next" variant="primary" label={next?.label ?? "完成"} onPress={go} />
+          <Action id="result-next" variant="primary" label={next?.label ?? tr("flow.result.done")} onPress={go} />
         </Main>
       </Foot>
       <Explained point={explain()} close={() => explain.set(undefined)} />
@@ -506,7 +507,7 @@ export function SetIntro(props: { flow: Flow; set: Exam }) {
       <Keys map={{ escape: back }} />
       <Column>
         <Flush>
-          <Bar left={<Action id="set-back" shell icon="back" iconOnly label="返回练习" onPress={back} />} />
+          <Bar left={<Action id="set-back" shell icon="back" iconOnly label={tr("flow.back.practice")} onPress={back} />} />
         </Flush>
       </Column>
       <Scroll class={near() ? "" : "flex-1"} style={{ flexShrink: 1 }}>
@@ -543,7 +544,7 @@ export function SetIntro(props: { flow: Flow; set: Exam }) {
               ))}
             </View>
             <View style={{ gap: t.gap.inline }}>
-              {["一共 " + set.questions.length + " 题，做完一起看结果", "中途没有提示和答案", "可以跳过，也可以回头改"].map((rule) => (
+              {[many("flow.set.size", set.questions.length), tr("flow.set.noHelp"), tr("flow.set.free")].map((rule) => (
                 <Text style={{ ...tool.content, color: ink("body") }}>{rule}</Text>
               ))}
             </View>
@@ -552,7 +553,7 @@ export function SetIntro(props: { flow: Flow; set: Exam }) {
       </Scroll>
       <Foot>
         <Main>
-          <Action id="set-start" variant="primary" label="开始" onPress={() => flow.openSet(set)} />
+          <Action id="set-start" variant="primary" label={tr("flow.set.start")} onPress={() => flow.openSet(set)} />
         </Main>
       </Foot>
     </View>

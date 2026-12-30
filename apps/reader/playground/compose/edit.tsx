@@ -4,6 +4,7 @@ import { Text, View, signal, type ViewRef } from "nsh";
 import { Tap, outline } from "../../src/ui/design/tap";
 import { Action } from "../../src/ui/design/button";
 import { hit, ink, ring, t, tint, tool, scaled } from "../../src/ui/design/theme";
+import { joined, tr } from "../../src/ui/words";
 
 const most = 16;
 
@@ -56,7 +57,7 @@ export function EditSequence(props: { id: string; items: readonly string[]; choi
         ref={(v) => { row = v; }}
         focusable
         role="radiogroup"
-        accessibilityLabel="可以改的一串，左右键选一格，按数字或上下键换"
+        accessibilityLabel={tr("lesson.change.label")}
         onKeyDown={(e) => {
           if (props.choices.includes(e.key)) put(e.key);
           else keys[e.key]?.();
@@ -74,7 +75,7 @@ export function EditSequence(props: { id: string; items: readonly string[]; choi
                   id={props.id + "-" + (item().i + 1)}
                   checked={at() === item().i}
                   focusable={false}
-                  label={"第 " + (item().i + 1) + " 次，" + item().text}
+                  label={joined(tr("lesson.part.item", { n: item().i + 1 }), item().text)}
                   onPress={() => pick(item().i)}
                   rest={lit() ? ink("selected") : tint("tile")}
                   line={at() === item().i ? outline(ink("action"), t.component.focus.width) : undefined}
@@ -92,7 +93,7 @@ export function EditSequence(props: { id: string; items: readonly string[]; choi
       {/* Always there, so that nothing under it moves when a place is picked. */}
       <View class="flex-row flex-wrap items-center" style={{ gap: t.gap.inline }}>
         <Text testID={props.id + "-hint"} accessibilityLiveRegion="polite" style={{ ...tool.content, fontVariant: "tabular-nums", color: ink("secondary"), minWidth: scaled(tool.content.fontSize) * 6 }}>
-          {at() === undefined ? "点一格来改" : "第 " + (at()! + 1) + " 次换成"}
+          {at() === undefined ? tr("lesson.change.hint") : tr("lesson.change.at", { n: at()! + 1 })}
         </Text>
         <View class="flex-row flex-wrap" style={{ gap: t.space[4] }}>
           {props.choices.map((text) => {
@@ -101,7 +102,7 @@ export function EditSequence(props: { id: string; items: readonly string[]; choi
             return (
               <Tap
                 id={props.id + "-to-" + text}
-                label={"换成 " + text}
+                label={tr("lesson.change.to", { text })}
                 disabled={off()}
                 selected={now()}
                 onPress={() => put(text)}
@@ -118,12 +119,12 @@ export function EditSequence(props: { id: string; items: readonly string[]; choi
             );
           })}
         </View>
-        <Action id={props.id + "-drop"} label="去掉" size="large" accessibilityLabel="去掉这一格" disabled={at() === undefined || props.items.length < 2} onPress={drop} />
-        <Action id={props.id + "-add"} label="加一格" size="large" accessibilityLabel="在最后加一格" disabled={props.items.length >= Math.max(most, props.first.length)} onPress={add} />
+        <Action id={props.id + "-drop"} label={tr("lesson.change.drop")} size="large" accessibilityLabel={tr("lesson.change.dropIt")} disabled={at() === undefined || props.items.length < 2} onPress={drop} />
+        <Action id={props.id + "-add"} label={tr("lesson.change.add")} size="large" accessibilityLabel={tr("lesson.change.addIt")} disabled={props.items.length >= Math.max(most, props.first.length)} onPress={add} />
         <View class="ml-auto">
           <Action
             id={props.id + "-reset"}
-            label="恢复原样"
+            label={tr("lesson.change.reset")}
             icon="reset"
             size="large"
             disabled={!changed()}

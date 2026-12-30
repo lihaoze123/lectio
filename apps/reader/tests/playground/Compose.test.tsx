@@ -6,7 +6,7 @@ import { hold, match, places, strung, type Held } from "../../playground/compose
 import { t } from "../../src/ui/design/theme";
 
 const start = async (page: string, width = 1120) => {
-  const app = await open("../../Playground.tsx", { width, height: 1500, platform: "linux" });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width, height: 1500, platform: "linux" });
   await app.waitFor("playground");
   if (width < 1048) {
     await app.keyboard.press("mod+b");
@@ -375,7 +375,7 @@ test("图变的时候，认得出哪根线是哪根，线头一直搭在它连�
 });
 
 test("滑块改一个数，教具跟着变，读屏读到同样的话", async () => {
-  const app = await open("../../Playground.tsx", { width: 1120, height: 3400, platform: "linux" });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 1120, height: 3400, platform: "linux" });
   await app.waitFor("playground");
   await app.press("nav-own");
   await app.waitFor("split-slider");
@@ -386,7 +386,7 @@ test("滑块改一个数，教具跟着变，读屏读到同样的话", async ()
 });
 
 test("讲义停不下来时应用照常，保留最后的画面，可以重新开始", async () => {
-  const app = await open("./Broken.fixture.tsx", { width: 800, height: 600 });
+  const app = await open("./Broken.fixture.tsx", { locale: "zh-CN", width: 800, height: 600 });
   await app.press("加一");
   await app.waitFor("数到 1");
   await app.press("停不下来");
@@ -528,7 +528,7 @@ test("正文里的图、教具和小节各留各的空", async () => {
 });
 
 test("文字选项、写一写和填错的反馈，放进讲义里也能用，还能再试一次", async () => {
-  const app = await open("./Asked.fixture.tsx", { width: 800, height: 3000 });
+  const app = await open("./Asked.fixture.tsx", { locale: "zh-CN", width: 800, height: 3000 });
   await app.press("belady-any-option-0");
   await app.press("belady-any-check");
   await app.waitFor("讲义里那串访问就变多了。");

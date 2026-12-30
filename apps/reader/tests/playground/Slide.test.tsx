@@ -23,7 +23,7 @@ const on = (app: App, id: string) => app.accessibility(id)?.selected === true;
 
 for (const [name, width, height, away] of [["底栏", 390, 844, { x: 0, y: -120 }], ["窄栏", 1180, 820, { x: 160, y: 0 }]] as const)
   test(name + "按住滑动，松手才换页，移开就取消", async () => {
-    const app = await open("../../playground/Handheld.tsx", { width, height, platform: "android", reducedMotion: true });
+    const app = await open("../../playground/Handheld.tsx", { locale: "zh-CN", width, height, platform: "android", reducedMotion: true });
     await app.waitFor("tab-learn");
     const learning = () => app.count("learn") > 0;
     expect(learning()).toBe(true);
@@ -69,7 +69,7 @@ for (const [name, width, height, away] of [["底栏", 390, 844, { x: 0, y: -120 
   });
 
 test("分段选择按住滑动，松手才生效", async () => {
-  const app = await open("../../Playground.tsx", { width: 1100, height: 900, reducedMotion: true });
+  const app = await open("../../Playground.tsx", { locale: "zh-CN", width: 1100, height: 900, reducedMotion: true });
   await app.press("nav-controls");
   await app.waitFor("control-segmented-0");
   await app.scroll("specimen-scroll", app.layout("control-segmented-0")!.y - 300);

@@ -4,6 +4,7 @@ import { Input } from "nsh/base";
 import { refuse } from "./motion";
 import { outline } from "./tap";
 import { depth, ink, scaled, t, tint, tool } from "./theme";
+import { joined, tr } from "../words";
 
 /** A blank. After a check its line says whether it is right, and so has to do the text beside it. */
 export function Blank(props: {
@@ -35,7 +36,7 @@ export function Blank(props: {
     <Input
       ref={(node) => props.nodeRef?.(node)}
       testID={props.id}
-      accessibilityLabel={props.label + (props.verdict ? (props.verdict === "right" ? "，正确" : "，不对") : "")}
+      accessibilityLabel={joined(props.label, props.verdict && tr(props.verdict === "right" ? "lesson.look.right" : "lesson.look.wrong"))}
       value={props.value}
       onChange={(e) => props.change(e.value)}
       readonly={props.locked}

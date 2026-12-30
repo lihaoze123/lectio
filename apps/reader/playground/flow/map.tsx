@@ -13,6 +13,7 @@ import { Caption, Column, Panel, beside, inset, lift, nav, panelPad, wide } from
 import { PickBook, importer } from "./shelf";
 import type { Flow } from "./course";
 import { isPoint, written, type Section, type Step } from "./outline";
+import { joined, many, tr } from "../../src/ui/words";
 
 const size = t.hit.touch + t.space[8];
 // The path swings about the middle of the page and winds on from section to section.
@@ -28,17 +29,17 @@ function Offer(props: { flow: Flow; step: Step }) {
   const { flow, step } = props;
   const owed = () => flow.owed(step).length;
   const says = () => {
-    if (!written(step)) return "样张里还没写这一个，先看看它在书里的位置。";
-    if (flow.again(step) === "reread") return "看过了，再做一题试试。";
+    if (!written(step)) return tr("flow.map.unwritten");
+    if (flow.again(step) === "reread") return tr("flow.map.reread");
     if (isPoint(step)) return step.goal;
-    if (owed()) return "还有 " + owed() + " 题不会。";
-    return step.questions.length + " 道题";
+    if (owed()) return many("flow.map.owed", owed());
+    return many("flow.map.count", step.questions.length);
   };
   const label = () => {
-    if (flow.again(step) === "reread") return "再做一题";
-    if (isPoint(step)) return flow.isDone(step) ? "再看一遍" : flow.begun(step) ? "继续学" : "开始学";
-    if (owed()) return "重做这几题";
-    return flow.begun(step) ? "继续练习" : flow.isDone(step) ? "再练一次" : "开始练习";
+    if (flow.again(step) === "reread") return tr("flow.state.retry");
+    if (isPoint(step)) return tr(flow.isDone(step) ? "flow.map.again" : flow.begun(step) ? "flow.map.resume" : "flow.map.start");
+    if (owed()) return tr("flow.map.redo");
+    return tr(flow.begun(step) ? "flow.map.practice.resume" : flow.isDone(step) ? "flow.map.practice.again" : "flow.map.practice.start");
   };
   return (
     <View testID="bubble" style={{ padding: t.space[16], gap: t.gap.paragraph }}>
@@ -111,9 +112,9 @@ export function Node(props: {
   // Finished, but not all of it is known. It says so instead of showing a check.
   const note = () => {
     const again = flow.again(step);
-    if (again) return again === "reread" ? "再做一题" : "还不会";
+    if (again) return tr(again === "reread" ? "flow.state.retry" : "flow.state.missed");
     const owed = done() ? flow.owed(step).length : 0;
-    return owed ? owed + " 题不会" : "";
+    return owed ? many("flow.state.owed", owed) : "";
   };
   const learnt = () => done() && (!note() || flow.again(step) === "reread");
   // The words stand on the side the path bends away from, where there is room.
@@ -163,9 +164,7 @@ export function Node(props: {
             popup
             expanded={flow.offered() === step.id}
             label={
-              step.title +
-              (note() ? "，" + note() : "") +
-              (props.current ? "，现在学这里" : done() && !note() ? "，已完成" : "")
+              joined(step.title, note(), props.current ? tr("flow.map.here") : done() && !note() && tr("flow.map.done"))
             }
             class="items-center"
             style={{
@@ -235,8 +234,8 @@ function Contents(props: { flow: Flow; close: () => void }) {
           <View>
             <Row
               id={"chapter-" + c}
-              title={"第 " + (c + 1) + " 章 " + chapter.title}
-              right={count().done === count().all ? "学完了" : "学了 " + count().done + " / " + count().all}
+              title={tr("flow.chapter", { n: c + 1, title: chapter.title })}
+              right={count().done === count().all ? tr("flow.finished") : tr("flow.map.learnt", { done: count().done, all: count().all })}
               expanded={opened() === c}
               onPress={() => opened.set(opened() === c ? undefined : c)}
             />
@@ -247,7 +246,7 @@ function Contents(props: { flow: Flow; close: () => void }) {
                     id={"section-" + section.id}
                     dense
                     title={section.number + " " + section.title}
-                    right={flow.next()?.section === section.id ? "正在学" : undefined}
+                    right={flow.next()?.section === section.id ? tr("flow.current") : undefined}
                     onPress={() => {
                       props.close();
                       flow.chapter.set(c);
@@ -276,7 +275,7 @@ function Where(props: { flow: Flow; section: () => Section }) {
       popup
       expanded={open()}
       label={
-        "第 " + (flow.chapter() + 1) + " 章 " + chapter().title + "，" + section().number + " " + section().title + "，打开目录"
+        joined(tr("flow.chapter", { n: flow.chapter() + 1, title: chapter().title }), section().number + " " + section().title, tr("flow.map.open"))
       }
       onPress={() => {
         if (!wide()) open.set(true);
@@ -293,7 +292,7 @@ function Where(props: { flow: Flow; section: () => Section }) {
     >
       <View class="flex-1">
         <Text style={{ ...t.type.caption, color: ink("secondary"), numberOfLines: 1 }}>
-          {"第 " + (flow.chapter() + 1) + " 章 " + chapter().title}
+          {tr("flow.chapter", { n: flow.chapter() + 1, title: chapter().title })}
         </Text>
         <Text testID="where-section" style={{ ...tool.prompt, color: ink("title"), numberOfLines: 1 }}>
           {section().number + " " + section().title}
@@ -308,7 +307,7 @@ function Where(props: { flow: Flow; section: () => Section }) {
       else={
         <View>
           {bar}
-          <Panel open={open()} title="目录" close={() => open.set(false)}>
+          <Panel open={open()} title={tr("flow.contents")} close={() => open.set(false)}>
             <Scroll style={{ flexShrink: 1 }}>
               <Contents flow={flow} close={() => open.set(false)} />
             </Scroll>
@@ -337,7 +336,7 @@ export function onto(flow: Flow) {
   const step = flow.next();
   const any = flow.steps().some(written);
   return {
-    label: step ? (flow.own().last ? "继续：" : "开始：") + step.title : any ? "这本书学完了，去练习" : "样张没写这本的讲义",
+    label: step ? tr(flow.own().last ? "flow.map.onward" : "flow.map.begin", { title: step.title }) : tr(any ? "flow.map.through" : "flow.map.empty"),
     // It keeps its place while a bubble offers the same thing, but steps back.
     quiet: flow.offered() !== undefined,
     off: !any,
@@ -353,7 +352,7 @@ export function LearnMap(props: { flow: Flow; scroll: (y: number) => void }) {
     <Tap
       id="book-name"
       popup
-      label={"当前教材，" + flow.book().title + "，点按更换"}
+      label={tr("flow.map.book", { title: flow.book().title })}
       expanded={books()}
       onPress={() => {
         if (!wide()) books.set(true);
@@ -399,7 +398,7 @@ export function LearnMap(props: { flow: Flow; scroll: (y: number) => void }) {
           <IconTap
             id="open-search"
             name="search"
-            label="查找知识点"
+            label={tr("flow.map.search")}
             size={t.hit.touch}
             width={t.component.icon.size + 2 * t.space[16]}
             onPress={flow.search}
@@ -448,7 +447,7 @@ export function LearnMap(props: { flow: Flow; scroll: (y: number) => void }) {
           />
         </Column>
       </If>
-      <Panel open={books() && !wide()} title="换一本书" close={() => books.set(false)}>
+      <Panel open={books() && !wide()} title={tr("flow.map.change")} close={() => books.set(false)}>
         <Scroll style={{ flexShrink: 1 }}>
           <View style={{ paddingHorizontal: t.space[8], paddingBottom: t.space[16] }}>
             <PickBook flow={flow} busy={busy()} bring={bring} close={() => books.set(false)} />
@@ -468,7 +467,7 @@ function Recall(props: { up: boolean; right: number; above: number; onPress: () 
   return (
     <Tap
       id="recall"
-      label="回到正在学的地方"
+      label={tr("flow.map.recall")}
       onPress={props.onPress}
       raised="block"
       rest={ink("floating")}
@@ -633,11 +632,11 @@ function Path(props: {
           }}
         >
           <If when={!!after}>
-            <Caption>下一章</Caption>
+            <Caption>{tr("flow.map.next")}</Caption>
             <Action
               id="next-chapter"
               variant="secondary"
-              label={"第 " + (c + 2) + " 章 " + (after?.title ?? "")}
+              label={tr("flow.chapter", { n: c + 2, title: after?.title ?? "" })}
               onPress={() => {
                 flow.offered.set(undefined);
                 flow.target.set(undefined);

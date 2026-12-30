@@ -14,6 +14,7 @@ import { astray, empty, filled, firstWay, fits, passed, slip, type Given } from 
 import type { Link, Look } from "./link";
 import type { Question } from "./manifest";
 import { type Verdict } from "../../src/ui/design/option";
+import { many, tr } from "../../src/ui/words";
 
 export type Run = {
   label: string;
@@ -56,6 +57,9 @@ export const hold = (first?: Given): Held => {
 };
 export type Behaviour = (task: Question, parts: () => readonly string[], id: string, held?: Held) => Run;
 
+// What the app says of an answer, and then the author. After a western sentence stands a space.
+const told = (...all: (string | false | undefined)[]) => all.filter(Boolean).join(" ").replace(/([。！？]) /g, "$1");
+
 function choosing(one: boolean): Behaviour {
   return (task, parts, _, held = hold()) => {
     const among = () => task.among ?? parts();
@@ -88,9 +92,9 @@ function choosing(one: boolean): Behaviour {
         correct: () => (!checked() ? undefined : final || right() ? options.findIndex((o) => o.id === answer[0]) : -1),
       },
       status: () => {
-        if (!checked()) return one ? (chosen().length ? "" : options ? "选一项" : "点一处") : chosen().length ? "已标 " + chosen().length + " 处" : "点一下标上，再点一下去掉";
+        if (!checked()) return one ? (chosen().length ? "" : tr(options ? "lesson.how.option" : "lesson.how.place")) : chosen().length ? many("lesson.how.marked", chosen().length) : tr("lesson.how.mark");
         // Several wrong at once: speak about the one touched first.
-        return (right() ? task.right : (slip(task, chosen()) ?? task.wrong)) ?? (right() ? "对。" : "不对。");
+        return (right() ? task.right : (slip(task, chosen()) ?? task.wrong)) ?? tr(right() ? "lesson.right" : "lesson.wrong");
       },
       ready: () => filled(task, chosen()),
       dirty: () => !one && chosen().length > 0,
@@ -135,7 +139,7 @@ const fill: Behaviour = (task, _, id, held = hold()) => {
                 refs[i] = node;
               }}
               id={id + "-blank-" + i}
-              label={"第 " + (i + 1) + " 处空"}
+              label={tr("lesson.part.blank", { n: i + 1 })}
               value={value(i)}
               change={(text) => put(i, text)}
               locked={checked()}
@@ -178,9 +182,9 @@ const fill: Behaviour = (task, _, id, held = hold()) => {
     status: () =>
       checked()
         ? all()
-          ? (task.right ?? "全对。")
-          : (blanks.length > 1 ? "对了 " + right() + " 处，共 " + blanks.length + " 处。" : "") + (slip(task, given()) ?? task.wrong ?? (blanks.length > 1 ? "" : "不对。"))
-        : "填完再检查",
+          ? (task.right ?? tr("lesson.allRight"))
+          : told(blanks.length > 1 && tr("lesson.score", { right: right(), all: blanks.length }), slip(task, given()) ?? task.wrong ?? (blanks.length === 1 && tr("lesson.wrong")))
+        : tr("lesson.how.fill"),
     ready: () => filled(task, given()),
     dirty: () => given().some((x) => x !== ""),
     checked,
@@ -207,7 +211,7 @@ const reveal: Behaviour = (task) => {
       press: show,
       look: (part) => (hidden.includes(part) && !open().includes(part) ? "covered" : "plain"),
     },
-    status: () => (all() ? (task.right ?? "") : open().length ? "还遮着 " + (hidden.length - open().length) + " 处" : "先自己想，再揭开"),
+    status: () => (all() ? (task.right ?? "") : open().length ? many("lesson.how.covered", hidden.length - open().length) : tr("lesson.how.think")),
     ready: () => true,
     dirty: () => false,
     checked: all,
@@ -215,7 +219,9 @@ const reveal: Behaviour = (task) => {
     clear: () => open.set([]),
     check: () => show(hidden.find((part) => !open().includes(part))!),
     retry: () => open.set([]),
-    labels: ["揭开下一处", "重新遮上"],
+    get labels() {
+      return [tr("lesson.reveal"), tr("lesson.cover")] as const;
+    },
     icons: ["next", "reset"],
   };
 };
@@ -227,7 +233,7 @@ const write: Behaviour = (task, _, __, held = hold()) => {
     label: task.label,
     link: { look: () => "plain" },
     draft: { text: () => given()[0] ?? "", set: (text) => held.set([text]) },
-    status: () => (checked() ? "参考说法：" + task.right : "写给自己看，不算对错"),
+    status: () => (checked() ? tr("lesson.modelIs", { text: task.right ?? "" }) : tr("lesson.how.write")),
     ready: () => filled(task, given()),
     dirty: () => given().some((x) => x !== ""),
     checked,
@@ -235,7 +241,9 @@ const write: Behaviour = (task, _, __, held = hold()) => {
     clear: () => held.set([]),
     check: () => held.check(true),
     retry: () => held.check(false),
-    labels: ["对照一下", "接着改"],
+    get labels() {
+      return [tr("lesson.compare"), tr("lesson.edit")] as const;
+    },
   };
 };
 
@@ -267,13 +275,7 @@ const moving: Behaviour = (task, _, id, held = hold()) => {
   const all = () => judged() && right();
   const count = () => (use === "sort" ? pieces.filter((_, i) => now()[i] && ok(i)).length : pieces.filter((_, i) => ok(i)).length);
   const total = use === "sort" ? answer.filter(Boolean).length : pieces.length;
-  const ways: Partial<Record<Question["use"], string>> = {
-    order: "拖动，或点一下拿起再点目标位置",
-    sort: "拖进框里，或点一下方块再点框",
-    match: "拖动圆点，或依次点两端",
-    connect: "拖动圆点，或依次点两端",
-    assemble: "点词块放上去，或直接拖",
-  };
+  const how = use === "order" || use === "sort" || use === "assemble" ? use : "link";
   return {
     label: task.label,
     link: { look: () => "plain" },
@@ -288,9 +290,9 @@ const moving: Behaviour = (task, _, id, held = hold()) => {
         <LinkBoard id={id + "-link"} left={pieces} right={places} heads={task.heads ?? ["", ""]} directed={use === "connect"} width={width} links={spots} set={set} held={picked} heldRight={other} checked={judged} ok={ok} passed={all} />
       ),
     status: () => {
-      if (!checked()) return ways[use]!;
-      if (right()) return task.right ?? "全对。";
-      return (use === "assemble" ? "" : "对了 " + count() + " 处，共 " + total + " 处。") + (task.wrong ?? (use === "assemble" ? "不对。" : ""));
+      if (!checked()) return tr(`lesson.how.${how}`);
+      if (right()) return task.right ?? tr("lesson.allRight");
+      return told(use !== "assemble" && tr("lesson.score", { right: count(), all: total }), task.wrong ?? (use === "assemble" && tr("lesson.wrong")));
     },
     ready: () => filled(task, now()),
     dirty: () => !empty(held.given()),
@@ -336,15 +338,18 @@ const walk: Behaviour = (task, _, __, held = hold()) => {
     },
     walk: {
       moves: () => (shown() ? path.map((step) => step.right[0]) : lost() ? given().slice(0, wrong()) : given()),
-      said: () => (lost() ? (held.final && wrong() ? "前 " + wrong() + " 步都对，停在第 " : "停在第 ") + (wrong() + 1) + " 步" : shown() || over() ? "走完了，共 " + path.length + " 步" : "第 " + (given().length + 1) + " 步，共 " + path.length + " 步"),
+      said: () => {
+        if (lost()) return held.final && wrong() ? tr("lesson.walk.stoppedAfter", { right: wrong(), n: wrong() + 1 }) : tr("lesson.walk.stopped", { n: wrong() + 1 });
+        return shown() || over() ? tr("lesson.walk.over", { all: path.length }) : tr("lesson.walk.at", { n: given().length + 1, all: path.length });
+      },
       get back() {
         return !checked() && given().length ? back : undefined;
       },
     },
     status: () => {
-      if (!checked()) return over() ? "" : "走完再检查";
-      if (all()) return task.right ?? "全对。";
-      return (wrong() ? "前 " + wrong() + " 步都对，第 " + (wrong() + 1) + " 步不对。" : "第 1 步就不对。") + (slip(task, given()) ?? task.wrong ?? "");
+      if (!checked()) return over() ? "" : tr("lesson.how.walk");
+      if (all()) return task.right ?? tr("lesson.allRight");
+      return told(wrong() ? tr("lesson.walk.wrong", { right: wrong(), n: wrong() + 1 }) : tr("lesson.walk.wrongFirst"), slip(task, given()) ?? task.wrong);
     },
     ready: over,
     dirty: () => given().length > 0,
@@ -357,7 +362,7 @@ const walk: Behaviour = (task, _, __, held = hold()) => {
       held.check(false);
     },
     get labels() {
-      return ["检查", checked() && !all() && wrong() ? "从这一步重来" : "再试一次"] as const;
+      return [tr("lesson.check"), tr(checked() && !all() && wrong() ? "lesson.resume" : "lesson.retry")] as const;
     },
   };
 };

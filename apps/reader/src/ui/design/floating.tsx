@@ -7,6 +7,7 @@ import { Check } from "./check";
 import { menuMotion, menuSurface } from "./motion";
 import { SymbolIcon, type SymbolName } from "./symbols";
 import { depth, hit, ink, reduced, t, tint, tool, type } from "./theme";
+import { tr } from "../words";
 
 type Origin = "top" | "top left" | "top right";
 const card = () => ({
@@ -162,7 +163,7 @@ export function Panel(props: Edge & { low: boolean; from?: "left" | "right" }) {
         <Text role="header" style={{ ...t.type.control, color: ink("title") }}>
           {props.title}
         </Text>
-        <Action id="panel-close" shell icon="close" iconOnly label="关闭" onPress={props.close} />
+        <Action id="panel-close" shell icon="close" iconOnly label={tr("design.close")} onPress={props.close} />
       </View>
       {props.children}
     </View>
@@ -248,7 +249,7 @@ export function Ask(props: { open: boolean; question?: Question; close: () => vo
         </View>
       </If>
       <View class="flex-row justify-end" style={{ gap: t.gap.action }}>
-        <Action id="ask-no" size="large" label={said()?.act || said()?.wait ? "取消" : "知道了"} onPress={props.close} />
+        <Action id="ask-no" size="large" label={tr(said()?.act || said()?.wait ? "design.cancel" : "design.fine")} onPress={props.close} />
         <If when={!!said()?.act}>
           <Action
             id="ask-yes"

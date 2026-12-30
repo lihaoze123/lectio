@@ -10,12 +10,13 @@ import { Tap, side } from "../../src/ui/design/tap";
 import type { Flow, Mark } from "./course";
 import type { Point } from "./outline";
 import { Caption } from "./parts";
+import { joined, tr } from "../../src/ui/words";
 
 const node = t.hit.touch + t.space[8];
 const glyph: Record<Mark, SymbolName> = { known: "check", missed: "reset", reread: "book", new: "book" };
 const learnt = (mark: Mark) => mark === "known" || mark === "reread";
 const fill = (mark: Mark) => (learnt(mark) ? solid(1).face : solid("quiet").face);
-const spoken: Record<Mark, string> = { known: "会", missed: "还不会", reread: "还不会", new: "没做过" };
+const spoken = { known: "flow.state.known", missed: "flow.state.missed", reread: "flow.state.missed", new: "flow.state.fresh" } as const;
 const edge = (mark: Mark, down = false) => side("block", learnt(mark) ? solid(1).edge : solid("quiet").edge, down);
 const face = (size: number) => ({
   width: size,
@@ -106,14 +107,14 @@ export function Tile(props: { flow: Flow; point: Point; turn?: Turned; onPress: 
   const { flow, point } = props;
   const mark = () => flow.mark(point.id);
   const note = () =>
-    !point.lesson && mark() === "missed" ? "样张没写讲义" : flow.own().said[point.id] === "reread" ? "看过了" : "";
+    !point.lesson && mark() === "missed" ? tr("flow.state.noLesson") : flow.own().said[point.id] === "reread" ? tr("flow.state.read") : "";
   const rest = () => fill(mark());
   return (
     <Tap
       inner
       raised="block"
       id={"learn-" + point.id}
-      label={[point.title, spoken[mark()], note()].filter(Boolean).join("，")}
+      label={joined(point.title, tr(spoken[mark()]), note())}
       onPress={props.onPress}
       style={{ width: third(), paddingRight: t.space[8], gap: t.space[8] }}
     >

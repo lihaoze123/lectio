@@ -8,11 +8,12 @@ import { Action } from "../../src/ui/design/button";
 import { Note } from "../../src/ui/design/type";
 import { Captioned } from "../content/prose";
 import { Panel } from "../flow/parts";
-import { Sign, slot, words, type Look } from "./link";
+import { Sign, slot, spoken, type Look } from "./link";
 import { Picture } from "./photo";
 import { flight, type Reel } from "./flight";
 import { akin, between, form, held, hold, match, middle, outline, places, strung, type Ends, type Form, type Held } from "./tween";
 import { register, type Shown, type Thing } from "./views";
+import { joined, tr } from "../../src/ui/words";
 
 type Point = readonly number[];
 type Shape = {
@@ -72,10 +73,10 @@ register<DrawingThing>("drawing", {
     // Enlarging is offered only where the picture has shrunk too far to read.
     return (
       <View onLayout={(e) => width.set(e.bounds.size.width)}>
-        <Captioned text={props.thing.caption} aside={width() > 0 && width() < large() * 0.8 ? <Action id={props.id + "-enlarge"} label="放大" accessibilityLabel="放大插图" onPress={() => open.set(true)} /> : undefined}>
+        <Captioned text={props.thing.caption} aside={width() > 0 && width() < large() * 0.8 ? <Action id={props.id + "-enlarge"} label={tr("lesson.picture.enlarge")} accessibilityLabel={tr("lesson.picture.enlargeIt")} onPress={() => open.set(true)} /> : undefined}>
           <Sheet {...props} />
         </Captioned>
-        <Panel open={open()} title="插图" close={() => open.set(false)}>
+        <Panel open={open()} title={tr("lesson.picture.title")} close={() => open.set(false)}>
           <Scroll horizontal testID={props.id + "-large"} accessibilityLabel={props.thing.label}>
             <View style={{ width: large(), marginHorizontal: t.space[16] }}>
               <Sheet {...props} id={props.id + "-whole"} link={{ look: props.link.look }} />
@@ -339,7 +340,7 @@ function Sheet(props: Shown<DrawingThing>) {
         <If when={takes(id)}>
           <Tap
             id={props.id + "-" + id}
-            label={(look(id) === "covered" ? "第 " + (spot().i + 1) + " 处" : spot().name) + words[look(id)]}
+            label={joined(look(id) === "covered" ? tr("lesson.part.place", { n: spot().i + 1 }) : spot().name, spoken(look(id)))}
             selected={["marked", "picked", "lit"].includes(look(id))}
             disabled={!live()}
             onPress={() => link.press!(id)}

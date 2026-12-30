@@ -1,10 +1,12 @@
 // What belongs to the whole app: how it looks and moves.
 import { Scroll, Text, View, setColorScheme, setFontScale, signal } from "nsh";
+import { setLocale } from "nsh/i18n";
 import { Row, Rows } from "../../src/ui/design/row";
 import { Segmented } from "../../src/ui/design/segmented";
 import { ink, quietMotion, t, tool, type } from "../../src/ui/design/theme";
 import type { Flow } from "./course";
 import { Caption, Column, Title, tail, top } from "./parts";
+import { tr } from "../../src/ui/words";
 
 function Choices(props: { id: string; label: string; items: string[]; index: number; select: (i: number) => void }) {
   return (
@@ -21,6 +23,10 @@ const schemes = ["system", "light", "dark"] as const;
 const size = signal(0);
 const sizes = ["system", 1.15, 1.35] as const;
 
+// Each language by its own name, so that who cannot read this one still finds theirs.
+const tongues = [null, "zh", "en"] as const;
+const tongue = signal<number>(0);
+
 const kinds = ["fine", "slow", "bad"] as const;
 // How the text looks. In a lesson the page behind it is its own sample.
 export function Looks() {
@@ -28,8 +34,8 @@ export function Looks() {
     <>
       <Choices
         id="scheme"
-        label="外观"
-        items={["跟随系统", "浅色", "深色"]}
+        label={tr("flow.settings.scheme")}
+        items={[tr("flow.settings.system"), tr("flow.settings.light"), tr("flow.settings.dark")]}
         index={schemes.indexOf(picked())}
         select={(i) => {
           picked.set(schemes[i]);
@@ -38,8 +44,8 @@ export function Looks() {
       />
       <Choices
         id="size"
-        label="文字大小"
-        items={["标准", "较大", "特大"]}
+        label={tr("flow.settings.size")}
+        items={[tr("flow.settings.normal"), tr("flow.settings.large"), tr("flow.settings.larger")]}
         index={size()}
         select={(i) => {
           size.set(i);
@@ -53,6 +59,16 @@ export function Settings(props: { flow: Flow; exit?: () => void; sample?: boolea
   const { flow } = props;
   return (
     <>
+      <Choices
+        id="language"
+        label={tr("flow.settings.language")}
+        items={[tr("flow.settings.system"), "中文", "English"]}
+        index={tongue()}
+        select={(i) => {
+          tongue.set(i);
+          setLocale(tongues[i]);
+        }}
+      />
       <Looks />
       <If when={props.sample}>
         <View
@@ -66,37 +82,37 @@ export function Settings(props: { flow: Flow; exit?: () => void; sample?: boolea
           }}
         >
           <Text style={{ ...type().body, color: ink("body") }}>
-            页面大小为 4 KiB 时，地址的低 12 位是页内偏移。FIFO 换出最早装入的页，LRU 换出最久没用的页。
+            {tr("flow.settings.sample")}
           </Text>
         </View>
       </If>
       <Choices
         id="motion"
-        label="动态效果"
-        items={["跟随系统", "减少"]}
+        label={tr("flow.settings.motion")}
+        items={[tr("flow.settings.system"), tr("flow.settings.less")]}
         index={quietMotion() ? 1 : 0}
         select={(i) => quietMotion.set(i === 1)}
       />
       <View style={{ gap: t.gap.label }}>
-        <Caption>样张专用</Caption>
+        <Caption>{tr("flow.settings.specimen")}</Caption>
         <Choices
           id="files"
-          label="导入和导出"
-          items={["正常", "很慢", "出错"]}
+          label={tr("flow.settings.files")}
+          items={[tr("flow.settings.fine"), tr("flow.settings.slow"), tr("flow.settings.bad")]}
           index={kinds.indexOf(flow.files())}
           select={(i) => flow.files.set(kinds[i])}
         />
         <Rows>
           <Row
             id="wait"
-            title="往后拨 3 天，看看哪些该复习"
+            title={tr("flow.settings.wait")}
             onPress={() => {
               flow.wait(3);
               flow.go("practice");
             }}
           />
           <If when={!!props.exit}>
-            <Row id="flow-exit" title="退出，回到 Playground" onPress={() => props.exit?.()} />
+            <Row id="flow-exit" title={tr("flow.settings.exit")} onPress={() => props.exit?.()} />
           </If>
         </Rows>
       </View>
@@ -110,7 +126,7 @@ export function SettingsPage(props: { flow: Flow; exit?: () => void }) {
     <Scroll class="flex-1" testID="settings-page">
       <Column top={top()} bottom={tail()}>
         <View style={{ gap: t.space[32] }}>
-          <Title>设置</Title>
+          <Title>{tr("flow.settings.title")}</Title>
           <Settings {...props} sample />
         </View>
       </Column>

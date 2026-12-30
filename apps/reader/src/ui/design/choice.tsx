@@ -13,6 +13,7 @@ import check from "../icons/check.svg";
 import cross from "../icons/close.svg";
 import { finale, press, pressing, refuse, rejoice, respond, teach, teaching } from "./motion";
 import { ink, over, pilot, raise, reduced, ring, solid, t, tint, tool } from "./theme";
+import { joined, tr } from "../words";
 
 type Props = {
   id: string;
@@ -112,8 +113,8 @@ export function ChoiceList(props: Props) {
   const marked = (i: number) => graded() && (selected(i) || right(i));
   const caption = (i: number) => {
     if (!marked(i)) return "";
-    if (right(i)) return selected(i) ? "答对了" : "正确答案";
-    return "你的选择";
+    if (right(i)) return tr(selected(i) ? "lesson.look.wasRight" : "lesson.look.answer");
+    return tr("lesson.look.yourPick");
   };
   const tone = (i: number) =>
     pilot() ? "title" : graded() ? (right(i) ? "success" : "body") : selected(i) ? "onSelected" : "body";
@@ -152,7 +153,7 @@ export function ChoiceList(props: Props) {
           }}
           testID={props.id + "-" + i}
           accessibilityLabel={
-            marked(i) ? label + "，" + (right(i) ? caption(i) : "你选的，不对") : label
+            joined(label, marked(i) && (right(i) ? caption(i) : tr("lesson.look.yours")))
           }
           checked={selected(i)}
           disabled={graded()}
@@ -257,7 +258,7 @@ export function ChoiceList(props: Props) {
             {label}
           </Text>
           <If when={props.previewIndex === i}>
-            <Text style={{ ...t.type.caption, color: ink("success") }}>正确答案</Text>
+            <Text style={{ ...t.type.caption, color: ink("success") }}>{tr("lesson.look.answer")}</Text>
           </If>
           <If when={marked(i)}>
             <Text style={{ ...t.type.caption, color: ink(right(i) ? "success" : "secondary") }}>

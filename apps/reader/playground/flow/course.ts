@@ -18,6 +18,7 @@ import {
   type Section,
   type Step,
 } from "./outline";
+import { tr } from "../../src/ui/words";
 
 export type Kind = "step" | "owed" | "review" | "pass" | "set";
 // What stood before a question was judged, so that the reader may take it back.
@@ -41,6 +42,7 @@ export type Answer = {
 export type Round = {
   id: string;
   kind: Kind;
+  // Empty where the app names it, see `nameOf`.
   title: string;
   questions: Quiz[];
   answers: Answer[];
@@ -51,6 +53,8 @@ export type Round = {
   // Where it was opened, and so where it returns. Left out: the map.
   back?: Route;
 };
+/** A round of the app's own is named in the language shown now, not in the one it was begun in. */
+export const nameOf = (round: Round) => round.title || tr(round.kind === "review" ? "flow.practice.review" : "flow.result.again");
 // Where the reader left a page.
 export type Visit = { y: number };
 type Progress = {
@@ -68,7 +72,7 @@ type Progress = {
   knew: Record<string, boolean>;
   // Question ids, oldest first.
   order: string[];
-  // Where the book was left, for the shelf.
+  // Where the book was left, for the shelf. Empty once it is finished.
   place?: string;
   rounds: Record<string, Round>;
   // By set: the last result.
@@ -322,7 +326,7 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
   }
   const practicePage: Route = { page: "practice" };
   const reviewDue = () =>
-    begin("review", "review", "复习", due().map((p) => oneOf(p.id)), practicePage);
+    begin("review", "review", "", due().map((p) => oneOf(p.id)), practicePage);
   // One question for each point, learnt or not. Whoever knows them is through in no time.
   function pass(list: Step[], id: string, title: string) {
     const points = asks(list);
@@ -334,7 +338,7 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
   const openSet = (set: Exam) => begin("set-" + set.id, "set", set.title, set.questions, practicePage);
   // Seen again, now asked again: only these, one question each.
   const retest = (points: Point[], back?: Route) =>
-    begin("again", "owed", points.length > 1 ? "再做一遍" : points[0].title, points.map((p) => oneOf(p.id)), back);
+    begin("again", "owed", points.length > 1 ? "" : points[0].title, points.map((p) => oneOf(p.id)), back);
   // The points of a chapter the reader did not know when last asked.
   const unsure = (c: number) => stepsIn(c).filter(isPoint).filter((p) => own().said[p.id] && !known(p.id));
   function pending(id: string) {
@@ -460,15 +464,15 @@ export function createFlow(start: "midway" | "empty" = "midway", clock: () => nu
   function place(b: Book): string | undefined {
     const at = progress()[b.id];
     if (!at || (!at.last && !at.order.length)) return undefined;
-    if (b !== book()) return at.place;
+    if (b !== book()) return at.place || tr("flow.finished");
     const to = next();
     const section = to && b.chapters[to.chapter].sections.find((x) => x.id === to.section);
-    return section ? section.number + " " + section.title : "学完了";
+    return section ? section.number + " " + section.title : tr("flow.finished");
   }
   // Sets a book aside with its place, and takes up another.
   function take(index: number) {
     const at = place(book());
-    if (at) change({ place: at });
+    if (at) change({ place: next() ? at : "" });
     active.set(index);
     offered.set(undefined);
     target.set(undefined);

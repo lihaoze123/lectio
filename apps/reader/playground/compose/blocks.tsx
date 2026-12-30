@@ -5,9 +5,10 @@ import { Tap } from "../../src/ui/design/tap";
 import { Block, Slot, blockHeight, coloring } from "../../src/ui/design/block";
 import { act, refuse, rejoice, rests, run, sprung } from "../../src/ui/design/motion";
 import { ink, reduced, t, tint, tool, scaled } from "../../src/ui/design/theme";
-import { Sign, words, type Link } from "./link";
+import { Sign, spoken, type Link } from "./link";
 import type { Act } from "./timeline";
 import { register, type Thing } from "./views";
+import { joined, listed, many, tr } from "../../src/ui/words";
 
 type Item = { id: string; text: string; name: string };
 export type BlocksThing = Thing & { kind: "blocks"; slots: number; /** The places are drawn, and `items` may change. */ slotted?: boolean; items: readonly Item[]; colored?: boolean; now?: number; steps?: readonly (readonly Item[])[]; about?: readonly string[]; label?: string; /** What came of each step, told when it has come. */ notes?: readonly string[] };
@@ -166,7 +167,10 @@ register<BlocksThing>("blocks", {
         faded: node((p) => p.faded * 0.7),
       };
     };
-    const spoken = () => (props.thing.label ? props.thing.label + "，" : "") + (props.thing.items.length ? "从左到右：" + props.thing.items.map((item) => item.name).join("、") : "都空着") + (props.thing.items.length < props.thing.slots ? "，空 " + (props.thing.slots - props.thing.items.length) + " 格" : "") + (note() ? "。" + note() : "");
+    const spoken = () => {
+      const { label, items, slots } = props.thing;
+      return joined(label, items.length ? tr("lesson.blocks.row", { names: listed(items.map((item) => item.name)) }) : tr("lesson.blocks.empty"), items.length < slots && many("lesson.blocks.left", slots - items.length), note());
+    };
     return (
       <View onLayout={(e) => width.set(e.bounds.size.width)} accessible={plays()} accessibilityLabel={plays() ? spoken() : undefined} testID={props.id} style={{ width: whole(), maxWidth: "100%", ...(props.thing.slotted ? { alignSelf: "center" } : {}), gap: t.gap.caption }}>
         <If when={!!props.thing.label}>
@@ -234,12 +238,12 @@ export function Touched(props: { id: string; item: Item; link: Link; size: numbe
     </View>
   );
   return (
-    <If when={live()} else={<View testID={props.id + "-" + item.id} accessible accessibilityLabel={item.name + words[look()]}>{block()}</View>}>
+    <If when={live()} else={<View testID={props.id + "-" + item.id} accessible accessibilityLabel={joined(item.name, spoken(look()))}>{block()}</View>}>
       <Tap
         inner
         raised="block"
         id={props.id + "-" + item.id}
-        label={item.name + words[look()]}
+        label={joined(item.name, spoken(look()))}
         selected={["picked", "marked", "lit"].includes(look())}
         disabled={locked()}
         onPress={() => link.press!(item.id)}

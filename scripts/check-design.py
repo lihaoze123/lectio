@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""检查两件事：动效只写在 motion.ts，控件只写在 src/ui/design。"""
+"""检查三件事：动效只写在 motion.ts，控件只写在 src/ui/design，界面文字只写在 locales。"""
 import re
 import sys
 from pathlib import Path
@@ -28,6 +28,16 @@ OWN = [
     (r"(?<![\w-])(?:hover|active):[a-z]", "用类名自定悬停或按下的样子"),
     (r"role=[\"{'\s]*(?:button|checkbox|switch|slider|tab|menuitem)\b", "用普通视图拼控件"),
 ]
+
+# 界面文字写在 locales/，按名字取。这些文件里的中文是样张内容、给作者看的提示，或认字用的规则。
+WORDS = ("src/ui/design", "playground/flow", "playground/compose", "playground/content")
+SAMPLES = {"outline.ts", "find.ts", "index.tsx", "check.ts", "fifo.tsx", "samples.tsx", "toolbar.tsx", "navigation.tsx", "theme.ts", "lines.ts"}
+
+
+def words(text):
+    bare = re.sub(r"/\*.*?\*/", lambda m: "\n" * m[0].count("\n"), text, flags=re.S)
+    bare = re.sub(r"(?m)(?<![:\"'])//.*$", "", bare).replace('"中文"', "")
+    return [bare.count("\n", 0, m.start()) + 1 for m in re.finditer(r"[\u4e00-\u9fff]+", bare)]
 
 
 def controls(text):
@@ -70,6 +80,11 @@ def main():
             for line, reason in controls(path.read_text(encoding="utf-8")):
                 failed = True
                 print(f"{path.relative_to(READER)}:{line}　{reason}，请改用 src/ui/design 里的控件，见 DESIGN.md“控件”", file=sys.stderr)
+        folder = str(path.relative_to(READER).parent)
+        if folder in WORDS and path.name not in SAMPLES and "generated" not in path.name:
+            for line in words(path.read_text(encoding="utf-8")):
+                failed = True
+                print(f"{path.relative_to(READER)}:{line}　写死了界面文字，请收进 locales/，用 src/ui/words.ts 取", file=sys.stderr)
         for line, reason in problems(path.name, path.read_text(encoding="utf-8")):
             failed = True
             print(f"{path.relative_to(READER)}:{line}　{reason}，请改用 src/ui/design/motion.ts", file=sys.stderr)
@@ -95,6 +110,8 @@ for bad in ['Haptics.impact("light")', 'import { Button, TextView } from "nsh/ba
     assert controls(bad), bad
 for good in ['import { TextView, type InputRef } from "nsh/base";', '<View role="image" />', "const hover = () => 1;"]:
     assert not controls(good), good
+
+assert words('label="检查"') == [1] and not words("// 检查\n/* 检查 */ x")
 
 if __name__ == "__main__":
     main()

@@ -3,6 +3,7 @@ import { Button, Tooltip } from "nsh/base";
 import { Icon, type Glyph } from "../icons";
 import { press, pressing, tipMotion } from "./motion";
 import { compact, hit, ink, isSmall, pilot, raise, reduced, ring, scaled, type Ink, type Shown, type Tint, t, tint } from "./theme";
+import { tr } from "../words";
 
 type Props = {
   id: string;
@@ -41,6 +42,9 @@ type Props = {
   show?: Shown;
   onPress: () => void;
 };
+
+// About how wide words are, in sizes of the type: a Chinese character is one, a letter little more than half.
+const ems = (text: string) => [...text].reduce((sum, c) => sum + (/[\u2e80-\uffef]/.test(c) ? 1 : 0.56), 0);
 
 // Pressing moves the face inside the hit area. Only the native button may commit.
 export function Action(props: Props) {
@@ -172,7 +176,7 @@ export function Action(props: Props) {
         class="flex-row items-center justify-center"
         style={{
           maxWidth: "100%",
-          minWidth: props.among ? Math.max(...props.among.map((x) => x.length)) * scaled(t.type.control.fontSize) + (props.icon ? t.component.icon.inline + t.component.button.gap : 0) : 0,
+          minWidth: props.among ? Math.max(...props.among.map(ems)) * scaled(t.type.control.fontSize) + (props.icon ? t.component.icon.inline + t.component.button.gap : 0) : 0,
           gap: t.component.button.gap,
           transform: [{ translateY: props.show || !pilot() ? (primary() ? travel() : 0) : sink }],
           ...(pilot() ? {} : { transitionProperty: "transform", transitionDuration: press(held()) }),
@@ -225,7 +229,7 @@ export function StepActions(props: {
         id={props.id + "-prev"}
         icon="back"
         iconOnly={props.tight}
-        label="上一步"
+        label={tr("lesson.previous")}
         size="large"
         variant={props.last ? "secondary" : "quiet"}
         disabled={props.first}
@@ -234,7 +238,7 @@ export function StepActions(props: {
       <Action
         id={props.id + "-next"}
         icon="next"
-        label="下一步"
+        label={tr("lesson.next")}
         variant="primary"
         disabled={props.last}
         onPress={props.next}

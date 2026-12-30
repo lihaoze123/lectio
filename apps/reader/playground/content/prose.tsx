@@ -6,6 +6,7 @@ import { ink, t, type, scaled } from "../../src/ui/design/theme";
 import { Panel } from "../flow/parts";
 import { SymbolIcon } from "../../src/ui/design/symbols";
 import { Plate } from "./plate";
+import { tr } from "../../src/ui/words";
 
 export type Picture = { light: ImageAsset; dark: ImageAsset; width: number; height: number; alt: string };
 
@@ -31,10 +32,10 @@ export function Figure(props: { id: string; picture: Picture; caption: string })
           <Note>{props.caption}</Note>
         </View>
         <If when={small()}>
-          <Action id={props.id + "-enlarge"} label="放大" accessibilityLabel="放大插图" onPress={() => open.set(true)} />
+          <Action id={props.id + "-enlarge"} label={tr("lesson.picture.enlarge")} accessibilityLabel={tr("lesson.picture.enlargeIt")} onPress={() => open.set(true)} />
         </If>
       </View>
-      <Panel open={open()} title="插图" close={() => open.set(false)}>
+      <Panel open={open()} title={tr("lesson.picture.title")} close={() => open.set(false)}>
         <Scroll
           horizontal
           testID={props.id + "-large"}
@@ -82,7 +83,7 @@ export function Example(props: { id: string; question: string; /** Markdown, lik
     <Plate id={props.id} framed selectable>
       <View style={{ gap: t.gap.intro }}>
         <View style={{ gap: t.gap.label }}>
-          <Text style={strong()}>例题</Text>
+          <Text style={strong()}>{tr("lesson.example")}</Text>
           <Paragraph prose markdown={props.question} color="title" />
         </View>
         {props.steps.map((step, i) => (
@@ -115,7 +116,7 @@ export function Pitfall(props: { id: string; markdown: string }) {
       <View style={{ gap: t.gap.label }}>
         <View class="flex-row items-center" style={{ gap: t.gap.inline }}>
           <SymbolIcon name="caution" />
-          <Text style={{ ...type().body, fontWeight: t.weight.medium, color: ink("title") }}>容易弄错</Text>
+          <Text style={{ ...type().body, fontWeight: t.weight.medium, color: ink("title") }}>{tr("lesson.pitfall")}</Text>
         </View>
         <Paragraph prose markdown={props.markdown} />
       </View>

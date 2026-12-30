@@ -4,6 +4,7 @@ import { ink, t, scaled } from "../../src/ui/design/theme";
 import { Bench, useTask } from "./kit";
 import { Piece, tall, type Box } from "../../src/ui/design/piece";
 import { type Verdict } from "../../src/ui/design/option";
+import { tr } from "../../src/ui/words";
 
 const steps = [
   "查页表，发现存在位为 0",
@@ -78,7 +79,7 @@ export function OrderBoard(props: {
         <Piece
           id={props.id + "-" + id}
           label={label}
-          place={"第 " + (order().indexOf(id) + 1) + " 步"}
+          place={tr("lesson.part.step", { n: order().indexOf(id) + 1 })}
           box={() => box(id)}
           width={width}
           held={() => held() === id}

@@ -5,8 +5,9 @@ import { Tap } from "../../src/ui/design/tap";
 import { depth, hit, ink, ring, t, tint, tool, scaled } from "../../src/ui/design/theme";
 import { Captioned } from "../content/prose";
 import { flight } from "./flight";
-import { Sign, words, type Look } from "./link";
+import { Sign, spoken, type Look } from "./link";
 import { register, type Shown, type Thing } from "./views";
+import { joined } from "../../src/ui/words";
 
 type Tick = { at: number; text: string };
 type Dot = { x: number; y: number; text: string; below?: boolean };
@@ -243,7 +244,7 @@ function Sheet(props: Shown<ChartThing>) {
         <If when={takes(own.s, own.i)}>
           <Tap
             id={props.id + "-" + part(own.s, own.i)}
-            label={name() + (now() === "covered" ? "" : "，" + thing().rows[own.i].cells[own.s + 1]) + words[now()]}
+            label={joined(name(), now() !== "covered" && String(thing().rows[own.i].cells[own.s + 1]), spoken(now()))}
             selected={["marked", "picked", "lit"].includes(now())}
             disabled={!live()}
             onPress={() => link.press!(part(own.s, own.i))}
