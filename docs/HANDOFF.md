@@ -55,10 +55,10 @@
       4. **文件和系统**　备份与恢复、导出、双击或拖入打开、讲义出错、开源许可。2026-12-30 用户定：手机只用来看，只能导出 `.lectio`，网页和 PDF 只在桌面有。NSH 的 `FileDialog.saveFile` 只在桌面能用，安卓由 `ext/lesson-native/src/place.rs` 自己打开系统的保存窗口，真机上存取都对。做完，用户试过导出。
       5. **安卓真机**　用 `scripts/package-android.sh reader` 打试用包，标识是 `dev.lectio.trial`。2026-12-30 在 V2602A（安卓 17）上经 adb 试过：带课程冷启动约 0.3 到 0.4 秒，导入《计算机网络》不到半秒，地图和讲义滑动各只有 1 帧慢，导出、备份、恢复、返回键都对。图标和启动底色在 `nsh.json`。启动底色跟系统的深浅，应用里选了相反外观的仍会闪一下。手感、震动、开着读屏走一遍、在文件管理器里亲手点开，**等用户试过**。
       6. **切换和更新**　要删的 2026-12-30 列给用户看过，同意全删。顺序：
-         - 默认入口换成新的，删旧界面、旧格式、旧命令和旧教材，改写文档。
-         - 作者的命令叫 `lectio`，用 `lectio build` 和 `lectio export`。
-         - Linux 安装包，见[打包](linux/README.md)。
-         - 接真的更新，要先有公开的 GitHub 仓库和签名密钥，做到时找用户。
+         - 默认入口换成新的，删旧界面、旧格式、旧命令和旧教材，改写文档。做完。
+         - 作者的命令叫 `lectio`，用 `lectio build` 和 `lectio export`。做完。
+         - Linux 安装包，见[打包](linux/README.md)。做完，**等用户试过**。
+         - 接真的更新，还没做，要先有公开的 GitHub 仓库和签名密钥，做到时找用户。
 
 ### 应用还缺什么
 
@@ -69,7 +69,7 @@
 | 首次启动 | 四步：语言、外观、文字大小、第一门课，每步都有默认值。点开 `.lectio` 启动的直接进那门课。不做教程翻页 |
 | 示例教材 | 随应用带一本，只有一节，约 3 分钟，是普通的 `.lectio`，能移除。用法在里面边做边学，题目不需要基础，不从《操作系统》里截。讲二分查找，见[讲义](../examples/halving/halving.mdx)。英文界面下要不要另备一份英文的还没定 |
 | 导入 | 同一本书的新版直接更新，进度保留。旧版先问。坏文件说清原因。版本号相同但内容不同的，按更新处理，免得作者忘了改版本号就导不进去。坏在哪一种由 `crates/book` 的 `trouble` 判断，只在打不开时才看 |
-| 从别处打开 | 拖进窗口就导入，一次几门也行，导完直接进那门课。双击靠 `nsh.json` 的 `fileTypes`，带文件启动和交给已开的窗口已用打好的 Linux 包试过；NSH 打的 deb 不带文件类型定义，系统仍把 `.lectio` 当成 zip，第 6 步打包时要补一份 shared-mime-info 的 XML。应用已经开着时交给开着的那个窗口（`singleInstance`），所以不会再有两个进程互相盖掉记录。安卓只按类型认文件，不认识 `.lectio`，打包时把 `application/octet-stream` 也写进 `fileTypes`，真机上用系统的打开请求试过。应用内导入始终保留 |
+| 从别处打开 | 拖进窗口就导入，一次几门也行，导完直接进那门课。双击靠 `nsh.json` 的 `fileTypes`，带文件启动和交给已开的窗口已用打好的 Linux 包试过；NSH 打的 deb 不带文件类型定义，由 `scripts/linux/pack.py` 补上，2026-12-30 在断网的 Ubuntu 24.04 环境里试过。应用已经开着时交给开着的那个窗口（`singleInstance`），所以不会再有两个进程互相盖掉记录。安卓只按类型认文件，不认识 `.lectio`，打包时把 `application/octet-stream` 也写进 `fileTypes`，真机上用系统的打开请求试过。应用内导入始终保留 |
 | 备份 | “备份学习记录”和“从备份恢复”，按课替换，不合并。`.lectio-backup` 是一份 JSON，写法见 `src/flow/backup.ts`，带格式号，内容不全或不认识的不收。安卓系统备份每个应用限 25 MB，只适合放记录 |
 | 讲义出错 | 留住最后的画面，可以重新开始或跳到下一个 |
 | 关于 | 版本、许可、反馈，反馈发到 GitHub `lihaoze123/lectio` 的 issue。发布前还差三样：这个仓库 2026-12-30 查时还访问不到，要先建好并公开。Lectio 自己用什么许可没定。许可页列五个主要项目，再往下是所有项目和许可全文，由 `scripts/build-licenses.py` 按依赖清单生成，换依赖后重跑 |
@@ -97,7 +97,7 @@
 | --- | --- |
 | `outline.ts`、`book.ts`、`find.ts` | 课程的样子，从 `.lectio` 变成它，查找。`memory.ts` 用 FSRS 安排复习。讲义和 `*.practice.mdx` 在 `examples/lessons/` |
 | `keep.ts` | 开机读回、变了就存。文件的读写在 `ext/lesson-native/src/keep.rs` |
-| `ext/lesson-native/src/export.rs` | 导出。网页和 PDF 由 `lectio` 单独运行做出来，先跑 `scripts/build-print.sh`，没跑过就不显示这两项。打包时 `target/print` 要放在程序旁边，叫 `print`，字体放进 `print/fonts`：Geist、Geist Mono 和思源黑体 SC，后者只留常规、粗体和两万多个常用汉字约 15 MB，还没做 |
+| `ext/lesson-native/src/export.rs` | 导出。网页和 PDF 由 `lectio` 单独运行做出来，先跑 `scripts/build-print.sh`，没跑过就不显示这两项。打包时整个 `target/print` 放在程序旁边，叫 `print`，里面有裁到两万多个常用汉字的字体，约 14 MB |
 | `backup.tsx`、`place.ts` | 备份与恢复，和存到读者选的位置 |
 | `host.ts`、`files.ts` | 应用和样张不一样的部分：课程从哪来、能不能备份和更新。没给的就不显示。样张的一份在 `playground/flow/stand.tsx`，课程在 `samples.ts` |
 | `app.tsx` | 整个窗口 |

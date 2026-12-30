@@ -127,6 +127,10 @@ def main():
         add(p["name"], license, found)
     fonts = ROOT / "apps/reader/src/ui/design/fonts/OFL.txt"
     add("Geist, Geist Mono", "OFL-1.1", [clean(fonts.read_text())])
+    # 桌面版导出 PDF 用，见 flake.nix 的 print-fonts。
+    adobe = "Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'\n\n"
+    text = fonts.read_text()
+    add("Noto Sans CJK SC", "OFL-1.1", [clean(adobe + text[text.index("This Font Software is licensed"):])])
     preact = ROOT / "packages/compiler/node_modules/preact/LICENSE"
     add("preact", "MIT", [clean(preact.read_text())])
     if lacking:

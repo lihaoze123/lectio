@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 在项目的 nix develop 内运行。只发布固定入口的 NSH Linux 应用目录。
+# 在项目的 nix develop 内运行。打出 Linux 的 .deb 和 .tar.gz，先跑 scripts/build-print.sh。
 set -euo pipefail
 
 die() { printf '%s\n' "$*" >&2; exit 1; }
@@ -10,26 +10,24 @@ if [[ ${1:-} == --fetch-deps ]]; then
     cargo_options=()
     export CARGO_NET_OFFLINE=false
 fi
-[[ $# -ge 2 ]] || die '用法：scripts/linux/package-reader.sh [--fetch-deps] Ubuntu测试根目录 输出目录 [随附教材.lectio …]'
+[[ $# == 2 ]] || die '用法：scripts/linux/package-reader.sh [--fetch-deps] Ubuntu测试根目录 输出目录'
 [[ $(uname -sm) == 'Linux x86_64' ]] || die '目前只打包 Linux x86_64。'
 [[ $(nsh --version) == 'nsh 0.11.0 '* ]] || die '请先进入本项目的 nix develop。'
 
 repo=$(cd "$(dirname "$0")/../.." && pwd -P)
 libs=$(realpath -e -- "$1/usr/lib/x86_64-linux-gnu")
 dest=$(realpath -m -- "$2")
-shift 2
-books=()
-for file in "$@"; do
-    [[ -f "$file" && ! -L "$file" && "$file" == *.lectio ]] || die '请携带本机的 .lectio 普通文件。'
-    books+=("$(realpath -e -- "$file")")
-done
-archive=Lectio-linux-x86_64.tar.gz
-for name in "$archive" "$archive.sha256"; do
-    [[ ! -e "$dest/$name" && ! -L "$dest/$name" ]] || die "请使用新输出目录，已存在 $name。"
+print="$repo/target/print"
+[[ -x "$print/lectio" && -s "$print/page.html" && -d "$print/fonts" ]] || die '请先运行 scripts/build-print.sh。'
+version=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' "$repo/apps/reader/nsh.json")
+# 更新时按这个名字找。
+package="Lectio-$version-linux-x86_64"
+for file in "$package".{tar.gz,deb} SHA256SUMS; do
+    [[ ! -e "$dest/$file" && ! -L "$dest/$file" ]] || die "请使用新输出目录，已存在 $file。"
 done
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
-mkdir -p "$work"/{src,abi,home}
+mkdir -p "$work"/{src,abi,home,out}
 tar -C "$repo" --exclude=target --exclude=.nsh --exclude=node_modules --exclude=dist \
     -cf - Cargo.toml Cargo.lock crates apps/reader | tar -C "$work/src" -xf -
 # 从兼容基准取得开发链接名。混用本机 Graphene 会把新版本 libm 引回链接过程。
@@ -59,13 +57,13 @@ printf -v encoded '%s\037' "${flags[@]}"
 export CARGO_ENCODED_RUSTFLAGS="${encoded%$'\037'}"
 cd "$work/src/apps/reader"
 # NSH 为 runner 建立独立工作区，先检查原生模块本身的锁文件。
-cargo metadata --manifest-path ext/reader-native/Cargo.toml --locked --format-version 1 \
+cargo metadata --manifest-path ext/lesson-native/Cargo.toml --locked --format-version 1 \
     --filter-platform x86_64-unknown-linux-gnu "${cargo_options[@]}" > /dev/null
 cp nsh.lock "$work/nsh.lock"
 # NSH package 即使遇到类型错误也可能继续打包。
 nsh check App.tsx "${cargo_options[@]}"
 cmp -s nsh.lock "$work/nsh.lock" || die 'NSH 锁文件已过期，请先检查并更新依赖。'
-nsh package App.tsx --target linux "${cargo_options[@]}" -o "$work/stage"
+nsh package App.tsx --target linux --format deb "${cargo_options[@]}" -o "$work/stage"
 
 app="$work/stage/Lectio"
 bin="$app/Lectio"
@@ -83,20 +81,16 @@ printf '所需 glibc 最高符号版本 %s\n' "$max"
 install -Dm644 "$(dirname "$(command -v nsh)")/../share/licenses/nsh/LICENSE-APACHE" "$app/licenses/NSH-APACHE.txt"
 install -Dm644 src/ui/design/fonts/OFL.txt "$app/licenses/Geist-OFL.txt"
 install -m644 "$repo/docs/linux/RUN.md" "$app/README.md"
-members=(Lectio/{Lectio,nsh,licenses,README.md})
-if (( ${#books[@]} )); then
-    mkdir "$app/Books"
-    for file in "${books[@]}"; do
-        install --mode=644 -- "$file" "$app/Books/${file##*/}.incoming"
-        [[ ! -e "$app/Books/${file##*/}" ]] || die '请为同名的讲义包改名。'
-        mv -- "$app/Books/${file##*/}.incoming" "$app/Books/${file##*/}"
-    done
-    members+=(Lectio/Books)
-fi
-cd "$work/stage"
-tar --sort=name --owner=0 --group=0 --numeric-owner --mtime=@0 -cf - \
-    "${members[@]}" | gzip -n > "$archive"
-sha256sum "$archive" > "$archive.sha256"
+install -m644 "$repo/docs/licenses/"*.txt "$app/licenses/"
+cp -r --no-preserve=mode -- "$print" "$app/print"
+{
+    echo "Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'"
+    sed -n '/^This Font Software is licensed/,$p' src/ui/design/fonts/OFL.txt
+} > "$app/licenses/Noto-Sans-CJK-OFL.txt"
+chmod 755 "$app/print/lectio"
+python3 "$repo/scripts/linux/pack.py" "$work/stage" "$app" "$work/out/$package" "$repo/apps/reader/nsh.json"
+cd "$work/out"
+sha256sum "$package".{tar.gz,deb} > SHA256SUMS
 mkdir -p "$dest"
-cp --update=none-fail -- "$archive" "$archive.sha256" "$dest/"
-printf '%s/%s\n' "$dest" "$archive"
+cp --update=none-fail -- "$package".{tar.gz,deb} SHA256SUMS "$dest/"
+ls -l "$dest"
