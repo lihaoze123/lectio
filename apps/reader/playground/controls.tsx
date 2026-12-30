@@ -159,7 +159,7 @@ export function Controls() {
           <One title="菜单" name="Menu" says="几个不常用的动作。">
             <Menu
               minWidth={t.space[48] * 3}
-              groups={[[{ id: "control-export", title: "导出网页", run: () => {} }], [{ id: "control-remove", title: "移除这本书", run: () => ask.set(true) }]]}
+              groups={[[{ id: "control-export", title: "导出网页", run: () => {} }], [{ id: "control-remove", title: "移除这门课", run: () => ask.set(true) }]]}
               trigger={<Opener id="control-menu" label="更多" />}
             />
           </One>
@@ -167,7 +167,7 @@ export function Controls() {
             <Opener id="control-panel" label="目录" onPress={() => panel.set(true)} />
           </One>
           <One title="空状态" name="Empty" says="空位是该放在这里的东西的形状。中间一格放着能做的那件事，和下面的按钮一样。">
-            <Empty of="book" icon="add" title="还没有教材" says="导入一本 .lectio 教材就可以开始学。" way={{ id: "control-empty", label: "导入教材", run: () => {} }} />
+            <Empty of="book" icon="add" title="还没有课程" says="导入 .lectio 课程文件就可以开始学。" way={{ id: "control-empty", label: "导入课程", run: () => {} }} />
           </One>
           <One title="确认" name="Ask" says="不能恢复的事，先问一句。">
             <Opener id="control-ask" label="移除" onPress={() => ask.set(true)} />

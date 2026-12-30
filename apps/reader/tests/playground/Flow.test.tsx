@@ -942,7 +942,7 @@ test("导入和导出要等时说在等，能取消，出错时说原因和下�
   await app.press("files-2");
   await app.scroll("shelf", -400);
   await app.press("import");
-  await app.waitFor("这本教材打不开");
+  await app.waitFor("这门课程打不开");
   await app.press("ask-yes");
   await app.waitUntil(() => !app.shows("ask-yes"));
   await app.press("more-os");
@@ -956,7 +956,7 @@ test("导入和导出要等时说在等，能取消，出错时说原因和下�
   await app.press("import");
   await app.waitUntil(() => app.texts("import").join("") === "正在导入");
   await app.waitFor("open-structures");
-  expect(app.texts("import")).toEqual(["导入教材"]);
+  expect(app.texts("import")).toEqual(["导入课程"]);
   await app.press("more-os");
   await app.press("export-pdf");
   await app.waitFor("正在导出《操作系统》");

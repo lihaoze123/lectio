@@ -1,11 +1,11 @@
-# 学习流程：地图、练习、做题、书架、查找、设置。一句话写完整，不拿几段拼。
+# 学习流程：地图、练习、做题、课程、查找、设置。一句话写完整，不拿几段拼。
 # 带 one 和 other 的按数量选一句，中文两句一样。
 _version: 2
 flow:
   tab:
     learn: { zh: "学习", en: "Learn" }
     practice: { zh: "练习", en: "Practice" }
-    shelf: { zh: "书架", en: "Library" }
+    shelf: { zh: "课程", en: "Courses" }
     own: { zh: "我的", en: "You" }
     expand: { zh: "展开导航", en: "Show navigation" }
   chapter: { zh: "第 %{n} 章 %{title}", en: "Chapter %{n}: %{title}" }
@@ -31,7 +31,7 @@ flow:
       one: { zh: "%{n} 题不会", en: "%{n} to redo" }
       other: { zh: "%{n} 题不会", en: "%{n} to redo" }
   map:
-    unwritten: { zh: "样张里还没写这一个，先看看它在书里的位置。", en: "The sample has no lesson for this yet. This is its place in the book." }
+    unwritten: { zh: "样张里还没写这一个，先看看它在课程里的位置。", en: "The sample has no lesson for this yet. This is its place in the course." }
     reread: { zh: "看过了，再做一题试试。", en: "You’ve reviewed this. Try another question." }
     owed:
       one: { zh: "还有 %{n} 题不会。", en: "%{n} question left to learn." }
@@ -53,11 +53,11 @@ flow:
     open: { zh: "打开目录", en: "open contents" }
     onward: { zh: "继续：%{title}", en: "Continue: %{title}" }
     begin: { zh: "开始：%{title}", en: "Start: %{title}" }
-    through: { zh: "这本书学完了，去练习", en: "Book finished. Go practice" }
+    through: { zh: "这门课学完了，去练习", en: "Course finished. Go practice" }
     empty: { zh: "样张没写这本的讲义", en: "No lessons in this sample" }
-    book: { zh: "当前教材，%{title}，点按更换", en: "Current book, %{title}, press to change" }
+    book: { zh: "当前课程，%{title}，点按更换", en: "Current course, %{title}, press to change" }
     search: { zh: "查找知识点", en: "Search topics" }
-    change: { zh: "换一本书", en: "Change book" }
+    change: { zh: "换一门课", en: "Change course" }
     recall: { zh: "回到正在学的地方", en: "Back to where you are" }
     next: { zh: "下一章", en: "Next chapter" }
   point:
@@ -168,14 +168,14 @@ flow:
     range: { zh: "%{from} 到 %{to}", en: "%{from} to %{to}" }
   shelf:
     unread: { zh: "还没开始", en: "Not started" }
-    bring: { zh: "导入教材", en: "Import a book" }
+    bring: { zh: "导入课程", en: "Import a course" }
     busy: { zh: "正在导入", en: "Importing" }
     more: { zh: "《%{title}》的更多操作", en: "More for “%{title}”" }
-    empty: { zh: "还没有教材", en: "No books yet" }
-    how: { zh: "导入一本 .lectio 教材就可以开始学。", en: "Import a .lectio book to start learning." }
-    noMore: { zh: "没有更多教材了", en: "No more books" }
-    noMoreWhy: { zh: "正式的应用会打开系统的选文件窗口。样张只备了三本书，都在书架上了。", en: "The real app opens the system file picker. The sample has three books, and all are here." }
-    broken: { zh: "这本教材打不开", en: "This book can’t be opened" }
+    empty: { zh: "还没有课程", en: "No courses yet" }
+    how: { zh: "导入 .lectio 课程文件就可以开始学。", en: "Import a .lectio course file to start learning." }
+    noMore: { zh: "没有更多课程了", en: "No more courses" }
+    noMoreWhy: { zh: "正式的应用会打开系统的选文件窗口。样张备的课程都在这里了。", en: "The real app opens the system file picker. All the courses of the sample are here." }
+    broken: { zh: "这门课程打不开", en: "This course can’t be opened" }
     brokenWhy: { zh: "文件不完整，可能没有下载完。请重新下载，或请作者再发一次。", en: "The file is incomplete. The download may have stopped early. Download it again, or ask the author for a new copy." }
     another: { zh: "换一个文件", en: "Choose another file" }
     exported: { zh: "导出《%{title}》", en: "Export “%{title}”" }
@@ -186,7 +186,7 @@ flow:
     exportFailedWhy: { zh: "存放的位置空间不够。腾出一些空间，或换个位置再试。", en: "There isn’t enough space there. Free some up, or choose another place." }
     elsewhere: { zh: "换个位置", en: "Choose another place" }
     exporting: { zh: "正在导出《%{title}》", en: "Exporting “%{title}”" }
-    exportingWhy: { zh: "书越大，等得越久。", en: "Larger books take longer." }
+    exportingWhy: { zh: "课程越大，等得越久。", en: "Larger courses take longer." }
     toLectio: { zh: "导出 .lectio", en: "Export .lectio" }
     toPage: { zh: "导出网页", en: "Export web page" }
     toPdf: { zh: "导出 PDF", en: "Export PDF" }
@@ -194,9 +194,9 @@ flow:
     clearAsk: { zh: "清除《%{title}》的学习记录？", en: "Clear progress in “%{title}”?" }
     clearWhy: { zh: "进度、做题和复习记录都会清空，不能恢复。", en: "Your progress, answers and reviews will be deleted. This can’t be undone." }
     clearDo: { zh: "清除记录", en: "Clear progress" }
-    remove: { zh: "移除这本书", en: "Remove book" }
+    remove: { zh: "移除这门课", en: "Remove course" }
     removeAsk: { zh: "移除《%{title}》？", en: "Remove “%{title}”?" }
-    removeKept: { zh: "学习记录会留着，再导入就能继续学。", en: "Your progress is kept. Import the book again to continue." }
+    removeKept: { zh: "学习记录会留着，再导入就能继续学。", en: "Your progress is kept. Import the course again to continue." }
     removePlain: { zh: "以后想学，可以再导入。", en: "You can import it again later." }
     removeDo: { zh: "移除", en: "Remove" }
     removeAlso: { zh: "同时清除学习记录", en: "Also clear progress" }
