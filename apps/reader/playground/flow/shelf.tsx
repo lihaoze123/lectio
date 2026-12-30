@@ -13,6 +13,7 @@ import type { Book } from "./outline";
 import { covered } from "./dock";
 import { Caption, Column, Panel, Title, nav, panelPad, tail, top, wide } from "./parts";
 import { Settings } from "./settings";
+import { importer, type Importer } from "./bring";
 import { joined, tr } from "../../src/ui/words";
 
 // A book without a picture keeps one color for good.
@@ -55,9 +56,9 @@ export function Cover(props: { book: Book; small?: boolean }) {
 }
 
 // One book, drawn the same on the shelf and where another one is picked.
-function BookButton(props: { flow: Flow; book: Book; id: string; small?: boolean; onPress: () => void }) {
+function BookButton(props: { flow: Flow; book: Book; id: string; small?: boolean; news?: string; onPress: () => void }) {
   const { flow, book } = props;
-  const note = () => flow.place(book) ?? tr("flow.shelf.unread");
+  const note = () => props.news ?? flow.place(book) ?? tr("flow.shelf.unread");
   const now = () => flow.book() === book;
   return (
     <Tap
@@ -81,15 +82,18 @@ function BookButton(props: { flow: Flow; book: Book; id: string; small?: boolean
             <Text style={{ ...t.type.nav, color: ink("onSelected") }}>{tr("flow.current")}</Text>
           </If>
         </View>
-        <Caption>{note()}</Caption>
+        <Text style={{ ...t.type.nav, color: ink(props.news ? "onSelected" : "secondary") }}>{note()}</Text>
       </View>
     </Tap>
   );
 }
 
 // Another book, or a new one, without leaving the map.
-export function PickBook(props: { flow: Flow; busy: boolean; bring: () => void; close: () => void }) {
+export function PickBook(props: { flow: Flow; from: Importer; close: () => void }) {
   const { flow } = props;
+  const { bring, busy, newsOf, hush } = props.from;
+  // Told once. The next time the list is opened, it is a list again.
+  cleanup(hush);
   return (
     <View style={{ padding: t.space[8], gap: t.space[4] }}>
       <Each of={flow.shelf()} key={(b) => b.id}>
@@ -99,6 +103,7 @@ export function PickBook(props: { flow: Flow; busy: boolean; bring: () => void; 
             id="book"
             flow={flow}
             book={b()}
+            news={newsOf(b())}
             onPress={() => {
               const to = b();
               props.close();
@@ -109,9 +114,9 @@ export function PickBook(props: { flow: Flow; busy: boolean; bring: () => void; 
       </Each>
       <Tap
         id="import"
-        label={tr(props.busy ? "flow.shelf.busy" : "flow.shelf.bring")}
-        disabled={props.busy}
-        onPress={props.bring}
+        label={tr(busy() ? "flow.shelf.busy" : "flow.shelf.bring")}
+        disabled={busy()}
+        onPress={bring}
         corner={t.radius.panel}
         class="flex-row items-center"
         style={{
@@ -125,13 +130,13 @@ export function PickBook(props: { flow: Flow; busy: boolean; bring: () => void; 
         <View class="items-center" style={{ width: t.space[48] }}>
           <SymbolIcon name="add" />
         </View>
-        <Text style={{ ...tool.content, color: ink(props.busy ? "secondary" : "title") }}>{tr(props.busy ? "flow.shelf.busy" : "flow.shelf.bring")}</Text>
+        <Text style={{ ...tool.content, color: ink(busy() ? "secondary" : "title") }}>{tr(busy() ? "flow.shelf.busy" : "flow.shelf.bring")}</Text>
       </Tap>
     </View>
   );
 }
 
-function BookLine(props: { flow: Flow; book: Book; fresh: boolean; more: () => void; deeds: Item[][] }) {
+function BookLine(props: { flow: Flow; book: Book; fresh: boolean; news?: string; more: () => void; deeds: Item[][] }) {
   const { flow, book } = props;
   const shown = createAnimatedValue(props.fresh && !reduced() ? 0 : 1);
   if (props.fresh && !reduced()) void shown.timing(1, reveal(true));
@@ -140,7 +145,7 @@ function BookLine(props: { flow: Flow; book: Book; fresh: boolean; more: () => v
   );
   return (
     <View testID={"line-" + book.id} style={{ opacity: shown }}>
-      <BookButton id="open" flow={flow} book={book} onPress={() => flow.switchTo(book)} />
+      <BookButton id="open" flow={flow} book={book} news={props.news} onPress={() => flow.switchTo(book)} />
       <View class="absolute top-0 bottom-0 justify-center" style={{ right: pad(), pointerEvents: "box-none" }}>
         <If when={wide()} else={dots(props.more)}>
           <Menu align="end" minWidth={t.space[48] * 4} trigger={dots(() => {})} groups={props.deeds} />
@@ -151,35 +156,6 @@ function BookLine(props: { flow: Flow; book: Book; fresh: boolean; more: () => v
 }
 
 const slow = 2500;
-// Every place that brings a book in says the same while it waits, and when it fails.
-// `then` is for where the reader asked for a book to learn from, not for one more on the shelf.
-export function importer(flow: Flow, then?: (book: Book) => void) {
-  const question = signal<Question | undefined>(undefined);
-  const open = signal(false);
-  const fresh = signal<Book | undefined>(undefined);
-  const wait = waiting();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  cleanup(() => clearTimeout(timer));
-  const say = (q: Question) => {
-    question.set(q);
-    open.set(true);
-  };
-  function take() {
-    fresh.set(flow.bring());
-    if (!fresh()) return say({ title: tr("flow.shelf.noMore"), body: tr("flow.shelf.noMoreWhy") });
-    then?.(fresh()!);
-  }
-  function bring() {
-    if (wait.on()) return;
-    if (flow.files() === "bad")
-      return say({ title: tr("flow.shelf.broken"), body: tr("flow.shelf.brokenWhy"), act: tr("flow.shelf.another"), run: () => {} });
-    if (flow.files() === "fine") return take();
-    wait.start();
-    timer = setTimeout(() => wait.done(take), slow);
-  }
-  return { fresh, bring, busy: wait.told, Notice: () => <Ask open={open()} question={question()} close={() => open.set(false)} /> };
-}
-
 const NoBook = (props: { id: string; busy: boolean; bring: () => void }) => (
   <Empty
     id="no-books"
@@ -212,7 +188,7 @@ export function ShelfTab(props: { flow: Flow; exit?: () => void; anew?: () => vo
   const listed = signal(false);
   const asking = signal(false);
   const question = signal<Question | undefined>(undefined);
-  const { fresh, bring, busy, Notice } = importer(flow);
+  const { fresh, bring, busy, newsOf, Notice } = importer(flow);
   const ask = (q: Question) => {
     listed.set(false);
     question.set(q);
@@ -295,6 +271,7 @@ export function ShelfTab(props: { flow: Flow; exit?: () => void; anew?: () => vo
                       flow={flow}
                       book={b()}
                       fresh={b() === fresh()}
+                      news={newsOf(b())}
                       deeds={deeds(b())}
                       more={() => {
                         chosen.set(b());

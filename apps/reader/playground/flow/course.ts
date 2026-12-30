@@ -125,6 +125,7 @@ export function createFlow(start: "midway" | "empty" | "first" = "midway", clock
   const eras = signal<Record<string, number>>({});
   const progress = signal<Record<string, Progress>>(start === "midway" ? { [books[0].id]: midway(dayOf(clock())) } : {});
   const route = signal<Route>({ page: start === "first" ? "welcome" : "learn" });
+  const editions = signal<Record<string, number>>({});
   // How the next file behaves. The specimen has no files, so nothing would ever be slow or fail.
   const files = signal<"fine" | "slow" | "bad">("fine");
   // What was last looked for. It is there again on the way back from a lesson.
@@ -575,17 +576,20 @@ export function createFlow(start: "midway" | "empty" | "first" = "midway", clock
         route.set({ page: "learn" });
       });
     },
-    // The specimen reads no file: it brings the first book that is not there.
-    bring: (): Book | undefined => {
-      const index = books.findIndex((_, i) => !shelf().includes(i));
-      if (index < 0) return undefined;
+    missing: () => books.filter((_, i) => !shelf().includes(i)),
+    edition: (b: Book) => editions()[b.id] ?? 1,
+    // A new book, or another edition of one that is there. The record is not touched.
+    bring: (b: Book, edition: number) => {
+      const index = books.indexOf(b);
       batch(() => {
+        editions.set({ ...editions(), [b.id]: edition });
         const first = !shelf().length;
         // The one being read keeps the top.
-        shelf.set([...shelf().slice(0, 1), index, ...shelf().slice(1)]);
+        const [top, ...rest] = shelf();
+        if (first) shelf.set([index]);
+        else if (top !== index) shelf.set([top, index, ...rest.filter((i) => i !== index)]);
         if (first) take(index);
       });
-      return books[index];
     },
     // The record stays, so a book that comes back goes on where it was.
     remove: (b: Book) => {

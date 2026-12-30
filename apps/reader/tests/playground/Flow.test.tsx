@@ -745,7 +745,8 @@ test("示例学完而手上没有别的书，主按钮是导入，导入后就�
   f.know();
   f.know();
   expect(f.wantsBook()).toBe(true);
-  f.switchTo(f.bring()!);
+  f.bring(books[0], 1);
+  f.switchTo(books[0]);
   expect([f.book(), f.wantsBook()]).toEqual([books[0], false]);
   // A book like any other.
   f.remove(starter);
@@ -769,10 +770,18 @@ test("书架记得每本书学到哪，最近打开的在前，清除和移除�
   f.remove(binary);
   expect(f.book()).toBe(os);
   expect(ids()).toEqual([os.id]);
-  expect(f.bring()).toBe(binary);
+  f.bring(binary, 1);
+  expect(ids()).toEqual([os.id, binary.id]);
   expect(f.place(binary)).toBe("1.1 位权");
 });
 
+// What the window of the system would do.
+async function pick(app: App, file: string, from = "import") {
+  await app.press(from);
+  await app.waitFor("file-" + file);
+  await app.press("file-" + file);
+  await app.waitUntil(() => !app.shows("file-" + file));
+}
 for (const [name, size] of [
   ["手机", phone],
   ["桌面", desktop],
@@ -784,7 +793,7 @@ for (const [name, size] of [
     expect(app.accessibility("open-os")?.name).toBe("操作系统，正在学，3.4 页面置换");
     expect(app.accessibility("open-binary")?.name).toBe("二进制入门，还没开始");
     // Another book comes in. The one being read keeps the top.
-    await app.press("import");
+    await pick(app, "structures");
     await app.waitFor("open-structures");
     const y = (id: string) => app.layout("open-" + id)!.y;
     expect(y("os") < y("structures") && y("structures") < y("binary")).toBe(true);
@@ -813,10 +822,10 @@ for (const [name, size] of [
     await app.press("tab-practice");
     await app.waitFor("no-books");
     await app.press("tab-learn");
-    await app.press("import-first");
+    await pick(app, "os", "import-first");
     await app.waitFor("step-why");
     await app.press("book-name");
-    await app.press("import");
+    await pick(app, "binary");
     await app.waitFor("book-binary");
     await app.press(size === phone ? "panel-close" : "book-name");
     await app.waitUntil(() => !app.shows("book-binary"));
@@ -860,7 +869,7 @@ test("移除时可以一起清除记录，没学过的书没有记录可清", as
     }
     await app.press("ask-yes");
     await app.waitUntil(() => !app.shows("open-os") && !app.shows("ask-yes"));
-    await app.press("import");
+    await pick(app, "os");
     await app.waitFor("open-os");
   };
   await app.press("more-os");
@@ -1001,10 +1010,6 @@ test("导入和导出要等时说在等，能取消，出错时说原因和下�
   await app.scroll("shelf", 400);
   await app.press("files-2");
   await app.scroll("shelf", -400);
-  await app.press("import");
-  await app.waitFor("这门课程打不开");
-  await app.press("ask-yes");
-  await app.waitUntil(() => !app.shows("ask-yes"));
   await app.press("more-os");
   await app.press("export-pdf");
   await app.waitFor("没能导出《操作系统》");
@@ -1013,7 +1018,7 @@ test("导入和导出要等时说在等，能取消，出错时说原因和下�
   await app.scroll("shelf", 400);
   await app.press("files-1");
   await app.scroll("shelf", -400);
-  await app.press("import");
+  await pick(app, "structures");
   await app.waitUntil(() => app.texts("import").join("") === "正在导入");
   await app.waitFor("open-structures");
   expect(app.texts("import")).toEqual(["导入课程"]);
@@ -1024,6 +1029,56 @@ test("导入和导出要等时说在等，能取消，出错时说原因和下�
   await app.waitUntil(() => !app.shows("ask-no"));
   await app.wait(2700);
   expect(app.shows("ask-no")).toBe(false);
+});
+test("导入同一门课：新版直接换，同一版说不用，旧版先问，记录都留着", async () => {
+  const app = await held(390, 844);
+  await app.press("tab-shelf");
+  const line = () => app.accessibility("open-os")?.name;
+  await pick(app, "same");
+  await app.waitUntil(() => !!line()?.includes("已经是这一版"));
+  await pick(app, "newer");
+  await app.waitUntil(() => !!line()?.includes("已更新到 1.2.0"));
+  await pick(app, "older");
+  await app.waitFor("把《操作系统》换成旧版？");
+  expect(app.texts("ask").join("")).toContain("现在用的是 1.2.0，这个文件是 1.1.0");
+  await app.press("ask-no");
+  await app.waitUntil(() => !app.shows("ask-no"));
+  expect(line()).toBe("操作系统，正在学，3.4 页面置换");
+  await pick(app, "older");
+  await app.press("ask-yes");
+  await app.waitUntil(() => !!line()?.includes("已换回 1.1.0"));
+  // Told once.
+  await app.press("tab-learn");
+  await app.press("tab-shelf");
+  await app.waitFor("shelf");
+  expect(line()).toBe("操作系统，正在学，3.4 页面置换");
+  // From the map the list comes back with the answer.
+  await app.press("tab-learn");
+  await app.press("book-name");
+  await pick(app, "newer");
+  await app.waitUntil(() => !!app.accessibility("book-os")?.name?.includes("已更新到 1.2.0"));
+});
+test("文件不能用时说清原因，能换文件的直接再选", async () => {
+  const app = await held(390, 844);
+  await app.press("tab-shelf");
+  for (const [file, title, again] of [
+    ["broken", "这门课程打不开", true],
+    ["alien", "这不是课程文件", true],
+    ["ahead", "需要更新 Lectio", false],
+    ["behind", "这个文件太旧了", false],
+    ["full", "设备空间不够", true],
+  ] as const) {
+    await pick(app, file);
+    await app.waitFor(title);
+    expect(app.shows("ask-yes")).toBe(again);
+    await app.press(again ? "ask-yes" : "ask-no");
+    await app.waitUntil(() => !app.shows("ask-no"));
+    if (!again) continue;
+    await app.waitFor("file-" + file);
+    await app.press("panel-close");
+    await app.waitUntil(() => !app.shows("file-" + file));
+  }
+  expect(app.shows("open-structures")).toBe(false);
 });
 test("系统的返回键和左上角的返回一样，在地图上才离开", async () => {
   const app = await open("../../playground/Handheld.tsx", { locale: "zh-CN", width: 390, height: 844, platform: "android", reducedMotion: true });

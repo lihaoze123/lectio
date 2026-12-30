@@ -10,7 +10,8 @@ import { IconTap, Tap, side, type Touch } from "../../src/ui/design/tap";
 import { sentence } from "../../src/ui/design/type";
 import { covered } from "./dock";
 import { Caption, Column, Panel, beside, inset, lift, nav, panelPad, wide } from "./parts";
-import { PickBook, importer } from "./shelf";
+import { importer } from "./bring";
+import { PickBook } from "./shelf";
 import type { Flow } from "./course";
 import { isPoint, written, type Section, type Step } from "./outline";
 import { joined, many, tr } from "../../src/ui/words";
@@ -346,7 +347,8 @@ export function onto(flow: Flow, busy = false) {
 export function LearnMap(props: { flow: Flow; scroll: (y: number) => void; onward: () => void; busy: boolean }) {
   const { flow } = props;
   const books = signal(false);
-  const { bring, busy, Notice } = importer(flow);
+  // The list comes back with what was brought, wherever the file was picked.
+  const from = importer(flow, () => books.set(true));
   const current = () => flow.next();
   const name = (
     <Tap
@@ -391,7 +393,7 @@ export function LearnMap(props: { flow: Flow; scroll: (y: number) => void; onwar
               trigger={name}
             >
               <Scroll style={{ maxHeight: windowSize().height * 0.6 }}>
-                <PickBook flow={flow} busy={busy()} bring={bring} close={() => books.set(false)} />
+                <PickBook flow={flow} from={from} close={() => books.set(false)} />
               </Scroll>
             </Bubble>
           </If>
@@ -450,11 +452,11 @@ export function LearnMap(props: { flow: Flow; scroll: (y: number) => void; onwar
       <Panel open={books() && !wide()} title={tr("flow.map.change")} close={() => books.set(false)}>
         <Scroll style={{ flexShrink: 1 }}>
           <View style={{ paddingHorizontal: t.space[8], paddingBottom: t.space[16] }}>
-            <PickBook flow={flow} busy={busy()} bring={bring} close={() => books.set(false)} />
+            <PickBook flow={flow} from={from} close={() => books.set(false)} />
           </View>
         </Scroll>
       </Panel>
-      <Notice />
+      <from.Notice />
     </View>
   );
 }

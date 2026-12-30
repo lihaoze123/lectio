@@ -55,6 +55,8 @@ test("书都移除后，每一页都说清楚，按空位里的那一块和按�
   await app.press("tab-learn");
   await app.waitFor("import-first");
   await app.press("import-first-place");
+  await app.waitFor("file-os");
+  await app.press("file-os");
   await app.waitFor("path");
 });
 

@@ -188,11 +188,6 @@ flow:
     more: { zh: "《%{title}》的更多操作", en: "More for “%{title}”" }
     empty: { zh: "还没有课程", en: "No courses yet" }
     how: { zh: "导入 .lectio 课程文件就可以开始学。", en: "Import a .lectio course file to start learning." }
-    noMore: { zh: "没有更多课程了", en: "No more courses" }
-    noMoreWhy: { zh: "正式的应用会打开系统的选文件窗口。样张备的课程都在这里了。", en: "The real app opens the system file picker. All the courses of the sample are here." }
-    broken: { zh: "这门课程打不开", en: "This course can’t be opened" }
-    brokenWhy: { zh: "文件不完整，可能没有下载完。请重新下载，或请作者再发一次。", en: "The file is incomplete. The download may have stopped early. Download it again, or ask the author for a new copy." }
-    another: { zh: "换一个文件", en: "Choose another file" }
     exported: { zh: "导出《%{title}》", en: "Export “%{title}”" }
     exportedLectio: { zh: "正式的应用会让你选存到哪里，然后写出一个 .lectio 文件。样张不写文件。", en: "The real app asks where to save, then writes a .lectio file. The sample writes nothing." }
     exportedPage: { zh: "正式的应用会让你选存到哪里，然后写出一个网页文件。样张不写文件。", en: "The real app asks where to save, then writes a web page. The sample writes nothing." }
@@ -215,6 +210,34 @@ flow:
     removePlain: { zh: "以后想学，可以再导入。", en: "You can import it again later." }
     removeDo: { zh: "移除", en: "Remove" }
     removeAlso: { zh: "同时清除学习记录", en: "Also clear progress" }
+  bring:
+    pick: { zh: "选一个文件（样张）", en: "Choose a file (sample)" }
+    fileNewer: { zh: "%{title}，新版.lectio", en: "%{title}, newer.lectio" }
+    fileSame: { zh: "%{title}，同一版.lectio", en: "%{title}, same.lectio" }
+    fileOlder: { zh: "%{title}，旧版.lectio", en: "%{title}, older.lectio" }
+    fileBroken: { zh: "没下载完的课程.lectio", en: "Unfinished download.lectio" }
+    fileAlien: { zh: "课堂笔记.pdf", en: "Class notes.pdf" }
+    fileAhead: { zh: "用更新的工具打包的课程.lectio", en: "Made with newer tools.lectio" }
+    fileBehind: { zh: "很早以前打包的课程.lectio", en: "Made long ago.lectio" }
+    fileFull: { zh: "设备存不下的课程.lectio", en: "Too big for this device.lectio" }
+    updated: { zh: "已更新到 %{version}，学习记录还在", en: "Updated to %{version}. Your progress is kept." }
+    same: { zh: "已经是这一版，不用再导入", en: "You already have this version" }
+    wentBack: { zh: "已换回 %{version}，学习记录还在", en: "Back to %{version}. Your progress is kept." }
+    olderAsk: { zh: "把《%{title}》换成旧版？", en: "Replace “%{title}” with an older version?" }
+    olderWhy: { zh: "现在用的是 %{now}，这个文件是 %{file}。学习记录会留着。", en: "You have %{now}, and this file is %{file}. Your progress is kept." }
+    olderDo: { zh: "换成旧版", en: "Use older version" }
+    broken: { zh: "这门课程打不开", en: "This course can’t be opened" }
+    brokenWhy: { zh: "文件不完整，可能没有下载完。请重新下载，或请作者再发一次。", en: "The file is incomplete. The download may have stopped early. Download it again, or ask the author for a new copy." }
+    alien: { zh: "这不是课程文件", en: "This isn’t a course file" }
+    alienWhy: { zh: "课程文件的名字以 .lectio 结尾。", en: "The name of a course file ends in .lectio." }
+    ahead: { zh: "需要更新 Lectio", en: "Lectio needs an update" }
+    aheadWhy: { zh: "这门课程要用更新版本的 Lectio 才能打开。更新后再导入一次。", en: "This course needs a newer version of Lectio. Update the app, then import it again." }
+    behind: { zh: "这个文件太旧了", en: "This file is too old" }
+    behindWhy: { zh: "它是用早期的工具打包的，现在的 Lectio 打不开。请作者重新打包一份。", en: "It was made with early tools, and Lectio can no longer open it. Ask the author for a new copy." }
+    full: { zh: "设备空间不够", en: "Not enough space" }
+    fullWhy: { zh: "这门课程没有存下来。腾出一些空间再试。", en: "The course wasn’t saved. Free up some space and try again." }
+    another: { zh: "换一个文件", en: "Choose another file" }
+    again: { zh: "再试一次", en: "Try again" }
   settings:
     title: { zh: "设置", en: "Settings" }
     language: { zh: "语言", en: "Language" }
@@ -236,7 +259,7 @@ flow:
     files: { zh: "导入和导出", en: "Import and export" }
     fine: { zh: "正常", en: "Normal" }
     slow: { zh: "很慢", en: "Slow" }
-    bad: { zh: "出错", en: "Fails" }
+    bad: { zh: "导出出错", en: "Export fails" }
     wait: { zh: "往后拨 3 天，看看哪些该复习", en: "Jump 3 days ahead to see what is due" }
     anew: { zh: "看第一次打开的样子", en: "See the first launch" }
     exit: { zh: "退出，回到 Playground", en: "Exit to Playground" }
