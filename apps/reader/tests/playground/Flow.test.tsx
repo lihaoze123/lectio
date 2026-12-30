@@ -1240,6 +1240,26 @@ test("备份和恢复：结果写在按过的那一行，会换掉记录时先�
   await pick("mine");
   await app.waitUntil(() => line("restore").includes("导入《操作系统》后就能接着学"));
 });
+test("关于：反馈带上版本和系统，许可能点开，没有浏览器时能复制网址", async () => {
+  const app = await open("../../playground/Handheld.tsx", { locale: "zh-CN", width: 390, height: 1900, platform: "linux", reducedMotion: true });
+  await app.press("tab-shelf");
+  expect(app.accessibility("version")?.name).toMatch(/^版本，\d/);
+  await app.press("feedback");
+  await app.waitUntil(() => app.openedUrls().length === 1);
+  const sent = decodeURIComponent(app.openedUrls()[0]);
+  expect(sent).toContain("https://github.com/lihaoze123/lectio/issues/new?body=");
+  expect(sent).toMatch(/Lectio \d+\.\d+\.\d+.*linux/);
+  await app.press("licenses");
+  await app.waitFor("license-nsh");
+  await app.press("license-nsh");
+  await app.waitUntil(() => app.openedUrls().length === 2);
+  await app.failOpenUrls("https://github.com/*");
+  await app.press("license-geist");
+  await app.waitFor("没能打开浏览器");
+  expect(app.shows("license-geist")).toBe(false);
+  await app.press("ask-yes");
+  await app.waitUntil(() => app.clipboard() === "https://github.com/vercel/geist-font");
+});
 async function trouble(app: App, i: number) {
   await app.press("tab-shelf");
   await app.press("lessons-" + i);

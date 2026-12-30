@@ -6,6 +6,7 @@ import { Segmented } from "../../src/ui/design/segmented";
 import { buzzes, landed } from "../../src/ui/design/feel";
 import { handheld, ink, quietMotion, t, tool, type } from "../../src/ui/design/theme";
 import type { Flow } from "./course";
+import { About } from "./about";
 import { Backups } from "./backup";
 import { trouble } from "./paper";
 import { Caption, Column, Title, tail, top } from "./parts";
@@ -108,6 +109,7 @@ export function Settings(props: { flow: Flow; exit?: () => void; anew?: () => vo
         />
       </If>
       <Backups flow={flow} />
+      <About />
       <View style={{ gap: t.gap.label }}>
         <Caption>{tr("flow.settings.specimen")}</Caption>
         <Choices

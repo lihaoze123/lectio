@@ -238,6 +238,16 @@ flow:
     fullWhy: { zh: "这门课程没有存下来。腾出一些空间再试。", en: "The course wasn’t saved. Free up some space and try again." }
     another: { zh: "换一个文件", en: "Choose another file" }
     again: { zh: "再试一次", en: "Try again" }
+  about:
+    name: { zh: "关于", en: "About" }
+    version: { zh: "版本", en: "Version" }
+    feedback: { zh: "反馈问题", en: "Report a problem" }
+    feedbackHint: { zh: "在浏览器里打开 GitHub，附上版本号和系统版本", en: "Opens GitHub in your browser with the app and system versions filled in" }
+    licenses: { zh: "开源许可", en: "Open source licenses" }
+    licensesHint: { zh: "Lectio 用到的开源项目", en: "The open source projects Lectio uses" }
+    unopened: { zh: "没能打开浏览器", en: "Couldn’t open the browser" }
+    unopenedWhy: { zh: "可以复制网址，到别处打开：%{address}", en: "Copy the address and open it elsewhere: %{address}" }
+    copy: { zh: "复制网址", en: "Copy address" }
   backup:
     name: { zh: "学习记录", en: "Progress" }
     title: { zh: "《%{title}》", en: "“%{title}”" }
