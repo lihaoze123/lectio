@@ -6,12 +6,6 @@
       "version": "0.1.0",
       "path": "ext/lesson-native",
       "module": "lesson-native"
-    },
-    {
-      "name": "reader-native",
-      "version": "0.1.0",
-      "path": "ext/reader-native",
-      "module": "reader-native"
     }
   ]
 }

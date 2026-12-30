@@ -9,7 +9,7 @@ import { sectionsOf, stepsOf, teaches } from "../../src/flow/outline";
 const samples = () => course(["paging", "demand", "replacement"]);
 const phone = { width: 390, height: 844, platform: "android" } as const;
 const desk = { width: 1280, height: 860 } as const;
-const start = (size: typeof phone | typeof desk) => open("../../Reader.tsx", { locale: "zh-CN", reducedMotion: true, ...size });
+const start = (size: typeof phone | typeof desk) => open("../../App.tsx", { locale: "zh-CN", reducedMotion: true, ...size });
 async function first(app: App) {
   for (let i = 0; i < 3; i++) await app.press("welcome-next");
   await app.waitFor("选择第一门课");
@@ -162,7 +162,7 @@ test("拖进来的课直接打开，一次几门也行；不是课程的说清�
     "/课 程/二.lectio": await Books.open(course(["demand"], { id: "two", title: "第二门" })),
   };
   // Bytes do not come from a stand-in, so the path goes in their place.
-  const app = await open("../../Reader.tsx", {
+  const app = await open("../../App.tsx", {
     ...desk,
     platform: "linux",
     locale: "zh-CN",

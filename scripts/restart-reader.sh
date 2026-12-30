@@ -20,7 +20,7 @@ from pathlib import Path
 
 OWN = "dev.lectio.halving"
 
-def launch(root, title, steps, until=lambda: True, entry="Reader.tsx"):
+def launch(root, title, steps, until=lambda: True, entry="App.tsx"):
     # 每次都是新进程，做完直接杀掉，不给它收尾的机会。
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
@@ -103,7 +103,7 @@ if (app.shows("welcome")) throw Error("上一份没有用上")
     probe = Path(f"ExportProbe{os.getpid()}.tsx")
     try:
         probe.write_text(f"""import {{ FileDialog }} from "nsh/desktop";
-import "./Reader";
+import "./App";
 (FileDialog as any).saveFile = async () => {json.dumps(str(out))};
 """)
         launch(root, "4/4　导出课程，和放进去的一样", f"""

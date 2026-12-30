@@ -3,19 +3,49 @@
   "id": "dev.lectio.reader",
   "version": "0.1.0",
   "build": 1,
+  "icon": {
+    "linux": "src/ui/icon.svg",
+    "windows": "src/ui/icon.svg",
+    "android": {
+      "foreground": "src/ui/icon-android.png",
+      "background": "#FFFFFF",
+      "monochrome": "src/ui/icon-android.png"
+    }
+  },
   "singleInstance": true,
-  "fileTypes": [{ "name": "Lectio", "extensions": ["lectio"], "mimeTypes": ["application/x-lectio"] }],
+  "fileTypes": [
+    {
+      "name": "Lectio",
+      "extensions": [
+        "lectio"
+      ],
+      "mimeTypes": [
+        "application/x-lectio"
+      ]
+    }
+  ],
   "window": {
     "title": "Lectio",
-    "defaultSize": { "width": 1120, "height": 850 },
-    "minSize": { "width": 320, "height": 390 }
+    "defaultSize": {
+      "width": 1120,
+      "height": 850
+    },
+    "minSize": {
+      "width": 320,
+      "height": 390
+    }
   },
   "dependencies": {
-    "reader-native": {
-      "path": "ext/reader-native"
-    },
     "lesson-native": {
       "path": "ext/lesson-native"
+    }
+  },
+  "android": {
+    "launchScreen": {
+      "background": {
+        "light": "#FFFFFF",
+        "dark": "#161617"
+      }
     }
   }
 }

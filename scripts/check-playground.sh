@@ -17,7 +17,7 @@ nsh test tests/playground/*.test.tsx tests/reader/*.test.tsx
 out=$(mktemp -d)
 trap 'rm -rf -- "$out"' EXIT
 nsh build Playground.tsx --out "$out"
-nsh build Reader.tsx --out "$out/reader"
+nsh build App.tsx --out "$out/reader"
 nsh build playground/Flow.tsx --out "$out/flow"
 if [[ ${1:-} == --linux ]]; then
   env -u WAYLAND_DISPLAY -u WAYLAND_SOCKET GDK_BACKEND=x11 GDK_SCALE=1 \

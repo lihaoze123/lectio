@@ -3,11 +3,15 @@ import { View, signal, type JSX } from "nsh";
 import { Heading, Paragraph, Section } from "../../src/ui/design/type";
 import { t } from "../../src/ui/design/theme";
 import { Code } from "../../src/content/code";
-import { Formula } from "../../src/content/formula";
+import { Formula } from "../../src/compose/words";
 import { Example, Figure, Pitfall } from "../../src/content/prose";
 import { Table } from "../../src/content/table";
+import { lessons } from "../compose/lessons.generated";
 import light from "./lookup-light.svg";
 import dark from "./lookup-dark.svg";
+
+// The same formula as in the lesson, set when that was built.
+const average = "T = h\\,(t + m) + (1 - h)\\,(t + 2m)";
 
 const load = [
   { id: "enter", text: "int load(int addr) {" },
@@ -78,16 +82,9 @@ export function Content() {
             markdown="两种情况各占多少，由快表的命中率 $h$ 决定。把两种情况的时间按比例加起来，就是平均时间 $T$。"
           />
           <Set>
-            <Formula
-              id="content-formula"
-              left="T"
-              terms={[
-                { id: "hit", tex: "= h\\,(t_{\\text{快表}} + t_{\\text{内存}})" },
-                { id: "miss", tex: "+\\;(1 - h)\\,(t_{\\text{快表}} + 2t_{\\text{内存}})" },
-              ]}
-            />
+            <Formula id="content-formula" tex={average} plan={lessons.paging.manifest.formulas["$$" + average + "$$"]} />
           </Set>
-          <Paragraph prose markdown="前一项是命中，后一项是没有命中。两个 $t$ 分别是查一次快表、读一次内存的时间。" />
+          <Paragraph prose markdown="前一项是命中，后一项是没有命中。$t$ 是查一次快表的时间，$m$ 是读一次内存的时间。" />
           <Set>
             <Example
               id="content-example"

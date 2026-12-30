@@ -4,7 +4,7 @@ import { Canvas, Path2D, Scroll, Text, View, computed, fontScale, signal, window
 import { TextView, type TextViewInline } from "nsh/base";
 import { Bubble } from "../ui/design/floating";
 import { Tap } from "../ui/design/tap";
-import { drawTerm, layoutSource, quantity } from "../learning/notation";
+import { drawTerm, layoutSource, quantity } from "./notation";
 import { knot } from "../ui/design/lines";
 import { Paragraph } from "../ui/design/type";
 import { depth, hit, ink, ring, t, type, type Ink } from "../ui/design/theme";

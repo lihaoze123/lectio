@@ -29,9 +29,9 @@ OWN = [
     (r"role=[\"{'\s]*(?:button|checkbox|switch|slider|tab|menuitem)\b", "用普通视图拼控件"),
 ]
 
-# 界面文字写在 locales/，按名字取。这些文件里的中文是样张内容、给作者看的提示，或认字用的规则。
+# 界面文字写在 locales/，按名字取。这些文件里的中文是样张内容、给作者看的提示，或认字用的规则。notation.ts 是给读屏念公式的，只有中文一套。
 WORDS = ("src/ui/design", "src/flow", "src/compose", "src/content", "playground/flow", "playground/compose", "playground/content")
-SAMPLES = {"samples.ts", "find.ts", "index.tsx", "check.ts", "fifo.tsx", "samples.tsx", "toolbar.tsx", "navigation.tsx", "theme.ts", "lines.ts"}
+SAMPLES = {"samples.ts", "find.ts", "index.tsx", "check.ts", "fifo.tsx", "samples.tsx", "toolbar.tsx", "navigation.tsx", "theme.ts", "lines.ts", "notation.ts"}
 
 
 def words(text):

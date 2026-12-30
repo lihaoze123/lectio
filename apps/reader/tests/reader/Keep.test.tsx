@@ -24,7 +24,7 @@ function device() {
       records: Object.values(records).map((r) => JSON.parse(r)),
       courses: Object.values(courses),
     });
-    return open("../../Reader.tsx", {
+    return open("../../App.tsx", {
       locale: "zh-CN",
       reducedMotion: true,
       ...size,

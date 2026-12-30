@@ -35,18 +35,15 @@ test("宽窗里表格整张放下，插图按原大，不出现放大", async ()
 });
 
 for (const width of [390, 320]) {
-  test(`${width} 宽时代码折行、公式在加号前断开，查的表分组，比的表仍整张放下`, async () => {
+  test(`${width} 宽时代码折行、公式放得下，查的表分组，比的表仍整张放下`, async () => {
     const app = await start(width);
     const line = app.layout("content-code-enter")!.height;
     expect(app.layout("content-code-read")!.height).toBeGreaterThan(line);
     for (const id of ["read", "walk"]) expect(right(app.layout("content-code-" + id)!)).toBeLessThanOrEqual(width);
 
-    const [hit, miss] = ["hit", "miss"].map((id) => app.layout("content-formula-" + id)!);
-    expect(right(miss)).toBeLessThanOrEqual(width - 16);
-    if (width === 320) {
-      expect(miss.y).toBeGreaterThan(hit.y);
-      expect(miss.x).toBe(hit.x);
-    }
+    const formula = app.layout("content-formula")!;
+    expect(right(formula)).toBeLessThanOrEqual(width - 16);
+    expect(app.shows("content-formula-scroll")).toBe(false);
     expect(app.shows("content-figure-enlarge")).toBe(width === 320);
 
     await app.scroll("specimen-scroll", 9999);
