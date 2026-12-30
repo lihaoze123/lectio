@@ -20,7 +20,7 @@ const papers = Object.values(t.fifo.pages);
 const paperOf = (book: Book) => papers[[...book.id].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) % 9973, 0) % papers.length];
 
 // Its name stands beside it, so the cover drawn by the app carries only the first letter.
-function Cover(props: { book: Book; small?: boolean }) {
+export function Cover(props: { book: Book; small?: boolean }) {
   const { book } = props;
   const paper = paperOf(book);
   const dark = () => colorScheme() === "dark";

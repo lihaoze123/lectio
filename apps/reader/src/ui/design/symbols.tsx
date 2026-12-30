@@ -70,7 +70,7 @@ const paths = {
 };
 export type SymbolName = Glyph | keyof typeof paths;
 // `on` is for a glyph that lies on the action color.
-export function SymbolIcon(props: { name: SymbolName; active?: boolean; on?: boolean; size?: number }) {
+export function SymbolIcon(props: { name: SymbolName; active?: boolean; on?: boolean; size?: number; tone?: string }) {
   const size = () => props.size ?? t.component.icon.size;
   return (
     <If
@@ -86,7 +86,7 @@ export function SymbolIcon(props: { name: SymbolName; active?: boolean; on?: boo
           width: size(),
           height: size(),
           objectFit: "contain",
-          tintColor: ink(props.on ? "onAction" : props.active ? "action" : "secondary"),
+          tintColor: props.tone ?? ink(props.on ? "onAction" : props.active ? "action" : "secondary"),
         }}
       />
     </If>

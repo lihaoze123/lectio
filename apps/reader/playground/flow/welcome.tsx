@@ -1,32 +1,36 @@
 // The first launch: one thing on each page, shown as it will be. Everything has a sound
 // choice already, so whoever just goes on ends up well. The last page leads into a lesson.
-import { Image, Scroll, Text, View, fontScale, signal, type JSX } from "nsh";
+import { Image, Scroll, Text, View, createAnimatedValue, fontScale, signal, type JSX } from "nsh";
 import mark from "../../src/ui/mark.svg";
 import { Action } from "../../src/ui/design/button";
 import { Picks } from "../../src/ui/design/picks";
-import { Row, Rows } from "../../src/ui/design/row";
-import { ink, t, tint, type } from "../../src/ui/design/theme";
-import { tr } from "../../src/ui/words";
+import { alight, respond } from "../../src/ui/design/motion";
+import { SymbolIcon } from "../../src/ui/design/symbols";
+import { Tap, side } from "../../src/ui/design/tap";
+import { ink, solid, t, tint, tool, type } from "../../src/ui/design/theme";
+import { joined, tr } from "../../src/ui/words";
 import type { Flow } from "./course";
 import { starter } from "./outline";
-import { Arrive, Column, Foot, Keys, Main, Progress, Side, Title, top } from "./parts";
+import { Arrive, Caption, Column, Foot, Keys, Main, Side, Title, top } from "./parts";
+import { Cover } from "./shelf";
 import { language, scheme, size } from "./settings";
 
 type Scheme = "light" | "dark";
-// A page in small: a title, a few lines, the button.
+// The map in small: a few blocks on their way, and the button.
 function Mini(props: { scheme: Scheme }) {
-  const line = (width: `${number}%`, color: string, height: number = t.space[4]) => (
-    <View style={{ width, height, borderRadius: t.radius.small, backgroundColor: color }} />
-  );
+  const block = (hue: 1 | "quiet", at: "flex-start" | "center" | "flex-end") => {
+    const { face, edge } = t.pilot.block[props.scheme][hue];
+    return <View style={{ alignSelf: at, width: t.space[24], maxWidth: "100%", height: t.space[24], borderRadius: t.radius.control, borderCurve: "continuous", backgroundColor: face, boxShadow: side("card", edge) }} />;
+  };
   return (
-    <View class="flex-1 justify-between" style={{ padding: t.space[12], backgroundColor: ink("canvas", props.scheme) }}>
-      <View style={{ gap: t.space[8] }}>
-        {line("60%", ink("title", props.scheme), t.space[8])}
-        {line("100%", tint("disabled", props.scheme))}
-        {line("100%", tint("disabled", props.scheme))}
-        {line("70%", tint("disabled", props.scheme))}
+    <View class="flex-1 justify-between" style={{ padding: t.space[8], paddingTop: t.space[12], backgroundColor: ink("canvas", props.scheme) }}>
+      <View style={{ width: "60%", height: t.space[8], borderRadius: t.radius.small, backgroundColor: ink("title", props.scheme) }} />
+      <View style={{ gap: t.space[4] }}>
+        {block(1, "center")}
+        {block(1, "flex-end")}
+        {block("quiet", "center")}
       </View>
-      {line("100%", ink("action", props.scheme), t.space[16])}
+      <View style={{ height: t.space[16], borderRadius: t.radius.small, backgroundColor: ink("action", props.scheme), boxShadow: side("card", ink("actionEdge", props.scheme)) }} />
     </View>
   );
 }
@@ -35,7 +39,7 @@ const pages = (...of: Scheme[]) => () => (
     accessible={false}
     class="flex-row"
     style={{
-      height: t.space[48] * 3,
+      height: t.space[32] * 5,
       borderRadius: t.radius.control,
       borderCurve: "continuous",
       overflow: "hidden",
@@ -55,11 +59,89 @@ const letter = (times: number) => () => (
   </View>
 );
 
-function Head(props: { title: string; says: string }) {
+// What the page is about, on a block that is put down when the page opens.
+function Badge(props: { size: number; face: string; edge: string; children: JSX.Element }) {
+  const [y, seen] = [createAnimatedValue(0), createAnimatedValue(1)];
+  alight(y, seen, t.space[24]);
   return (
-    <View style={{ gap: t.space[8] }}>
+    <View
+      accessible={false}
+      class="items-center justify-center"
+      style={{
+        width: props.size,
+        height: props.size + t.pilot.block.edge,
+        paddingBottom: t.pilot.block.edge,
+        borderRadius: props.size / 4,
+        borderCurve: "continuous",
+        backgroundColor: props.face,
+        boxShadow: side("block", props.edge),
+        opacity: seen,
+        transform: [{ translateY: y }],
+      }}
+    >
+      {props.children}
+    </View>
+  );
+}
+function Head(props: { title: string; says: string; hue: 2 | 3 | 4; children: JSX.Element }) {
+  return (
+    <View style={{ gap: t.space[24] }}>
+      <Badge size={t.space[32] * 2} {...solid(props.hue)}>{props.children}</Badge>
+      <Said title={props.title} says={props.says} />
+    </View>
+  );
+}
+function Said(props: { title: string; says: string; center?: boolean }) {
+  return (
+    <View style={{ gap: t.space[8], alignItems: props.center ? "center" : "stretch" }}>
       <Title>{props.title}</Title>
       <Text style={{ ...type().body, color: ink("secondary") }}>{props.says}</Text>
+    </View>
+  );
+}
+function Course(props: { id: string; title: string; note: string; onPress: () => void; children: JSX.Element }) {
+  return (
+    <Tap
+      id={props.id}
+      label={joined(props.title, props.note)}
+      onPress={props.onPress}
+      raised="card"
+      rest={tint("tile")}
+      corner={t.pilot.stage.compactCorner}
+      class="flex-row items-center"
+      style={{ padding: t.space[12], paddingBottom: t.space[16], paddingRight: t.space[16], gap: t.space[16] }}
+    >
+      {props.children}
+      <View class="flex-1" style={{ gap: t.gap.label }}>
+        <Text style={{ ...tool.prompt, fontWeight: t.weight.medium, color: ink("title") }}>{props.title}</Text>
+        <Caption>{props.note}</Caption>
+      </View>
+      <SymbolIcon name="right" size={t.component.icon.inline} />
+    </Tap>
+  );
+}
+// How many pages there are, and which one this is.
+function Dots(props: { at: number; all: number }) {
+  return (
+    <View
+      class="flex-row"
+      accessible
+      role="progressbar"
+      accessibilityLabel={joined(tr("flow.welcome.progress"), tr("design.progress", { done: props.at + 1, all: props.all }))}
+      style={{ gap: t.space[8] }}
+    >
+      {Array.from({ length: props.all }, (_, i) => (
+        <View
+          class="flex-1"
+          style={{
+            height: t.space[8],
+            borderRadius: t.radius.small,
+            backgroundColor: i <= props.at ? ink("action") : tint("pressed"),
+            transitionProperty: "background-color",
+            transitionDuration: respond(),
+          }}
+        />
+      ))}
     </View>
   );
 }
@@ -69,8 +151,12 @@ export function Welcome(props: { flow: Flow; bring: () => void; busy: boolean })
   const steps: (() => JSX.Element)[] = [
     () => (
       <>
-        <Image src={mark} accessible={false} style={{ width: t.space[48], height: t.space[48], tintColor: ink("action") }} />
-        <Head title={tr("flow.welcome.hello")} says={tr("flow.welcome.helloSays")} />
+        <View class="items-center" style={{ gap: t.space[24], paddingVertical: t.space[24] }}>
+          <Badge size={t.space[48] * 2} face={ink("action")} edge={ink("actionEdge")}>
+            <Image src={mark} accessible={false} style={{ width: t.space[48], height: t.space[48], tintColor: ink("onAction") }} />
+          </Badge>
+          <Said center title={tr("flow.welcome.hello")} says={tr("flow.welcome.helloSays")} />
+        </View>
         <Picks
           id="language"
           label={tr("flow.settings.language")}
@@ -82,7 +168,9 @@ export function Welcome(props: { flow: Flow; bring: () => void; busy: boolean })
     ),
     () => (
       <>
-        <Head title={tr("flow.welcome.scheme")} says={tr("flow.welcome.schemeSays")} />
+        <Head hue={2} title={tr("flow.welcome.scheme")} says={tr("flow.welcome.schemeSays")}>
+          <SymbolIcon name="palette" size={t.space[32]} tone={solid(2).ink} />
+        </Head>
         <Picks
           id="scheme"
           across
@@ -95,7 +183,9 @@ export function Welcome(props: { flow: Flow; bring: () => void; busy: boolean })
     ),
     () => (
       <>
-        <Head title={tr("flow.welcome.size")} says={tr("flow.welcome.sizeSays")} />
+        <Head hue={4} title={tr("flow.welcome.size")} says={tr("flow.welcome.sizeSays")}>
+          <Text style={{ ...tool.digit, color: solid(4).ink }}>{tr("flow.welcome.letter")}</Text>
+        </Head>
         <Picks
           id="size"
           across
@@ -111,18 +201,24 @@ export function Welcome(props: { flow: Flow; bring: () => void; busy: boolean })
     ),
     () => (
       <>
-        <Head title={tr("flow.welcome.course")} says={tr("flow.welcome.courseSays")} />
-        <Rows>
-          <Row id="begin" icon="book" title={starter.title} hint={tr("flow.welcome.starter")} trailing onPress={props.flow.tryOut} />
-          <Row
+        <Head hue={3} title={tr("flow.welcome.course")} says={tr("flow.welcome.courseSays")}>
+          <SymbolIcon name="book" size={t.space[32]} tone={solid(3).ink} />
+        </Head>
+        <View style={{ gap: t.space[12] }}>
+          <Course id="begin" title={starter.title} note={tr("flow.welcome.starter")} onPress={props.flow.tryOut}>
+            <Cover book={starter} small />
+          </Course>
+          <Course
             id="import-first"
-            icon="add"
             title={props.busy ? tr("flow.shelf.busy") : tr("flow.shelf.bring")}
-            hint={tr("flow.welcome.file")}
-            trailing
+            note={tr("flow.welcome.file")}
             onPress={() => !props.busy && props.bring()}
-          />
-        </Rows>
+          >
+            <View class="items-center justify-center" style={{ width: t.space[48], height: t.space[32] * 2, borderRadius: t.radius.control, borderCurve: "continuous", backgroundColor: tint("well") }}>
+              <SymbolIcon name="add" />
+            </View>
+          </Course>
+        </View>
       </>
     ),
   ];
@@ -133,12 +229,7 @@ export function Welcome(props: { flow: Flow; bring: () => void; busy: boolean })
         <Keys map={{ escape: back }} />
       </If>
       <Column top={t.space[24]} bottom={t.space[8]}>
-        <Progress
-          filled={step() + 1}
-          total={steps.length}
-          label={tr("flow.welcome.progress")}
-          count={tr("flow.welcome.at", { n: step() + 1, all: steps.length })}
-        />
+        <Dots at={step()} all={steps.length} />
       </Column>
       <Each of={[step()]} key={(n) => n}>
         {(n) => (

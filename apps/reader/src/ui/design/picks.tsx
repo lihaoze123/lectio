@@ -1,11 +1,60 @@
-// A few settings to choose from, each with a picture of what it does or a line about it.
-// The chosen one lies on gray and has a check. The arrow keys move among them.
+// A few settings to choose from, each a card with a picture of what it does. It shows a
+// side as all that can be pressed, and the chosen one has the blue edge of an answer.
 import { Text, View, type JSX } from "nsh";
 import { Radio, RadioGroup } from "nsh/base";
+import { press, pressing } from "./motion";
 import { SymbolIcon } from "./symbols";
-import { hit, ink, ring, t, tint, tool } from "./theme";
+import { outline, side, dip } from "./tap";
+import { hit, ink, over, ring, solid, t, tint, tool } from "./theme";
 
-export type Pick = { title: string; hint?: string; picture?: () => JSX.Element };
+export type Pick = { title: string; picture?: () => JSX.Element };
+
+function Card(props: { id: string; item: Pick; on: boolean; across?: boolean; choose: () => void }) {
+  const tap = pressing(() => dip("card"));
+  const color = () => (props.on ? ink("action") : solid("plain").edge);
+  const edge = () => outline(color(), props.on ? t.component.focus.width : t.optical.step) + ", " + side("card", color(), tap.down());
+  return (
+    <Radio
+      testID={props.id}
+      checked={props.on}
+      accessibilityLabel={props.item.title}
+      {...tap.on}
+      onChange={(e) => {
+        if (e.checked) props.choose();
+      }}
+      class={props.across ? "flex-1" : "flex-row items-center"}
+      style={{
+        minHeight: hit(t.space[48]) + t.space[8],
+        padding: props.across ? t.space[8] : t.space[12],
+        paddingHorizontal: props.across ? t.space[8] : t.space[16],
+        gap: t.space[8],
+        borderRadius: t.radius.panel,
+        borderCurve: "continuous",
+        backgroundColor: tint("tile"),
+        boxShadow: edge(),
+        transform: [{ translateY: tap.sink }],
+        transitionProperty: "background-color, box-shadow",
+        transitionDuration: press(tap.down()),
+      }}
+      hoverStyle={{ backgroundColor: over("tile", "hover") }}
+      activeStyle={{ backgroundColor: over("tile", "pressed") }}
+      focusVisibleStyle={{ boxShadow: ring(edge()) }}
+    >
+      {props.item.picture?.()}
+      <Text
+        class={props.across ? "" : "flex-1"}
+        style={{ ...(props.across ? t.type.control : tool.content), color: ink(props.on ? "onSelected" : "title"), textAlign: props.across ? "center" : "left", paddingVertical: t.space[4] }}
+      >
+        {props.item.title}
+      </Text>
+      <If when={!props.across}>
+        <View style={{ width: t.component.icon.size, opacity: props.on ? 1 : 0 }}>
+          <SymbolIcon name="check" active />
+        </View>
+      </If>
+    </Radio>
+  );
+}
 
 export function Picks(props: { id: string; label: string; items: Pick[]; value: number; choose: (index: number) => void; across?: boolean }) {
   return (
@@ -13,47 +62,11 @@ export function Picks(props: { id: string; label: string; items: Pick[]; value: 
       class={props.across ? "flex-row" : ""}
       axis={props.across ? "horizontal" : "vertical"}
       accessibilityLabel={props.label}
-      style={{ gap: t.space[8] }}
+      style={{ gap: t.space[12] }}
     >
-      {props.items.map((item, i) => {
-        const on = () => props.value === i;
-        return (
-          <Radio
-            testID={props.id + "-" + i}
-            checked={on()}
-            accessibilityLabel={[item.title, item.hint].filter(Boolean).join("，")}
-            onChange={(e) => {
-              if (e.checked) props.choose(i);
-            }}
-            class={props.across ? "flex-1" : "flex-row items-center"}
-            style={{
-              minHeight: hit(t.hit.touch),
-              padding: props.across ? t.space[8] : t.space[12],
-              paddingHorizontal: props.across ? t.space[8] : t.space[16],
-              gap: t.space[8],
-              borderRadius: t.radius.panel,
-              borderCurve: "continuous",
-              backgroundColor: on() ? tint("pressed") : "transparent",
-            }}
-            hoverStyle={{ backgroundColor: on() ? tint("pressed") : tint("hover") }}
-            activeStyle={{ backgroundColor: tint("pressed") }}
-            focusVisibleStyle={{ boxShadow: ring() }}
-          >
-            {item.picture?.()}
-            <View class={props.across ? "flex-row items-center justify-center" : "flex-1 flex-row items-center"} style={{ gap: t.space[4], minHeight: t.space[24] }}>
-              <View class={props.across ? "" : "flex-1"} style={{ flexShrink: 1 }}>
-                <Text style={{ ...(props.across ? t.type.control : tool.content), color: ink("title"), textAlign: props.across ? "center" : "left" }}>{item.title}</Text>
-                <If when={!!item.hint}>
-                  <Text style={{ ...t.type.nav, color: ink("secondary") }}>{item.hint}</Text>
-                </If>
-              </View>
-              <If when={on() && !props.across}>
-                <SymbolIcon name="check" active />
-              </If>
-            </View>
-          </Radio>
-        );
-      })}
+      {props.items.map((item, i) => (
+        <Card id={props.id + "-" + i} item={item} on={props.value === i} across={props.across} choose={() => props.choose(i)} />
+      ))}
     </RadioGroup>
   );
 }
