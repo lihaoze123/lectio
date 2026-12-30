@@ -5,10 +5,10 @@ import { pad } from "../../src/ui/design/row";
 import { Panel as Sheet } from "../../src/ui/design/floating";
 import { glide, respond, reveal } from "../../src/ui/design/motion";
 import { Stage } from "../stage";
-import { compact, handheld, hit, ink, reduced, roomy, t, tint, type } from "../../src/ui/design/theme";
+import { wide, compact, handheld, hit, ink, reduced, roomy, t, tint, type } from "../../src/ui/design/theme";
 import { joined, tr } from "../../src/ui/words";
 
-export const wide = () => roomy() && windowSize().height >= t.window.short;
+export { wide };
 // Where the way around the app lies: a side bar for a pointer, a dock under the thumb,
 // and on a tablet held wide a narrow rail at its left edge.
 export const nav = (): "side" | "rail" | "dock" => {

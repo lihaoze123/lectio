@@ -12,7 +12,7 @@ import {
   type ScrollRef,
   type ViewRef,
 } from "nsh";
-import { compact, ink, isSmall, narrowPreview, roomy, shellHit, t, tint } from "../src/ui/design/theme";
+import { wide, compact, ink, isSmall, narrowPreview, roomy, shellHit, t, tint } from "../src/ui/design/theme";
 import { Rail, TemporaryRail, MenuTrigger, shortcut } from "../src/ui/design/navigation";
 import { respond } from "../src/ui/design/motion";
 import { PreviewTools } from "../src/ui/design/toolbar";
@@ -84,7 +84,6 @@ function Samples(props: { openFlow: () => void }) {
   const expanded = signal(true);
   const overlay = signal(false);
   const toolsFocused = signal(false);
-  const wide = () => roomy() && windowSize().height >= t.window.short;
   // Resize events may be coalesced before the next layout callback.
   // A docked window must discard its temporary narrow-window drawer.
   effect(()=>{if(wide() && overlay()) overlay.set(false);});

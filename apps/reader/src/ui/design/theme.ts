@@ -60,6 +60,10 @@ export const stageOutset = (column: number, room: number) =>
     : t.pilot.stage.inset;
 // The rail docks only where a full text column still fits beside it.
 export const roomy = () => windowSize().width >= t.pilot.page.dock;
+/** Too low for anything that stays put beside or above what is read. */
+export const low = () => windowSize().height < t.window.short;
+/** Room for the sidebar: a page never asks for the size of the window itself. */
+export const wide = () => roomy() && !low();
 // Held in the hands and touched. The playground can pretend, to look at a tablet on a desk.
 export const handheld = signal(!platform.desktop);
 export const hit = (size: number, small = compact()) =>

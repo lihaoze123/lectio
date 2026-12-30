@@ -3,7 +3,7 @@
 import { Image, Text, View, keymap, linkedSignal, safeArea, windowSize } from "nsh";
 import { Row } from "../../src/ui/design/row";
 import mark from "../../src/ui/mark.svg";
-import { Ground, ink, t } from "../../src/ui/design/theme";
+import { low, Ground, ink, t } from "../../src/ui/design/theme";
 import { Room } from "../stage";
 import { createFlow, type Flow } from "./course";
 import { Dock, Rail, tabs, tide } from "./dock";
@@ -84,7 +84,7 @@ export function LearningFlow(props: { exit?: () => void }) {
   tabs().forEach((tab, i) => keymap.bind("mod+" + (i + 1), () => flow.go(tab.id)));
   // The dock steps back while the map is scrolled on. Every page starts with all of it,
   // but in a window too low for both rows.
-  const small = linkedSignal(() => !!page() && windowSize().height < t.window.short);
+  const small = linkedSignal(() => !!page() && low());
   const scrolling = tide(small, (away) => small.set(away));
   const key = () => {
     const at = flow.route();

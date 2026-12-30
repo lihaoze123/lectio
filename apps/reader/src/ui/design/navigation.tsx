@@ -8,7 +8,7 @@ import { Drawer } from "./floating";
 import { SymbolIcon, type SymbolName } from "./symbols";
 import { Tap } from "./tap";
 import { respond } from "./motion";
-import { Ground, ink, isSmall, pilot, ring, shellHit, t, tint } from "./theme";
+import { low, Ground, ink, isSmall, pilot, ring, shellHit, t, tint } from "./theme";
 import { tr } from "../words";
 
 type Entry = { id: string; title: string; book?: string; icon: SymbolName };
@@ -168,7 +168,7 @@ function Destination(props: {
 export function Rail(props: RailProps) {
   const nodes = new Map<string, ViewRef>();
   const pointed = signal("");
-  const short = () => windowSize().height < t.window.short;
+  const short = low;
   const tight = () =>
     props.overlay
       ? windowSize().height < t.window.medium
