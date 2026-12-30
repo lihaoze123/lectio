@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 在项目的 nix develop 内运行。打出 Linux 的 .deb 和 .tar.gz，先跑 scripts/build-print.sh。
+# 在 nix develop .#package 内运行。打出 Linux 的四种包，先跑 scripts/build-print.sh。
 set -euo pipefail
 
 die() { printf '%s\n' "$*" >&2; exit 1; }
@@ -12,7 +12,7 @@ if [[ ${1:-} == --fetch-deps ]]; then
 fi
 [[ $# == 2 ]] || die '用法：scripts/linux/package-reader.sh [--fetch-deps] Ubuntu测试根目录 输出目录'
 [[ $(uname -sm) == 'Linux x86_64' ]] || die '目前只打包 Linux x86_64。'
-[[ $(nsh --version) == 'nsh 0.11.0 '* ]] || die '请先进入本项目的 nix develop。'
+[[ $(nsh --version) == 'nsh 0.11.0 '* ]] || die '请先进入本项目的 nix develop .#package。'
 
 repo=$(cd "$(dirname "$0")/../.." && pwd -P)
 libs=$(realpath -e -- "$1/usr/lib/x86_64-linux-gnu")
@@ -22,7 +22,8 @@ print="$repo/target/print"
 version=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' "$repo/apps/reader/nsh.json")
 # 更新时按这个名字找。
 package="Lectio-$version-linux-x86_64"
-for file in "$package".{tar.gz,deb} SHA256SUMS; do
+kinds=(tar.gz deb pkg.tar.zst AppImage)
+for file in "${kinds[@]/#/$package.}" SHA256SUMS; do
     [[ ! -e "$dest/$file" && ! -L "$dest/$file" ]] || die "请使用新输出目录，已存在 $file。"
 done
 work=$(mktemp -d)
@@ -85,14 +86,20 @@ install -m644 "$repo/LICENSE" "$app/licenses/Lectio.txt"
 install -m644 "$repo/docs/linux/RUN.md" "$app/README.md"
 install -m644 "$repo/docs/licenses/"*.txt "$app/licenses/"
 cp -r --no-preserve=mode -- "$print" "$app/print"
-{
-    echo "Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'"
-    sed -n '/^This Font Software is licensed/,$p' src/ui/design/fonts/OFL.txt
-} > "$app/licenses/Noto-Sans-CJK-OFL.txt"
 chmod 755 "$app/print/lectio"
 python3 "$repo/scripts/linux/pack.py" "$work/stage" "$app" "$work/out/$package" "$repo/apps/reader/nsh.json"
+# AppImage 是同一个文件夹压成一个文件，前面接上官方的启动程序。
+image="$work/image"
+cp -r -- "$app" "$image"
+ln -s Lectio "$image/AppRun"
+ln -s dev.lectio.reader.png "$image/.DirIcon"
+sed -i 's/^Categories=.*/Categories=Education;/' "$image/dev.lectio.reader.desktop"
+install -m644 "$LECTIO_APPIMAGE/LICENSE" "$image/licenses/AppImage-runtime.txt"
+SOURCE_DATE_EPOCH=0 mksquashfs "$image" "$work/image.squashfs" -quiet -no-progress -root-owned -comp zstd
+cat "$LECTIO_APPIMAGE/runtime" "$work/image.squashfs" > "$work/out/$package.AppImage"
+chmod 755 "$work/out/$package.AppImage"
 cd "$work/out"
-sha256sum "$package".{tar.gz,deb} > SHA256SUMS
+sha256sum "${kinds[@]/#/$package.}" > SHA256SUMS
 mkdir -p "$dest"
-cp --update=none-fail -- "$package".{tar.gz,deb} SHA256SUMS "$dest/"
+cp --update=none-fail -- "${kinds[@]/#/$package.}" SHA256SUMS "$dest/"
 ls -l "$dest"

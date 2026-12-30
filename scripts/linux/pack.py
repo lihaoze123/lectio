@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""由 package-reader.sh 调用：把处理好的应用文件夹打成 .tar.gz 和 .deb。
+"""由 package-reader.sh 调用：把处理好的应用文件夹打成 .tar.gz、.deb 和 Arch 的 .pkg.tar.zst。
 
-.deb 以 NSH 打的那份为底，换进处理过的程序，补上 .lectio 的类型定义和依赖。
+.deb 以 NSH 打的那份为底，换进处理过的程序，补上 .lectio 的类型定义和依赖。Arch 包装的是同样的文件。
 同样的内容打出同样的字节。
 """
 
+from compression import zstd
 import gzip
 import hashlib
 import io
@@ -50,7 +51,11 @@ def tar(files):
             else:
                 info.size = len(data)
                 t.addfile(info, io.BytesIO(data))
-    return gzip.compress(done.getvalue(), mtime=0)
+    return done.getvalue()
+
+
+def gz(data):
+    return gzip.compress(data, mtime=0)
 
 
 def ar(parts):
@@ -74,7 +79,7 @@ own = {
     for path in app.rglob("*")
     if path.is_file()
 }
-Path(out + ".tar.gz").write_bytes(tar({f"{app.name}/{name}": file for name, file in own.items()}))
+Path(out + ".tar.gz").write_bytes(gz(tar({f"{app.name}/{name}": file for name, file in own.items()})))
 
 [deb] = stage.glob("*.deb")
 parts = unar(deb.read_bytes())
@@ -108,8 +113,28 @@ Path(out + ".deb").write_bytes(
     ar(
         [
             ("debian-binary", b"2.0\n"),
-            ("control.tar.gz", tar({"control": (control.encode(), 0o644), "md5sums": (sums.encode(), 0o644)})),
-            ("data.tar.gz", tar(files)),
+            ("control.tar.gz", gz(tar({"control": (control.encode(), 0o644), "md5sums": (sums.encode(), 0o644)}))),
+            ("data.tar.gz", gz(tar(files))),
         ]
     )
 )
+
+# pacman 先读 .PKGINFO，它要排在最前面，按名字排正好如此。版本里不能有连字符。
+files["usr/share/licenses/lectio/LICENSE"] = own["licenses/Lectio.txt"]
+info = f"""pkgname = lectio
+pkgbase = lectio
+pkgver = {config["version"].replace("-", "")}-1
+pkgdesc = {SUMMARY}
+url = https://github.com/lihaoze123/lectio
+builddate = 0
+packager = Lectio
+size = {sum(len(data) for data, _ in files.values() if isinstance(data, bytes))}
+arch = x86_64
+license = Apache-2.0
+depend = glibc
+depend = libgcc
+depend = gtk4
+depend = gsettings-desktop-schemas
+optdepend = noto-fonts-cjk: 显示中文，已有别的中文字体就不用装
+"""
+Path(out + ".pkg.tar.zst").write_bytes(zstd.compress(tar({".PKGINFO": (info.encode(), 0o644), **files}), 15))

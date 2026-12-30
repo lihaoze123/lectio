@@ -12,11 +12,19 @@ sudo apt install ./Lectio-*-linux-x86_64.deb
 
 装好后在应用列表里打开 Lectio，也可以直接双击 `.lectio` 文件。
 
-**其他发行版**　解压 `.tar.gz`，运行里面的 `Lectio`。整个文件夹要放在一起。这样装的，双击 `.lectio` 不会打开它，可以把文件拖进窗口。
+**Arch Linux**　在终端里运行：
 
 ```sh
-tar -xzf Lectio-*-linux-x86_64.tar.gz && ./Lectio/Lectio
+sudo pacman -U Lectio-*-linux-x86_64.pkg.tar.zst
 ```
+
+**其他发行版**　用 AppImage，一个文件，不用安装：
+
+```sh
+chmod +x Lectio-*.AppImage && ./Lectio-*.AppImage
+```
+
+提示没有 FUSE 时，在后面加 `--appimage-extract-and-run`。也可以解压 `.tar.gz`，运行里面的 `Lectio`，整个文件夹要放在一起。这两种装法，双击 `.lectio` 不会打开它，可以把文件拖进窗口。
 
 系统里要有 GTK 4.14、glibc 2.39 或更新的版本，和一套中文字体。Ubuntu 上是 `libgtk-4-1` 和 `fonts-noto-cjk`，装 deb 时会一起装上。NixOS 可以用带 GTK 4 的 `steam-run ./Lectio/Lectio`。
 

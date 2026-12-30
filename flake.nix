@@ -221,8 +221,24 @@
               bubblewrap
               imagemagick
               patchelf
+              squashfsTools
               xdotool
             ]);
+            # What an AppImage starts with. It is static, and runs on any Linux.
+            LECTIO_APPIMAGE =
+              let
+                pkgs = nixpkgs.legacyPackages.${system};
+              in
+              pkgs.linkFarm "appimage-runtime" {
+                runtime = pkgs.fetchurl {
+                  url = "https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64";
+                  sha256 = "2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d";
+                };
+                LICENSE = pkgs.fetchurl {
+                  url = "https://raw.githubusercontent.com/AppImage/type2-runtime/20251108/LICENSE";
+                  sha256 = "aa154fc9070614bbe7921f89db11efd1dba7a1f3a41685958110e2230f9c0ca1";
+                };
+              };
           });
         }
       );
