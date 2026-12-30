@@ -12,5 +12,5 @@ used=$app/.nsh/rust/Cargo.lock
 case "$mode" in
 --check) cmp "$used" apps/reader/native.lock || { echo "原生依赖和 apps/reader/native.lock 不一样，确认后运行 scripts/native-lock.sh --save" >&2; exit 1; } ;;
 --save) cp "$used" apps/reader/native.lock ;;
-*) mkdir -p "${used%/*}"; cp --update=none apps/reader/native.lock "$used" ;;
+*) mkdir -p "${used%/*}"; [[ -e $used ]] || cp apps/reader/native.lock "$used" ;;
 esac

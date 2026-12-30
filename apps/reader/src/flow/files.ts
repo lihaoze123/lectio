@@ -29,6 +29,26 @@ const at = (path: string) => async (): Promise<Got> => {
   return bytes ? look(path, bytes) : { trouble: "alien" };
 };
 
+// A phone is for reading. It hands the course on as it is.
+const exports: Host["exports"] = () => ({
+  forms: platform.os !== "android" && Export.able() ? ["lectio", "html", "pdf"] : ["lectio"],
+  async ask(book, to) {
+    const place = await placeFor(book.title, to);
+    return place === undefined ? undefined : () => Export.write(book.id, to, place) as ReturnType<NonNullable<Awaited<ReturnType<Exports["ask"]>>>>;
+  },
+  stop: Export.stop,
+});
+const backups: Host["backups"] = () => ({
+  async save(from) {
+    const place = await placeFor(tr("flow.backup.file", { day: dated(from.day) }), "lectio-backup");
+    return place === undefined ? undefined : () => Place.write(place, written(from));
+  },
+  async pick() {
+    const [picked] = await Picker.pickFiles({ filters: [{ name: "Lectio", extensions: ["lectio-backup"] }], maxSize: most });
+    return picked && (async () => (picked.file ? readBack(await picked.file.text()) : "alien"));
+  },
+});
+
 export const host: Host = {
   courses: () => ({
     async pick() {
@@ -42,23 +62,6 @@ export const host: Host = {
     listen: (take) => Application.on("openFiles", ({ paths }) => paths.forEach((path) => take(at(path)))),
     at: (address) => at(decodeURIComponent(address.replace(/^file:\/\//, ""))),
   },
-  // A phone is for reading. It hands the course on as it is.
-  exports: () => ({
-    forms: platform.os !== "android" && Export.able() ? ["lectio", "html", "pdf"] : ["lectio"],
-    async ask(book, to) {
-      const place = await placeFor(book.title, to);
-      return place === undefined ? undefined : () => Export.write(book.id, to, place) as ReturnType<NonNullable<Awaited<ReturnType<Exports["ask"]>>>>;
-    },
-    stop: Export.stop,
-  }),
-  backups: () => ({
-    async save(from) {
-      const place = await placeFor(tr("flow.backup.file", { day: dated(from.day) }), "lectio-backup");
-      return place === undefined ? undefined : () => Place.write(place, written(from));
-    },
-    async pick() {
-      const [picked] = await Picker.pickFiles({ filters: [{ name: "Lectio", extensions: ["lectio-backup"] }], maxSize: most });
-      return picked && (async () => (picked.file ? readBack(await picked.file.text()) : "alien"));
-    },
-  }),
+  // On an iPhone NSH has no way yet to put a file somewhere else.
+  ...(platform.os !== "ios" && { exports, backups }),
 };

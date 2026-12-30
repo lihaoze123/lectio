@@ -6,6 +6,8 @@
   "icon": {
     "linux": "src/ui/icon.svg",
     "windows": "src/ui/icon.svg",
+    "macos": "src/ui/icon.svg",
+    "ios": "src/ui/icon-ios.svg",
     "android": {
       "foreground": "src/ui/icon-android.png",
       "background": "#FFFFFF",

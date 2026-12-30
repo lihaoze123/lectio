@@ -20,7 +20,15 @@ fn making() -> MutexGuard<'static, Option<Child>> {
 
 /// `lectio`, `page.html` and `fonts`, put together by scripts/build-print.sh.
 fn kit() -> Option<PathBuf> {
-    let beside = env::current_exe().ok()?.parent()?.join("print");
+    // A signed Mac app keeps nothing but programs beside its own.
+    let beside = env::current_exe()
+        .ok()?
+        .parent()?
+        .join(if cfg!(target_os = "macos") {
+            "../Resources/print"
+        } else {
+            "print"
+        });
     let own = cfg!(debug_assertions)
         .then(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../target/print"));
     [Some(beside), own]
