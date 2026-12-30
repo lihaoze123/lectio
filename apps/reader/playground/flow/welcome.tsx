@@ -10,7 +10,6 @@ import { Tap } from "../../src/ui/design/tap";
 import { compact, ink, t, tint, tool, type } from "../../src/ui/design/theme";
 import { joined, tr } from "../../src/ui/words";
 import type { Flow } from "./course";
-import { starter } from "./outline";
 import { Arrive, Caption, Column, Foot, Keys, Main, Side, Title, top } from "./parts";
 import { Cover } from "./shelf";
 import { language, scheme, size } from "./settings";
@@ -184,8 +183,8 @@ export function Welcome(props: { flow: Flow; bring: () => void; busy: boolean })
           <SymbolIcon name="book" size={t.space[32]} active />
         </Head>
         <View style={{ gap: t.space[12] }}>
-          <Course id="begin" title={starter.title} note={tr("flow.welcome.starter")} onPress={props.flow.tryOut}>
-            <Cover book={starter} small />
+          <Course id="begin" title={props.flow.starter().title} note={tr("flow.welcome.starter")} onPress={props.flow.tryOut}>
+            <Cover book={props.flow.starter()} small />
           </Course>
           <Course
             id="import-first"

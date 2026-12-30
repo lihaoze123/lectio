@@ -10,12 +10,10 @@ import { compact, ink, reduced, t, tint, tool, type } from "../../src/ui/design/
 import { sentence } from "../../src/ui/design/type";
 import { inWords, empty, filled, passed, slip } from "../compose/judge";
 import { QuestionPart, read } from "../compose/lesson";
-import { lessons } from "../compose/lessons.generated";
 import { Paper } from "./paper";
 import { Arrive, Bar, Caption, Column, Flush, Foot, Keys, Main, Panel, Progress, Side, Title, near, top } from "./parts";
 import { nameOf, type Answer, type Flow, type Route, type Scored } from "./course";
-import { isTold, type Quiz } from "./quizzes";
-import { sectionsOf, type Exam, type Point } from "./outline";
+import { isTold, sectionsOf, type Exam, type Point, type Quiz } from "./outline";
 import { joined, many, tr } from "../../src/ui/words";
 
 export function DrillPage(props: { flow: Flow }) {
@@ -32,9 +30,9 @@ export function DrillPage(props: { flow: Flow }) {
 
 type Held = Parameters<typeof QuestionPart>[0]["held"];
 // The question itself. Its little program runs as long as it is on the page.
-function Body(props: { id: string; quiz: Quiz; held: Held }) {
-  const { quiz } = props;
-  return <QuestionPart id={props.id} reading={read(props.id, lessons[quiz.file])} task={quiz.task} held={props.held} />;
+function Body(props: { flow: Flow; id: string; quiz: Quiz; held: Held }) {
+  const { flow, quiz } = props;
+  return <QuestionPart id={props.id} reading={read(props.id, untracked(flow.book).lessons[quiz.file])} task={quiz.task} held={props.held} />;
 }
 // A wrong blank keeps what was filled in. What belongs there is said below.
 function Fits(props: { task: Quiz["task"] }) {
@@ -149,7 +147,7 @@ function Asking(props: { flow: Flow }) {
                         <Caption>{tr("flow.ask.aloud")}</Caption>
                       </If>
                     </View>
-                    <Body id="ask" quiz={quiz} held={held} />
+                    <Body flow={flow} id="ask" quiz={quiz} held={held} />
                     <If when={!exam && !mine().checked && !!task.hint}>
                       <View style={{ gap: t.gap.label }}>
                         <Disclosure open={mine().hint}>
@@ -283,7 +281,7 @@ export function Marks(props: { count: number; scores?: Scored[] }) {
 }
 
 // A question of a set that was handed in: what was answered, and what is right.
-function Looked(props: { id: string; quiz: Quiz; answer: Answer; point: Point; explain: (point: Point) => void }) {
+function Looked(props: { flow: Flow; id: string; quiz: Quiz; answer: Answer; point: Point; explain: (point: Point) => void }) {
   const { quiz, answer, point } = props;
   const held: Held = { given: () => answer.given, set: () => {}, checked: () => true, check: () => {}, final: true, asLeft: true };
   return (
@@ -292,7 +290,7 @@ function Looked(props: { id: string; quiz: Quiz; answer: Answer; point: Point; e
         <Text role="header" style={{ ...type().heading, color: ink("title") }}>{sentence(quiz.task.label)}</Text>
         <Caption>{point.title}</Caption>
       </View>
-      <Body id={props.id + "-shown"} quiz={quiz} held={held} />
+      <Body flow={props.flow} id={props.id + "-shown"} quiz={quiz} held={held} />
       <View style={{ gap: t.gap.label }}>
         <If when={empty(answer.given)}>
           <Text style={{ ...tool.content, color: ink("title") }}>{tr("flow.ask.unanswered")}</Text>
@@ -470,7 +468,7 @@ function SetResult(props: { flow: Flow }) {
                 ))}
               </View>
               <Each of={[at()]} key={(i) => i}>
-                {(i) => <Looked id="answer" quiz={round.questions[untracked(i)]} answer={round.answers[untracked(i)]} point={flow.owner(round.questions[untracked(i)].id)!} explain={(p) => explain.set(p)} />}
+                {(i) => <Looked flow={flow} id="answer" quiz={round.questions[untracked(i)]} answer={round.answers[untracked(i)]} point={flow.owner(round.questions[untracked(i)].id)!} explain={(p) => explain.set(p)} />}
               </Each>
               <View class="self-start" style={{ marginLeft: -pad() }}>
                 <Action

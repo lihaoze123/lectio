@@ -10,7 +10,7 @@ import { Touched } from "./compose/blocks";
 import { felt } from "../src/ui/design/feel";
 import type { Look } from "./compose/link";
 import { Tile, Tiles } from "./flow/blocks";
-import { createFlow } from "./flow/course";
+import { sampleFlow } from "./flow/samples";
 import { Spot, tabs } from "./flow/dock";
 import { Node } from "./flow/map";
 import { isPoint } from "./flow/outline";
@@ -67,7 +67,7 @@ export function MotionSystem() {
 }
 
 function Presses() {
-  const flow = createFlow();
+  const flow = sampleFlow();
   const point = flow.steps().filter(isPoint).find((p) => flow.isDone(p))!;
   return (
     <Panel id="lively-press">
@@ -120,7 +120,7 @@ function Places() {
 // A piece of the map with a course of its own. Finishing a step brings the reader
 // back to it, so it is drawn anew, as it is in the app.
 function Way() {
-  const flow = signal(createFlow());
+  const flow = signal(sampleFlow());
   const visit = signal(0);
   const steps = () => {
     const all = flow().steps();
@@ -129,7 +129,7 @@ function Way() {
   };
   const over = () => steps().slice(0, 3).every((s) => flow().isDone(s));
   const go = () => {
-    if (over()) flow.set(createFlow());
+    if (over()) flow.set(sampleFlow());
     else flow().finish(steps().find((s) => !flow().isDone(s))!.id);
     visit.update((n) => n + 1);
     // Whoever draws the map has seen it by then. It is told once.
@@ -245,7 +245,7 @@ function Cube() {
 }
 
 function Results() {
-  const flow = createFlow();
+  const flow = sampleFlow();
   const all = flow.steps().filter(isPoint).filter((p) => flow.isDone(p)).slice(-6);
   const round = signal(0);
   return (

@@ -1,6 +1,7 @@
 // 界面语言：跟随系统，能当场换，英文界面里不留中文。
 import { expect, open, test } from "nsh/test";
-import { books, sectionsOf } from "../../playground/flow/outline";
+import { sectionsOf } from "../../playground/flow/outline";
+import { books } from "../../playground/flow/samples";
 import { lessons } from "../../playground/compose/lessons.generated";
 
 const han = /\p{Script=Han}/u;

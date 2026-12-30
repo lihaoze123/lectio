@@ -60,7 +60,7 @@ export function Cover(props: { book: Book; small?: boolean }) {
 function BookButton(props: { flow: Flow; book: Book; id: string; small?: boolean; news?: string; onPress: () => void }) {
   const { flow, book } = props;
   const note = () => props.news ?? flow.place(book) ?? tr("flow.shelf.unread");
-  const now = () => flow.book() === book;
+  const now = () => flow.book().id === book.id;
   return (
     <Tap
       id={props.id + "-" + book.id}
@@ -200,8 +200,8 @@ export function ShelfTab(props: { flow: Flow; exit?: () => void; anew?: () => vo
   cleanup(() => clearTimeout(timer));
   const write = (book: Book, to: "flow.shelf.exportedLectio" | "flow.shelf.exportedPage" | "flow.shelf.exportedPdf") => () => {
     const done = () => ask({ title: tr("flow.shelf.exported", { title: book.title }), body: tr(to) });
-    if (flow.files() === "fine") return done();
-    if (flow.files() === "bad")
+    if ((flow.sample?.files() ?? "fine") === "fine") return done();
+    if (flow.sample?.files() === "bad")
       return ask({ title: tr("flow.shelf.exportFailed", { title: book.title }), body: tr("flow.shelf.exportFailedWhy"), act: tr("flow.shelf.elsewhere"), run: () => {} });
     listed.set(false);
     wait.start(() => ask({ title: tr("flow.shelf.exporting", { title: book.title }), body: tr("flow.shelf.exportingWhy"), wait: true }));

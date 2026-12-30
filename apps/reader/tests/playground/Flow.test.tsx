@@ -1,13 +1,12 @@
 import { expect, open, test, type App } from "nsh/test";
 import { setLocale } from "nsh/i18n";
-import { createFlow } from "../../playground/flow/course";
 import { onward } from "../../playground/flow/drill";
 import { review } from "../../playground/flow/memory";
-import { isTold, quizzes } from "../../playground/flow/quizzes";
+import { books, quizzes, sampleFlow as createFlow, starter } from "../../playground/flow/samples";
 import { astray } from "../../playground/compose/judge";
 import { lessons } from "../../playground/compose/lessons.generated";
 import { named, said } from "../../playground/flow/find";
-import { books, isPoint, starter, sectionsOf, stepsOf, teaches, type Drill, type Point } from "../../playground/flow/outline";
+import { isPoint, isTold, sectionsOf, stepsOf, teaches, type Drill, type Point } from "../../playground/flow/outline";
 
 // The rules are asked for their words too, without a window.
 setLocale("zh-CN");
@@ -745,7 +744,7 @@ test("示例学完而手上没有别的书，主按钮是导入，导入后就�
   f.know();
   f.know();
   expect(f.wantsBook()).toBe(true);
-  f.bring(books[0], 1);
+  f.bring(books[0]);
   f.switchTo(books[0]);
   expect([f.book(), f.wantsBook()]).toEqual([books[0], false]);
   // A book like any other.
@@ -770,7 +769,7 @@ test("书架记得每本书学到哪，最近打开的在前，清除和移除�
   f.remove(binary);
   expect(f.book()).toBe(os);
   expect(ids()).toEqual([os.id]);
-  f.bring(binary, 1);
+  f.bring(binary);
   expect(ids()).toEqual([os.id, binary.id]);
   expect(f.place(binary)).toBe("1.1 位权");
 });
@@ -1240,7 +1239,7 @@ test("恢复只换备份里的课，别的课不动，地图跟着变", () => {
   expect(f.count(binary).done).toBe(1);
   f.switchTo(os);
   expect(f.next()?.id).toBe("why");
-  f.restore(f.elsewhere());
+  f.restore(f.sample!.elsewhere());
   expect(f.next()?.id).not.toBe("why");
 });
 test("备份和恢复：结果写在按过的那一行，会换掉记录时先问，坏文件说清原因", async () => {

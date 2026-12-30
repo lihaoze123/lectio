@@ -1,14 +1,12 @@
-// The rules of the learning flow, without any view. Everything lives in memory:
-// the specimen never touches a reader's records.
+// The rules of the learning flow, without any view. Which courses there are, and what is
+// known of the reader, comes from outside.
 import type { Passage } from "../compose/manifest";
 import { batch, signal } from "nsh";
 import { empty, passed, type Given } from "../compose/judge";
-import { isTold, quizzes, type Quiz } from "./quizzes";
 import { dayOf, review, type Memory } from "./memory";
 import {
-  books,
   isPoint,
-  starter,
+  isTold,
   stepsOf,
   teaches,
   written,
@@ -16,6 +14,7 @@ import {
   type Drill,
   type Exam,
   type Point,
+  type Quiz,
   type Section,
   type Step,
 } from "./outline";
@@ -58,7 +57,7 @@ export type Round = {
 export const nameOf = (round: Round) => round.title || tr(round.kind === "review" ? "flow.practice.review" : "flow.result.again");
 // Where the reader left a page.
 export type Visit = { y: number };
-type Progress = {
+export type Progress = {
   done: string[];
   // Sets the reader passed over. They stay open on the map, and are not offered again.
   skipped: string[];
@@ -96,57 +95,35 @@ export type Route =
 
 // A long absence must not end in an endless round. What is left is offered again.
 export const reviewSize = 10;
-const blank = (): Progress => ({ done: [], skipped: [], visits: {}, memory: {}, said: {}, knew: {}, order: [], rounds: {}, results: {} });
+export const blank = (): Progress => ({ done: [], skipped: [], visits: {}, memory: {}, said: {}, knew: {}, order: [], rounds: {}, results: {} });
 
-// The specimen opens in the middle of the book, where a real reader would be:
-// everything before page replacement is finished, some days ago, and one question
-// is not yet known.
-function midway(today: number): Progress {
-  const steps = stepsOf(books[0]);
-  const at = steps.findIndex((s) => s.id === "why");
-  const done = steps.slice(0, at).map((s) => s.id);
-  return {
-    ...blank(),
-    done,
-    last: done.at(-1),
-    memory: Object.fromEntries(done.map((id) => [id, review(undefined, true, today - 3)])),
-    said: { translation: "unknown" },
-    knew: { translate: true, offset: true, lookup: false },
-    order: ["translate", "offset", "lookup"],
-  };
-}
-
-// As if from a second device, which got further some days ago.
-function further(today: number): Backup {
-  const [os, binary] = books;
-  const first = stepsOf(binary).filter(isPoint)[0];
-  const now = midway(today);
-  const on = stepsOf(os).filter(isPoint).filter((s) => s.id === "why" || s.id === "fifo").map((s) => s.id);
-  const learnt = (ids: string[]) => Object.fromEntries(ids.map((id) => [id, review(undefined, true, today - 3)]));
-  return {
-    day: today - 3,
-    books: [os, binary],
-    progress: {
-      [os.id]: { ...now, done: [...now.done, ...on], last: on.at(-1), memory: { ...now.memory, ...learnt(on) } },
-      [binary.id]: { ...blank(), done: [first.id], last: first.id, memory: learnt([first.id]), place: stepsOf(binary).filter(isPoint)[1]?.title },
-    },
-  };
-}
-
-export function createFlow(start: "midway" | "empty" | "first" = "midway", clock: () => number = Date.now) {
+export type Setup = {
+  // All that is at hand. What is on the shelf goes by id, the one being read first.
+  books: Book[];
+  shelf: string[];
+  // The one that comes with the app.
+  starter: string;
+  // Nobody has been here before.
+  first?: boolean;
+  progress?: Record<string, Progress>;
+  // Only in the specimen, which has no files and no second device.
+  sample?: { elsewhere: () => Backup };
+};
+export function createFlow(setup: Setup, clock: () => number = Date.now) {
   // Days the specimen was moved forward, to see what comes back.
   const ahead = signal(0);
   const today = () => dayOf(clock()) + ahead();
-  const active = signal(start === "first" ? books.indexOf(starter) : 0);
-  // Books by their place in the list. The one being read comes first, then the last opened.
-  const shelf = signal<number[]>(start === "first" ? [books.indexOf(starter)] : [0, 1]);
+  const all = signal(setup.books);
+  const find = (id: string) => all().find((b) => b.id === id);
+  const active = signal(setup.shelf[0] ?? setup.starter);
+  // The one being read comes first, then the last opened.
+  const shelf = signal<string[]>(setup.shelf);
   // Goes up when the records of a book are cleared, and with them what was done in its lessons.
   const eras = signal<Record<string, number>>({});
-  const progress = signal<Record<string, Progress>>(start === "midway" ? { [books[0].id]: midway(dayOf(clock())) } : {});
+  const progress = signal<Record<string, Progress>>(setup.progress ?? {});
   const saved = signal<Backup | undefined>(undefined);
-  const recorded = () => books.filter((b) => progress()[b.id]);
-  const route = signal<Route>({ page: start === "first" ? "welcome" : "learn" });
-  const editions = signal<Record<string, number>>({});
+  const recorded = () => all().filter((b) => progress()[b.id]);
+  const route = signal<Route>({ page: setup.first ? "welcome" : "learn" });
   // How the next file behaves. The specimen has no files, so nothing would ever be slow or fail.
   const files = signal<"fine" | "slow" | "bad">("fine");
   // What was last looked for. It is there again on the way back from a lesson.
@@ -158,7 +135,7 @@ export function createFlow(start: "midway" | "empty" | "first" = "midway", clock
   // The chapter on the map, and a section or a step to bring into view.
   const chapter = signal(0);
   const target = signal<string | undefined>(undefined);
-  const book = () => books[active()];
+  const book = () => find(active())!;
   const steps = () => stepsOf(book());
   const step = (id: string) => steps().find((s) => s.id === id);
   const own = () => progress()[book().id] ?? blank();
@@ -183,7 +160,7 @@ export function createFlow(start: "midway" | "empty" | "first" = "midway", clock
     isPoint(s) ? [] : s.questions.filter((q) => own().knew[q] === false && !known(owner(q)!.id));
   const begun = (s: Step) => (isPoint(s) ? !!own().visits[s.id] : !!pending(s.id)) && !isDone(s);
 
-  const askedOf = (point: string) => Object.keys(quizzes).filter((q) => owner(q)?.id === point);
+  const askedOf = (point: string) => Object.keys(book().quizzes).filter((q) => owner(q)?.id === point);
   // A set about nothing but points the reader has already answered for, elsewhere.
   function proven(s: Step) {
     return !isPoint(s) && !pending(s.id) && s.questions.every((q) => known(owner(q)!.id));
@@ -259,7 +236,7 @@ export function createFlow(start: "midway" | "empty" | "first" = "midway", clock
       back,
       index: 0,
       finished: false,
-      questions: ids.map((q) => quizzes[q]),
+      questions: ids.map((q) => book().quizzes[q]),
       answers: ids.map(() => ({ given: [], checked: false, hint: false })),
     };
     batch(() => {
@@ -332,7 +309,7 @@ export function createFlow(start: "midway" | "empty" | "first" = "midway", clock
     else home();
   }
 
-  const owner = (id: string) => steps().find((s): s is Point => teaches(s, quizzes[id]));
+  const owner = (id: string) => steps().find((s): s is Point => teaches(s, book().quizzes[id]));
   // Another question than last time, so that an answer cannot be learnt by heart.
   const oneOf = (point: string) => {
     const when = (q: string) => own().order.indexOf(q);
@@ -489,23 +466,23 @@ export function createFlow(start: "midway" | "empty" | "first" = "midway", clock
   function place(b: Book): string | undefined {
     const at = progress()[b.id];
     if (!at || (!at.last && !at.order.length)) return undefined;
-    if (b !== book()) return at.place || tr("flow.finished");
+    if (b.id !== active()) return at.place || tr("flow.finished");
     const to = next();
     const section = to && b.chapters[to.chapter].sections.find((x) => x.id === to.section);
     return section ? section.number + " " + section.title : tr("flow.finished");
   }
   // Sets a book aside with its place, and takes up another.
-  function take(index: number) {
+  function take(id: string) {
     const at = place(book());
     if (at) change({ place: next() ? at : "" });
-    active.set(index);
+    active.set(id);
     offered.set(undefined);
     target.set(undefined);
     chapter.set(next()?.chapter ?? 0);
   }
 
   // The book that came with the app is all there is, and it is finished: now is the time for a real one.
-  const wantsBook = () => shelf().length === 1 && book() === starter && !next();
+  const wantsBook = () => shelf().length === 1 && active() === setup.starter && !next();
 
   chapter.set(next()?.chapter ?? 0);
   return {
@@ -515,9 +492,12 @@ export function createFlow(start: "midway" | "empty" | "first" = "midway", clock
       const first = next();
       if (first) open(first);
     },
-    shelf: () => shelf().map((i) => books[i]),
+    shelf: () => shelf().map((id) => find(id)!),
+    find,
+    starter: () => find(setup.starter)!,
+    sample: setup.sample && { ...setup.sample, files, missing: () => all().filter((b) => !shelf().includes(b.id)) },
     book,
-    era: (lesson: string) => eras()[books.find((b) => stepsOf(b).some((s) => isPoint(s) && s.lesson === lesson))?.id ?? ""] ?? 0,
+    era: (id: string) => eras()[id] ?? 0,
     place,
     steps,
     step,
@@ -525,7 +505,6 @@ export function createFlow(start: "midway" | "empty" | "first" = "midway", clock
     route,
     query,
     search,
-    files,
     lookUp,
     offered,
     fresh,
@@ -591,16 +570,14 @@ export function createFlow(start: "midway" | "empty" | "first" = "midway", clock
     },
     switchTo: (b: Book) => {
       batch(() => {
-        const index = books.indexOf(b);
-        take(index);
-        shelf.set([index, ...shelf().filter((i) => i !== index)]);
+        take(b.id);
+        shelf.set([b.id, ...shelf().filter((id) => id !== b.id)]);
         route.set({ page: "learn" });
       });
     },
     saved,
     recorded,
     save: () => saved.set({ day: today(), books: recorded(), progress: progress() }),
-    elsewhere: () => further(dayOf(clock())),
     // Only the courses in it. The others keep what they have.
     restore: (from: Backup) => {
       batch(() => {
@@ -610,26 +587,27 @@ export function createFlow(start: "midway" | "empty" | "first" = "midway", clock
         chapter.set(next()?.chapter ?? 0);
       });
     },
-    missing: () => books.filter((_, i) => !shelf().includes(i)),
-    edition: (b: Book) => editions()[b.id] ?? 1,
     // A new book, or another edition of one that is there. The record is not touched.
-    bring: (b: Book, edition: number) => {
-      const index = books.indexOf(b);
+    bring: (b: Book) => {
+      const id = b.id;
       batch(() => {
-        editions.set({ ...editions(), [b.id]: edition });
+        const was = find(id);
+        // Its lessons start again, as they may not be the same.
+        if (was && was !== b) eras.set({ ...eras(), [id]: (eras()[id] ?? 0) + 1 });
+        all.set(was ? all().map((x) => (x.id === id ? b : x)) : [...all(), b]);
         const first = !shelf().length;
         // The one being read keeps the top.
         const [top, ...rest] = shelf();
-        if (first) shelf.set([index]);
-        else if (top !== index) shelf.set([top, index, ...rest.filter((i) => i !== index)]);
-        if (first) take(index);
+        if (first) shelf.set([id]);
+        else if (top !== id) shelf.set([top, id, ...rest.filter((x) => x !== id)]);
+        if (first) take(id);
       });
     },
     // The record stays, so a book that comes back goes on where it was.
     remove: (b: Book) => {
       batch(() => {
-        shelf.set(shelf().filter((i) => books[i] !== b));
-        if (b === book() && shelf().length) take(shelf()[0]);
+        shelf.set(shelf().filter((id) => id !== b.id));
+        if (b.id === active() && shelf().length) take(shelf()[0]);
       });
     },
     clear: (b: Book) => {
@@ -638,7 +616,7 @@ export function createFlow(start: "midway" | "empty" | "first" = "midway", clock
         progress.set(rest);
         eras.set({ ...eras(), [b.id]: (eras()[b.id] ?? 0) + 1 });
         offered.set(undefined);
-        if (b === book()) chapter.set(next()?.chapter ?? 0);
+        if (b.id === active()) chapter.set(next()?.chapter ?? 0);
       });
     },
   };

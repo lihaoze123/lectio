@@ -121,8 +121,8 @@ export function Settings(props: { flow: Flow; exit?: () => void; anew?: () => vo
           id="files"
           label={tr("flow.settings.files")}
           items={[tr("flow.settings.fine"), tr("flow.settings.slow"), tr("flow.settings.bad")]}
-          index={kinds.indexOf(flow.files())}
-          select={(i) => flow.files.set(kinds[i])}
+          index={kinds.indexOf(flow.sample!.files())}
+          select={(i) => flow.sample!.files.set(kinds[i])}
         />
         <Choices
           id="lessons"

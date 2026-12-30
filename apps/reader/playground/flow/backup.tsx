@@ -31,7 +31,7 @@ function filesFor(flow: Flow): File[] {
   const mine = flow.saved();
   return [
     ...(mine ? [of("mine", mine, "flow.backup.fileMine")] : []),
-    of("other", flow.elsewhere(), "flow.backup.fileOther"),
+    ...(flow.sample ? [of("other", flow.sample.elsewhere(), "flow.backup.fileOther")] : []),
     ...(Object.keys(troubles) as Trouble[]).map((id) => ({ id, name: tr(troubles[id].file), holds: id })),
   ];
 }
@@ -53,7 +53,7 @@ export function Backups(props: { flow: Flow }) {
     open.set(true);
   };
   const after = (wait: typeof saving, run: () => void) => {
-    if (flow.files() !== "slow") return run();
+    if (flow.sample?.files() !== "slow") return run();
     wait.start();
     timer = setTimeout(() => wait.done(run), slow);
   };
@@ -63,7 +63,7 @@ export function Backups(props: { flow: Flow }) {
     if (!idle()) return;
     news.set(undefined);
     if (!flow.recorded().length) return say({ title: tr("flow.backup.nothing"), body: tr("flow.backup.nothingWhy") });
-    if (flow.files() === "bad") return say({ title: tr("flow.backup.unsaved"), body: tr("flow.backup.unsavedWhy"), act: tr("flow.shelf.elsewhere"), run: () => {} });
+    if (flow.sample?.files() === "bad") return say({ title: tr("flow.backup.unsaved"), body: tr("flow.backup.unsavedWhy"), act: tr("flow.shelf.elsewhere"), run: () => {} });
     after(saving, () => {
       flow.save();
       news.set({ of: "save", says: tr("flow.backup.saved", { titles: named(flow.recorded()) }) });
@@ -76,7 +76,7 @@ export function Backups(props: { flow: Flow }) {
   }
   function restore(from: Backup) {
     flow.restore(from);
-    const lost = from.books.filter((b) => !flow.shelf().includes(b));
+    const lost = from.books.filter((b) => !flow.shelf().some((x) => x.id === b.id));
     news.set({
       of: "restore",
       says: lost.length ? tr("flow.backup.restoredSome", { titles: named(from.books), lost: named(lost) }) : tr("flow.backup.restored", { titles: named(from.books) }),
@@ -88,7 +88,7 @@ export function Backups(props: { flow: Flow }) {
       return say({ title: tr(title), body: tr(why), act: next && tr(next), run: choose });
     }
     // Nothing is lost where there was nothing.
-    const both = holds.books.filter((b) => flow.recorded().includes(b));
+    const both = holds.books.filter((b) => flow.recorded().some((x) => x.id === b.id));
     if (!both.length) return restore(holds);
     say({
       title: tr("flow.backup.ask", { day: dated(holds.day) }),

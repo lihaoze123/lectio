@@ -1,9 +1,8 @@
 // The lessons of the flow. A section has one, and every point of it shows its
 // own part. It runs on while the reader goes to the map or to a question, so
 // what was done in it is still there on the way back.
-import { View, context, signal, untracked, type JSX } from "nsh";
+import { View, cleanup, context, signal, untracked, type JSX } from "nsh";
 import { LessonPage, read, type Reading } from "../compose/lesson";
-import { lessons } from "../compose/lessons.generated";
 import { native } from "../compose/native";
 import { runLessonsIn } from "../compose/sandbox";
 import { tr } from "../../src/ui/words";
@@ -29,34 +28,51 @@ runLessonsIn((program, took, stopped) => {
 
 type Shelf = { take: (lesson: string) => () => Reading | undefined; restart: (lesson: string) => void };
 const Shelved = context<Shelf | undefined>(undefined);
+// Each runs in an interpreter of its own, and the sandbox has room for 32. The ones read
+// last go on, so that what was done in them is still there.
+const kept = 8;
 
 export function Papers(props: { flow: Flow; children: JSX.Element }) {
-  // Lessons opened so far, each with the number of its run.
-  const open = signal<Record<string, number>>({});
+  const { flow } = props;
+  type Open = { book: string; lesson: string; run: number };
+  // The last one taken stands at the end.
+  const open = signal<Open[]>([]);
   const made = signal<Record<string, Reading>>({});
-  const key = (lesson: string) => props.flow.era(lesson) + "/" + (open()[lesson] ?? 0) + "/" + lesson + (trouble() === "blank" ? "/blank" : "");
+  const key = (o: Open) => [flow.era(o.book), o.run, o.book, o.lesson, trouble()].join("/");
+  const find = (book: string, lesson: string) => open().find((o) => o.book === book && o.lesson === lesson);
   // Where the reader was in a lesson that is started again.
   const left: Record<string, number | undefined> = {};
   const shelf: Shelf = {
     take(lesson) {
-      if (!(lesson in untracked(open))) open.set({ ...untracked(open), [lesson]: 0 });
-      return () => made()[key(lesson)];
+      const book = untracked(() => flow.book().id);
+      const now = untracked(() => find(book, lesson)) ?? { book, lesson, run: 0 };
+      if (untracked(open).at(-1) !== now) open.set([...untracked(open).filter((o) => o !== now), now].slice(-kept));
+      return () => {
+        const mine = find(book, lesson);
+        return mine && made()[key(mine)];
+      };
     },
     restart(lesson) {
-      left[lesson] = untracked(() => made()[key(lesson)]?.used());
-      open.set({ ...untracked(open), [lesson]: (untracked(open)[lesson] ?? 0) + 1 });
+      const book = untracked(() => flow.book().id);
+      const now = untracked(() => find(book, lesson))!;
+      left[lesson] = untracked(() => made()[key(now)]?.used());
+      open.set(untracked(open).map((o) => (o === now ? { ...now, run: now.run + 1 } : o)));
     },
   };
   function Run(own: { id: string }) {
-    const lesson = own.id.split("/")[2];
-    const reading = read("lesson", lessons[lesson], left[lesson]);
+    const { book, lesson } = untracked(() => open().find((o) => key(o) === own.id)!);
+    const reading = read("lesson", untracked(() => flow.find(book)!).lessons[lesson], left[lesson]);
     left[lesson] = undefined;
     made.set({ ...untracked(made), [own.id]: reading });
+    cleanup(() => {
+      const { [own.id]: _, ...rest } = untracked(made);
+      made.set(rest);
+    });
     return <></>;
   }
   return (
     <Shelved.Provider value={shelf}>
-      <Each of={Object.keys(open()).map(key)} key={(id) => id}>
+      <Each of={open().map(key)} key={(id) => id}>
         {(id) => <Run id={untracked(id)} />}
       </Each>
       {props.children}

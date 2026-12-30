@@ -5,7 +5,7 @@ import { Row } from "../../src/ui/design/row";
 import mark from "../../src/ui/mark.svg";
 import { low, Ground, ink, t } from "../../src/ui/design/theme";
 import { Room } from "../stage";
-import { createFlow, type Flow } from "./course";
+import type { Flow } from "./course";
 import { Dock, Rail, tabs, tide } from "./dock";
 import { DrillPage, SetIntro } from "./drill";
 import { LearnMap, onto } from "./map";
@@ -13,6 +13,7 @@ import { Arrive, Keys, beside, nav } from "./parts";
 import { Papers } from "./paper";
 import { PointPage } from "./point";
 import { isPoint } from "./outline";
+import { sampleFlow } from "./samples";
 import { SettingsPage } from "./settings";
 import { importer } from "./bring";
 import { NoBooks, ShelfTab } from "./shelf";
@@ -79,10 +80,10 @@ function Side(props: { flow: Flow }) {
 
 export function LearningFlow(props: { exit?: () => void }) {
   // The specimen can be opened anew, as on the very first day.
-  const flow = signal(createFlow());
+  const flow = signal(sampleFlow());
   const anew = () => {
-    const first = createFlow("first");
-    first.files.set(flow().files());
+    const first = sampleFlow("first");
+    first.sample!.files.set(flow().sample!.files());
     flow.set(first);
   };
   return (

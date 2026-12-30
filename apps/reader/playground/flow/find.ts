@@ -1,7 +1,6 @@
 // Finding something in the book at hand: by the name of a point, a section or a
 // chapter, and by the words of the lessons. Nothing is guessed. What is listed
 // holds what was typed, and shows where.
-import { lessons } from "../compose/lessons.generated";
 import type { Passage } from "../compose/manifest";
 import { isPoint, sectionsOf, type Book, type Point, type Section } from "./outline";
 import { tr } from "../../src/ui/words";
@@ -102,7 +101,7 @@ function around(text: string, words: string[]): Piece[] {
 }
 
 type Read = { point: Point; section: Section; passages: { passage: Passage; plain: string }[] };
-const kept = new Map<Book, Read[]>();
+const kept = new WeakMap<Book, Read[]>();
 function wordsIn(book: Book) {
   let all = kept.get(book);
   if (!all)
@@ -115,7 +114,7 @@ function wordsIn(book: Book) {
           .map((point) => ({
             point,
             section,
-            passages: lessons[point.lesson!].manifest.text
+            passages: book.lessons[point.lesson!].manifest.text
               .filter((p) => p.under === point.part)
               .map((passage) => ({ passage, plain: fold(passage.text).plain })),
           })),
