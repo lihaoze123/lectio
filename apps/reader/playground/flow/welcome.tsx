@@ -7,7 +7,7 @@ import { Picks } from "../../src/ui/design/picks";
 import { respond } from "../../src/ui/design/motion";
 import { SymbolIcon } from "../../src/ui/design/symbols";
 import { Tap } from "../../src/ui/design/tap";
-import { ink, t, tint, tool, type } from "../../src/ui/design/theme";
+import { compact, ink, t, tint, tool, type } from "../../src/ui/design/theme";
 import { joined, tr } from "../../src/ui/words";
 import type { Flow } from "./course";
 import { starter } from "./outline";
@@ -201,6 +201,7 @@ export function Welcome(props: { flow: Flow; bring: () => void; busy: boolean })
       </>
     ),
   ];
+  const last = () => step() === steps.length - 1;
   const back = () => step.set(Math.max(0, step() - 1));
   return (
     <View class="flex-1" testID="welcome">
@@ -222,14 +223,26 @@ export function Welcome(props: { flow: Flow; bring: () => void; busy: boolean })
         )}
       </Each>
       <Foot>
-        <If when={step() > 0}>
-          <Side>
-            <Action id="welcome-back" size="large" snug label={tr("flow.back.plain")} onPress={back} />
-          </Side>
-        </If>
-        <If when={step() < steps.length - 1} else={<View class="flex-1" />}>
+        <If
+          when={last() && compact()}
+          else={
+            <>
+              <If when={step() > 0}>
+                <Side>
+                  <Action id="welcome-back" size="large" snug label={tr("flow.back.plain")} onPress={back} />
+                </Side>
+              </If>
+              <If when={!last()}>
+                <Main>
+                  <Action id="welcome-next" variant="primary" label={tr("flow.ask.onward")} onPress={() => step.set(step() + 1)} />
+                </Main>
+              </If>
+            </>
+          }
+        >
+          {/* Alone in the row, it takes all of it. */}
           <Main>
-            <Action id="welcome-next" variant="primary" label={tr("flow.ask.onward")} onPress={() => step.set(step() + 1)} />
+            <Action id="welcome-back" variant="secondary" label={tr("flow.back.plain")} onPress={back} />
           </Main>
         </If>
       </Foot>
