@@ -8,8 +8,11 @@ lesson:
   previous: { zh: "上一步", en: "Back" }
   next: { zh: "下一步", en: "Next" }
   restart: { zh: "重新开始", en: "Restart" }
-  broken: { zh: "这份讲义出错了：%{why}", en: "Something went wrong in this lesson: %{why}" }
-  brokenPlain: { zh: "这份讲义出错了", en: "Something went wrong in this lesson" }
+  stopped: { zh: "这一节的教具停住了", en: "The tools in this lesson have stopped" }
+  stoppedWhy: { zh: "正文可以接着读。重新开始后，教具会回到最初的样子。", en: "You can keep reading. Restarting takes the tools back to the beginning." }
+  unopened: { zh: "这份讲义打不开", en: "This lesson can’t be opened" }
+  unopenedWhy: { zh: "再试一次还是不行的话，可以先学下一个，把原因告诉课程作者。", en: "If trying again doesn’t help, go on to the next one and tell the author the reason." }
+  reason: { zh: "看原因", en: "Show reason" }
   brokenQuestionPlain: { zh: "这道题出错了", en: "Something went wrong in this question" }
   brokenQuestion: { zh: "这道题出错了：%{why}", en: "Something went wrong in this question: %{why}" }
   # 判完之后。作者写了自己的话就用作者的。

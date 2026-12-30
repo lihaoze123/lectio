@@ -290,6 +290,10 @@ flow:
     fine: { zh: "正常", en: "Normal" }
     slow: { zh: "很慢", en: "Slow" }
     bad: { zh: "导出出错", en: "Export fails" }
+    lessons: { zh: "讲义", en: "Lessons" }
+    stops: { zh: "一用就停", en: "Stop on use" }
+    stopsWhy: { zh: "运行时间太长，已经停下", en: "It ran for too long and was stopped" }
+    blank: { zh: "打不开", en: "Won’t open" }
     wait: { zh: "往后拨 3 天，看看哪些该复习", en: "Jump 3 days ahead to see what is due" }
     anew: { zh: "看第一次打开的样子", en: "See the first launch" }
     exit: { zh: "退出，回到 Playground", en: "Exit to Playground" }

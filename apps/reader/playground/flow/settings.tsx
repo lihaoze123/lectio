@@ -7,6 +7,7 @@ import { buzzes, landed } from "../../src/ui/design/feel";
 import { handheld, ink, quietMotion, t, tool, type } from "../../src/ui/design/theme";
 import type { Flow } from "./course";
 import { Backups } from "./backup";
+import { trouble } from "./paper";
 import { Caption, Column, Title, tail, top } from "./parts";
 import { tr } from "../../src/ui/words";
 
@@ -52,6 +53,7 @@ export const language = {
   },
 };
 
+const troubles = ["none", "stops", "blank"] as const;
 const kinds = ["fine", "slow", "bad"] as const;
 // How the text looks. In a lesson the page behind it is its own sample.
 export function Looks() {
@@ -114,6 +116,13 @@ export function Settings(props: { flow: Flow; exit?: () => void; anew?: () => vo
           items={[tr("flow.settings.fine"), tr("flow.settings.slow"), tr("flow.settings.bad")]}
           index={kinds.indexOf(flow.files())}
           select={(i) => flow.files.set(kinds[i])}
+        />
+        <Choices
+          id="lessons"
+          label={tr("flow.settings.lessons")}
+          items={[tr("flow.settings.fine"), tr("flow.settings.stops"), tr("flow.settings.blank")]}
+          index={troubles.indexOf(trouble())}
+          select={(i) => trouble.set(troubles[i])}
         />
         <Rows>
           <Row

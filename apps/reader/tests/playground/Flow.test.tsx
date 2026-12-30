@@ -1240,3 +1240,41 @@ test("备份和恢复：结果写在按过的那一行，会换掉记录时先�
   await pick("mine");
   await app.waitUntil(() => line("restore").includes("导入《操作系统》后就能接着学"));
 });
+async function trouble(app: App, i: number) {
+  await app.press("tab-shelf");
+  await app.press("lessons-" + i);
+  await app.press("tab-learn");
+}
+const tall = { locale: "zh-CN", width: 390, height: 2400, platform: "linux", reducedMotion: true } as const;
+test("教具停住时就在它下面说，能看原因，重新开始后照常", async () => {
+  const app = await open("../../playground/Handheld.tsx", tall);
+  await trouble(app, 1);
+  await enter(app, "fifo");
+  expect(app.shows("paper-broken")).toBe(false);
+  await app.press("fifo-steps-next");
+  await app.waitFor("这一节的教具停住了");
+  const board = app.layout("fifo-steps-next")!;
+  const said = app.layout("paper-broken")!;
+  expect(said.y > board.y && said.y - board.y < 160).toBe(true);
+  // The text is still there.
+  expect(app.texts("paper").join("")).toContain("缺页和置换是两件事");
+  expect(app.shows("paper-why")).toBe(false);
+  await app.press("paper-reason");
+  await app.waitFor("运行时间太长，已经停下");
+  await app.press("paper-restart");
+  await app.waitUntil(() => !app.shows("paper-broken"));
+  expect(app.shows("fifo-steps-next")).toBe(true);
+});
+test("打不开的讲义不算学过，照样能去下一个", async () => {
+  const app = await open("../../playground/Handheld.tsx", tall);
+  await trouble(app, 2);
+  await enter(app, "fifo");
+  await app.waitFor("这份讲义打不开");
+  await app.press("paper-restart");
+  await app.waitFor("这份讲义打不开");
+  await app.press("proceed");
+  await app.waitFor("3.4 页面置换　Belady 异常");
+  await app.press("point-contents");
+  await app.waitFor("near-fifo");
+  expect(app.accessibility("near-fifo")?.name).toBe("先进先出 FIFO");
+});

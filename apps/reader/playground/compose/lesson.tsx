@@ -8,7 +8,7 @@ import { Disclosure } from "../../src/ui/design/disclosure";
 import { explain, lead, respond, span } from "../../src/ui/design/motion";
 import { Segmented } from "../../src/ui/design/segmented";
 import { Formulas, Heading, Section } from "../../src/ui/design/type";
-import { ink, t, tint, tool, type Ink, scaled } from "../../src/ui/design/theme";
+import { ink, reduced, t, tint, tool, type Ink, scaled } from "../../src/ui/design/theme";
 import { Tray } from "../primitives/kit";
 import { ChoiceList } from "../../src/ui/design/choice";
 import { Draft } from "../../src/ui/design/field";
@@ -76,6 +76,10 @@ export type Reading = {
   room: Room;
   roots: () => Live[];
   broken: () => string;
+  /** The piece of the page that was used last. Where it stands still, that is said. */
+  used: Signal<number | undefined>;
+  /** Started again: the piece that was used last. The page comes back to it. */
+  back?: number;
   /** The author saved it. What did not change stays as it stands, answers too. */
   swap: (lesson: Runs) => void;
 };
@@ -96,9 +100,10 @@ function pair(old: readonly string[], now: readonly string[]) {
 }
 
 /** Starts a lesson. It ends with the component that called this. */
-export function read(id: string, lesson: Runs): Reading {
+export function read(id: string, lesson: Runs, back?: number): Reading {
   const roots = signal<Live[]>([]);
   const broken = signal("");
+  const used = signal<number | undefined>(undefined);
   // By the number in the program. Another program numbers from the top again.
   let known = new Map<number, Live>();
   let past = 0;
@@ -220,17 +225,19 @@ export function read(id: string, lesson: Runs): Reading {
     formulas,
     picture,
   };
-  return { room, roots, broken, swap };
+  return { room, roots, broken, used, back, swap };
 }
 
 /** Another `lesson` takes the place of the one that runs. `attempt` starts it afresh. */
 export function LessonView(props: { id: string; lesson: Runs; attempt?: number; onRestart?: () => void }) {
   const attempt = signal(0);
+  let back: number | undefined;
   return (
     <Each of={[attempt() + "-" + (props.attempt ?? 0)]} key={String}>
       {() => {
         let now = untracked(() => props.lesson);
-        const reading = read(props.id, now);
+        const reading = read(props.id, now, back);
+        back = undefined;
         effect(() => {
           const next = props.lesson;
           if (next === now) return;
@@ -238,10 +245,11 @@ export function LessonView(props: { id: string; lesson: Runs; attempt?: number; 
           untracked(() => reading.swap(next));
         });
         const restart = () => {
+          back = untracked(reading.used);
           props.onRestart?.();
           attempt.update((n) => n + 1);
         };
-        return <LessonPage id={props.id} reading={reading} restart={restart} />;
+        return <LessonPage id={props.id} reading={reading} restart={restart} plainly />;
       }}
     </Each>
   );
@@ -274,12 +282,13 @@ function holds(node: Live, wanted: Passage) {
 
 /** The whole lesson, or only what stands under one of its headings. */
 const inText = (room: Room) => (tex: string, color: Ink) => <InText tex={tex} color={color} plan={room.formulas["$" + tex.trim() + "$"]} />;
-export function LessonPage(props: { id: string; reading: Reading; part?: string; seek?: Passage; restart: () => void }) {
-  const { room, roots, broken } = props.reading;
+export function LessonPage(props: { id: string; reading: Reading; part?: string; seek?: Passage; restart: () => void; plainly?: boolean }) {
+  const { room, roots, broken, used } = props.reading;
   const nodes = () => (props.part === undefined ? roots() : passage(roots(), props.part));
   // Looked for once. What the reader does on the page later does not move the mark.
   let sought: number | undefined;
   const found = () => (sought ??= props.seek && nodes().find((n) => holds(n, props.seek!))?.id);
+  const stopped = () => <Stopped id={props.id} why={broken()} blank={!roots().length} plainly={props.plainly} restart={props.restart} />;
   return (
     <Photos.Provider value={room.picture}>
     <Formulas.Provider value={inText(room)}>
@@ -287,32 +296,87 @@ export function LessonPage(props: { id: string; reading: Reading; part?: string;
       <If when={!roots().length && !broken()}>
         <Coming id={props.id + "-coming"} />
       </If>
-      <Nodes of={nodes()} found={found()} room={{ ...room, first: () => (props.part === undefined ? roots()[0]?.id : undefined) }} />
-      <If when={!!broken()}>
-        <View testID={props.id + "-broken"} accessibilityLiveRegion="polite" class="flex-row flex-wrap items-center" style={{ gap: t.gap.inline }}>
-          <Text style={{ ...t.type.control, color: ink("error"), flexShrink: 1 }}>{failure(broken())}</Text>
-          <Action id={props.id + "-restart"} label={tr("lesson.restart")} icon="reset" onPress={props.restart} />
-        </View>
-      </If>
+      <Nodes of={nodes()} found={found()} room={{ ...room, first: () => (props.part === undefined ? roots()[0]?.id : undefined) }} used={used} back={props.reading.back} after={(id) => <If when={!!broken() && used() === id}>{stopped()}</If>} />
+      <If when={!!broken() && !nodes().some((node) => node.id === used())}>{stopped()}</If>
     </View>
     </Formulas.Provider>
     </Photos.Provider>
   );
 }
 
-function Nodes(props: { of: Live[]; room: Room; found?: number }) {
+// The program has ended. What it drew stays, so the text can still be read. This stands
+// under the tool that was used last, where the reader is looking.
+function Stopped(props: { id: string; why: string; blank: boolean; plainly?: boolean; restart: () => void }) {
+  const told = signal(!!props.plainly && !abroad(props.why));
+  let node: ViewRef | undefined;
+  let shown = false;
+  return (
+    <View
+      ref={(v) => { node = v; }}
+      onLayout={() => {
+        if (!shown && !props.blank) node?.reveal({ vertical: "nearest", animated: !reduced() });
+        shown = true;
+      }}
+      testID={props.id + "-broken"}
+      accessibilityLiveRegion="polite"
+      style={{ padding: t.space[16], paddingBottom: t.space[8], gap: t.space[8], borderRadius: t.radius.panel, borderCurve: "continuous", backgroundColor: ink("experiment") }}
+    >
+      <Text style={{ ...tool.prompt, color: ink("title") }}>{tr(props.blank ? "lesson.unopened" : "lesson.stopped")}</Text>
+      <Text style={{ ...tool.content, color: ink("body") }}>{tr(props.blank ? "lesson.unopenedWhy" : "lesson.stoppedWhy")}</Text>
+      <Disclosure open={told()}>
+        <Text testID={props.id + "-why"} style={{ ...t.type.nav, color: ink("secondary"), userSelect: "text" }}>{props.why}</Text>
+      </Disclosure>
+      <View class="flex-row" style={{ marginLeft: -t.component.control.padX, gap: t.gap.inline }}>
+        <Action id={props.id + "-restart"} label={tr(props.blank ? "lesson.retry" : "lesson.restart")} icon="reset" onPress={props.restart} />
+        <If when={!told()}>
+          <Action id={props.id + "-reason"} label={tr("lesson.reason")} onPress={() => told.set(true)} />
+        </If>
+      </View>
+    </View>
+  );
+}
+
+function Nodes(props: { of: Live[]; room: Room; found?: number; used?: Signal<number | undefined>; back?: number; after?: (id: number) => JSX.Element }) {
+  // Whatever is pressed deep inside a piece counts as that piece.
+  const inside = (id: number): Room => {
+    const { room, used } = props;
+    if (!used) return room;
+    return { ...room, send: (...call) => { used.set(id); room.send(...call); }, carry: (...call) => { used.set(id); room.carry(...call); } };
+  };
   return (
     <Each of={props.of} key={(node) => String(node.id)}>
-      {(node) =>
-        untracked(node).id === props.found ? (
-          <Found plain={untracked(node).type !== "Board"}>
-            <Draw node={untracked(node)} room={props.room} />
-          </Found>
-        ) : (
-          <Draw node={untracked(node)} room={props.room} />
-        )
-      }
+      {(node) => {
+        const own = untracked(node);
+        const room = untracked(() => inside(own.id));
+        return (
+          <>
+            <If when={own.id === props.found} else={<If when={own.id === props.back} else={<Draw node={own} room={room} />}><Back><Draw node={own} room={room} /></Back></If>}>
+              <Found plain={own.type !== "Board"}>
+                <Draw node={own} room={room} />
+              </Found>
+            </If>
+            {props.after?.(own.id)}
+          </>
+        );
+      }}
     </Each>
+  );
+}
+
+// In view again after a restart, once.
+function Back(props: { children: JSX.Element }) {
+  let node: ViewRef | undefined;
+  let shown = false;
+  return (
+    <View
+      ref={(v) => { node = v; }}
+      onLayout={() => {
+        if (!shown) requestAnimationFrame(() => node?.reveal({ vertical: "center", animated: false }));
+        shown = true;
+      }}
+    >
+      {props.children}
+    </View>
   );
 }
 
@@ -693,10 +757,8 @@ function Going(props: { name: string; task: string; run: Run; room: Room }) {
 }
 
 /** The sandbox gives its reasons in Chinese, for authors. A reader of another language is not shown them. */
-function failure(why = "", question = false) {
-  const foreign = /\p{Script=Han}/u.test(why) && !locale().startsWith("zh");
-  return why && !foreign ? tr(question ? "lesson.brokenQuestion" : "lesson.broken", { why }) : tr(question ? "lesson.brokenQuestionPlain" : "lesson.brokenPlain");
-}
+const abroad = (why: string) => /\p{Script=Han}/u.test(why) && !locale().startsWith("zh");
+const failure = (why: string) => (abroad(why) ? tr("lesson.brokenQuestionPlain") : tr("lesson.brokenQuestion", { why }));
 // Words of one's own are neither right nor wrong.
 const outcome = (run: Run) => ({ checked: run.checked, passed: () => (run.draft ? undefined : run.passed()), tried: run.ready });
 
@@ -730,7 +792,7 @@ export function QuestionPart(props: { id: string; reading: Reading; task: Questi
         <Words name={props.id} run={run} />
       </If>
       <If when={!!broken()}>
-        <Text testID={props.id + "-broken"} style={{ ...t.type.control, color: ink("error") }}>{failure(broken(), true)}</Text>
+        <Text testID={props.id + "-broken"} style={{ ...t.type.control, color: ink("error") }}>{failure(broken())}</Text>
       </If>
     </View>
     </Formulas.Provider>

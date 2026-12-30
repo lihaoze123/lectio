@@ -8,7 +8,7 @@ import { ink, t } from "../../src/ui/design/theme";
 import { Heading } from "../../src/ui/design/type";
 import type { Flow, Trail } from "./course";
 import { sectionsOf, written, type Point } from "./outline";
-import { Paper } from "./paper";
+import { Paper, unread } from "./paper";
 import { RailFrame, Spot, Tools, tide } from "./dock";
 import { Arrive, Bar, Caption, Column, Keys, Main, Panel, Side, dockHeight, inset, nav, lift, panelPad, tail, top } from "./parts";
 import { Sight, type Page } from "../compose/fit";
@@ -64,7 +64,7 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
   const home = tr(trail ? "flow.back.plain" : found ? "flow.back.search" : "flow.back.map");
   const onward = !after ? tr(trail ? "flow.point.read" : "flow.point.home") : after.kind === "drill" ? tr("flow.point.drill") : tr("flow.point.next", { title: after.title });
   // The set at the end of a section can wait. Nobody asks why.
-  const later = () => batch(() => { flow.finish(point.id); flow.skip(after!); flow.home(); });
+  const later = () => batch(() => { if (!shut()) flow.finish(point.id); flow.skip(after!); flow.home(); });
   const keepPlace = () => {
     if (restored && !seek) flow.keep(point.id, { y: y() });
   };
@@ -74,10 +74,12 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
   const looks = signal(false);
   const rail = signal(true);
   const docked = () => nav() === "side" && rail();
-  const go = () => flow.leavePoint(point, trail);
+  // What could not be opened has not been read.
+  const shut = unread(point.lesson);
+  const go = () => flow.leavePoint(point, trail, !shut());
   // The tools are there from the first line on. Only who has been at the end has read it.
   let read = false;
-  const leaf = () => flow.leavePoint(point, trail, read || ended());
+  const leaf = () => flow.leavePoint(point, trail, !shut() && (read || ended()));
   const short = tr(!after ? (trail ? "flow.point.read" : "flow.point.homeShort") : after.kind === "drill" ? "flow.point.drillShort" : "flow.point.nextShort");
   // The tools step aside for the one who reads on. At the end they are there with the way on.
   const away = signal(false);
