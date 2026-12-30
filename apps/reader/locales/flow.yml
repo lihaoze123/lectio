@@ -213,6 +213,9 @@ flow:
     larger: { zh: "特大", en: "Larger" }
     sample: { zh: "页面大小为 4 KiB 时，地址的低 12 位是页内偏移。FIFO 换出最早装入的页，LRU 换出最久没用的页。", en: "With 4 KiB pages, the low 12 bits of an address are the offset. FIFO evicts the page loaded first, LRU the one unused for longest." }
     motion: { zh: "动态效果", en: "Motion" }
+    buzz: { zh: "震动", en: "Vibration" }
+    on: { zh: "开", en: "On" }
+    off: { zh: "关", en: "Off" }
     less: { zh: "减少", en: "Reduced" }
     specimen: { zh: "样张专用", en: "Sample only" }
     files: { zh: "导入和导出", en: "Import and export" }

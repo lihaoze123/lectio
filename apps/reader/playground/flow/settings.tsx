@@ -3,7 +3,8 @@ import { Scroll, Text, View, setColorScheme, setFontScale, signal } from "nsh";
 import { setLocale } from "nsh/i18n";
 import { Row, Rows } from "../../src/ui/design/row";
 import { Segmented } from "../../src/ui/design/segmented";
-import { ink, quietMotion, t, tool, type } from "../../src/ui/design/theme";
+import { buzzes, landed } from "../../src/ui/design/feel";
+import { handheld, ink, quietMotion, t, tool, type } from "../../src/ui/design/theme";
 import type { Flow } from "./course";
 import { Caption, Column, Title, tail, top } from "./parts";
 import { tr } from "../../src/ui/words";
@@ -93,6 +94,20 @@ export function Settings(props: { flow: Flow; exit?: () => void; sample?: boolea
         index={quietMotion() ? 1 : 0}
         select={(i) => quietMotion.set(i === 1)}
       />
+      {/* A computer has nothing to shake. */}
+      <If when={handheld()}>
+        <Choices
+          id="buzz"
+          label={tr("flow.settings.buzz")}
+          items={[tr("flow.settings.on"), tr("flow.settings.off")]}
+          index={buzzes() ? 0 : 1}
+          select={(i) => {
+            buzzes.set(i === 0);
+            // Turned on, it shows at once what it is.
+            landed();
+          }}
+        />
+      </If>
       <View style={{ gap: t.gap.label }}>
         <Caption>{tr("flow.settings.specimen")}</Caption>
         <Choices

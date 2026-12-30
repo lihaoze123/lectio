@@ -1,16 +1,20 @@
 // What a hand feels. All of it is here, as all that moves is in motion.ts.
 // Only a phone or a tablet has it, and nothing is ever said by it alone.
-import { effect, platform, untracked } from "nsh";
+import { effect, platform, signal, untracked } from "nsh";
 import { Haptics } from "nsh/mobile";
+
+/** The reader can do without. */
+export const buzzes = signal(true);
+const able = () => !platform.desktop && untracked(buzzes);
 
 /** Something that was on its way has come to where it belongs. */
 export function landed() {
-  if (!platform.desktop) Haptics.impact("light");
+  if (able()) Haptics.impact("light");
 }
 
 /** A finger that slides along some choices has come to the next one. */
 export function stepped() {
-  if (!platform.desktop) Haptics.selection();
+  if (able()) Haptics.selection();
 }
 
 /**
@@ -24,7 +28,7 @@ export function felt(run: { checked: () => boolean; passed: () => boolean | unde
     const now = run.checked();
     untracked(() => {
       const right = run.passed();
-      if (now && !was && right !== undefined && !platform.desktop && (right || (run.tried?.() ?? true)))
+      if (now && !was && right !== undefined && able() && (right || (run.tried?.() ?? true)))
         Haptics.notification(right ? "success" : "error");
       was = now;
     });
