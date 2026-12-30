@@ -5,6 +5,7 @@ use formula::Plan;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{
+    cmp::Ordering,
     collections::{BTreeMap, BTreeSet, HashSet},
     io::{Cursor, Read, Write},
 };
@@ -164,6 +165,60 @@ pub fn pack(
     let bytes = zip.finish().map_err(|e| e.to_string())?.into_inner();
     Book::read(bytes.clone())?;
     Ok(bytes)
+}
+
+/// Why a file could not be read, for one who only wants to learn from it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Trouble {
+    /// A course, but not all of it is there or in order.
+    Broken,
+    /// Something else altogether.
+    Alien,
+    /// Made for a later version of the app than this one.
+    Ahead,
+    /// Made with tools this one no longer goes with.
+    Behind,
+}
+
+/// Looks again at what `Book::read` has turned away. A later format may fail there
+/// anywhere, so this goes by what the file says of itself.
+pub fn trouble(bytes: &[u8]) -> Trouble {
+    if bytes.starts_with(b"{") {
+        let old = serde_json::from_slice::<Value>(bytes).is_ok_and(|v| v["format"] == "lectio");
+        return if old { Trouble::Behind } else { Trouble::Alien };
+    }
+    // Too large for any course, or not even the beginning of one.
+    if bytes.len() > MAX_PACKAGE || !(bytes.is_empty() || bytes.starts_with(b"PK")) {
+        return Trouble::Alien;
+    }
+    let Ok(mut zip) = ZipArchive::new(Cursor::new(bytes)) else {
+        return Trouble::Broken;
+    };
+    let mut text = String::new();
+    let Ok(entry) = zip.by_name("manifest.json") else {
+        return Trouble::Alien;
+    };
+    if entry.take(MAX_FILE).read_to_string(&mut text).is_err() {
+        return Trouble::Broken;
+    }
+    let Ok(value) = serde_json::from_str::<Value>(&text) else {
+        return Trouble::Broken;
+    };
+    let numbers = |text: &str| -> Option<Vec<u32>> {
+        let text = text.strip_prefix("lectio-").unwrap_or(text);
+        text.split('.').map(|n| n.parse().ok()).collect()
+    };
+    for (key, ours) in [("format", FORMAT), ("sdk", SDK)] {
+        let Some(its) = value[key].as_str().and_then(numbers) else {
+            return Trouble::Alien;
+        };
+        match its.cmp(&numbers(ours).unwrap()) {
+            Ordering::Greater => return Trouble::Ahead,
+            Ordering::Less => return Trouble::Behind,
+            Ordering::Equal => {}
+        }
+    }
+    Trouble::Broken
 }
 
 fn plain_id(id: &str) -> bool {
@@ -479,4 +534,36 @@ fn manifest(text: &str) -> Result<Manifest, String> {
         return Err("language 要写成语言代号，例如 zh-CN".into());
     }
     Ok(made)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn zip(name: &str, text: &str) -> Vec<u8> {
+        let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
+        zip.start_file(name, SimpleFileOptions::default()).unwrap();
+        zip.write_all(text.as_bytes()).unwrap();
+        zip.finish().unwrap().into_inner()
+    }
+    fn made(format: &str, sdk: &str) -> Trouble {
+        let text = format!(r#"{{"format":"{format}","sdk":"{sdk}"}}"#);
+        trouble(&zip("manifest.json", &text))
+    }
+
+    #[test]
+    fn a_file_says_why_it_is_turned_away() {
+        assert_eq!(trouble(b""), Trouble::Broken);
+        assert_eq!(trouble(b"%PDF-1.7"), Trouble::Alien);
+        assert_eq!(trouble(b"{\"a\":1}"), Trouble::Alien);
+        assert_eq!(trouble(b"{\"format\":\"lectio\"}"), Trouble::Behind);
+        assert_eq!(trouble(&zip("word/document.xml", "")), Trouble::Alien);
+        assert_eq!(trouble(&zip("manifest.json", "{}")), Trouble::Alien);
+        let whole = zip("manifest.json", "{}");
+        assert_eq!(trouble(&whole[..whole.len() / 2]), Trouble::Broken);
+        assert_eq!(made(FORMAT, SDK), Trouble::Broken);
+        assert_eq!(made("lectio-2", SDK), Trouble::Ahead);
+        assert_eq!(made(FORMAT, "0.10"), Trouble::Ahead);
+        assert_eq!(made(FORMAT, "0.0"), Trouble::Behind);
+    }
 }

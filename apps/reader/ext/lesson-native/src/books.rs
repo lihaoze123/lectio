@@ -1,5 +1,5 @@
 //! A .lectio as the app takes it: checked as a whole, then handed over as one JSON.
-use lectio_book::{Book, Manifest, Outline, address};
+use lectio_book::{Book, Manifest, Outline, Trouble, address, trouble};
 use nsh_core::prelude::{blocking, module};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
@@ -53,6 +53,19 @@ impl Books {
         blocking(move || open(bytes))
             .await
             .map_err(|e| e.to_string())?
+    }
+    /// Why `open` failed: "broken", "alien", "ahead" or "behind".
+    pub async fn trouble(bytes: Vec<u8>) -> Result<String, String> {
+        let kind = blocking(move || trouble(&bytes))
+            .await
+            .map_err(|e| e.to_string())?;
+        Ok(match kind {
+            Trouble::Broken => "broken",
+            Trouble::Alien => "alien",
+            Trouble::Ahead => "ahead",
+            Trouble::Behind => "behind",
+        }
+        .into())
     }
     /// The one that comes with the app.
     pub fn starter() -> Result<String, String> {

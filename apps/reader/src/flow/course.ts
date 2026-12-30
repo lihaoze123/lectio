@@ -474,7 +474,7 @@ export function createFlow(setup: Setup, clock: () => number = Date.now) {
   // The section a book is at, or nothing if it was never begun.
   function place(b: Book): string | undefined {
     const at = progress()[b.id];
-    if (!at || (!at.last && !at.order.length)) return undefined;
+    if (!at || (!at.last && !at.order.length && !Object.keys(at.rounds).length)) return undefined;
     if (b.id !== active()) return at.place || tr("flow.finished");
     const to = next();
     const section = to && b.chapters[to.chapter].sections.find((x) => x.id === to.section);

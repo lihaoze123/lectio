@@ -2,7 +2,7 @@
 import { Picker } from "nsh";
 import { Books } from "lesson-native";
 import { bookFrom } from "./book";
-import type { Got, Host } from "./host";
+import type { Got, Host, Trouble } from "./host";
 import { putAway } from "./keep";
 
 // As much as crates/book takes. A larger file is not read at all.
@@ -16,16 +16,17 @@ export const host: Host = {
       if (!picked) return undefined;
       return async (): Promise<Got> => {
         const { file } = picked;
-        if (!file) return { trouble: "broken" };
+        // Larger than any course.
+        if (!file) return { trouble: "alien" };
+        const bytes = new Uint8Array(await file.arrayBuffer());
         try {
-          const bytes = new Uint8Array(await file.arrayBuffer());
           const book = bookFrom(await Books.open(bytes));
           if (!book) return { trouble: "broken" };
           return { book, keep: () => putAway(book, bytes) };
         } catch (error) {
           // It says what is wrong in words for the author.
           console.warn(picked.name + ": " + (error as Error).message);
-          return { trouble: "broken" };
+          return { trouble: (await Books.trouble(bytes)) as Trouble };
         }
       };
     },

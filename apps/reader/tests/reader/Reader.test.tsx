@@ -2,7 +2,7 @@
 import { expect, open, test, type App } from "nsh/test";
 import { Books } from "lesson-native";
 import { bookFrom } from "../../src/flow/book";
-import { course } from "./pack";
+import { course, zip } from "./pack";
 import { sectionsOf, stepsOf, teaches } from "../../src/flow/outline";
 
 const samples = () => course(["paging", "demand", "replacement"]);
@@ -88,13 +88,54 @@ for (const [name, size] of [["手机", phone], ["电脑", desk]] as const) {
   });
 }
 
-test("坏文件说清原因，书架不变", async () => {
+const text = (s: string) => new TextEncoder().encode(s);
+const made = (format: string, sdk: string) => zip({ "manifest.json": JSON.stringify({ format, sdk }) });
+for (const [says, name, data] of [
+  ["这门课程打不开", "没下载完.lectio", samples().slice(0, 5000)],
+  ["这不是课程文件", "课堂笔记.pdf", text("%PDF-1.7")],
+  ["这不是课程文件", "别的压缩包.zip", zip({ "a.txt": "a" })],
+  ["需要更新 Lectio", "新工具打的.lectio", made("lectio-2", "0.1")],
+  ["这个文件太旧了", "旧格式.lectio", text('{"format":"lectio"}')],
+] as const)
+  test("坏文件说清原因，书架不变：" + name, async () => {
+    const app = await start(phone);
+    await first(app);
+    give(app, name, data);
+    await app.press("import-first");
+    await app.waitFor(says);
+    expect(app.shows("welcome")).toBe(true);
+  });
+
+test("同一门课：新版直接换，同号不同内容也换，旧版先问，换了接着学", async () => {
   const app = await start(phone);
   await first(app);
-  give(app, "坏的.lectio", new Uint8Array([80, 75, 3, 4, 0]));
+  const bring = async (names: string[], version: string) => {
+    give(app, "课.lectio", course(names, { version }));
+    await app.press("tab-shelf");
+    await app.press("import");
+  };
+  give(app, "课.lectio", course(["paging", "demand"], { version: "1.9.0" }));
   await app.press("import-first");
-  await app.waitFor("ask-yes");
-  expect(app.shows("welcome")).toBe(true);
+  await app.waitFor("learn");
+  await app.press("continue");
+  await app.waitFor("paper");
+  await app.press("point-back");
+  await app.press("tab-shelf");
+  const line = () => app.accessibility("open-test.course")!.name!;
+  const place = line();
+  expect(place).not.toContain("还没开始");
+  await bring(["paging", "demand"], "1.10.0");
+  await app.waitFor("已更新到 1.10.0，学习记录还在");
+  await bring(["paging", "demand", "replacement"], "1.10.0");
+  await app.waitFor("已更新到 1.10.0，学习记录还在");
+  await bring(["paging", "demand"], "1.9.0");
+  await app.waitFor("现在用的是 1.10.0，这个文件是 1.9.0。学习记录会留着。");
+  await app.press("ask-yes");
+  await app.waitFor("已换回 1.9.0，学习记录还在");
+  // The result has been read; the place is as it was.
+  await app.press("tab-learn");
+  await app.press("tab-shelf");
+  expect(line()).toBe(place);
 });
 
 test("移除自带的课，再从文件导回来", async () => {

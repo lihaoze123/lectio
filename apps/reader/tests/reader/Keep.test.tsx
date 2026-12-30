@@ -92,6 +92,8 @@ test("学过的、答过的、做到一半的，重开都在", async () => {
   await app.waitFor("learn");
   await app.press("tab-shelf");
   expect(app.texts("shelf").join("")).toContain("测试课程");
+  // Only a set was begun, and still it is something to clear.
+  expect(app.accessibility("open-test.course")!.name).not.toContain("还没开始");
   await app.press("tab-practice");
   await app.press("set-test");
   await app.waitFor("proceed");
