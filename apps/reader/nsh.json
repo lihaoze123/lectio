@@ -1,8 +1,8 @@
 {
   "name": "Lectio",
   "id": "dev.lectio.reader",
-  "version": "0.1.0",
-  "build": 1,
+  "version": "0.1.1",
+  "build": 2,
   "icon": {
     "linux": "src/ui/icon.svg",
     "windows": "src/ui/icon.svg",
