@@ -9,8 +9,8 @@ import { Heading } from "../../src/ui/design/type";
 import type { Flow, Trail } from "./course";
 import { sectionsOf, written, type Point } from "./outline";
 import { Paper, unread } from "./paper";
-import { Spot, Tools, tide } from "./dock";
-import { Arrive, Bar, Caption, Column, Keys, Main, Panel, Side, dockHeight, inset, nav, lift, panelPad, tail, top } from "./parts";
+import { RailFrame, Spot, Tools, tide } from "./dock";
+import { Arrive, Bar, Caption, Column, Keys, Main, Panel, Side, dockHeight, inset, nav, lift, panelPad, railWidth, tail, top } from "./parts";
 import { Sight, type Page } from "../compose/fit";
 import { Looks } from "./settings";
 import { many, tr } from "../../src/ui/words";
@@ -139,6 +139,7 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
             </View>
           }
         />
+        <View class="flex-1" style={{ paddingLeft: nav() === "rail" ? railWidth : 0 }}>
         <Arrive>
           <Scroll
             testID="reading"
@@ -176,12 +177,25 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
             </View>
           </Scroll>
         </Arrive>
+        </View>
         <If when={nav() === "dock"}>
           <Tools away={away() || busy().length > 0} show={show} main={{ label: onward, last: ended(), onPress: leaf }}>
             <Spot id="point-contents" icon="stack" title={tr("flow.contents")} label={tr("flow.point.section")} popup onPress={list} />
           </Tools>
         </If>
       </View>
+      <If when={nav() === "rail"}>
+        <View class="absolute left-0 top-0 bottom-0" style={{ pointerEvents: "box-none" }}>
+          <RailFrame>
+            <View class="flex-1">
+              <Spot id="point-contents" icon="stack" title={tr("flow.contents")} label={tr("flow.point.section")} popup onPress={list} />
+            </View>
+            <View class="flex-1">
+              <Spot id="next" icon="right" title={onward} main onPress={leaf} />
+            </View>
+          </RailFrame>
+        </View>
+      </If>
       <Panel open={looks()} title={tr("flow.point.looks")} close={() => looks.set(false)}>
         <View class="w-full self-center" style={{ maxWidth: t.window.short, paddingHorizontal: t.space[24], paddingTop: t.space[8], paddingBottom: t.space[24], gap: t.space[24] }}>
           <Looks />

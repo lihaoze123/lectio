@@ -1009,6 +1009,35 @@ test("横着的平板读讲义：目录默认收起，点一下展开，文字�
   await app.press("proceed");
   await app.waitUntil(() => app.texts("paper").join("").includes("Belady"));
 });
+test("横着的平板能在设置里换成窄栏：当场就换，选项还在眼前，讲义的工具也在窄栏上，竖过来仍是底栏", async () => {
+  const app = await held(1180, 820);
+  await app.press("settings");
+  await app.press("nav-1");
+  await app.waitFor("rail");
+  expect(app.shows("flow-rail")).toBe(false);
+  expect(app.shows("nav-0")).toBe(true);
+  expect(app.accessibility("tab-shelf")?.selected).toBe(true);
+  expect(["tab-learn", "tab-practice", "tab-shelf"].map((id) => app.accessibility(id)?.name)).toEqual(["学习", "练习", "我的"]);
+  await app.press("tab-learn");
+  await enter(app, "fifo");
+  expect(app.shows("rail")).toBe(true);
+  await app.press("next");
+  await app.waitUntil(() => app.texts("paper").join("").includes("Belady"));
+  await app.press("point-back");
+  await app.waitFor("learn");
+  // Among the books the settings follow, and the side bar has them elsewhere: they stay in sight.
+  await app.press("tab-shelf");
+  await app.waitFor("settings-part");
+  await app.press("nav-0");
+  await app.waitFor("flow-rail");
+  expect(app.shows("settings-page") && app.shows("nav-1")).toBe(true);
+  for (const [width, height] of [[820, 1180], [390, 844]] as const) {
+    const other = await held(width, height);
+    await other.press("tab-shelf");
+    await other.waitFor("settings-part");
+    expect(other.shows("nav-0")).toBe(false);
+  }
+});
 test("软键盘出来时，做题的按钮在它上面", async () => {
   const app = await open("../../playground/Handheld.tsx", { locale: "zh-CN", width: 390, height: 844, platform: "android", keyboardHeight: 300, reducedMotion: true, safeArea: { top: 40, right: 0, bottom: 24, left: 0 } });
   await app.press("tab-practice");

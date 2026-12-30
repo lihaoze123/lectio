@@ -9,7 +9,7 @@ import type { Flow } from "./course";
 import { About } from "./about";
 import { Backups } from "./backup";
 import { trouble } from "./paper";
-import { Caption, Column, Title, tail, top } from "./parts";
+import { Caption, Column, Title, slim, slimmable, tail, top } from "./parts";
 import { tr } from "../../src/ui/words";
 
 function Choices(props: { id: string; label: string; items: string[]; index: number; select: (i: number) => void }) {
@@ -86,6 +86,20 @@ export function Settings(props: { flow: Flow; exit?: () => void; anew?: () => vo
             {tr("flow.settings.sample")}
           </Text>
         </View>
+      </If>
+      <If when={slimmable()}>
+        <Choices
+          id="nav"
+          label={tr("flow.settings.nav")}
+          items={[tr("flow.settings.sidebar"), tr("flow.settings.slim")]}
+          index={slim() ? 1 : 0}
+          select={(i) => {
+            slim.set(i === 1);
+            // The settings lie under the books beside a rail, and on a page of their own beside
+            // the side bar. This page has them either way, so the choice stays in sight.
+            if (flow.route().page !== "settings") flow.route.set({ page: "settings" });
+          }}
+        />
       </If>
       <Choices
         id="motion"
