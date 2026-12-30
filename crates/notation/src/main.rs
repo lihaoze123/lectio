@@ -1,6 +1,6 @@
 //! The compiler's way to set formulas. Reads [{"tex","inline"}], writes one plan or
 //! one reason for each.
-use lectio_notation::{Style, faces, typeset};
+use lectio_notation::{Style, check, faces, typeset};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::io;
@@ -15,7 +15,7 @@ struct Asked {
 const BREAKS: &str = "=+−≈≤≥≠∝";
 
 fn set(it: &Asked) -> Value {
-    if let Err(why) = lectio_protocol::validate_math(&it.tex) {
+    if let Err(why) = check(&it.tex) {
         return json!({ "error": why });
     }
     let style = Style {

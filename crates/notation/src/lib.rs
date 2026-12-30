@@ -2,6 +2,8 @@
 //! no TeX. RaTeX has the outlines of KaTeX's fonts and positions the glyphs they
 //! lack, including inside fractions, accents and scripts. These stay labels, to be
 //! painted with the reading font.
+mod check;
+pub use check::check;
 use icu_properties::{
     CodePointMapData, CodePointSetData,
     props::{DefaultIgnorableCodePoint, GeneralCategory, GeneralCategoryGroup},
@@ -82,7 +84,7 @@ pub struct MathPlan {
 fn bounded(tex: &str, literals: &mut HashSet<char>) -> bool {
     if tex.len() > 4 * 512
         || tex.encode_utf16().count() > 512
-        || lectio_protocol::validate_math(tex).is_err()
+        || check(tex).is_err()
         || tex.chars().any(|ch| {
             ch.is_control()
                 || matches!(ch, '\u{2028}'..='\u{202e}' | '\u{2066}'..='\u{2069}' | '\u{feff}')
@@ -656,9 +658,7 @@ mod tests {
     #[test]
     fn protocol_commands_work_with_labels_in_both_styles() {
         let mut missing = Vec::new();
-        for cmd in
-            include_str!("../../protocol/tests/fixtures/tex-commands.txt").split_ascii_whitespace()
-        {
+        for cmd in check::COMMANDS.split_ascii_whitespace() {
             let body = match cmd {
                 "text" | "mathrm" | "mathbf" | "mathit" | "mathsf" | "mathtt" | "mathbb"
                 | "mathcal" | "operatorname" | "overline" | "underline" | "hat" | "bar" | "vec"
