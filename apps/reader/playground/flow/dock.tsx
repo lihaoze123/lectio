@@ -8,7 +8,7 @@ import { depth, ink, t, tint } from "../../src/ui/design/theme";
 import { Tap } from "../../src/ui/design/tap";
 import { slidingThumb } from "../../src/ui/design/thumb";
 import type { Flow, Tab } from "./course";
-import { dockHeight, lift, nav, railWidth, spot } from "./parts";
+import { dockHeight, lift, nav, railSpot, railWidth, spot } from "./parts";
 import { tr } from "../../src/ui/words";
 
 export const tabs = (): { id: Tab; title: string; icon: SymbolName }[] => [
@@ -43,6 +43,7 @@ export function tide(away: () => boolean, set: (away: boolean) => void) {
   };
 }
 
+const railed = () => nav() === "rail";
 // An icon and its word, one of a row or of a column.
 export function Spot(props: {
   id: string;
@@ -69,9 +70,9 @@ export function Spot(props: {
       onPress={props.onPress}
       corner={t.radius.experiment}
       class="items-center justify-center"
-      style={{ minHeight: spot(), minWidth: spot(), paddingHorizontal: t.space[4], gap: t.space[4] }}
+      style={{ minHeight: railed() ? railSpot() : spot(), minWidth: spot(), paddingHorizontal: t.space[4], gap: railed() ? t.space[8] : t.space[4] }}
     >
-      <SymbolIcon name={props.icon} active={props.here || props.main} />
+      <SymbolIcon name={props.icon} active={props.here || props.main} size={railed() ? t.space[24] : undefined} />
       <If when={!props.bare}>
         <Text style={{ ...t.type.caption, color: ink(props.here || props.main ? "onSelected" : "secondary"), numberOfLines: 1 }}>{props.title}</Text>
       </If>
@@ -112,8 +113,6 @@ function Afloat(props: { height: number; children: JSX.Element }) {
 
 export function Dock(props: { flow: Flow; small: boolean; expand: () => void; onward: () => void; next?: { label: string; quiet: boolean; off: boolean } }) {
   const { flow } = props;
-  // Beside a rail only the way on floats here.
-  const railed = () => nav() === "rail";
   const small = signal(false);
   effect(() => {
     const to = props.small && !!props.next && !railed();
@@ -180,16 +179,16 @@ export const covered = (next = false) => {
   return nav() === "dock" ? dockHeight() + (main && main + t.space[8]) : nav() === "rail" ? main : 0;
 };
 
-// The same dock on its side, in the middle, where the thumb rests when a tablet is held by its sides.
-// It lies beside the page and not over it, so it never has to step aside.
+// In the middle, where the thumb rests when a tablet is held by its sides. Nothing passes
+// under it, so it is no floating card but a tray in the page, with a raised place for where one is.
 export function RailFrame(props: { track?: TouchProps; children: JSX.Element }) {
   return (
     <View
       testID="rail"
       class="justify-center"
-      style={{ width: railWidth, height: "100%", paddingLeft: t.space[12], paddingRight: t.space[4], paddingTop: safeArea().top, paddingBottom: safeArea().bottom, pointerEvents: "box-none" }}
+      style={{ width: railWidth, height: "100%", paddingLeft: t.space[16], paddingRight: t.space[16], paddingTop: safeArea().top, paddingBottom: safeArea().bottom, pointerEvents: "box-none" }}
     >
-      <View {...props.track} testID="rail-dock" style={{ ...card(), gap: t.space[4] }}>{props.children}</View>
+      <View {...props.track} testID="rail-dock" style={{ padding: t.space[4], borderRadius: t.radius.dock, borderCurve: "continuous", backgroundColor: ink("experiment"), gap: t.space[4] }}>{props.children}</View>
     </View>
   );
 }
@@ -198,7 +197,7 @@ export function Rail(props: { flow: Flow }) {
   const { Thumb, over, track, stop } = slidingThumb(() => tabs().findIndex((tab) => tab.id === flow.route().page), (i) => flow.go(tabs()[i].id));
   return (
     <RailFrame track={track}>
-      <Thumb lit corner={t.radius.experiment} />
+      <Thumb corner={t.radius.experiment} />
       {tabs().map((tab, i) => (
         <View {...stop(i)}>
           <Spot id={"tab-" + tab.id} icon={tab.icon} title={tab.title} here={over() === i} onPress={() => flow.go(tab.id)} />
