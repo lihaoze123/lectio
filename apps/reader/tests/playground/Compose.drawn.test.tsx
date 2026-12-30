@@ -97,7 +97,7 @@ for (const width of [1120, 320])
     const app = await start("whole", width);
     const cells = () => Array.from({ length: 16 }, (_, i) => app.accessibility("try-sequence-" + (i + 1))?.name?.split("，")[1] ?? "").join("");
     const chart = () => app.accessibility("try-chart")?.name ?? "";
-    expect(cells()).toBe("123412512345");
+    await app.waitUntil(() => cells() === "123412512345");
     expect(chart()).toContain("页框数 4：10");
     expect(right(app.layout("try-sequence-reset")!)).toBeLessThanOrEqual(width);
     const below = app.layout("try-chart")!.y;
