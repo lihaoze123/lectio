@@ -203,6 +203,28 @@ fn many_large_files_do_not_add_up() {
     assert!(Book::read(bytes).unwrap_err().contains("太大"));
 }
 
+fn speaking(files: &mut Files, language: &str) {
+    let text = files.get_mut("manifest.json").unwrap();
+    *text = text.replace(
+        "\"source\"",
+        &format!("\"language\":\"{language}\",\"source\""),
+    );
+}
+
+#[test]
+fn a_page_names_the_language_of_its_book() {
+    let of = |language: Option<&str>| {
+        let mut all = files();
+        language.inspect(|l| speaking(&mut all, l));
+        Book::read(pack(&all, &NONE)?).and_then(|b| page(&b, SHELL))
+    };
+    assert!(of(None).unwrap().starts_with("<html lang=\"zh-CN\">"));
+    let english = of(Some("en")).unwrap();
+    assert!(english.starts_with("<html lang=\"en\">") && english.contains("\"language\":\"en\""));
+    let error = of(Some("en'><script>")).unwrap_err();
+    assert!(error.contains("language"));
+}
+
 // Needs the fonts nix develop names.
 #[test]
 fn a_book_is_set_with_its_answers_at_the_end() {
@@ -220,11 +242,15 @@ fn a_book_is_set_with_its_answers_at_the_end() {
     assert!(pdf.starts_with(b"%PDF"));
     assert_eq!(pdf, set(&whole).unwrap());
     assert!(set(&whole.only("1.1").unwrap()).is_ok());
+    let english = question.replace("第 1 行", "Line 1");
+    let mut foreign = with("handout/a.json", &english);
+    speaking(&mut foreign, "en");
+    assert_ne!(set(&book(&foreign)).unwrap(), pdf);
     let error = paper(&book(&files()), []).unwrap_err();
     assert!(error.contains("找不到字体"));
 }
 
-const SHELL: &str = "<title><!--lectio:title--></title><p id=a><!--lectio:params--></p><p id=b><!--lectio:package--></p>";
+const SHELL: &str = "<html lang=\"<!--lectio:language-->\"><title><!--lectio:title--></title><p id=a><!--lectio:params--></p><p id=b><!--lectio:package--></p>";
 
 #[test]
 fn a_page_holds_the_whole_book_and_nothing_in_it_ends_a_script() {

@@ -7,7 +7,7 @@ import { lastly, redo, Stopped, type Did } from "../preview/replay.ts";
 import type { Book, Entry, Fault } from "../preview/server.ts";
 import { buildLesson, buildSdk, LessonError, whereIn, type Built, type Problem } from "./lesson.ts";
 import { held } from "./page.ts";
-import { practiceOf, readBook, relate, shelve, untitled, type Shelf } from "./pack.ts";
+import { languageOf, practiceOf, readBook, relate, shelve, untitled, type Shelf } from "./pack.ts";
 import { Trial, type Turn } from "./trial.ts";
 
 type Lesson = {
@@ -26,7 +26,7 @@ export class Workshop {
   readonly home: string;
   version = 0;
   private lessons = new Map<string, Lesson>();
-  private about: Pick<Shelf, "title" | "authors" | "version" | "license" | "homepage"> = { title: "未命名的教材", authors: [], version: "" };
+  private about: Pick<Shelf, "title" | "authors" | "version" | "language" | "license" | "homepage"> = { title: "未命名的教材", authors: [], version: "", language: "zh-CN" };
   private shelves: ReturnType<typeof shelve> = [];
   private bookFaults: Fault[] = [];
   private bookNotices: string[] = [];
@@ -67,6 +67,8 @@ export class Workshop {
     const found = all.filter((f) => f.endsWith(".mdx"));
     for (const path of this.lessons.keys()) if (!found.includes(path)) this.lessons.delete(path);
     for (const path of found) if (!this.lessons.has(path)) this.lessons.set(path, { path, faults: [] });
+    // Known before the lessons are: their printed answers are written in it.
+    this.about = { ...this.about, language: languageOf(resolve(this.home, "book.json")) };
     const due = [...this.lessons.values()].filter((l) => !l.files || [...saved].some((p) => l.files!.has(p)));
     const line = due.values();
     await Promise.all(
@@ -79,7 +81,7 @@ export class Workshop {
   private async compile(lesson: Lesson, all: string[]) {
     lesson.stop = undefined;
     try {
-      lesson.made = await buildLesson(lesson.path);
+      lesson.made = await buildLesson(lesson.path, this.about.language);
       const home = dirname(lesson.path);
       lesson.files = new Set([lesson.path, ...lesson.made.files.map((f) => resolve(home, f.name)), ...Object.values(lesson.made.photos)]);
       // The headings of a practice are held against its lesson.
@@ -199,11 +201,12 @@ export class Workshop {
     const chapters = this.shelves.map((c) => ({ title: c.title, lessons: c.lessons.flatMap((l) => (l.wrong ? [] : both(l.path, l.number, l.title))) }));
     const rest = this.unlisted().flatMap((p) => both(p, ""));
     if (rest.length) chapters.push({ title: UNLISTED, lessons: rest });
-    const { title, authors, version, license, homepage } = this.about;
+    const { title, authors, version, language, license, homepage } = this.about;
     return {
       title,
       authors,
       version,
+      language,
       ...(license && { license }),
       ...(homepage && { homepage }),
       cut: false,

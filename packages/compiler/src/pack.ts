@@ -1,7 +1,7 @@
 // Compiles a folder with a book.json into the files of a .lectio, as JSON on
 // stdout. crates/press zips them, so that the archive is made in one place.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { basename, dirname, relative, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { z } from "zod";
 import { buildLesson, LessonError, SDK_VERSION, type Built } from "./lesson.ts";
 
@@ -12,6 +12,8 @@ const book = z.strictObject({
   title: text,
   version: z.string().regex(/^\d+\.\d+\.\d+$/, "要写成 1.0.0 这样"),
   authors: z.array(text).min(1),
+  /** The one it is written in. Lines break by it, and an exported page names its buttons in it. */
+  language: z.string().regex(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/, "要写成语言代号，例如 zh-CN 或 en").default("zh-CN"),
   license: text.optional(),
   homepage: z.url({ protocol: /^https?$/ }).optional(),
   /** Whether the MDX goes along. */
@@ -34,6 +36,18 @@ export function readBook(home: string): Shelf {
   const read = book.safeParse(given);
   if (!read.success) throw Error(read.error.issues.map((i) => "book.json 的 " + (i.path.join(".") || "内容") + "：" + (i.code === "unrecognized_keys" ? "不认识 " + i.keys.join("、") : i.message)).join("\n"));
   return read.data;
+}
+/** What a lesson looked at by itself is written in: the book around it says. */
+export function languageOf(file: string) {
+  for (let home = dirname(resolve(file)); ; home = dirname(home)) {
+    if (existsSync(join(home, "book.json")))
+      try {
+        return readBook(home).language;
+      } catch {
+        return "zh-CN";
+      }
+    if (home === dirname(home)) return "zh-CN";
+  }
 }
 /** Every lesson the table of contents names, with its number, or what is wrong with it. */
 export function shelve(home: string, { chapters }: Shelf) {
@@ -123,7 +137,7 @@ export async function pack(folder: string) {
   const made = new Map<string, Built>();
   const compile = async (path: string) => {
     try {
-      made.set(path, await buildLesson(path));
+      made.set(path, await buildLesson(path, shelf.language));
     } catch (error) {
       if (!(error instanceof LessonError)) throw error;
       failed.push(error.message);

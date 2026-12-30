@@ -63,14 +63,18 @@ function firstWay(path: Path) {
 
 class Stop extends Error {}
 
+/** The few words of the printed version that are not the author's, in the language of the book. */
+type Say = (chinese: string, english: string) => string;
+
 /** The answer of a question that is answered by moving things. */
-const inWords = ({ use, pieces = [], places = [], answer = [] }: Question) =>
+const inWords = ({ use, pieces = [], places = [], answer = [] }: Question, say: Say) =>
   use === "order" ? answer.map((x, i) => i + 1 + ". " + pieces[Number(x)])
   : use === "assemble" ? [answer.map((x) => pieces[Number(x)]).join(" ")]
-  : use === "sort" ? places.map((name, i) => name + "：" + pieces.filter((_, n) => answer[n] === String(i)).join("、"))
-  : pieces.map((name, i) => name + " → " + (places[Number(answer[i] || NaN)] ?? "没有"));
+  : use === "sort" ? places.map((name, i) => name + say("：", ": ") + pieces.filter((_, n) => answer[n] === String(i)).join(say("、", ", ")))
+  : pieces.map((name, i) => name + " → " + (places[Number(answer[i] || NaN)] ?? say("没有", "none")));
 
-export async function print(sdk: string, program: string, questions: Question[], set: Plans) {
+export async function print(sdk: string, program: string, questions: Question[], set: Plans, language = "zh-CN") {
+  const say: Say = (chinese, english) => (/^zh\b/.test(language) ? chinese : english);
   const told = writer(set.inline);
   const problems: Problem[] = [];
   const notices: string[] = [];
@@ -208,13 +212,13 @@ export async function print(sdk: string, program: string, questions: Question[],
     const p = (content?.props ?? {}) as unknown as { lines: { id: string; text: string }[]; items: { id: string; text: string }[]; columns: { id: string; name: string }[]; rows: { id: string; cells: string[] }[]; wide: { nodes: { id: string; text: string }[] }; parts: { id: string; name: string }[] };
     const called = (id: string) => {
       if (q.options) return q.options.find((o) => o.id === id)!.text;
-      if (content?.type === "Code") return "第 " + (p.lines.findIndex((l) => l.id === id) + 1) + " 行 " + p.lines.find((l) => l.id === id)!.text.trim();
-      if (content?.type === "Sequence") return "第 " + id + " 次的 " + p.items.find((i) => i.id === id)!.text;
+      if (content?.type === "Code") return say("第 ", "Line ") + (p.lines.findIndex((l) => l.id === id) + 1) + say(" 行 ", ": ") + p.lines.find((l) => l.id === id)!.text.trim();
+      if (content?.type === "Sequence") return say("第 " + id + " 次的 ", "Item " + id + ": ") + p.items.find((i) => i.id === id)!.text;
       if (content?.type === "Blocks") return (p.items.find((i) => i.id === id) as unknown as { name: string }).name;
       if (content?.type === "Table") {
         const [row, column] = id.split("-");
         const cells = p.rows.find((r) => r.id === row)!.cells;
-        return cells[0] + " · " + p.columns.find((c) => c.id === column)!.name + "，" + cells[Number(column) - 1];
+        return cells[0] + " · " + p.columns.find((c) => c.id === column)!.name + say("，", ", ") + cells[Number(column) - 1];
       }
       if (content?.type === "Diagram") return p.wide.nodes.find((x) => x.id === id)!.text;
       if (content?.type === "Drawing") return p.parts.find((x) => x.id === id)!.name;
@@ -232,7 +236,7 @@ export async function print(sdk: string, program: string, questions: Question[],
         among: among ?? [],
         options: (options ?? []).map((o) => o.text),
         ...(pieces && { pieces, places: places ?? [], heads: heads ?? [], one: !!one, lead: lead ?? "", taken: answer!.filter(Boolean).length }),
-        answers: path ? firstWay(path).map((s, i) => i + 1 + ". " + s.name) : pieces ? inWords(q) : use === "write" ? ["参考说法"] : blanks ? blanks.map((b) => b.answer) : (use === "reveal" ? (among ?? []) : (answer ?? [])).map(called),
+        answers: path ? firstWay(path).map((s, i) => i + 1 + ". " + s.name) : pieces ? inWords(q, say) : use === "write" ? [say("参考说法", "Sample answer")] : blanks ? blanks.map((b) => b.answer) : (use === "reveal" ? (among ?? []) : (answer ?? [])).map(called),
         right: right ?? "",
         notes: Object.entries(notes ?? {}).map(([part, text]) => ({ part: use === "fill" ? part : called(part), text })),
         after: [],

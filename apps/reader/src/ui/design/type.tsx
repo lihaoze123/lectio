@@ -74,6 +74,9 @@ const Space = (props: { tied: boolean }) => (
   <Text>{"\u2060"}<View copyText=" " style={{ width: (type().body.fontSize * fontScale()) / 4, height: 0 }} />{props.tied ? "\u2060" : ""}</Text>
 );
 // In a short line a word that did not fit leaves too much to share out.
+/** The language what one reads is written in. Without hyphens a line of long words is left uneven. */
+export const Written = context("zh-CN");
+const square = (language: string) => /^(zh|ja)\b/.test(language);
 const roomy = () => Math.min(t.reader.measure, windowSize().width) / (type().body.fontSize * fontScale()) >= 30;
 /** A sentence that stands alone, such as a question, broken into lines like a paragraph. For use in a `Text`. */
 export const sentence = (text: string) => parts(text).map((part, i) => (i ? <Text><Tie />{part}</Text> : <Text>{part}</Text>));
@@ -98,7 +101,8 @@ export function Paragraph(props: {
   const blocks = computed(() =>
     props.prose && pilot() ? (props.document ?? TextView.parse(props.markdown ?? "", { html: false, math: true })).blocks : undefined,
   );
-  const even = () => !props.narrow && roomy() && !!blocks() && !stiff(blocks()!);
+  const language = Written();
+  const even = () => square(language) && !props.narrow && roomy() && !!blocks() && !stiff(blocks()!);
   const document = computed(() => (blocks() ? { blocks: lines(blocks()!, even()) } : props.document));
   return (
     <TextView

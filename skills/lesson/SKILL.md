@@ -696,6 +696,8 @@ npx vite build --config vite.config.ts 书目录
 
 想边写边看，运行 `npx vite --config vite.config.ts 书目录`，保存后浏览器和终端都会更新。
 
+讲义不是中文时，在 `book.json` 写 `"language": "en"` 这样的语言代号。断行、导出后的按钮和打印版的答案都按它来。
+
 编译过了，还要看它长什么样：
 
 ```sh

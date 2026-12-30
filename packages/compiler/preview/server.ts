@@ -22,6 +22,7 @@ export type Book = {
   title: string;
   authors: string[];
   version: string;
+  language: string;
   license?: string;
   homepage?: string;
   cut: false;

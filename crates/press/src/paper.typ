@@ -19,7 +19,11 @@
   },
   footer: context align(center, text(8pt, ink.soft, counter(page).display("1 / 1", both: true))),
 )
-#set text(font: sans, size: 10pt, fill: ink.body, lang: "zh", region: "cn")
+// The words of the layout itself follow the language of the book.
+#let tongue = data.book.language.split("-")
+#let zh = tongue.first() == "zh"
+#let say(chinese, english) = if zh { chinese } else { english }
+#set text(font: sans, size: 10pt, fill: ink.body, lang: lower(tongue.first()), region: if zh { "cn" } else { none })
 // Numbers that stand under each other are of one width. In running text they keep their own.
 #let digits(it) = text(number-width: "tabular", it)
 #set enum(numbering: n => digits(str(n) + "."))
@@ -57,9 +61,9 @@
     it
   }).join()
 }
-// Both edges are even, save for the last line. Long addresses would tear it apart.
+// Chinese has both edges even, save for the last line. Long words and addresses would tear it apart.
 #let prose(blocks, even: true) = {
-  set par(justify: even)
+  set par(justify: even and zh)
   blocks.map(b => if "runs" in b { par(runs(b.runs)) } else {
     let items = b.items.map(i => prose(i, even: even))
     if "from" in b { enum(start: b.from, ..items) } else { list(..items) }
@@ -74,18 +78,18 @@
   align(center, block(above: 1.6em, below: 1.6em, align(start, par(leading: .7em, hanging-indent: left, terms(p.plan)))))
 }
 #let pitfall(p) = block(width: 100%, fill: ink.muted.lighten(45%), radius: 7pt, inset: 11pt, {
-  block(below: .8em, text(weight: 600, fill: ink.title)[容易弄错])
+  block(below: .8em, text(weight: 600, fill: ink.title, say("容易弄错", "Common mistake")))
   prose(p.blocks)
 })
 #let example(p) = block(width: 100%, stroke: .8pt + ink.line, radius: 9pt, inset: 12pt, {
-  block(below: .8em, text(weight: 600, fill: ink.title)[例题])
+  block(below: .8em, text(weight: 600, fill: ink.title, say("例题", "Example")))
   set text(ink.title)
   prose(p.question)
   { set text(ink.body); enum(spacing: 1em, ..p.steps.map(prose)) }
   pad(left: 1.4em, strong(prose(p.result)))
 })
 #let notes(p) = {
-  block(above: 2.4em, below: .9em, sticky: true, text(9pt, weight: 600, fill: ink.title)[出处])
+  block(above: 2.4em, below: .9em, sticky: true, text(9pt, weight: 600, fill: ink.title, say("出处", "Sources")))
   set text(8.5pt)
   enum(spacing: .8em, numbering: n => digits(text(ink.soft, str(n))), ..p.items.map(i => prose(i, even: false)))
 }
@@ -294,7 +298,7 @@
   let some = p.figures.map(f => f.children).flatten()
   let least = if some.any(n => n.type == "Table") { 230pt } else if some.any(n => n.type == "Code" or (n.type == "Sequence" and n.props.items.len() > 6)) { 220pt } else { 135pt }
   let figure(f) = {
-    let head = (if "step" in f { "第 " + str(f.step) + " 步" }, if f.caption != "" { f.caption }).filter(x => x != none).join("　")
+    let head = (if "step" in f { say("第 " + str(f.step) + " 步", "Step " + str(f.step)) }, if f.caption != "" { f.caption }).filter(x => x != none).join("　")
     if head != none { block(below: 7pt, text(9pt, weight: 600, fill: ink.title, head)) }
     stack(spacing: 9pt, ..f.children.map(n => draw(n, none-marked)))
     if f.steps.len() > 0 { block(above: 9pt, steps(f.steps)) }
@@ -310,7 +314,20 @@
   }))
 }
 
-#let asks = (mark: "把符合的都圈出来", pick: "圈出一处", fill: "填在方框里", reveal: "先想好，再翻到最后看答案", write: "写在空白处，再和最后的参考对照", order: "在前面填上序号", sort: "写进下面的框里", match: "把对应的连起来", connect: "从左往右画箭头，有的可能没有", assemble: "按顺序写在横线上", walk: "一步一步填，全部填完再看答案")
+#let asks = (
+  mark: say("把符合的都圈出来", "Circle all that apply"),
+  pick: say("圈出一处", "Circle one"),
+  fill: say("填在方框里", "Fill in the boxes"),
+  reveal: say("先想好，再翻到最后看答案", "Think first, then turn to the answer"),
+  write: say("写在空白处，再和最后的参考对照", "Write in the space, then compare with the sample answer"),
+  order: say("在前面填上序号", "Number them in order"),
+  sort: say("写进下面的框里", "Write each into a box below"),
+  match: say("把对应的连起来", "Draw lines between matching items"),
+  connect: say("从左往右画箭头，有的可能没有", "Draw arrows from left to right, some may have none"),
+  assemble: say("按顺序写在横线上", "Write them in order on the line"),
+  walk: say("一步一步填，全部填完再看答案", "Fill in every step, then look at the answer"),
+)
+#let numbered(n) = say("第 " + str(n) + " 题", "Question " + str(n))
 #let slip(body) = box(stroke: .8pt + ink.edge, radius: 5pt, inset: (x: 7pt, y: 5pt), body)
 #let puzzle(p) = if p.use == "order" {
   stack(spacing: 7pt, ..p.pieces.map(x => grid(columns: (22pt, 1fr), column-gutter: 8pt, align: horizon, rect(width: 22pt, height: 18pt, radius: 4pt, stroke: .8pt + ink.edge), x)))
@@ -331,7 +348,7 @@
     block(below: 10pt, grid(
       columns: (auto, 1fr),
       column-gutter: 8pt,
-      text(weight: 600, fill: ink.action)[第 #p.n 题],
+      text(weight: 600, fill: ink.action, numbered(p.n)),
       text(weight: 600, fill: ink.title, p.label),
     ))
     if node.children.len() > 0 { stack(spacing: 9pt, ..node.children.map(n => draw(n, marks))) }
@@ -340,12 +357,12 @@
     if options.len() > 0 { block(above: 9pt, stack(spacing: 8pt, ..options.map(o => grid(columns: (auto, 1fr), column-gutter: 7pt, box(baseline: 1pt, circle(radius: 4pt, stroke: .8pt + ink.edge)), o)))) }
     if p.use == "write" { v(64pt) }
     block(above: 10pt, small({
-      if options.len() > 0 { "圈出一项" } else { asks.at(p.use) }
+      if options.len() > 0 { say("圈出一项", "Circle one option") } else { asks.at(p.use) }
       // Lines in a picture have no box around them.
-      if marks.among.len() > 0 and not node.children.any(n => n.type in ("Drawing", "Diagram", "Chart")) { "，只在有框的几处里选" }
+      if marks.among.len() > 0 and not node.children.any(n => n.type in ("Drawing", "Diagram", "Chart")) { say("，只在有框的几处里选", ", only among the framed places") }
       h(1fr)
       let at = label("answer-" + lesson.id + "-" + str(p.n))
-      link(at, [答案见第 #context counter(page).at(at).first() 页])
+      link(at, context { let page = str(counter(page).at(at).first()); say("答案见第 " + page + " 页", "Answer on page " + page) })
     }))
   }))
 }
@@ -357,20 +374,21 @@
   else if node.type == "Question" { question(lesson, node) }
   else { draw(node, none-marked) }
 }
+#let answers = say("答案", "Answers")
 #let asked(all) = all.filter(n => n.type == "Question").map(q => (q,) + asked(q.props.after)).flatten()
 
 #if not data.cut {
   v(10mm)
   text(24pt, weight: 700, fill: ink.title, data.book.title)
   parbreak()
-  text(ink.soft, (data.book.authors.join("、"), "版本 " + data.book.version, data.book.at("license", default: none)).filter(x => x != none).join("　"))
+  text(ink.soft, (data.book.authors.join(say("、", ", ")), say("版本 ", "Version ") + data.book.version, data.book.at("license", default: none)).filter(x => x != none).join("　"))
   v(8mm)
   let entry(at, body) = link(at, block(above: 9pt, below: 9pt, width: 100%, { body; h(6pt); box(width: 1fr, repeat(text(ink.line)[.], gap: 3pt)); h(6pt); context digits(str(counter(page).at(at).first())) }))
   for (i, c) in data.chapters.enumerate() {
-    block(above: 18pt, below: 9pt, text(11pt, weight: 600, fill: ink.title)[第 #(i + 1) 章　#c.title])
+    block(above: 18pt, below: 9pt, text(11pt, weight: 600, fill: ink.title, say([第 #(i + 1) 章　#c.title], [Chapter #(i + 1): #c.title])))
     for l in c.lessons { entry(label("lesson-" + l.id), [#box(width: 24pt, digits(text(ink.soft, l.number)))#l.title]) }
   }
-  if lessons.any(l => asked(l.nodes).len() > 0) { v(6pt); entry(<answers>, [答案]) }
+  if lessons.any(l => asked(l.nodes).len() > 0) { v(6pt); entry(<answers>, answers) }
 }
 
 #for (i, l) in lessons.enumerate() {
@@ -389,19 +407,19 @@
 #let answered = lessons.filter(l => asked(l.nodes).len() > 0)
 #if answered.len() > 0 {
   pagebreak()
-  [#metadata("答案")<lesson>]
-  [#block(below: 1.2em, { show heading: set text(19pt, weight: 700, fill: ink.title); heading(level: 1)[答案] })<answers>]
+  [#metadata(answers)<lesson>]
+  [#block(below: 1.2em, { show heading: set text(19pt, weight: 700, fill: ink.title); heading(level: 1, answers) })<answers>]
   for l in answered {
     if not data.cut { block(above: 2em, below: 1em, sticky: true, text(12pt, weight: 600, fill: ink.title)[#l.number　#l.title]) }
     for q in asked(l.nodes) {
       let p = q.props
       [#block(above: 1.5em, below: .9em, sticky: true, grid(
         columns: (auto, 1fr), column-gutter: 8pt,
-        text(weight: 600, fill: ink.action)[第 #p.n 题],
-        text(weight: 600, fill: ink.title, p.answers.join("；")),
+        text(weight: 600, fill: ink.action, numbered(p.n)),
+        text(weight: 600, fill: ink.title, p.answers.join(say("；", "; "))),
       ))#label("answer-" + l.id + "-" + str(p.n))]
       if p.right != "" { par(p.right) }
-      for n in p.notes { par[#text(ink.soft)[#(if p.use == "fill" { "填了 " } else { "选了" })#n.part：]#n.text] }
+      for n in p.notes { par[#text(ink.soft, (if p.use == "fill" { say("填了 ", "Wrote ") } else { say("选了", "Chose ") }) + n.part + say("：", ": "))#n.text] }
       nodes(l, p.after)
     }
   }

@@ -18,7 +18,8 @@ type Shown = Omit<Book, "cut" | "preview"> & { cut: boolean; preview?: Book["pre
 /** `inside`: what runs before the page starts, and after the lessons it reads. */
 export function pageOf(book: Shown, inside = "") {
   const packed = '<script type="text/plain" id="lectio-package">';
-  let page = fill(readFileSync(shell, "utf8"), "<!--lectio:title-->", book.title.replaceAll("&", "&amp;").replaceAll("<", "&lt;"));
+  let page = fill(readFileSync(shell, "utf8"), "<!--lectio:language-->", book.language);
+  page = fill(page, "<!--lectio:title-->", book.title.replaceAll("&", "&amp;").replaceAll("<", "&lt;"));
   page = fill(page, packed, inside + packed);
   page = fill(page, "<!--lectio:package-->", "");
   return fill(page, "<!--lectio:params-->", JSON.stringify(book).replaceAll("<", "\\u003c"));

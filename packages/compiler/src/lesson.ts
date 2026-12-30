@@ -810,7 +810,7 @@ export const buildSdk = () =>
     define: { setTimeout: "undefined", clearTimeout: "undefined" },
   }).then((made) => made.outputFiles[0].text));
 
-export async function buildLesson(path: string): Promise<Built> {
+export async function buildLesson(path: string, language?: string): Promise<Built> {
   const file = resolve(path);
   const [trial, release, kit] = await Promise.all([bundle(file, true), bundle(file, false), buildSdk()]);
   const { reader } = trial;
@@ -968,7 +968,7 @@ export async function buildLesson(path: string): Promise<Built> {
     };
   });
   if (reader.problems.length) throw sorted();
-  const paper = await print(kit, trial.program, made, plans);
+  const paper = await print(kit, trial.program, made, plans, language);
   report(paper, "排打印版");
   const files = trial.files.filter((f) => !f.includes(":")).sort((a, b) => Number(b.endsWith(".mdx")) - Number(a.endsWith(".mdx"))).map((name) => ({ name, source: readFileSync(resolve(dirname(file), name), "utf8").trimEnd() }));
   const shown = new Map<string, { width: number; height: number }[]>([...named(dirname(file), files.map((f) => f.source))].map((name) => [name, []]));

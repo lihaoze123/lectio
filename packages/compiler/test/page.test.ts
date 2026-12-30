@@ -208,6 +208,13 @@ test("原文默认不放，写明才放", async () => {
   assert.deepEqual(await names({}), own);
   assert.deepEqual(await names({ source: true }), [...own, "source/a.mdx", "source/book.json"]);
 });
+test("书的语言写进包里，不写就是中文", async () => {
+  const { files } = await course();
+  assert.equal(JSON.parse(files["manifest.json"]).language, "zh-CN");
+  const { files: english } = await course({ language: "en" });
+  assert.equal(JSON.parse(english["manifest.json"]).language, "en");
+  await assert.rejects(course({ language: "English" }), /book\.json 的 language/);
+});
 test("book.json 写错时说清楚", async () => {
   await assert.rejects(book({ version: "1" }), /version.*1\.0\.0/);
   await assert.rejects(book({ colour: "red" }), /不认识 colour/);

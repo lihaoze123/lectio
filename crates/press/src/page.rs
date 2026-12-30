@@ -6,6 +6,7 @@ use serde_json::json;
 
 const PARAMS: &str = "<!--lectio:params-->";
 const PACKAGE: &str = "<!--lectio:package-->";
+const LANGUAGE: &str = "<!--lectio:language-->";
 const TITLE: &str = "<!--lectio:title-->";
 
 pub fn page(book: &Book, shell: &str) -> Result<String, String> {
@@ -39,6 +40,7 @@ pub fn page(book: &Book, shell: &str) -> Result<String, String> {
         "title": m.title,
         "authors": m.authors,
         "version": m.version,
+        "language": m.language,
         "license": m.license,
         "homepage": m.homepage,
         "cut": book.cut,
@@ -58,7 +60,12 @@ pub fn page(book: &Book, shell: &str) -> Result<String, String> {
     let package = BASE64_STANDARD.encode(&book.bytes);
     let mut out = String::with_capacity(shell.len() + params.len() + package.len());
     let mut rest = shell;
-    for (mark, text) in [(TITLE, &title), (PARAMS, &params), (PACKAGE, &package)] {
+    for (mark, text) in [
+        (LANGUAGE, &m.language),
+        (TITLE, &title),
+        (PARAMS, &params),
+        (PACKAGE, &package),
+    ] {
         let (before, after) = rest
             .split_once(mark)
             .ok_or("网页壳不对，请重新运行 scripts/build-page.sh")?;

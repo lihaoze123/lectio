@@ -12,6 +12,7 @@ import { contents, madeParts, partsOf, walk, type Node } from "../sdk/parts.ts";
 import { browser, wait } from "./chrome.ts";
 import { buildLesson, buildSdk, SDK_VERSION, type Built, type Question } from "./lesson.ts";
 import { hasShell, held, pageOf } from "./page.ts";
+import { languageOf } from "./pack.ts";
 import { missing, press } from "./tools.ts";
 import { tryOut } from "./trial.ts";
 
@@ -366,12 +367,12 @@ async function states(look: Look, screen: Screen, name: string) {
 
 // ------------------------------------------------------------ paper
 
-async function paper(made: Built, id: string, title: string, folder: string) {
+async function paper(made: Built, language: string, id: string, title: string, folder: string) {
   const { sdk: _, title: own, ...rest } = made.manifest;
   const text = (value: unknown) => JSON.stringify(value);
   const lesson = { number: "1.1", id, title: own ?? title, name: own ?? title, headed: own !== undefined, ...rest, drill: [] };
   const files = {
-    "manifest.json": text({ format: "lectio-1", sdk: SDK_VERSION, id: "look", title: own ?? title, version: "0.0.0", authors: ["Lectio"], source: false }),
+    "manifest.json": text({ format: "lectio-1", sdk: SDK_VERSION, id: "look", title: own ?? title, version: "0.0.0", authors: ["Lectio"], language, source: false }),
     "outline.json": text({ chapters: [{ title: own ?? title, lessons: [lesson] }], sets: [] }),
     ["lessons/" + id + ".js"]: made.program,
     ["handout/" + id + ".json"]: text(made.handout),
@@ -411,7 +412,8 @@ export async function look(path: string, only: string[] | undefined, say: (line:
   // A board may have the name of the lesson. No board can have this one.
   const page = "look:page";
   hasShell();
-  const made = await buildLesson(file);
+  const language = languageOf(file);
+  const made = await buildLesson(file, language);
   const { questions } = made.manifest;
   // Which boards there are, and what can be touched in each question.
   const { trees } = await tryOut(await buildSdk(), made.trial.program, []);
@@ -436,7 +438,7 @@ export async function look(path: string, only: string[] | undefined, say: (line:
   const lesson = { program: made.program, questions, formulas: made.manifest.formulas, ...(made.manifest.pictures && { pictures: made.manifest.pictures }) };
   const at = (name: string) => join(folder, name + ".html");
   for (const [name, given] of Object.entries(answers))
-    writeFileSync(at(name), pageOf({ title, authors: [], version: "", cut: true, chapters: [{ title, lessons: [{ number: "", id: page, title, headed: made.manifest.title !== undefined }] }], lessons: { [page]: lesson }, pictures, answers: given }));
+    writeFileSync(at(name), pageOf({ title, authors: [], version: "", language, cut: true, chapters: [{ title, lessons: [{ number: "", id: page, title, headed: made.manifest.title !== undefined }] }], lessons: { [page]: lesson }, pictures, answers: given }));
 
   const chrome = await browser();
   const odd = new Map<string, { odd: Odd; on: Set<string> }>();
@@ -481,7 +483,7 @@ export async function look(path: string, only: string[] | undefined, say: (line:
         await tab.close();
       }
     } else {
-      const [printed, ...seen] = await Promise.all([file.endsWith(".practice.mdx") || !fonts ? [] : paper(made, id, title, folder), ...SCREENS.map((screen) => whole(it, screen))]);
+      const [printed, ...seen] = await Promise.all([file.endsWith(".practice.mdx") || !fonts ? [] : paper(made, language, id, title, folder), ...SCREENS.map((screen) => whole(it, screen))]);
       for (const [i, screen] of SCREENS.entries()) {
         note(seen[i].odd, screen);
         const keep = save(screen.name);

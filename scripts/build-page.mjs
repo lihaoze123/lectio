@@ -1,5 +1,5 @@
 // Turns what `nsh package --target web` wrote into one html that needs no server.
-// Three comments in it stand for the title, the lessons and the package; see
+// Four comments in it stand for the language, the title, the lessons and the package; see
 // crates/press/src/page.rs. Usage: node build-page.mjs <package folder> <html>
 import { readFileSync, readdirSync, writeFileSync, statSync } from "node:fs";
 import { gzipSync } from "node:zlib";
@@ -39,13 +39,14 @@ const read = (re) => readFileSync(join(dir, files.find((f) => re.test(f))), "utf
 const app = JSON.parse(/id="nsh-app">(.*?)<\/script>/s.exec(read(/^index\.html$/))[1]);
 let start = swap(read(/^nsh-start.*\.js$/), "new URL(path, document.baseURI).href", `new URL(path, "${base}").href`, "nsh-start");
 start = swap(start, "const status = ", `for (const key in app.assets) app.assets[key] = window.__pictures[app.assets[key]] ?? app.assets[key];\nconst status = `, "nsh-start");
-start = swap(start, '"Reload"', '"重新打开"', "nsh-start");
+start = swap(start, '"Reload"', '(document.documentElement.lang.startsWith("zh") ? "重新打开" : "Reload")', "nsh-start");
 
 const boot = `
 (async () => {
+  const chinese = document.documentElement.lang.startsWith("zh");
   const say = (text) => { document.getElementById("status").textContent = text; };
   try {
-    if (!window.DecompressionStream || !HTMLScriptElement.supports?.("importmap")) return say("这个浏览器太旧了，请换新版的 Chrome、Edge、Safari 或 Firefox 打开。");
+    if (!window.DecompressionStream || !HTMLScriptElement.supports?.("importmap")) return say(chinese ? "这个浏览器太旧了，请换新版的 Chrome、Edge、Safari 或 Firefox 打开。" : "This browser is too old. Open the page in a current Chrome, Edge, Safari or Firefox.");
     const pack = JSON.parse(document.getElementById("pack").textContent);
     const made = new Map();
     await Promise.all(Object.entries(pack).map(async ([name, [type, text]]) => {
@@ -69,7 +70,7 @@ const boot = `
     const add = (type, text) => { const s = document.createElement("script"); s.type = type; s.textContent = text; document.head.append(s); };
     add("importmap", JSON.stringify({ imports }));
     add("module", document.getElementById("start").textContent);
-  } catch (error) { say("打不开：" + error); }
+  } catch (error) { say((chinese ? "打不开：" : "Couldn’t open this page: ") + error); }
 })();`;
 const policy = [
   "default-src 'none'",
@@ -85,7 +86,7 @@ const policy = [
 ].join("; ");
 const safe = (s) => s.replace(/<\/script/gi, "<\\/script").replace(/<!--/g, "<\\!--");
 const html = `<!doctype html>
-<html lang="zh-CN">
+<html lang="<!--lectio:language-->">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="${policy}">
@@ -97,8 +98,8 @@ const html = `<!doctype html>
 </head>
 <body>
 <div id="app"></div>
-<div id="status" role="status" aria-live="polite"><div class="spinner" aria-label="正在打开"></div></div>
-<noscript>需要打开 JavaScript 才能阅读。</noscript>
+<div id="status" role="status" aria-live="polite"><div class="spinner" aria-label="Lectio"></div></div>
+<noscript>需要打开 JavaScript 才能阅读。 JavaScript is needed to read this.</noscript>
 <script type="application/json" id="nsh-params"><!--lectio:params--></script>
 <script type="text/plain" id="lectio-package"><!--lectio:package--></script>
 <script type="application/json" id="nsh-app">${safe(JSON.stringify(app))}</script>

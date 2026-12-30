@@ -1,21 +1,24 @@
 // The exported page: a contents list and the lessons. No map, no records.
-import { Scroll, Text, View, batch, host, openUrl, signal, untracked, windowSize, type ScrollRef } from "nsh";
+import { Scroll, Text, View, batch, effect, host, openUrl, signal, untracked, windowSize, type ScrollRef } from "nsh";
+import { setLocale } from "nsh/i18n";
 import { Drawer } from "../src/ui/design/floating";
 import { Tap } from "../src/ui/design/tap";
 import { Action } from "../src/ui/design/button";
 import { MenuTrigger } from "../src/ui/design/navigation";
 import { Ground, compact, ink, roomy, t, tint } from "../src/ui/design/theme";
-import { Heading } from "../src/ui/design/type";
+import { Heading, Written } from "../src/ui/design/type";
 import { LessonView, type Runs } from "../playground/compose/lesson";
 import type { Plan, Question } from "../playground/compose/manifest";
 import { Room } from "../playground/stage";
 import { Faults, type Draft } from "./preview";
+import { listed, tr } from "../src/ui/words";
 
 type Entry = { number: string; id: string; title: string; headed: boolean; practice?: boolean };
 type Book = {
   title: string;
   authors: string[];
   version: string;
+  language: string;
   license?: string | null;
   homepage?: string | null;
   /** Only one lesson was exported, so there is no contents list. */
@@ -34,7 +37,7 @@ const save = (book: Book) => void host.call("lesson.download", { file: book.file
 function Whole(props: { book: Book }) {
   return (
     <If when={props.book.homepage}>
-      <Action id="home" label="看完整教材" variant="quiet" onPress={() => void openUrl(props.book.homepage!)} />
+      <Action id="home" label={tr("page.whole")} variant="quiet" onPress={() => void openUrl(props.book.homepage!)} />
     </If>
   );
 }
@@ -86,7 +89,7 @@ function Contents(props: { book: Book; current?: string; onSelect: (id: string) 
             <Text testID="book-title" style={{ ...t.type.compact.heading, color: ink("title") }}>
               {props.book.title}
             </Text>
-            <Text style={{ ...t.type.caption, color: ink("secondary") }}>{[props.book.authors.join("、"), props.book.license].filter(Boolean).join(" · ")}</Text>
+            <Text style={{ ...t.type.caption, color: ink("secondary") }}>{[listed(props.book.authors), props.book.license].filter(Boolean).join(" · ")}</Text>
           </View>
           {props.book.chapters.map((chapter) => (
             <View style={{ gap: t.gap.label }}>
@@ -98,7 +101,7 @@ function Contents(props: { book: Book; current?: string; onSelect: (id: string) 
         <View style={{ padding: t.space[12], gap: t.space[4], borderTopWidth: 1, borderColor: tint("divider"), alignItems: "flex-start" }}>
           <Whole book={props.book} />
           <If when={props.book.file}>
-            <Action id="download" label="下载 .lectio" variant="quiet" onPress={() => save(props.book)} />
+            <Action id="download" label={tr("page.download")} variant="quiet" onPress={() => save(props.book)} />
           </If>
           <If when={props.book.preview}>
             <Action id="again" label="重新开始这一节" icon="reset" variant="quiet" onPress={props.onRestart} />
@@ -155,6 +158,7 @@ export function Page() {
     }
   };
   if (untracked(book).preview) void follow();
+  effect(() => setLocale(book().language));
   const beside = (by: number) => all()[all().findIndex((l) => l.id === current()?.id) + by] as Entry | undefined;
   const inset = () => (compact() ? t.reader.compactInset : roomy() ? t.reader.wideInset : t.grid.medium.margin);
   return (
@@ -183,6 +187,7 @@ export function Page() {
               gap: t.gap.section,
             }}
           >
+            <Written.Provider value={untracked(book).language}>
             <Room.Provider value={() => windowSize().width - (docked() ? t.reader.side : 0)}>
               <Each of={current() ? [current()!] : []} key={(l) => l.id}>
                 {(l) => (
@@ -200,12 +205,13 @@ export function Page() {
                 <Text testID="empty" style={{ ...t.type.regular.body, color: ink("secondary") }}>这个文件夹里还没有讲义。新建一个 .mdx 文件，保存后就会出现在这里。</Text>
               </If>
             </Room.Provider>
+            </Written.Provider>
             <If
               when={!book().cut}
               else={
                 <If when={book().authors.length}>
                 <View style={{ gap: t.space[4], alignItems: "flex-start" }}>
-                  <Text style={{ ...t.type.caption, color: ink("secondary") }}>{"节选自《" + book().title + "》，" + book().authors.join("、")}</Text>
+                  <Text style={{ ...t.type.caption, color: ink("secondary") }}>{tr("page.cut", { title: book().title, authors: listed(book().authors) })}</Text>
                   <Whole book={book()} />
                 </View>
                 </If>
@@ -215,11 +221,11 @@ export function Page() {
                 {/* The words of a quiet button line up with the text, not its edge. */}
                 <View class="flex-row flex-wrap justify-between" style={{ gap: t.gap.action, marginHorizontal: -t.space[12] }}>
                 <If when={beside(-1)}>
-                  <Action id="before" label="上一节" onPress={() => go(beside(-1)!.id)} />
+                  <Action id="before" label={tr("page.before")} onPress={() => go(beside(-1)!.id)} />
                 </If>
                 <View class="ml-auto">
                   <If when={beside(1)}>
-                    <Action id="after" label="下一节" onPress={() => go(beside(1)!.id)} />
+                    <Action id="after" label={tr("page.after")} onPress={() => go(beside(1)!.id)} />
                   </If>
                 </View>
                 </View>
@@ -229,7 +235,7 @@ export function Page() {
         </Scroll>
       </View>
       <If when={!book().cut && !docked()}>
-        <Drawer open={menu()} title="目录" close={() => menu.set(false)} from="left" width={Math.min(t.reader.side, windowSize().width - t.space[32])} ground={ink("sidebar")}>
+        <Drawer open={menu()} title={tr("page.contents")} close={() => menu.set(false)} from="left" width={Math.min(t.reader.side, windowSize().width - t.space[32])} ground={ink("sidebar")}>
           <Contents book={book()} current={current()?.id} onSelect={go} onRestart={restart} onHide={() => menu.set(false)} />
         </Drawer>
       </If>

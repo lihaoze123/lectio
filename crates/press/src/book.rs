@@ -28,6 +28,9 @@ pub struct Manifest {
     pub title: String,
     pub version: String,
     pub authors: Vec<String>,
+    /// The one it is written in. Books packed before this was asked are Chinese.
+    #[serde(default = "chinese")]
+    pub language: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub license: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -447,6 +450,10 @@ fn handout(id: &str) -> String {
     format!("handout/{id}.json")
 }
 
+fn chinese() -> String {
+    "zh-CN".into()
+}
+
 fn manifest(text: &str) -> Result<Manifest, String> {
     let value: Value =
         serde_json::from_str(text).map_err(|e| format!("manifest.json 不对：{e}"))?;
@@ -460,6 +467,14 @@ fn manifest(text: &str) -> Result<Manifest, String> {
         && !(home.starts_with("https://") || home.starts_with("http://"))
     {
         return Err("homepage 要写成 http(s) 网址".into());
+    }
+    // It goes into the page as it stands.
+    if !made
+        .language
+        .split('-')
+        .all(|p| (1..=8).contains(&p.len()) && p.bytes().all(|b| b.is_ascii_alphanumeric()))
+    {
+        return Err("language 要写成语言代号，例如 zh-CN".into());
     }
     Ok(made)
 }

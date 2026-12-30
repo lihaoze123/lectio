@@ -2,6 +2,7 @@
   "id": "dev.lectio.samples",
   "title": "虚拟内存讲义样张",
   "version": "0.1.0",
+  "language": "zh-CN",
   "authors": ["Lectio"],
   "source": false,
   "chapters": [
