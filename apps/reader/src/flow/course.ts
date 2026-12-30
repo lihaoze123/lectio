@@ -1,14 +1,14 @@
 // The rules of the learning flow, without any view. Which courses there are, and what is
 // known of the reader, comes from outside.
 import type { Passage } from "../compose/manifest";
-import { batch, signal } from "nsh";
+import { batch, computed, signal } from "nsh";
 import { empty, passed, type Given } from "../compose/judge";
 import { dayOf, review, type Memory } from "./memory";
 import {
+  indexOf,
   isPoint,
   isTold,
   stepsOf,
-  teaches,
   written,
   type Book,
   type Drill,
@@ -146,7 +146,7 @@ export function createFlow(setup: Setup, clock: () => number = Date.now) {
   const target = signal<string | undefined>(undefined);
   const book = () => find(active())!;
   const steps = () => stepsOf(book());
-  const step = (id: string) => steps().find((s) => s.id === id);
+  const step = (id: string) => indexOf(book()).step.get(id);
   const own = () => progress()[book().id] ?? blank();
   const change = (values: Partial<Progress>) => progress.set({ ...progress(), [book().id]: { ...own(), ...values } });
 
@@ -169,7 +169,7 @@ export function createFlow(setup: Setup, clock: () => number = Date.now) {
     isPoint(s) ? [] : s.questions.filter((q) => own().knew[q] === false && !known(owner(q)!.id));
   const begun = (s: Step) => (isPoint(s) ? !!own().visits[s.id] : !!pending(s.id)) && !isDone(s);
 
-  const askedOf = (point: string) => Object.keys(book().quizzes).filter((q) => owner(q)?.id === point);
+  const askedOf = (point: string) => indexOf(book()).asked.get(point) ?? [];
   // A set about nothing but points the reader has already answered for, elsewhere.
   function proven(s: Step) {
     return !isPoint(s) && !pending(s.id) && s.questions.every((q) => known(owner(q)!.id));
@@ -177,13 +177,14 @@ export function createFlow(setup: Setup, clock: () => number = Date.now) {
 
   // Where "continue" leads: back to what was left unfinished, wherever that is.
   // Otherwise on from the last thing done, and only then to what lies before it.
-  function next(): Step | undefined {
+  // Every step on the map asks, so it is worked out once for each change.
+  const next = computed((): Step | undefined => {
     const all = steps();
     const open = (s: Step) => written(s) && !isDone(s) && !own().skipped.includes(s.id) && !proven(s);
     const at = all.findIndex((s) => s.id === own().last);
     if (at >= 0 && open(all[at])) return all[at];
     return all.slice(at + 1).find(open) ?? all.find(open);
-  }
+  });
   // The page after this one, inside the same section. Learning goes past what is
   // known already, reading again does not.
   function following(s: Step, trail?: Trail): Step | undefined {
@@ -318,13 +319,13 @@ export function createFlow(setup: Setup, clock: () => number = Date.now) {
     else home();
   }
 
-  const owner = (id: string) => steps().find((s): s is Point => teaches(s, book().quizzes[id]));
+  const owner = (id: string) => indexOf(book()).owner.get(id);
   // Another question than last time, so that an answer cannot be learnt by heart.
   const oneOf = (point: string) => {
     const when = (q: string) => own().order.indexOf(q);
-    return askedOf(point).sort((a, b) => when(a) - when(b))[0];
+    return [...askedOf(point)].sort((a, b) => when(a) - when(b))[0];
   };
-  const asks = (list: Step[]) => list.filter(isPoint).filter((p) => askedOf(p.id).length);
+  const asks = (list: readonly Step[]) => list.filter(isPoint).filter((p) => askedOf(p.id).length);
 
   // What was learnt and is about to be forgotten, the longest due first.
   // Only as many as one round takes.
