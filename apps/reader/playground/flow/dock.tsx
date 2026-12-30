@@ -1,10 +1,10 @@
 // The way around the app where there is no side bar: a dock that floats under the thumb,
-// or a narrow rail on a tablet held wide. A lesson puts its own tools in the same place.
+// or stands at the left edge of a tablet held wide. A lesson puts its own tools in the same place.
 import { Text, View, createAnimatedValue, effect, platform, safeArea, signal, untracked, type JSX, type TouchProps } from "nsh";
 import { Action } from "../../src/ui/design/button";
 import { glide, rearrange } from "../../src/ui/design/motion";
 import { SymbolIcon, type SymbolName } from "../../src/ui/design/symbols";
-import { Ground, depth, ink, t, tint } from "../../src/ui/design/theme";
+import { depth, ink, t, tint } from "../../src/ui/design/theme";
 import { Tap } from "../../src/ui/design/tap";
 import { slidingThumb } from "../../src/ui/design/thumb";
 import type { Flow, Tab } from "./course";
@@ -52,6 +52,8 @@ export function Spot(props: {
   here?: boolean;
   popup?: boolean;
   bare?: boolean;
+  // The way on, among tools that only open something.
+  main?: boolean;
   onPress: () => void;
 }) {
   // The ground slides to where one goes. It is the one thing that moves.
@@ -63,14 +65,15 @@ export function Spot(props: {
       popup={props.popup}
       label={props.label ?? props.title}
       wash={!lit()}
+      rest={props.main ? ink("selected") : undefined}
       onPress={props.onPress}
-      corner={nav() === "rail" ? t.radius.control : t.radius.experiment}
+      corner={t.radius.experiment}
       class="items-center justify-center"
       style={{ minHeight: spot(), minWidth: spot(), paddingHorizontal: t.space[4], gap: t.space[4] }}
     >
-      <SymbolIcon name={props.icon} active={props.here} />
+      <SymbolIcon name={props.icon} active={props.here || props.main} />
       <If when={!props.bare}>
-        <Text style={{ ...t.type.caption, color: ink(props.here ? "onSelected" : "secondary"), numberOfLines: 1 }}>{props.title}</Text>
+        <Text style={{ ...t.type.caption, color: ink(props.here || props.main ? "onSelected" : "secondary"), numberOfLines: 1 }}>{props.title}</Text>
       </If>
     </Tap>
   );
@@ -109,9 +112,11 @@ function Afloat(props: { height: number; children: JSX.Element }) {
 
 export function Dock(props: { flow: Flow; small: boolean; expand: () => void; onward: () => void; next?: { label: string; quiet: boolean; off: boolean } }) {
   const { flow } = props;
+  // Beside a rail only the way on floats here.
+  const railed = () => nav() === "rail";
   const small = signal(false);
   effect(() => {
-    const to = props.small && !!props.next;
+    const to = props.small && !!props.next && !railed();
     untracked(() => {
       if (to === small()) return;
       rearrange();
@@ -124,7 +129,7 @@ export function Dock(props: { flow: Flow; small: boolean; expand: () => void; on
     <View class="absolute left-0 right-0 bottom-0" style={{ pointerEvents: "box-none" }}>
     <Afloat height={covered(!!props.next && !small())}>
       <View
-        testID="bottom-tabs"
+        testID={railed() ? "onward" : "bottom-tabs"}
         class="w-full"
         style={{
           maxWidth: t.window.short,
@@ -147,6 +152,7 @@ export function Dock(props: { flow: Flow; small: boolean; expand: () => void; on
             />
           </View>
         </If>
+        <If when={!railed()}>
         <View {...track} testID="dock" class="flex-row" style={{ ...card(), ...(small() ? { padding: 0, borderRadius: t.radius.experiment } : {}), gap: t.space[4] }}>
           <If
             when={small()}
@@ -162,33 +168,29 @@ export function Dock(props: { flow: Flow; small: boolean; expand: () => void; on
             <Spot id="tabs-open" icon={here()?.icon ?? "path"} title={tr("flow.tab.expand")} bare here onPress={props.expand} />
           </If>
         </View>
+        </If>
       </View>
     </Afloat>
     </View>
   );
 }
 // How much of the bottom of a page it lies over.
-export const covered = (next = false) => (nav() === "dock" ? dockHeight() + (next ? spot() + t.space[8] : 0) : 0);
+export const covered = (next = false) => {
+  const main = next ? spot() : 0;
+  return nav() === "dock" ? dockHeight() + (main && main + t.space[8]) : nav() === "rail" ? main : 0;
+};
 
-// In the middle, where the thumb rests when a tablet is held by its sides.
-export function RailFrame(props: { track?: TouchProps; top?: JSX.Element; bottom?: JSX.Element; children: JSX.Element }) {
+// The same dock on its side, in the middle, where the thumb rests when a tablet is held by its sides.
+// It lies beside the page and not over it, so it never has to step aside.
+export function RailFrame(props: { track?: TouchProps; children: JSX.Element }) {
   return (
-    <Ground.Provider value="sidebar">
-      <View
-        testID="rail"
-        style={{
-          width: railWidth,
-          backgroundColor: ink("sidebar"),
-          paddingHorizontal: t.space[12],
-          paddingTop: safeArea().top + t.space[8],
-          paddingBottom: Math.max(t.space[8], safeArea().bottom),
-        }}
-      >
-        <View class="absolute" style={{ top: safeArea().top + t.space[8], left: t.space[12], right: t.space[12] }}>{props.top}</View>
-        <View {...props.track} class="flex-1 justify-center" style={{ gap: t.space[8], pointerEvents: "box-none" }}>{props.children}</View>
-        <View class="absolute" style={{ bottom: Math.max(t.space[8], safeArea().bottom), left: t.space[12], right: t.space[12] }}>{props.bottom}</View>
-      </View>
-    </Ground.Provider>
+    <View
+      testID="rail"
+      class="justify-center"
+      style={{ width: railWidth, height: "100%", paddingLeft: t.space[12], paddingRight: t.space[4], paddingTop: safeArea().top, paddingBottom: safeArea().bottom, pointerEvents: "box-none" }}
+    >
+      <View {...props.track} testID="rail-dock" style={{ ...card(), gap: t.space[4] }}>{props.children}</View>
+    </View>
   );
 }
 export function Rail(props: { flow: Flow }) {
@@ -196,7 +198,7 @@ export function Rail(props: { flow: Flow }) {
   const { Thumb, over, track, stop } = slidingThumb(() => tabs().findIndex((tab) => tab.id === flow.route().page), (i) => flow.go(tabs()[i].id));
   return (
     <RailFrame track={track}>
-      <Thumb lit />
+      <Thumb lit corner={t.radius.experiment} />
       {tabs().map((tab, i) => (
         <View {...stop(i)}>
           <Spot id={"tab-" + tab.id} icon={tab.icon} title={tab.title} here={over() === i} onPress={() => flow.go(tab.id)} />

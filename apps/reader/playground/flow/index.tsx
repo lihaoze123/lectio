@@ -193,7 +193,7 @@ function Running(props: { flow: Flow; exit?: () => void; anew: () => void }) {
           </Each>
           </Papers>
         </Room.Provider>
-        <If when={nav() === "dock" && (top() || page() === "settings")}>
+        <If when={nav() !== "side" && (top() || page() === "settings")}>
           <Dock
             flow={flow}
             small={small()}

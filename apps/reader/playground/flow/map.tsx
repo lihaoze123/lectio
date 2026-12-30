@@ -9,7 +9,7 @@ import { compact, ink, mix, reduced, solid, t, tint, tool, type } from "../../sr
 import { IconTap, Tap, side, type Touch } from "../../src/ui/design/tap";
 import { sentence } from "../../src/ui/design/type";
 import { covered } from "./dock";
-import { Caption, Column, Panel, beside, inset, lift, nav, panelPad, wide } from "./parts";
+import { Caption, Column, Panel, beside, inset, lift, nav, panelPad, railWidth, wide } from "./parts";
 import { importer } from "./bring";
 import { PickBook } from "./shelf";
 import type { Flow } from "./course";
@@ -409,7 +409,8 @@ export function LearnMap(props: { flow: Flow; scroll: (y: number) => void; onwar
         <View style={{ height: t.space[8] }} />
         <Where flow={flow} section={() => sections()[Math.min(at(), sections().length - 1)]} />
       </Column>
-      <View style={{ height: t.optical.step, backgroundColor: scrolled() ? tint("divider") : "transparent" }} />
+      {/* The line runs on under the rail, to the edge of the window. */}
+      <View style={{ height: t.optical.step, marginLeft: nav() === "rail" ? -railWidth : 0, backgroundColor: scrolled() ? tint("divider") : "transparent" }} />
       <View class="flex-1">
         <Each of={[flow.book().id + flow.chapter()]} key={(id) => id}>
           {() => (
@@ -437,7 +438,7 @@ export function LearnMap(props: { flow: Flow; scroll: (y: number) => void; onwar
           />
         </If>
       </View>
-      <If when={nav() !== "dock"}>
+      <If when={nav() === "side"}>
         <Column narrow top={t.space[8]} bottom={Math.max(t.space[12], lift() - t.space[4])}>
           <Action
             id="continue"
@@ -461,8 +462,8 @@ export function LearnMap(props: { flow: Flow; scroll: (y: number) => void; onwar
   );
 }
 
-// What of the path lies under the dock and the button above it.
-const cover = () => (nav() === "dock" ? covered(true) + lift() : 0);
+// What of the path lies under what floats at the bottom.
+const cover = () => (nav() === "side" ? 0 : covered(true) + lift());
 
 // A tile of the path that points to the current one: same corner, same edge, in its color.
 function Recall(props: { up: boolean; right: number; above: number; onPress: () => void }) {

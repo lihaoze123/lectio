@@ -85,7 +85,6 @@ flow:
     nextShort: { zh: "下一个", en: "Next" }
     hide: { zh: "收起目录", en: "Hide contents" }
     looks: { zh: "文字和外观", en: "Text and appearance" }
-    looksShort: { zh: "文字", en: "Text" }
     section: { zh: "这一小节的内容", en: "In this section" }
     later: { zh: "先不做", en: "Not now" }
   ask:
