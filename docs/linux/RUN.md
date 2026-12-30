@@ -24,7 +24,7 @@ tar -xzf Lectio-linux-x86_64.tar.gz &&
 - 提示缺少共享库或 `GLIBC` 版本时，检查系统依赖。请勿手动替换系统的 glibc。
 - 看不到中文时，确认系统能找到 Noto Sans CJK SC 或思源黑体 SC。
 - 教材使用天气等表情符号时，Ubuntu 可预装 `fonts-noto-color-emoji`。缺少覆盖相应字符的系统字体时，少数字符可能显示为空框。
-- 图形驱动异常时，在解压后的 `Lectio` 目录尝试 `GSK_RENDERER=cairo ./Lectio` 使用软件渲染。
+- 图形驱动异常时，在解压后的 `Lectio` 目录尝试 `GSK_RENDERER=cairo ./Lectio` 使用软件渲染。 默认用 OpenGL（`GSK_RENDERER=gl`），在 Intel 显卡上每帧比 GTK 默认的 Vulkan 快数倍；想换回来可设 `GSK_RENDERER=vulkan`。
 
 ## 第一次添加教材
 

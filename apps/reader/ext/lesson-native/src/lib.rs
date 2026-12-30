@@ -1,5 +1,7 @@
 //! Opens and keeps courses, and hands their lessons to the sandbox.
 mod books;
+#[cfg(all(target_os = "linux", not(test)))]
+mod draw;
 mod keep;
 
 use lectio_lesson_vm::{Lesson, Turn};
