@@ -26,9 +26,15 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: 标签和应用的版本要一致
+      - name: 版本一致，写好了更新说明，有签名用的私钥
         if: github.ref_type == 'tag'
-        run: test "$GITHUB_REF_NAME" = "v$(jq -r .version apps/reader/nsh.json)"
+        run: |
+          version=$(jq -r .version apps/reader/nsh.json)
+          test "$GITHUB_REF_NAME" = "v$version"
+          test -s "docs/releases/$version.md" && test -s "docs/releases/$version.en.md"
+          test "$HAS_KEY" = true
+        env:
+          HAS_KEY: ${{ secrets.LECTIO_UPDATE_KEY != '' }}
       - uses: ./.github/actions/setup
         with:
           cache: tools
@@ -111,6 +117,12 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          cache: tools
       # iOS 版没有签名，装不上，不放进去。
       - uses: actions/download-artifact@v8
         with:
@@ -123,6 +135,13 @@ jobs:
             cat "release/$name/dist/SHA256SUMS" >> dist/SHA256SUMS
             cp "release/$name"/dist/Lectio-* dist/
           done
-          gh release create "$GITHUB_REF_NAME" dist/* --draft --verify-tag --title "Lectio ${GITHUB_REF_NAME#v}" --notes "" -R "$GITHUB_REPOSITORY"
+      - name: 签名
+        run: |
+          trap 'rm -f "$RUNNER_TEMP/update.secret"' EXIT
+          (umask 077; printf '%s\n' "$UPDATE_KEY" > "$RUNNER_TEMP/update.secret")
+          nix develop -c scripts/sign-release.sh dist "$RUNNER_TEMP/update.secret"
+        env:
+          UPDATE_KEY: ${{ secrets.LECTIO_UPDATE_KEY }}
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --draft --verify-tag --title "Lectio ${GITHUB_REF_NAME#v}" --notes-file "docs/releases/${GITHUB_REF_NAME#v}.md" -R "$GITHUB_REPOSITORY"
         env:
           GH_TOKEN: ${{ github.token }}
