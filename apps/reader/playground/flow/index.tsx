@@ -17,6 +17,7 @@ import { SettingsPage } from "./settings";
 import { importer } from "./bring";
 import { NoBooks, ShelfTab } from "./shelf";
 import { ChapterPage, PracticeTab, SearchPage } from "./tabs";
+import { UpdatePanel } from "./update";
 import { Welcome } from "./welcome";
 import { tr } from "../../src/ui/words";
 
@@ -204,6 +205,7 @@ function Running(props: { flow: Flow; exit?: () => void; anew: () => void }) {
         </If>
       </View>
       <Notice />
+      <UpdatePanel flow={flow} />
     </View>
   );
 }

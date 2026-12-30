@@ -13,6 +13,7 @@ import type { Book } from "./outline";
 import { covered } from "./dock";
 import { Caption, Column, Panel, Title, nav, panelPad, tail, top, wide } from "./parts";
 import { Settings } from "./settings";
+import { News } from "./update";
 import { importer, type Importer } from "./bring";
 import { joined, tr } from "../../src/ui/words";
 
@@ -258,6 +259,9 @@ export function ShelfTab(props: { flow: Flow; exit?: () => void; anew?: () => vo
                 </If>
               </View>
             </View>
+            <If when={nav() !== "side"}>
+              <News />
+            </If>
             <If
               when={flow.shelf().length > 0}
               else={

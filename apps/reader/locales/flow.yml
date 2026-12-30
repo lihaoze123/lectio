@@ -240,10 +240,36 @@ flow:
     feedback: { zh: "反馈问题", en: "Report a problem" }
     feedbackHint: { zh: "在浏览器里打开 GitHub，附上版本号和系统版本", en: "Opens GitHub in your browser with the app and system versions filled in" }
     licenses: { zh: "开源许可", en: "Open source licenses" }
-    licensesHint: { zh: "Lectio 用到的开源项目", en: "The open source projects Lectio uses" }
     unopened: { zh: "没能打开浏览器", en: "Couldn’t open the browser" }
     unopenedWhy: { zh: "可以复制网址，到别处打开：%{address}", en: "Copy the address and open it elsewhere: %{address}" }
     copy: { zh: "复制网址", en: "Copy address" }
+  update:
+    check: { zh: "检查更新", en: "Check for updates" }
+    checking: { zh: "正在检查", en: "Checking" }
+    none: { zh: "已是最新", en: "You have the latest version" }
+    offline: { zh: "没连上，稍后再试", en: "Couldn’t connect. Try again later." }
+    found: { zh: "有新版本 %{version}", en: "Version %{version} is available" }
+    percent: { zh: "正在下载，%{n}%", en: "Downloading, %{n}%" }
+    broken: { zh: "没下载完", en: "The download stopped" }
+    ready: { zh: "已下载", en: "Downloaded" }
+    later: { zh: "退出时安装", en: "Installs on quit" }
+    auto: { zh: "自动检查更新", en: "Check automatically" }
+    noteA: { zh: "导入新版课程时，会保留你自己加的目录标记。", en: "Your own marks in the contents stay when you import a newer course." }
+    noteB: { zh: "平板横着拿时，讲义的目录可以一直开着。", en: "The contents of a lesson can stay open on a tablet held wide." }
+    noteC: { zh: "修好了深色外观下个别公式看不清的问题。", en: "Some formulas were hard to read in the dark appearance. This is fixed." }
+    load: { zh: "下载（%{n} MB）", en: "Download (%{n} MB)" }
+    loading: { zh: "正在下载", en: "Downloading" }
+    on: { zh: "接着下载", en: "Resume" }
+    install: { zh: "安装", en: "Install" }
+    restart: { zh: "现在重启", en: "Restart now" }
+    quit: { zh: "退出时安装", en: "Install on quit" }
+    page: { zh: "去下载页", en: "Open download page" }
+    sample: { zh: "重新启动后检查更新", en: "Restart and check for updates" }
+    asNone: { zh: "已是最新", en: "Already up to date" }
+    asFound: { zh: "有新版本", en: "A new version" }
+    asBreaks: { zh: "有新版本，下载到一半断网", en: "A new version, and the download stops halfway" }
+    asElsewhere: { zh: "有新版本，但不能自己更新", en: "A new version this copy can’t install" }
+    asOffline: { zh: "没有网络", en: "No connection" }
   backup:
     name: { zh: "学习记录", en: "Progress" }
     title: { zh: "《%{title}》", en: "“%{title}”" }

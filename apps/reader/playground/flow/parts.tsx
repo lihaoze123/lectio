@@ -1,11 +1,12 @@
 // What every screen of the flow shares: the column, the top bar, a list row, a panel.
 import { Text, View, createAnimatedValue, effect, fontScale, keyboardFrame, keymap, safeArea, signal, windowSize, type JSX } from "nsh";
 import { BackHandler } from "nsh/mobile";
+import { Segmented } from "../../src/ui/design/segmented";
 import { pad } from "../../src/ui/design/row";
 import { Panel as Sheet } from "../../src/ui/design/floating";
 import { glide, respond, reveal } from "../../src/ui/design/motion";
 import { Stage } from "../stage";
-import { wide, compact, handheld, hit, ink, reduced, roomy, t, tint, type } from "../../src/ui/design/theme";
+import { wide, compact, handheld, hit, ink, reduced, roomy, t, tint, tool, type } from "../../src/ui/design/theme";
 import { joined, tr } from "../../src/ui/words";
 
 export { wide };
@@ -145,6 +146,16 @@ export function Title(props: { children: JSX.Element }) {
 }
 export function Caption(props: { children: JSX.Element }) {
   return <Text style={{ ...t.type.nav, color: ink("secondary") }}>{props.children}</Text>;
+}
+
+// One thing to set, its name on the left and all it can be on the right.
+export function Choices(props: { id: string; label: string; items: string[]; index: number; select: (i: number) => void }) {
+  return (
+    <View class="flex-row items-center justify-between flex-wrap" style={{ gap: t.gap.inline }}>
+      <Text style={{ ...tool.content, color: ink("title") }}>{props.label}</Text>
+      <Segmented id={props.id} label={props.label} labels={props.items} value={props.index} choose={props.select} />
+    </View>
+  );
 }
 
 // From the bottom on a phone, from the side where there is room.

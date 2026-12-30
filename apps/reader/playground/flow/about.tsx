@@ -5,8 +5,8 @@ import { Row, Rows } from "../../src/ui/design/row";
 import { ink, t, tool } from "../../src/ui/design/theme";
 import { tr } from "../../src/ui/words";
 import { Caption, Panel, panelPad } from "./parts";
+import { Updates, version } from "./update";
 
-const version = () => appInfo().version ?? "";
 const issues = "https://github.com/lihaoze123/lectio/issues/new";
 // The first questions anyone would ask back. The reader sees them before anything is sent.
 const report = () => {
@@ -54,9 +54,10 @@ export function About() {
         <Text style={{ ...tool.content, color: ink("title") }}>{tr("flow.about.version")}</Text>
         <Text style={{ ...t.type.nav, color: ink("secondary"), fontVariant: "tabular-nums" }}>{version()}</Text>
       </View>
+      <Updates />
       <Rows>
         <Row id="feedback" title={tr("flow.about.feedback")} hint={tr("flow.about.feedbackHint")} onPress={() => void visit(report(), issues)} />
-        <Row id="licenses" title={tr("flow.about.licenses")} hint={tr("flow.about.licensesHint")} onPress={() => listed.set(true)} />
+        <Row id="licenses" title={tr("flow.about.licenses")} onPress={() => listed.set(true)} />
       </Rows>
       <Panel open={listed()} title={tr("flow.about.licenses")} close={() => listed.set(false)}>
         <Scroll style={{ flexShrink: 1 }}>

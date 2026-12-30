@@ -2,24 +2,15 @@
 import { Scroll, Text, View, setColorScheme, setFontScale, signal } from "nsh";
 import { setLocale } from "nsh/i18n";
 import { Row, Rows } from "../../src/ui/design/row";
-import { Segmented } from "../../src/ui/design/segmented";
 import { buzzes, landed } from "../../src/ui/design/feel";
 import { handheld, ink, quietMotion, t, tool, type } from "../../src/ui/design/theme";
 import type { Flow } from "./course";
 import { About } from "./about";
 import { Backups } from "./backup";
 import { trouble } from "./paper";
-import { Caption, Column, Title, slim, slimmable, tail, top } from "./parts";
+import { Launches, News } from "./update";
+import { Caption, Choices, Column, Title, slim, slimmable, tail, top } from "./parts";
 import { tr } from "../../src/ui/words";
-
-function Choices(props: { id: string; label: string; items: string[]; index: number; select: (i: number) => void }) {
-  return (
-    <View class="flex-row items-center justify-between flex-wrap" style={{ gap: t.gap.inline }}>
-      <Text style={{ ...tool.content, color: ink("title") }}>{props.label}</Text>
-      <Segmented id={props.id} label={props.label} labels={props.items} value={props.index} choose={props.select} />
-    </View>
-  );
-}
 
 // The choices outlive a visit to this page. The first launch asks for the same ones.
 const picked = signal(0);
@@ -149,6 +140,7 @@ export function Settings(props: { flow: Flow; exit?: () => void; anew?: () => vo
               flow.go("practice");
             }}
           />
+          <Launches flow={flow} />
           <If when={!!props.anew}>
             <Row id="anew" title={tr("flow.settings.anew")} onPress={() => props.anew?.()} />
           </If>
@@ -168,6 +160,7 @@ export function SettingsPage(props: { flow: Flow; exit?: () => void; anew?: () =
       <Column top={top()} bottom={tail()}>
         <View style={{ gap: t.space[32] }}>
           <Title>{tr("flow.settings.title")}</Title>
+          <News />
           <Settings {...props} sample />
         </View>
       </Column>

@@ -1303,6 +1303,75 @@ test("关于：反馈带上版本和系统，许可能点开，没有浏览器�
   await app.press("ask-yes");
   await app.waitUntil(() => app.clipboard() === "https://github.com/vercel/geist-font");
 });
+const launch = async (app: App, kind: string) => {
+  await app.press(app.shows("settings") ? "settings" : "tab-shelf");
+  await app.press("launch");
+  await app.waitFor("launch-" + kind);
+  await app.press("launch-" + kind);
+  await app.waitFor("learn");
+};
+test("更新：只在设置最上面多一行，看过就没了，点了才下载，断了能接着下，装好后是新版本", async () => {
+  const app = await open("../../playground/Handheld.tsx", { ...{ locale: "zh-CN", platform: "linux", reducedMotion: true }, width: 390, height: 2600 });
+  await launch(app, "breaks");
+  // Nothing lies over the page.
+  expect(app.shows("flow-panel")).toBe(false);
+  await app.press("tab-shelf");
+  await app.press("update-news");
+  await app.waitFor("update-load");
+  expect(app.shows("update-news")).toBe(false);
+  await app.press("update-load");
+  await app.press("update-stop");
+  expect(app.shows("update-load")).toBe(true);
+  await app.press("update-load");
+  // It goes on behind the closed panel.
+  await app.press("panel-close");
+  await app.waitUntil(() => (app.accessibility("update")?.name ?? "").includes("没下载完"), { timeout: 6000 });
+  await app.press("update");
+  await app.press("update-on");
+  await app.waitFor("update-now", { timeout: 6000 });
+  expect(app.shows("update-later")).toBe(false);
+  await app.press("update-now");
+  await app.waitFor("learn");
+  await app.press("tab-shelf");
+  expect(app.accessibility("version")?.name).toBe("版本，0.2.0");
+  await app.press("update");
+  await app.waitUntil(() => (app.accessibility("update")?.name ?? "").includes("已是最新"));
+});
+test("更新：没网和已是最新时不出声，按了才说；关掉自动检查就不找；桌面能退出时再装", async () => {
+  const app = await open("../../playground/Flow.tsx", { ...desktop, locale: "zh-CN", height: 2000 });
+  await launch(app, "offline");
+  await app.press("settings");
+  expect(app.shows("update-news")).toBe(false);
+  await app.press("update");
+  await app.waitUntil(() => (app.accessibility("update")?.name ?? "").includes("没连上"));
+  await app.press("auto-1");
+  await launch(app, "found");
+  // Asked for by hand it is found all the same, and says so where it was asked.
+  await app.press("settings");
+  expect(app.shows("update-news")).toBe(false);
+  await app.press("update");
+  await app.waitUntil(() => (app.accessibility("update")?.name ?? "").includes("有新版本 0.2.0"));
+  expect(app.shows("update-news")).toBe(false);
+  await app.press("update");
+  await app.press("update-load");
+  await app.waitFor("update-later", { timeout: 7000 });
+  await app.press("update-later");
+  await app.waitUntil(() => (app.accessibility("update")?.name ?? "").includes("退出时安装"));
+});
+test("更新：不能自己装的去下载页，没有浏览器时能复制网址", async () => {
+  const app = await open("../../playground/Flow.tsx", { ...desktop, locale: "zh-CN", height: 2000 });
+  await launch(app, "elsewhere");
+  await app.press("settings");
+  await app.press("update-news");
+  expect(app.shows("update-load")).toBe(false);
+  await app.press("update-page");
+  await app.waitUntil(() => app.openedUrls().length === 1);
+  await app.failOpenUrls("https://github.com/*");
+  await app.press("update-page");
+  await app.waitFor("update-copy");
+  await app.press("update-copy");
+  await app.waitUntil(() => app.clipboard() === "https://github.com/lihaoze123/lectio/releases/latest");
+});
 async function trouble(app: App, i: number) {
   await app.press("tab-shelf");
   await app.press("lessons-" + i);
