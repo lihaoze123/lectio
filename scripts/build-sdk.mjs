@@ -63,12 +63,17 @@ if (!existsSync(nsh)) throw Error("找不到 NSH 的许可证：" + nsh);
 write(join(sdk, "THIRD-PARTY.txt"), "网页壳 page.html 里有这些：\n\n" + section("Native Shell 0.11.0  Apache-2.0\nhttps://github.com/longbridge/nsh", [readFileSync(nsh, "utf8")]) + "\n" + section("Geist、Geist Mono  OFL-1.1", [readFileSync(join(root, "apps/reader/src/ui/design/fonts/OFL.txt"), "utf8")]));
 
 // Nothing of this computer, and nothing that only the repository has.
-const home = process.env.HOME;
+// GitHub's machines are all alike, and what NSH built on one of them says so.
+const own = [root, process.env.HOME].filter((path) => path !== "/home/runner");
 const look = (folder) => {
   for (const f of readdirSync(folder, { withFileTypes: true })) {
     const path = join(folder, f.name);
     if (f.isDirectory()) look(path);
-    else if (readFileSync(path).includes(home)) throw Error(path + " 里有本机的路径 " + home);
+    else {
+      const text = readFileSync(path);
+      const found = own.find((p) => text.includes(p));
+      if (found) throw Error(path + " 里有本机的路径 " + found);
+    }
   }
 };
 look(out);
