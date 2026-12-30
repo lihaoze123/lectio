@@ -262,17 +262,14 @@ export const menuMotion = () =>
         popupEndingStyle: { opacity: 0, transitionDuration: ms(m.exit) },
       }
     : {};
-const menuSpring = (): `spring(${string})` => {
-  const { stiffness, damping } = physics("medium");
-  return `spring(${stiffness}, ${damping})`;
-};
 export const menuSurface = (origin: string) => ({
   ...(pilot()
     ? {
         transformOrigin: origin,
         transitionProperty: "opacity, transform",
         transitionDuration: ms(m.enter.menu),
-        transitionTimingFunction: menuSpring(),
+        // It is to be read at once: it moves by a few points only, too few for a spring to be seen.
+        transitionTimingFunction: "cubic-bezier(0.2, 0, 0, 1)" as const,
       }
     : {}),
 });
