@@ -9,8 +9,8 @@ import { Heading } from "../../src/ui/design/type";
 import type { Flow, Trail } from "./course";
 import { sectionsOf, written, type Point } from "./outline";
 import { Paper, unread } from "./paper";
-import { RailFrame, Spot, Tools, tide } from "./dock";
-import { Arrive, Bar, Caption, Column, Keys, Main, Panel, Side, dockHeight, inset, nav, lift, panelPad, railWidth, tail, top } from "./parts";
+import { Spot, Tools, tide } from "./dock";
+import { Arrive, Bar, Caption, Column, Keys, Main, Panel, Side, dockHeight, inset, nav, lift, panelPad, tail, top } from "./parts";
 import { Sight, type Page } from "../compose/fit";
 import { Looks } from "./settings";
 import { many, tr } from "../../src/ui/words";
@@ -80,7 +80,6 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
   // The tools are there from the first line on. Only who has been at the end has read it.
   let read = false;
   const leaf = () => flow.leavePoint(point, trail, !shut() && (read || ended()));
-  const short = tr(!after ? (trail ? "flow.point.read" : "flow.point.homeShort") : after.kind === "drill" ? "flow.point.drillShort" : "flow.point.nextShort");
   // The tools step aside for the one who reads on. At the end they are there with the way on.
   const away = signal(false);
   const reading = tide(away, (v) => away.set(v));
@@ -139,7 +138,6 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
             </If>
           }
         />
-        <View class="flex-1" style={{ paddingLeft: nav() === "rail" ? railWidth : 0 }}>
         <Arrive>
           <Scroll
             testID="reading"
@@ -154,10 +152,10 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
             onScrollEnd={keepPlace}
           >
             <View onLayout={(e) => length.set(e.bounds.size.height)}>
-              <Column top={top()} bottom={nav() === "dock" ? tail(dockHeight()) - t.space[24] : t.space[48] + safeArea().bottom}>
+              <Column top={top()} bottom={nav() !== "side" ? tail(dockHeight()) - t.space[24] : t.space[48] + safeArea().bottom}>
                 <Heading label={section.number + " " + section.title + "　" + point.title} title={point.part.split(/(?<=，)/)} />
                 <View style={{ marginTop: t.gap.paragraph }}>
-                  <Sight.Provider value={{ height: () => height() || windowSize().height, y, lies, foot: () => (nav() === "dock" ? dockHeight() + lift() : 0) }}>
+                  <Sight.Provider value={{ height: () => height() || windowSize().height, y, lies, foot: () => (nav() !== "side" ? dockHeight() + lift() : 0) }}>
                     <Paper point={point} seek={seek} />
                   </Sight.Provider>
                 </View>
@@ -167,7 +165,7 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
                       <Action id="later" snug size="large" label={tr("flow.point.later")} onPress={later} />
                     </Side>
                   </If>
-                  <If when={nav() !== "dock"}>
+                  <If when={nav() === "side"}>
                     <Main>
                       <Action id="proceed" variant="primary" truncate label={onward} onPress={go} />
                     </Main>
@@ -177,21 +175,12 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
             </View>
           </Scroll>
         </Arrive>
-        </View>
-        <If when={nav() === "dock"}>
+        <If when={nav() !== "side"}>
           <Tools away={away() || busy().length > 0} show={show} main={{ label: onward, last: ended(), onPress: leaf }}>
             <Spot id="point-contents" icon="stack" title={tr("flow.contents")} label={tr("flow.point.section")} popup onPress={list} />
           </Tools>
         </If>
       </View>
-      <If when={nav() === "rail"}>
-        <View class="absolute left-0 top-0 bottom-0" style={{ pointerEvents: "box-none" }}>
-          <RailFrame>
-            <Spot id="point-contents" icon="stack" title={tr("flow.contents")} label={tr("flow.point.section")} popup onPress={list} />
-            <Spot id="next" icon="right" title={short} label={onward} main onPress={leaf} />
-          </RailFrame>
-        </View>
-      </If>
       <Panel open={looks()} title={tr("flow.point.looks")} close={() => looks.set(false)}>
         <View class="w-full self-center" style={{ maxWidth: t.window.short, paddingHorizontal: t.space[24], paddingTop: t.space[8], paddingBottom: t.space[24], gap: t.space[24] }}>
           <Looks />

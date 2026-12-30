@@ -16,9 +16,7 @@ export const nav = (): "side" | "rail" | "dock" => {
   if (!handheld()) return wide() ? "side" : "dock";
   return width > height && width >= t.window.expanded && height >= t.window.short ? "rail" : "dock";
 };
-// Room for a big thumb: about as high as it is wide.
-export const railSpot = () => Math.max(t.space[48] + t.space[24], spot() + t.space[16]);
-export const railWidth = t.space[16] * 7;
+export const railWidth = t.space[48] * 2;
 export const beside = () => ({ side: t.reader.side, rail: railWidth, dock: 0 })[nav()];
 // An icon with its word under it, and the bar that holds a row of them.
 export const spot = () => Math.max(t.hit.touch, t.component.icon.size + t.space[4] + Math.ceil(fontScale() * t.type.caption.lineHeight));

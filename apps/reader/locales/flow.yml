@@ -78,11 +78,8 @@ flow:
   point:
     read: { zh: "看完了", en: "Done reading" }
     home: { zh: "学完了，回地图", en: "Done, back to map" }
-    homeShort: { zh: "回地图", en: "To map" }
     drill: { zh: "做小节练习", en: "Start section practice" }
-    drillShort: { zh: "做练习", en: "Practice" }
     next: { zh: "下一个：%{title}", en: "Next: %{title}" }
-    nextShort: { zh: "下一个", en: "Next" }
     hide: { zh: "收起目录", en: "Hide contents" }
     looks: { zh: "文字和外观", en: "Text and appearance" }
     section: { zh: "这一小节的内容", en: "In this section" }

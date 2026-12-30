@@ -995,27 +995,28 @@ test("讲义的底栏往下读时退出，往回滚和读到末尾时在", async
   await app.press("proceed");
   await app.waitUntil(() => app.texts("paper").join("").includes("Belady"));
 });
-test("横着的平板：左侧是一块悬浮的底栏，“继续”浮在地图上，讲义的工具占同一个位置", async () => {
+test("横着的平板：左侧三项一直在，“继续”浮在地图上，讲义用和手机一样的底栏", async () => {
   const app = await held(1180, 820);
   await app.waitFor("learn");
-  const middle = (id: string) => app.layout(id)!.y + app.layout(id)!.height / 2;
-  const dock = app.layout("rail-dock")!;
-  expect(dock.height < 300 && Math.abs(middle("rail-dock") - (40 + 796) / 2) < 1).toBe(true);
+  const tabs = app.layout("rail-tabs")!;
+  expect(Math.abs(tabs.y + tabs.height / 2 - (40 + 796) / 2) < 1).toBe(true);
   const main = app.layout("continue")!, path = app.layout("path")!;
   expect(main.y + main.height).toBe(820 - 24);
   expect(path.y + path.height > main.y + main.height).toBe(true);
-  // A rail is never in the way, so it stays as it is.
   await app.scroll("path", 200);
   expect(app.shows("tabs-open")).toBe(false);
-  expect(app.shows("tab-practice")).toBe(true);
   await app.press("tab-practice");
-  await app.waitUntil(() => !app.shows("continue"));
+  await app.waitUntil(() => app.accessibility("tab-practice")?.selected === true && !app.shows("continue"));
   await app.press("tab-learn");
   await enter(app, "fifo");
-  expect(app.layout("rail-dock")!.x).toBe(dock.x);
-  expect(Math.abs(middle("rail-dock") - (40 + 796) / 2) < 1).toBe(true);
-  expect(app.layout("point-back")!.x < 20 && app.layout("point-looks")!.x > 1100).toBe(true);
-  await app.press("next");
+  expect(app.shows("rail")).toBe(false);
+  const foot = app.layout("tools")!;
+  expect(Math.abs(foot.x + foot.width / 2 - 590) < 1).toBe(true);
+  await app.scroll("reading", 200);
+  await app.waitUntil(() => app.shows("tools-away"));
+  await app.scroll("reading", -100);
+  await app.waitUntil(() => app.shows("tools-here"));
+  await app.press("proceed");
   await app.waitUntil(() => app.texts("paper").join("").includes("Belady"));
 });
 test("软键盘出来时，做题的按钮在它上面", async () => {
