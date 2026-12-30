@@ -1,6 +1,6 @@
-// The way around the app where there is no side bar: a dock that floats under the thumb,
-// or stands at the left edge of a tablet held wide. A lesson puts its own tools in the same place.
-import { Text, View, createAnimatedValue, effect, platform, safeArea, signal, untracked, type JSX, type TouchProps } from "nsh";
+// The way around the app where there is no side bar: a dock that floats under the thumb.
+// A lesson puts its own tools in the same place.
+import { Text, View, createAnimatedValue, effect, platform, safeArea, signal, untracked, type JSX } from "nsh";
 import { Action } from "../../src/ui/design/button";
 import { glide, rearrange } from "../../src/ui/design/motion";
 import { SymbolIcon, type SymbolName } from "../../src/ui/design/symbols";
@@ -8,7 +8,7 @@ import { depth, ink, t, tint } from "../../src/ui/design/theme";
 import { Tap } from "../../src/ui/design/tap";
 import { slidingThumb } from "../../src/ui/design/thumb";
 import type { Flow, Tab } from "./course";
-import { dockHeight, lift, nav, railLength, railWidth, spot } from "./parts";
+import { dockHeight, lift, nav, spot } from "./parts";
 import { tr } from "../../src/ui/words";
 
 export const tabs = (): { id: Tab; title: string; icon: SymbolName }[] => [
@@ -43,7 +43,6 @@ export function tide(away: () => boolean, set: (away: boolean) => void) {
   };
 }
 
-const railed = () => nav() === "rail";
 // An icon and its word, one of a row or of a column.
 export function Spot(props: {
   id: string;
@@ -53,8 +52,6 @@ export function Spot(props: {
   here?: boolean;
   popup?: boolean;
   bare?: boolean;
-  // The way on, among tools that only open something.
-  main?: boolean;
   onPress: () => void;
 }) {
   // The ground slides to where one goes. It is the one thing that moves.
@@ -69,11 +66,11 @@ export function Spot(props: {
       onPress={props.onPress}
       corner={t.radius.experiment}
       class="items-center justify-center"
-      style={{ flexGrow: railed() ? 1 : 0, minHeight: spot(), minWidth: spot(), paddingHorizontal: t.space[4], gap: t.space[4] }}
+      style={{ minHeight: spot(), minWidth: spot(), paddingHorizontal: t.space[4], gap: t.space[4] }}
     >
-      <SymbolIcon name={props.icon} active={props.here || props.main} size={railed() ? t.space[24] : undefined} />
-      <If when={!props.bare && !railed()}>
-        <Text style={{ ...t.type.caption, color: ink(props.here || props.main ? "onSelected" : "secondary"), numberOfLines: 1 }}>{props.title}</Text>
+      <SymbolIcon name={props.icon} active={props.here} />
+      <If when={!props.bare}>
+        <Text style={{ ...t.type.caption, color: ink(props.here ? "onSelected" : "secondary"), numberOfLines: 1 }}>{props.title}</Text>
       </If>
     </Tap>
   );
@@ -114,7 +111,7 @@ export function Dock(props: { flow: Flow; small: boolean; expand: () => void; on
   const { flow } = props;
   const small = signal(false);
   effect(() => {
-    const to = props.small && !!props.next && !railed();
+    const to = props.small && !!props.next;
     untracked(() => {
       if (to === small()) return;
       rearrange();
@@ -127,7 +124,7 @@ export function Dock(props: { flow: Flow; small: boolean; expand: () => void; on
     <View class="absolute left-0 right-0 bottom-0" style={{ pointerEvents: "box-none" }}>
     <Afloat height={covered(!!props.next && !small())}>
       <View
-        testID={railed() ? "onward" : "bottom-tabs"}
+        testID="bottom-tabs"
         class="w-full"
         style={{
           maxWidth: t.window.short,
@@ -150,7 +147,6 @@ export function Dock(props: { flow: Flow; small: boolean; expand: () => void; on
             />
           </View>
         </If>
-        <If when={!railed()}>
         <View {...track} testID="dock" class="flex-row" style={{ ...card(), ...(small() ? { padding: 0, borderRadius: t.radius.experiment } : {}), gap: t.space[4] }}>
           <If
             when={small()}
@@ -166,47 +162,13 @@ export function Dock(props: { flow: Flow; small: boolean; expand: () => void; on
             <Spot id="tabs-open" icon={here()?.icon ?? "path"} title={tr("flow.tab.expand")} bare here onPress={props.expand} />
           </If>
         </View>
-        </If>
       </View>
     </Afloat>
     </View>
   );
 }
 // How much of the bottom of a page it lies over.
-export const covered = (next = false) => {
-  const main = next ? spot() : 0;
-  return nav() === "dock" ? dockHeight() + (main && main + t.space[8]) : nav() === "rail" ? main : 0;
-};
-
-// In the middle, where the thumb rests when a tablet is held by its sides. Nothing passes
-// under it, so it is no floating card but a tray in the page, with a raised place for where one is.
-// It has the length of the dock on a phone, shared out evenly. Words this small under an icon
-// would stand out in it, so only a screen reader says them.
-export function RailFrame(props: { track?: TouchProps; children: JSX.Element }) {
-  return (
-    <View
-      testID="rail"
-      class="justify-center"
-      style={{ width: railWidth, height: "100%", paddingLeft: t.space[16], paddingRight: t.space[16], paddingTop: safeArea().top, paddingBottom: safeArea().bottom, pointerEvents: "box-none" }}
-    >
-      <View {...props.track} testID="rail-dock" style={{ height: railLength(), padding: t.space[4], borderRadius: t.radius.dock, borderCurve: "continuous", backgroundColor: ink("experiment"), gap: t.space[4] }}>{props.children}</View>
-    </View>
-  );
-}
-export function Rail(props: { flow: Flow }) {
-  const { flow } = props;
-  const { Thumb, over, track, stop } = slidingThumb(() => tabs().findIndex((tab) => tab.id === flow.route().page), (i) => flow.go(tabs()[i].id));
-  return (
-    <RailFrame track={track}>
-      <Thumb corner={t.radius.experiment} />
-      {tabs().map((tab, i) => (
-        <View class="flex-1" {...stop(i)}>
-          <Spot id={"tab-" + tab.id} icon={tab.icon} title={tab.title} here={over() === i} onPress={() => flow.go(tab.id)} />
-        </View>
-      ))}
-    </RailFrame>
-  );
-}
+export const covered = (next = false) => (nav() === "dock" ? dockHeight() + (next ? spot() + t.space[8] : 0) : 0);
 
 // A lesson's own: it goes while one reads on, and is back with the first move up.
 export function Tools(props: { away: boolean; show: () => void; main: { label: string; last: boolean; onPress: () => void }; children: JSX.Element }) {

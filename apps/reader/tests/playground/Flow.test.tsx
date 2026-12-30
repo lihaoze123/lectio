@@ -944,20 +944,18 @@ test("在教具里找到的，翻到那个教具", async () => {
 // A tablet on a desk: the same entry tells the app it is held in the hands.
 const held = (width: number, height: number) =>
   open("../../playground/Handheld.tsx", { locale: "zh-CN", width, height, platform: "linux", reducedMotion: true, safeArea: { top: 40, right: 0, bottom: 24, left: 0 } });
-test("手机和竖着的平板用底栏，横着的平板用左侧窄栏，三项都是学习、练习、我的", async () => {
-  for (const [width, height, wide] of [[390, 844, false], [820, 1180, false], [1180, 820, true]] as const) {
+test("手机、竖着的平板和小平板用底栏，横着的大平板和电脑一样用侧栏", async () => {
+  for (const [width, height, wide] of [[390, 844, false], [820, 1180, false], [960, 600, false], [1180, 820, true]] as const) {
     const app = await held(width, height);
     await app.waitFor("learn");
-    expect([app.shows("bottom-tabs"), app.shows("rail"), app.shows("flow-rail")]).toEqual([!wide, wide, false]);
-    expect(app.accessibility("tab-shelf")?.name).toBe("我的");
-    expect(app.texts("tab-shelf").join("")).toBe(wide ? "" : "我的");
+    expect([app.shows("bottom-tabs"), app.shows("flow-rail")]).toEqual([!wide, wide]);
+    expect(app.texts("tab-shelf")).toEqual([wide ? "课程" : "我的"]);
     const box = app.layout("tab-learn")!;
     expect(box.height >= 48 && box.width >= 48).toBe(true);
     // Clear of the system's own bar.
     if (!wide) expect(app.layout("bottom-tabs")!.y + app.layout("bottom-tabs")!.height).toBe(height - 24);
-    await app.press("tab-shelf");
-    await app.waitFor("settings-part");
-    expect(app.shows("open-os")).toBe(true);
+    await app.press(wide ? "settings" : "tab-shelf");
+    await app.waitFor(wide ? "settings-page" : "settings-part");
   }
 });
 test("地图往下滚，底栏缩成图标和“继续”并成一行，往回滚或点图标展开", async () => {
@@ -996,27 +994,19 @@ test("讲义的底栏往下读时退出，往回滚和读到末尾时在", async
   await app.press("proceed");
   await app.waitUntil(() => app.texts("paper").join("").includes("Belady"));
 });
-test("横着的平板：左侧的窄栏和手机底栏一样长，三项平分，“继续”浮在地图上，讲义的工具占同一个位置", async () => {
+test("横着的平板读讲义：目录默认收起，点一下展开，文字随手能调", async () => {
   const app = await held(1180, 820);
-  await app.waitFor("learn");
-  const middle = (id: string) => app.layout(id)!.y + app.layout(id)!.height / 2;
-  const dock = app.layout("rail-dock")!;
-  expect(dock.height === 480 && Math.abs(middle("rail-dock") - (40 + 796) / 2) < 1).toBe(true);
-  const main = app.layout("continue")!, path = app.layout("path")!;
-  expect(main.y + main.height).toBe(820 - 24);
-  expect(path.y + path.height > main.y + main.height).toBe(true);
-  // A rail is never in the way, so it stays as it is.
-  await app.scroll("path", 200);
-  expect(app.shows("tabs-open")).toBe(false);
-  expect(app.shows("tab-practice")).toBe(true);
-  await app.press("tab-practice");
-  await app.waitUntil(() => !app.shows("continue"));
-  await app.press("tab-learn");
   await enter(app, "fifo");
-  expect(app.layout("rail-dock")!.x).toBe(dock.x);
-  expect(Math.abs(middle("rail-dock") - (40 + 796) / 2) < 1).toBe(true);
-  expect(app.layout("point-back")!.x < 20 && app.layout("point-looks")!.x > 1100).toBe(true);
-  await app.press("next");
+  expect(app.shows("point-rail")).toBe(false);
+  await app.press("point-looks");
+  await app.waitFor("panel-close");
+  await app.press("panel-close");
+  await app.waitUntil(() => !app.shows("panel-close"));
+  await app.press("point-contents");
+  await app.waitFor("near-lru");
+  await app.press("rail-hide");
+  await app.waitUntil(() => !app.shows("point-rail"));
+  await app.press("proceed");
   await app.waitUntil(() => app.texts("paper").join("").includes("Belady"));
 });
 test("软键盘出来时，做题的按钮在它上面", async () => {

@@ -4,13 +4,13 @@ import { IconTap } from "../../src/ui/design/tap";
 import type { Passage } from "../compose/manifest";
 import { Scroll, View, safeArea, batch, effect, signal, untracked, windowSize, type ScrollRef } from "nsh";
 import { Action } from "../../src/ui/design/button";
-import { ink, t } from "../../src/ui/design/theme";
+import { handheld, ink, t } from "../../src/ui/design/theme";
 import { Heading } from "../../src/ui/design/type";
 import type { Flow, Trail } from "./course";
 import { sectionsOf, written, type Point } from "./outline";
 import { Paper, unread } from "./paper";
-import { RailFrame, Spot, Tools, tide } from "./dock";
-import { Arrive, Bar, Caption, Column, Keys, Main, Panel, Side, dockHeight, inset, nav, lift, panelPad, railWidth, tail, top } from "./parts";
+import { Spot, Tools, tide } from "./dock";
+import { Arrive, Bar, Caption, Column, Keys, Main, Panel, Side, dockHeight, inset, nav, lift, panelPad, tail, top } from "./parts";
 import { Sight, type Page } from "../compose/fit";
 import { Looks } from "./settings";
 import { many, tr } from "../../src/ui/words";
@@ -72,7 +72,8 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
 
   const near = signal(false);
   const looks = signal(false);
-  const rail = signal(true);
+  // On a tablet the page is for reading until one asks for what lies around it.
+  const rail = signal(!handheld());
   const docked = () => nav() === "side" && rail();
   // What could not be opened has not been read.
   const shut = unread(point.lesson);
@@ -105,7 +106,7 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
           testID="point-rail"
           style={{ width: t.reader.side, backgroundColor: ink("sidebar"), paddingTop: safeArea().top, paddingHorizontal: t.space[12], gap: t.gap.block }}
         >
-          <View class="flex-row items-center justify-between" style={{ minHeight: t.component.toolbar.height }}>
+          <View class="flex-row items-center justify-between" style={{ minHeight: t.component.toolbar.height, paddingVertical: t.space[8] }}>
             <Action id="point-back" shell icon="back" label={home} onPress={back} />
             <Action id="rail-hide" shell icon="panel" iconOnly label={tr("flow.point.hide")} onPress={() => rail.set(false)} />
           </View>
@@ -120,7 +121,7 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
       <View class="flex-1" style={{ paddingTop: safeArea().top }}>
         <Bar
           line={y() > 0}
-          title={nav() !== "side" && y() > t.space[48] * 2 ? point.title : undefined}
+          title={(nav() === "dock" || handheld()) && !docked() && y() > t.space[48] * 2 ? point.title : undefined}
           lead={docked() ? inset() : undefined}
           left={
             <If when={!docked()}>
@@ -128,17 +129,16 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
             </If>
           }
           right={
-            <If
-              when={nav() === "side"}
-              else={<IconTap id="point-looks" name="type" label={tr("flow.point.looks")} popup onPress={style} />}
-            >
-              <If when={!docked()}>
-              <Action id="point-contents" shell icon="panelOpen" iconOnly label={tr("flow.point.section")} onPress={() => rail.set(true)} />
+            <View class="flex-row" style={{ gap: t.gap.inline }}>
+              <If when={nav() === "dock" || handheld()}>
+                <IconTap id="point-looks" name="type" label={tr("flow.point.looks")} popup onPress={style} />
               </If>
-            </If>
+              <If when={nav() === "side" && !docked()}>
+                <Action id="point-contents" shell icon="panelOpen" iconOnly label={tr("flow.point.section")} onPress={() => rail.set(true)} />
+              </If>
+            </View>
           }
         />
-        <View class="flex-1" style={{ paddingLeft: nav() === "rail" ? railWidth : 0 }}>
         <Arrive>
           <Scroll
             testID="reading"
@@ -176,25 +176,12 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
             </View>
           </Scroll>
         </Arrive>
-        </View>
         <If when={nav() === "dock"}>
           <Tools away={away() || busy().length > 0} show={show} main={{ label: onward, last: ended(), onPress: leaf }}>
             <Spot id="point-contents" icon="stack" title={tr("flow.contents")} label={tr("flow.point.section")} popup onPress={list} />
           </Tools>
         </If>
       </View>
-      <If when={nav() === "rail"}>
-        <View class="absolute left-0 top-0 bottom-0" style={{ pointerEvents: "box-none" }}>
-          <RailFrame>
-            <View class="flex-1">
-              <Spot id="point-contents" icon="stack" title={tr("flow.contents")} label={tr("flow.point.section")} popup onPress={list} />
-            </View>
-            <View class="flex-1">
-              <Spot id="next" icon="right" title={onward} main onPress={leaf} />
-            </View>
-          </RailFrame>
-        </View>
-      </If>
       <Panel open={looks()} title={tr("flow.point.looks")} close={() => looks.set(false)}>
         <View class="w-full self-center" style={{ maxWidth: t.window.short, paddingHorizontal: t.space[24], paddingTop: t.space[8], paddingBottom: t.space[24], gap: t.space[24] }}>
           <Looks />

@@ -9,17 +9,10 @@ import { wide, compact, handheld, hit, ink, reduced, roomy, t, tint, type } from
 import { joined, tr } from "../../src/ui/words";
 
 export { wide };
-// Where the way around the app lies: a side bar for a pointer, a dock under the thumb,
-// and on a tablet held wide a narrow rail at its left edge.
-export const nav = (): "side" | "rail" | "dock" => {
-  const { width, height } = windowSize();
-  if (!handheld()) return wide() ? "side" : "dock";
-  return width > height && width >= t.window.expanded && height >= t.window.short ? "rail" : "dock";
-};
-// As long as the dock of a phone is wide, clear of what stands in the corners above and below.
-export const railLength = () => Math.min(t.window.short, windowSize().height - safeArea().top - safeArea().bottom - 2 * (t.component.toolbar.height + t.space[8]));
-export const railWidth = t.space[48] * 2;
-export const beside = () => ({ side: t.reader.side, rail: railWidth, dock: 0 })[nav()];
+// Where the way around the app lies: a side bar where there is room for one, on a tablet as on
+// a desk, and elsewhere a dock under the thumb.
+export const nav = (): "side" | "dock" => (wide() ? "side" : "dock");
+export const beside = () => (nav() === "side" ? t.reader.side : 0);
 // An icon with its word under it, and the bar that holds a row of them.
 export const spot = () => Math.max(t.hit.touch, t.component.icon.size + t.space[4] + Math.ceil(fontScale() * t.type.caption.lineHeight));
 export const dockHeight = () => spot() + 2 * t.space[4];

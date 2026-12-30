@@ -6,7 +6,7 @@ import mark from "../../src/ui/mark.svg";
 import { low, Ground, ink, t } from "../../src/ui/design/theme";
 import { Room } from "../stage";
 import { createFlow, type Flow } from "./course";
-import { Dock, Rail, tabs, tide } from "./dock";
+import { Dock, tabs, tide } from "./dock";
 import { DrillPage, SetIntro } from "./drill";
 import { LearnMap, onto } from "./map";
 import { Arrive, Keys, beside, nav } from "./parts";
@@ -122,13 +122,10 @@ function Running(props: { flow: Flow; exit?: () => void; anew: () => void }) {
       <If when={nav() === "side" && (top() || page() === "settings")}>
         <Side flow={flow} />
       </If>
-      <If when={nav() === "rail" && (top() || page() === "settings")}>
-        <Rail flow={flow} />
-      </If>
       <If when={page() === "practice" || page() === "shelf"}>
         <Keys map={{ escape: () => flow.go("learn") }} />
       </If>
-      {/* A lesson with a rail beside it keeps clear of the top by itself. */}
+      {/* A lesson keeps clear of the top by itself. */}
       <View class="flex-1" style={{ paddingTop: page() === "point" ? 0 : safeArea().top }}>
         <Room.Provider value={room}>
           <Papers flow={flow}>
@@ -193,7 +190,7 @@ function Running(props: { flow: Flow; exit?: () => void; anew: () => void }) {
           </Each>
           </Papers>
         </Room.Provider>
-        <If when={nav() !== "side" && (top() || page() === "settings")}>
+        <If when={nav() === "dock" && (top() || page() === "settings")}>
           <Dock
             flow={flow}
             small={small()}

@@ -91,7 +91,8 @@ for (const [name, width, height] of [["手机", 390, 844], ["平板竖屏", 820,
     look("移除", /^ask-/);
     await app.press("ask-no");
     await app.waitUntil(() => !app.shows("ask-no"));
-    if (name === "桌面") {
+    const side = app.shows("flow-rail");
+    if (side) {
       await app.press("settings");
       await app.waitFor("settings-page");
       look("设置");
@@ -122,8 +123,14 @@ for (const [name, width, height] of [["手机", 390, 844], ["平板竖屏", 820,
     if (app.shows("point-contents")) {
       await app.press("point-contents");
       await app.waitFor("near-why");
-      look("小节的内容", /^(near|panel)-/);
-      await shut("point-contents", "near-why");
+      if (side) {
+        look("展开的目录");
+        await app.press("rail-hide");
+        await app.waitUntil(() => !app.shows("near-why"));
+      } else {
+        look("小节的内容", /^(near|panel)-/);
+        await shut("point-contents", "near-why");
+      }
       await app.press("point-looks");
       await app.waitFor("size-0");
       look("文字和外观", /^(size|scheme|panel)-/);
@@ -131,7 +138,7 @@ for (const [name, width, height] of [["手机", 390, 844], ["平板竖屏", 820,
     }
     await app.press("point-back");
     await app.waitFor("learn");
-    await app.press(name === "桌面" ? "settings" : "tab-shelf");
+    await app.press(side ? "settings" : "tab-shelf");
     await app.press("anew");
     await app.waitFor("welcome");
     for (const title of ["欢迎使用 Lectio", "选择外观", "选择文字大小", "选择第一门课"]) {
