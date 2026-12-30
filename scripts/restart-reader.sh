@@ -33,7 +33,7 @@ def launch(root, title, steps, until=lambda: True, entry="App.tsx"):
     env = dict(os.environ, XDG_DATA_HOME=str(root / "data"))
     with log.open("w") as output:
         host = subprocess.Popen(
-            ["nsh", "run", entry, "--target", "linux", "--headless", "--offline",
+            ["nsh", "run", entry, "--target", "linux", "--headless",
              "--window-size", "1280x700", "--port", port],
             env=env, start_new_session=True, stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT)
         try:
