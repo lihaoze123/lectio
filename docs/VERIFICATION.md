@@ -19,7 +19,7 @@
 | 学习记录的保存和恢复 | `scripts/restart-linux.sh`，从添加教材开始，五次独立启动正式阅读器 |
 | 教具联动 | `python3 scripts/verification/trace-bindings.py 新目录` |
 | 测试用的教材 | `python3 scripts/test-books.py --check`，改了 `examples/courses` 后去掉 `--check` 重新生成 |
-| 安卓试用包 | `scripts/package-playground.sh`，要的几个环境变量写在脚本开头。包在 `target/android/out`，用调试密钥签名 |
+| 安卓试用包 | `scripts/package-android.sh reader` 或 `playground`，要的几个环境变量写在脚本开头。包在 `target/android/out` 下各自的文件夹，用调试密钥签名 |
 | 文档 | `python3 scripts/check-links.py`，查本地链接和标题 |
 | Linux 安装包 | [打包与复测](linux/README.md) |
 
