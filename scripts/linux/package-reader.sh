@@ -60,6 +60,7 @@ cd "$work/src/apps/reader"
 cargo metadata --manifest-path ext/lesson-native/Cargo.toml --locked --format-version 1 \
     --filter-platform x86_64-unknown-linux-gnu "${cargo_options[@]}" > /dev/null
 cp nsh.lock "$work/nsh.lock"
+"$repo/scripts/native-lock.sh" "$PWD"
 # NSH package 即使遇到类型错误也可能继续打包。
 nsh check App.tsx "${cargo_options[@]}"
 cmp -s nsh.lock "$work/nsh.lock" || die 'NSH 锁文件已过期，请先检查并更新依赖。'

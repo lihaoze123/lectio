@@ -20,6 +20,7 @@ mkdir -p "$stage/src/apps" "$stage/bin"
 rsync -a --delete --exclude target --exclude .nsh "$root"/{Cargo.toml,Cargo.lock,crates} "$stage/src/"
 rsync -a --delete --exclude target --exclude .nsh --exclude tests "$root/apps/reader" "$stage/src/apps/"
 cd "$stage/src/apps/reader"
+"$root/scripts/native-lock.sh" "$PWD"
 types=
 if [ "$1" = reader ]; then
   # 安卓按类型认文件，不认识 .lectio，交过来时都写作 octet-stream。
@@ -32,7 +33,7 @@ import { mount } from "nsh";
 import { installDesign } from "./src/ui/design/theme";
 import { Playground } from "./playground/shell";
 
-installDesign({ pilot: true });
+installDesign();
 mount(() => <Playground />);
 X
 fi

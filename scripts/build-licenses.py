@@ -43,12 +43,36 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE."""
 SAME = {"alloc-stdlib": "alloc-no-stdlib"}
 
 
+def linked(folder, target, *options):
+    """一个工程在一个平台上真正链接进去的包。"""
+    meta = json.loads(subprocess.run(
+        ["cargo", "metadata", "--format-version", "1", "--filter-platform", target, *options],
+        cwd=folder, check=True, capture_output=True, text=True).stdout)
+    by_id = {p["id"]: p for p in meta["packages"]}
+    nodes = {n["id"]: n for n in meta["resolve"]["nodes"]}
+    todo, seen, found = [meta["resolve"]["root"]], set(), {}
+    while todo:
+        at = todo.pop()
+        if at in seen:
+            continue
+        seen.add(at)
+        macro = any("proc-macro" in t["kind"] for t in by_id[at]["targets"])
+        if by_id[at]["source"] and not macro:
+            found[at] = by_id[at]
+        if not macro:
+            todo += [d["pkg"] for d in nodes[at]["deps"] if any(k["kind"] is None for k in d["dep_kinds"])]
+    return found
+
+
 def packages():
-    """按平台解出真正链接进去的包。"""
+    """版本以提交的两份锁为准，不然依赖一出新版，清单就变。"""
+    linux, android = "x86_64-unknown-linux-gnu", "aarch64-linux-android"
+    found = linked(ROOT / "crates/press", linux, "--locked")
     with tempfile.TemporaryDirectory() as temp:
         temp = Path(temp)
         (temp / "src").mkdir()
         (temp / "src/lib.rs").touch()
+        (temp / "Cargo.lock").write_text((ROOT / "apps/reader/native.lock").read_text())
         (temp / "Cargo.toml").write_text(f"""
 [package]
 name = "all"
@@ -58,31 +82,14 @@ edition = "2024"
 [dependencies]
 nsh-base = "{NSH}"
 lesson-native = {{ path = "{ROOT}/apps/reader/ext/lesson-native" }}
-lectio = {{ path = "{ROOT}/crates/press" }}
 [target.'cfg(target_os = "linux")'.dependencies]
 nsh-linux-app = "{NSH}"
 [target.'cfg(target_os = "android")'.dependencies]
 nsh-platform-android = "{NSH}"
 """)
-        found = {}
-        for target in ("x86_64-unknown-linux-gnu", "aarch64-linux-android"):
-            meta = json.loads(subprocess.run(
-                ["cargo", "metadata", "--format-version", "1", "--filter-platform", target],
-                cwd=temp, check=True, capture_output=True, text=True).stdout)
-            by_id = {p["id"]: p for p in meta["packages"]}
-            nodes = {n["id"]: n for n in meta["resolve"]["nodes"]}
-            todo, seen = [meta["resolve"]["root"]], set()
-            while todo:
-                at = todo.pop()
-                if at in seen:
-                    continue
-                seen.add(at)
-                macro = any("proc-macro" in t["kind"] for t in by_id[at]["targets"])
-                if by_id[at]["source"] and not macro:
-                    found[at] = by_id[at]
-                if not macro:
-                    todo += [d["pkg"] for d in nodes[at]["deps"] if any(k["kind"] is None for k in d["dep_kinds"])]
-        return list(found.values())
+        for target in (linux, android):
+            found |= linked(temp, target)
+    return list(found.values())
 
 
 def clean(text):
