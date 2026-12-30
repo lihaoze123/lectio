@@ -79,9 +79,23 @@ export async function browser(pictures?: string) {
       return false;
     };
     const press = async (label: string) => {
-      const at = await js(`(() => { const all = [...document.querySelectorAll("#app *")].filter((e) => (e.getAttribute("aria-label") ?? "") === ${JSON.stringify(label)} || (!e.childElementCount && e.textContent.trim() === ${JSON.stringify(label)})).filter((e) => e.getClientRects().length); const e = all.at(-1); if (!e) return; e.scrollIntoView({ block: "center" }); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+      // Where it is once it has held still for a moment. On a busy machine what lies above is still being laid out.
+      const at = await js(`(async () => {
+        const find = () => [...document.querySelectorAll("#app *")].filter((e) => (e.getAttribute("aria-label") ?? "") === ${JSON.stringify(label)} || (!e.childElementCount && e.textContent.trim() === ${JSON.stringify(label)})).filter((e) => e.getClientRects().length).at(-1);
+        let last = "", held = 0, at;
+        for (let i = 0; i < 100 && held < 3; i++) {
+          const e = find();
+          if (!e) return;
+          if (!held) e.scrollIntoView({ block: "center" });
+          const r = e.getBoundingClientRect();
+          at = [r.x + r.width / 2, r.y + r.height / 2];
+          held = at.join() === last ? held + 1 : 0;
+          last = at.join();
+          await new Promise((r) => setTimeout(r, 50));
+        }
+        return at;
+      })()`);
       if (!at) return false;
-      await wait(80);
       for (const type of ["mouseMoved", "mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, x: at[0], y: at[1], button: type === "mouseMoved" ? "none" : "left", clickCount: 1 });
       await wait(350);
       return true;
