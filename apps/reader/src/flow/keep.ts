@@ -4,13 +4,12 @@ import { effect, lifecycle, untracked } from "nsh";
 import { Application } from "nsh/desktop";
 import { Books, Keep } from "lesson-native";
 import { bookFrom } from "./book";
-import { blank, type Flow, type Progress, type Setup } from "./course";
+import { blank, packed, type Flow, type Progress, type Setup } from "./course";
 import type { Book } from "./outline";
 import { choices, type Choice } from "./settings";
 
 type Settings = { format: 1; welcomed: boolean; shelf: string[]; choices: Choice };
-// Of the questions of a round only the ids. The rest is in the course.
-type Record1 = { format: 1; id: string; progress: Progress };
+type Record1 = { format: 1; id: string; title?: string; progress: Progress };
 type Kept = { settings: Settings | null; records: Record1[]; courses: string[] };
 // Without a folder, as in a test, nothing is written either.
 let able = false;
@@ -33,6 +32,7 @@ export function kept(): Omit<Setup, "host"> {
     starter: own.id,
     first: !settings?.welcomed,
     progress: Object.fromEntries(records.map((r) => [r.id, { ...blank(), ...r.progress }])),
+    names: Object.fromEntries(records.flatMap((r) => (r.title ? [[r.id, r.title]] : []))),
   };
 }
 
@@ -91,11 +91,9 @@ export function keepUp(flow: Flow) {
     for (const id of new Set([...Object.keys(was), ...Object.keys(now)])) if (was[id] !== now[id]) soon(id, () => record(id));
     was = now;
   });
-  const record = (id: string): Record1 | undefined => {
+  const record = (id: string) => {
     const now = flow.records()[id];
-    if (!now) return undefined;
-    const rounds = Object.values(now.rounds).map((r) => [r.id, { ...r, questions: r.questions.map((q) => ({ id: q.id })) }]);
-    return { format: 1, id, progress: { ...now, rounds: Object.fromEntries(rounds) } };
+    return now && { format: 1, id, title: flow.titleOf(id), progress: packed(now) };
   };
 
   const settings = (): Settings => ({

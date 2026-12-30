@@ -79,8 +79,9 @@ export type Progress = {
   // By set: the last result.
   results: Record<string, { right: number; total: number }>;
 };
+export type Named = { id: string; title: string };
 /** The records of some courses, as they were on a day. */
-export type Backup = { day: number; books: Book[]; progress: Record<string, Progress> };
+export type Backup = { day: number; books: Named[]; progress: Record<string, Progress> };
 export type Tab = "learn" | "practice" | "shelf";
 export type Route =
   | { page: Tab }
@@ -98,6 +99,11 @@ export type Route =
 export const reviewSize = 10;
 export const blank = (): Progress => ({ done: [], skipped: [], visits: {}, memory: {}, said: {}, knew: {}, order: [], rounds: {}, results: {} });
 
+/** To be written down. Of the questions of a round only the ids, as the rest is in the course. */
+export function packed(now: Progress): object {
+  const rounds = Object.values(now.rounds).map((r) => [r.id, { ...r, questions: r.questions.map((q) => ({ id: q.id })) }]);
+  return { ...now, rounds: Object.fromEntries(rounds) };
+}
 // A round goes on with the questions as they are in the book now, if it still has all of them.
 function fitted(now: Progress, book: Book): Progress {
   const rounds = Object.values(now.rounds).filter((r) => r.questions.every((q) => book.quizzes[q.id]));
@@ -113,6 +119,8 @@ export type Setup = {
   // Nobody has been here before.
   first?: boolean;
   progress?: Record<string, Progress>;
+  // What the courses are called that have a record and are not at hand.
+  names?: Record<string, string>;
   host: Host;
 };
 export function createFlow(setup: Setup, clock: () => number = Date.now) {
@@ -132,8 +140,9 @@ export function createFlow(setup: Setup, clock: () => number = Date.now) {
       return [id, book ? fitted(now, book) : now];
     })),
   );
-  const saved = signal<Backup | undefined>(undefined);
-  const recorded = () => all().filter((b) => progress()[b.id]);
+  const names = signal(setup.names ?? {});
+  const titleOf = (id: string) => find(id)?.title ?? names()[id] ?? id;
+  const recorded = (): Named[] => Object.keys(progress()).map((id) => ({ id, title: titleOf(id) }));
   const route = signal<Route>({ page: setup.first ? "welcome" : "learn" });
   // What was last looked for. It is there again on the way back from a lesson.
   const query = signal("");
@@ -588,13 +597,18 @@ export function createFlow(setup: Setup, clock: () => number = Date.now) {
       });
     },
     records: () => progress(),
-    saved,
+    titleOf,
     recorded,
-    save: () => saved.set({ day: today(), books: recorded(), progress: progress() }),
+    backup: (): Backup => ({ day: today(), books: recorded(), progress: progress() }),
     // Only the courses in it. The others keep what they have.
     restore: (from: Backup) => {
       batch(() => {
-        progress.set({ ...progress(), ...from.progress });
+        const now = Object.entries(from.progress).map(([id, p]) => {
+          const book = find(id);
+          return [id, book ? fitted(p, book) : p];
+        });
+        progress.set({ ...progress(), ...Object.fromEntries(now) });
+        names.set({ ...names(), ...Object.fromEntries(from.books.map((b) => [b.id, b.title])) });
         eras.set({ ...eras(), ...Object.fromEntries(from.books.map((b) => [b.id, (eras()[b.id] ?? 0) + 1])) });
         offered.set(undefined);
         chapter.set(next()?.chapter ?? 0);

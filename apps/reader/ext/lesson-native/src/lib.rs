@@ -3,6 +3,7 @@ mod books;
 #[cfg(all(target_os = "linux", not(test)))]
 mod draw;
 mod keep;
+mod place;
 
 use lectio_lesson_vm::{Lesson, Turn};
 use nsh_core::prelude::*;
@@ -16,6 +17,7 @@ fn native(registry: &mut Registry) {
     registry.module::<Lessons>();
     registry.module::<books::Books>();
     registry.module::<keep::Keep>();
+    registry.module::<place::Place>();
 }
 
 const MAX_OPEN: usize = 32;

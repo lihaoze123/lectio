@@ -8,6 +8,7 @@ import { tr } from "../../src/ui/words";
 export const kinds = ["fine", "slow", "bad"] as const;
 export const files = signal<(typeof kinds)[number]>("fine");
 export const slow = 2500;
+export const later = () => new Promise<void>((done) => setTimeout(done, slow));
 
 // A packed lesson has been tried by the author's tools, so it seldom fails.
 export const troubles = ["none", "stops", "blank"] as const;

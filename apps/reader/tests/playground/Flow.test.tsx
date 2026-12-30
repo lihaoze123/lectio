@@ -1,5 +1,7 @@
 import { expect, open, test, type App } from "nsh/test";
 import { setLocale } from "nsh/i18n";
+import { readBack, written } from "../../src/flow/backup";
+import type { Backup } from "../../src/flow/course";
 import { onward } from "../../src/flow/drill";
 import { dayOf, review } from "../../src/flow/memory";
 import { books, quizzes, further, sampleFlow as createFlow, starter } from "../../playground/flow/samples";
@@ -1227,20 +1229,31 @@ test("底栏标出现在这一页", async () => {
 test("恢复只换备份里的课，别的课不动，地图跟着变", () => {
   const f = createFlow();
   const [os, binary] = books;
-  expect(f.recorded()).toEqual([os]);
-  f.save();
+  expect(f.recorded().map((b) => b.id)).toEqual([os.id]);
+  const kept = readBack(written(f.backup())) as Backup;
   f.switchTo(binary);
   f.finish(f.steps().filter(isPoint)[0].id);
   f.clear(os);
-  expect(f.recorded()).toEqual([binary]);
-  f.restore(f.saved()!);
-  expect(f.recorded()).toEqual([os, binary]);
+  expect(f.recorded().map((b) => b.id)).toEqual([binary.id]);
+  f.restore(kept);
+  expect(f.recorded().map((b) => b.id).sort()).toEqual([binary.id, os.id].sort());
   expect(f.place(os)).not.toBe(undefined);
   expect(f.count(binary).done).toBe(1);
   f.switchTo(os);
   expect(f.next()?.id).toBe("why");
   f.restore(further(dayOf(Date.now())));
   expect(f.next()?.id).not.toBe("why");
+});
+test("备份文件认得出坏的、别的和更新的", () => {
+  const text = written(createFlow().backup());
+  expect((readBack(text) as Backup).books.length).toBe(1);
+  expect(readBack(text.slice(0, -20))).toBe("broken");
+  expect(readBack("")).toBe("broken");
+  expect(readBack("PK\u0003")).toBe("alien");
+  expect(readBack("[]")).toBe("alien");
+  expect(readBack(text.replace('"format":1', '"format":2'))).toBe("ahead");
+  expect(readBack(text.replace('"done":[', '"done":[3,'))).toBe("broken");
+  expect(readBack(text.replace(/"memory":\{/, '"memory":0,"x":{'))).toBe("broken");
 });
 test("备份和恢复：结果写在按过的那一行，会换掉记录时先问，坏文件说清原因", async () => {
   const app = await open("../../playground/Handheld.tsx", { locale: "zh-CN", width: 390, height: 1500, platform: "linux", reducedMotion: true });

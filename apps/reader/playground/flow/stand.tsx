@@ -3,13 +3,13 @@ import { Scroll, View, batch, signal } from "nsh";
 import { Row, Rows } from "../../src/ui/design/row";
 import { t } from "../../src/ui/design/theme";
 import { tr } from "../../src/ui/words";
-import { Backups } from "./backup";
+import { backups } from "./backup";
 import type { Backup, Flow } from "../../src/flow/course";
 import type { Courses, Got, Host, Trouble } from "../../src/flow/host";
 import type { Book } from "../../src/flow/outline";
 import { Caption, Choices, Panel, panelPad } from "../../src/flow/parts";
 import { Launches, News, UpdatePanel, Updates, version } from "./update";
-import { files, kinds, slow, trouble, troubles } from "./world";
+import { files, kinds, later, trouble, troubles } from "./world";
 
 const names = { broken: "flow.bring.fileBroken", alien: "flow.bring.fileAlien", ahead: "flow.bring.fileAhead", behind: "flow.bring.fileBehind", full: "flow.bring.fileFull" } as const;
 type File = { id: string; name: string; got: Got };
@@ -30,7 +30,6 @@ function filesFor(flow: Flow): File[] {
     ...(Object.keys(names) as Trouble[]).map((id) => ({ id, name: tr(names[id]), got: { trouble: id } })),
   ];
 }
-const later = () => new Promise<void>((done) => setTimeout(done, slow));
 
 function courses(flow: Flow): Courses {
   const picking = signal(false);
@@ -118,7 +117,7 @@ export const stand = (elsewhere: () => Backup, doors: Doors = {}): Host => ({
     if (files() === "bad") throw Error("no room");
     if (files() === "slow") await later();
   },
-  Backups: (props) => <Backups flow={props.flow} elsewhere={elsewhere} />,
+  backups: backups(elsewhere),
   Updates,
   News,
   Over: UpdatePanel,

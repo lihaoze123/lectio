@@ -8,6 +8,7 @@ type Call = [id: string | null, text: string | null, turn: number];
 function device() {
   const files: Record<string, string> = {};
   const courses: Record<string, string> = {};
+  const out: Record<string, string> = {};
   let full = false;
   // Bytes do not reach a stand-in, so it takes the file the reader picked.
   let file: Uint8Array = new Uint8Array();
@@ -37,11 +38,13 @@ function device() {
             courses[id] = await Books.open(file);
           },
           "Keep.remove": (id: string) => void delete courses[id],
+          "Place.ask": async (name: string) => (full ? null : "content://" + name),
+          "Place.write": async (place: string, text: string) => void (out[place] = text),
         },
       },
     });
   };
-  return { files, courses, start, fill: () => (full = true), pick: (app: App, data: Uint8Array) => { file = data; app.onPick(() => [{ name: "课.lectio", data }]); }, record: (id: string) => files[id] && JSON.parse(files[id]).progress };
+  return { files, courses, out, start, fill: () => (full = true), pick: (app: App, data: Uint8Array) => { file = data; app.onPick(() => [{ name: "课.lectio", data }]); }, record: (id: string) => files[id] && JSON.parse(files[id]).progress };
 }
 type Device = ReturnType<typeof device>;
 const own = "dev.lectio.halving";
@@ -176,4 +179,60 @@ test("读到哪里，重开接着那里读", async () => {
   await app.press("continue");
   await app.waitFor("paper");
   await app.waitUntil(() => app.layout("paper")!.y === y);
+});
+
+test("备份存成文件，在另一台设备上恢复；课后来才导入，也接着学；没选位置就什么都不说", async () => {
+  const on = device();
+  let app = await on.start();
+  await first(app);
+  const file = course(["paging", "demand"]);
+  on.pick(app, file);
+  await app.press("import-first");
+  await app.waitFor("learn");
+  await app.press("tab-practice");
+  await app.press("set-test");
+  await app.press("set-start");
+  await app.waitFor("proceed");
+  await app.press("drill-close");
+  await app.press("tab-shelf");
+  await app.press("more-test.course");
+  await app.press("remove");
+  await app.press("ask-yes");
+  // The course is not at hand at the next start, and is still called by its name.
+  app = await again(app, on);
+  await app.press("tab-shelf");
+  await app.scroll("shelf", 500);
+  await app.press("backup");
+  await app.waitFor("已备份《测试课程》的记录");
+  const [[place, text]] = Object.entries(on.out);
+  expect(/^content:\/\/Lectio 学习记录 \d{4}-\d\d-\d\d\.lectio-backup$/.test(place)).toBe(true);
+
+  const other = device();
+  app = await other.start();
+  await first(app);
+  await app.press("begin");
+  await app.waitFor("paper");
+  await app.press("point-back");
+  await app.press("tab-shelf");
+  app.onPick(() => [{ name: "x.lectio-backup", data: new TextEncoder().encode(text) }]);
+  await app.scroll("shelf", 500);
+  await app.press("restore");
+  await app.waitFor("已恢复《测试课程》的记录。导入《测试课程》后就能接着学");
+  app = await again(app, other);
+  await app.press("tab-shelf");
+  other.pick(app, file);
+  await app.press("import");
+  await app.waitFor("open-test.course");
+  await app.press("open-test.course");
+  await app.press("tab-practice");
+  await app.press("set-test");
+  await app.waitFor("proceed");
+
+  other.fill();
+  await app.press("drill-close");
+  await app.press("tab-shelf");
+  await app.scroll("shelf", 500);
+  await app.press("backup");
+  expect(app.accessibility("backup")!.name).not.toContain("已备份");
+  expect(app.shows("ask-no")).toBe(false);
 });

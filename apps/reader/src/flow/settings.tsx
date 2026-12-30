@@ -6,6 +6,7 @@ import { buzzes, landed } from "../ui/design/feel";
 import { handheld, ink, quietMotion, t, tool, type } from "../ui/design/theme";
 import type { Flow } from "./course";
 import { About } from "./about";
+import { BackupRows } from "./backup";
 import { Caption, Choices, Column, Title, slim, slimmable, tail, top } from "./parts";
 import { tr } from "../ui/words";
 
@@ -76,7 +77,8 @@ export function Looks() {
 }
 export function Settings(props: { flow: Flow; exit?: () => void; anew?: () => void; sample?: boolean }) {
   const { flow } = props;
-  const { Backups, Tools } = flow.host;
+  const { Tools } = flow.host;
+  const backups = flow.host.backups?.(flow);
   return (
     <>
       <Choices id="language" label={tr("flow.settings.language")} items={language.names()} index={language.value()} select={language.choose} />
@@ -132,7 +134,7 @@ export function Settings(props: { flow: Flow; exit?: () => void; anew?: () => vo
           }}
         />
       </If>
-      {Backups ? <Backups flow={flow} /> : <></>}
+      {backups ? <BackupRows flow={flow} at={backups} /> : <></>}
       <About flow={flow} />
       {Tools ? <Tools flow={flow} /> : <></>}
     </>

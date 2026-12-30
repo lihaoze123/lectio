@@ -1,9 +1,12 @@
-// Courses from files the reader picks in the window of the system. A copy of each stays with the app.
+// Files, in the windows of the system. A copy of each course that is picked stays with the app.
 import { Picker } from "nsh";
-import { Books } from "lesson-native";
+import { Books, Place } from "lesson-native";
+import { dated, readBack, written } from "./backup";
 import { bookFrom } from "./book";
 import type { Got, Host, Trouble } from "./host";
 import { putAway } from "./keep";
+import { placeFor } from "./place";
+import { tr } from "../ui/words";
 
 // As much as crates/book takes. A larger file is not read at all.
 const most = 32 * 1024 * 1024;
@@ -29,6 +32,16 @@ export const host: Host = {
           return { trouble: (await Books.trouble(bytes)) as Trouble };
         }
       };
+    },
+  }),
+  backups: () => ({
+    async save(from) {
+      const place = await placeFor(tr("flow.backup.file", { day: dated(from.day) }), "lectio-backup");
+      return place === undefined ? undefined : () => Place.write(place, written(from));
+    },
+    async pick() {
+      const [picked] = await Picker.pickFiles({ filters: [{ name: "Lectio", extensions: ["lectio-backup"] }], maxSize: most });
+      return picked && (async () => (picked.file ? readBack(await picked.file.text()) : "alien"));
     },
   }),
 };
