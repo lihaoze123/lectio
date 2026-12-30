@@ -25,6 +25,12 @@ for (const [name, width, height, away] of [["底栏", 390, 844, { x: 0, y: -120 
   test(name + "按住滑动，松手才换页，移开就取消", async () => {
     const app = await open("../../playground/Handheld.tsx", { locale: "zh-CN", width, height, platform: "android", reducedMotion: true });
     await app.waitFor("tab-learn");
+    // A tablet has the side bar until the reader asks for the narrow one.
+    if (name === "窄栏") {
+      await app.press("settings");
+      await app.press("nav-1");
+      await app.press("tab-learn");
+    }
     const learning = () => app.count("learn") > 0;
     expect(learning()).toBe(true);
 
