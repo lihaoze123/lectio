@@ -1,0 +1,119 @@
+name: 发布
+# 推 v0.1.0 这样的标签就打包，放进草稿，看过再手动公开。手动运行只打包，不建草稿。
+# 不在每次推送时跑：私有仓库里 Mac 的一分钟算十分钟额度。
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+env:
+  SCCACHE_CACHE_SIZE: 1500M
+jobs:
+  # Mac 版也要用的网页壳和字体，和系统无关。
+  kit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: 标签和应用的版本要一致
+        if: github.ref_type == 'tag'
+        run: test "$GITHUB_REF_NAME" = "v$(jq -r .version apps/reader/nsh.json)"
+      - uses: ./.github/actions/setup
+        with:
+          cache: tools
+      - run: |
+          nix develop -c bash -c 'npm --prefix packages/compiler ci && scripts/build-page.sh'
+          mkdir -p target/print/fonts
+          cp target/press/page.html target/print/
+          cp "$(nix build --no-link --print-out-paths .#print-fonts)"/* target/print/fonts/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kit
+          path: target/print
+          if-no-files-found: error
+          retention-days: 1
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # 只借用检查存下的下载，自己不存。
+      - uses: ./.github/actions/setup
+        with:
+          cache: app
+      # 试用要隔离环境，Ubuntu 24.04 默认不许普通用户建。
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: nix develop .#package -c scripts/linux/release.sh "$RUNNER_TEMP/release"
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: linux
+          path: ${{ runner.temp }}/release
+          if-no-files-found: ignore
+          retention-days: 14
+  macos:
+    needs: kit
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-mac
+      - uses: actions/download-artifact@v8
+        with:
+          name: kit
+          path: target/print
+      - run: scripts/package-apple.sh macos "$RUNNER_TEMP/release"
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: macos
+          path: ${{ runner.temp }}/release
+          if-no-files-found: ignore
+          retention-days: 14
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-mac
+      - run: scripts/package-apple.sh ios "$RUNNER_TEMP/release"
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios
+          path: ${{ runner.temp }}/release
+          if-no-files-found: ignore
+          retention-days: 14
+  draft:
+    if: github.ref_type == 'tag'
+    needs: [linux, macos, ios]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      # iOS 版没有签名，装不上，不放进去。
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: "{linux,macos}"
+          path: release
+      - run: |
+          mkdir dist
+          for name in linux macos; do
+            (cd "release/$name/dist" && sha256sum -c SHA256SUMS)
+            cat "release/$name/dist/SHA256SUMS" >> dist/SHA256SUMS
+            cp "release/$name"/dist/Lectio-* dist/
+          done
+          gh release create "$GITHUB_REF_NAME" dist/* --draft --verify-tag --title "Lectio ${GITHUB_REF_NAME#v}" --notes "" -R "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}

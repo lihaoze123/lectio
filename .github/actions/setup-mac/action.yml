@@ -1,0 +1,19 @@
+name: 准备 Mac
+description: 装 nsh 和 Rust，版本和 flake.nix 里的一样
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        cd "$RUNNER_TEMP"
+        for file in nsh-macos-arm64 nsh-ios-macos-arm64; do
+          curl -fsSL --retry 3 -O "https://github.com/longbridge/nsh/releases/download/v0.11.0/$file.tar.gz"
+        done
+        shasum -a 256 -c <<'X'
+        0a226c02f5fed9f2259394f8aabd0ffb5bbdbdf226711ea4be429639ca91761c  nsh-macos-arm64.tar.gz
+        01bc9ed8d70dab5c9995bec4702ecb0d301b63190078b755a181cd8c8c5fb7c2  nsh-ios-macos-arm64.tar.gz
+        X
+        for file in nsh-macos-arm64 nsh-ios-macos-arm64; do tar -xzf "$file.tar.gz"; done
+        echo "$RUNNER_TEMP/nsh/bin" >> "$GITHUB_PATH"
+        rustup toolchain install 1.100.0 --profile minimal --target aarch64-apple-ios,aarch64-apple-ios-sim
+        rustup default 1.100.0

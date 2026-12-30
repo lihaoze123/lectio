@@ -4,7 +4,15 @@
 
 ## 打包
 
-在仓库根进入 `nix develop`：
+一条命令打包并复测，发布流程跑的也是它。会联网取依赖，全部从头编译：
+
+```bash
+nix develop .#package -c scripts/linux/release.sh target/release-linux
+```
+
+推 `v0.1.0` 这样的标签，`.github/workflows/release.yml` 就跑它，把包放进 GitHub 的草稿 Release，看过再手动公开。标签要和 `apps/reader/nsh.json` 的版本一致。
+
+分开做时，在仓库根进入 `nix develop`：
 
 ```bash
 lab=$(mktemp -d)

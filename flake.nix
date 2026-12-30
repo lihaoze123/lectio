@@ -213,7 +213,18 @@
         {
           default = environments.${system}.shell;
         }
-        // nixpkgs.lib.optionalAttrs (system == "x86_64-linux") { inherit release; }
+        // nixpkgs.lib.optionalAttrs (system == "x86_64-linux") {
+          inherit release;
+          # What scripts/linux/release.sh tries the packages with.
+          package = environments.${system}.shell.overrideAttrs (old: {
+            nativeBuildInputs = old.nativeBuildInputs ++ (with nixpkgs.legacyPackages.${system}; [
+              bubblewrap
+              imagemagick
+              patchelf
+              xdotool
+            ]);
+          });
+        }
       );
       packages = forAllSystems (system: {
         inherit (environments.${system}) nsh;
