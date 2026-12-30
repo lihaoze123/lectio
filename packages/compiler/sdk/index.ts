@@ -14,7 +14,7 @@ export { computed, signal } from "@preact/signals";
 type Children = { children?: ComponentChildren };
 type At = { __at?: string };
 const host = (kind: string, props: object, children?: ComponentChildren) => h("x-lectio" as never, { p: { kind, ...props } } as never, children);
-const numbers = new Set("slots reading width height left top gap padding rotate min max step value time wait".split(" "));
+const numbers = new Set("slots reading width height left top gap padding rotate min max step value time wait turn".split(" "));
 const tones = ["plain", "tile", "muted", "action", "selected", "line"];
 const choices: Record<string, string[]> = {
   tone: tones,
@@ -23,6 +23,7 @@ const choices: Record<string, string[]> = {
   justify: ["start", "center", "end", "between"],
   round: ["small", "control", "full"],
   size: ["title", "body", "small"],
+  block: ["up", "gone", "tried", "right"],
   type: ["line", "bar"],
 };
 // Wrong names and values are told apart here, where the line is still known.
@@ -370,8 +371,12 @@ export const Notes = kit<Children>("Notes", "", (p) => host("Notes", { at: p.__a
 export const Note = kit<Children>("Note", "", (p) => host("Note", { at: p.__at }, p.children));
 
 // For tools of one's own. Lengths are at the normal text size and grow with it.
-/** Something the reader can point at, mark or pick. `name` is what a screen reader says. */
-export const Part = kit<{ id: string | number; name: string; note?: string; width?: number; height?: number; onPress?: () => void } & Children>("Part", "id name note width height onPress", (p) => {
+/**
+ * Something the reader can point at, mark or pick. `name` is what a screen reader says.
+ * With `block` it is a thick block: it stands, is gone and leaves its place empty, was
+ * tried, or is the right one. Several that change at once go in their `turn`, from 0.
+ */
+export const Part = kit<{ id: string | number; name: string; note?: string; width?: number; height?: number; block?: "up" | "gone" | "tried" | "right"; turn?: number; onPress?: () => void } & Children>("Part", "id name note width height block turn onPress", (p) => {
   const spots = useSpots("");
   const id = String(p.id);
   const leads = spots?.leads.includes(id);

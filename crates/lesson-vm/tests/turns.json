@@ -51,5 +51,7 @@
  {"refused": null, "tree": [{"id": 1, "type": "Photo", "props": {"src": "a.png", "label": "a", "width": 9, "height": 9}, "children": []}]},
  {"refused": "label", "tree": [{"id": 1, "type": "Photo", "props": {"src": "a.png", "width": 9, "height": 9}, "children": []}]},
  {"refused": null, "tree": [{"id": 1, "type": "Drawing", "props": {"id": "d", "label": "", "width": 9, "height": 9, "labels": [], "parts": [], "shapes": [], "photos": [{"src": "a.png", "x": 0, "y": 0, "width": 9, "height": 9}]}, "children": []}]},
- {"refused": "属性不对", "tree": [{"id": 1, "type": "Drawing", "props": {"id": "d", "label": "", "width": 9, "height": 9, "labels": [], "parts": [], "shapes": [], "photos": [{"src": "a.png", "x": 0, "y": 0, "width": 9}]}, "children": []}]}
+ {"refused": "属性不对", "tree": [{"id": 1, "type": "Drawing", "props": {"id": "d", "label": "", "width": 9, "height": 9, "labels": [], "parts": [], "shapes": [], "photos": [{"src": "a.png", "x": 0, "y": 0, "width": 9}]}, "children": []}]},
+ {"refused": null, "tree": [{"id": 1, "type": "Board", "props": {"name": "b"}, "children": [{"id": 2, "type": "Part", "props": {"part": "8", "name": "8", "block": "gone", "turn": 2}, "children": []}]}]},
+ {"refused": "属性不对", "tree": [{"id": 1, "type": "Board", "props": {"name": "b"}, "children": [{"id": 2, "type": "Part", "props": {"part": "8", "name": "8", "block": "round", "turn": 2}, "children": []}]}]}
 ]

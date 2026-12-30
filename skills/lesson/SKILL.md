@@ -392,6 +392,7 @@ export const count = (all) => [1, 2, 3].map((n) => ({ 分数: n, 人数: all.fil
   - 整块是一幅图时，最外面写 `center`，和插图一样居中。
 - `<Text>`　文字。会变的结果加 `live`，读屏会念。
 - `<Part>`　读者能指、能选、能点亮的一处。`name` 是读屏念的名字，`id` 不能重复。
+  - 能拿、能点、会被排除的东西写 `block`，画成立体方块：`up` 立着，`gone` 落下去只剩凹槽，`tried` 是读者点过的，`right` 是对的那块。几块一起变时用 `turn` 写先后，从 0 数。例子见 `examples/lessons/guess.tsx`。
 - `<Button>`、`<Slider>`　按钮和滑块。
 
 长度按正常字号写，会随字号放大。`<Text>` 平常是 16 号，小字 13 号，一格放两位数至少要宽 28。整块在手机上要放得下，宽度不超过 280。
@@ -658,7 +659,7 @@ import { Blank, Feedback, Fill, Hint, Right, Wrong } from "lectio";
 <Blocks> id?: string; items?: readonly Word[]; steps?: readonly (readonly Word[])[]; about?: readonly Word[]; slots?: number; colored?: boolean; label?: string; notes?: readonly string[]; name?: (item: Word) => string
 <Pitfall> 没有属性
 <Example> 没有属性
-<Part> id: string | number; name: string; note?: string; width?: number; height?: number; onPress?: () => void
+<Part> id: string | number; name: string; note?: string; width?: number; height?: number; block?: "up" | "gone" | "tried" | "right"; turn?: number; onPress?: () => void
 <Box> direction?: "row" | "column"; gap?: number; align?: "center" | "start" | "end" | "stretch"; justify?: "center" | "start" | "end" | "between"; wrap?: boolean; grow?: boolean; center?: boolean; width?: number; height?: number; left?: number; top?: number; rotate?: number; padding?: number; tone?: "line" | "plain" | "tile" | "muted" | "action" | "selected"; round?: "small" | "control" | "full"; label?: string
 <Text> size?: "body" | "small" | "title"; tone?: "line" | "plain" | "tile" | "muted" | "action" | "selected"; live?: boolean
 <Button> onPress: () => void; primary?: boolean; disabled?: boolean

@@ -13,7 +13,7 @@ import { Tray } from "../primitives/kit";
 import { ChoiceList } from "../../src/ui/design/choice";
 import { Draft } from "../../src/ui/design/field";
 import { behaviours, hold, type Held, type Run } from "./behaviours";
-import "./blocks";
+import { Standing, type Stand } from "./blocks";
 import "./chart";
 import "./drawing";
 import { Held as Foot, InRow, Turns, fit, foots, lies, type Fit } from "./fit";
@@ -50,6 +50,8 @@ type Room = {
   // Inside a question every part belongs to it.
   link?: Link;
   selected?: () => boolean;
+  /** On a block, where words are as heavy as on every other block. */
+  strong?: boolean;
   /** Inside a box. */
   deep?: boolean;
   /** The steps of the board on one clock, for what can be acted out. */
@@ -510,6 +512,22 @@ function Draw(props: { node: Live; room: Room }) {
         press: () => room.send(now().onPress!),
         loose: true,
       };
+      // In a question the look of a part is for the verdict to say.
+      if (untracked(() => p("block")) && !room.link)
+        return (
+          <Standing
+            id={room.name + "-" + id()}
+            name={p("name")}
+            note={p<string | undefined>("note")}
+            stand={p<Stand>("block") ?? "up"}
+            turn={p<number | undefined>("turn") ?? 0}
+            lit={!!now().lit}
+            size={length("width") ?? scaled(t.space[48])}
+            press={now().onPress && (() => room.send(now().onPress!))}
+          >
+            {inside({ strong: true })}
+          </Standing>
+        );
       return (
         <Part
           id={room.name + "-" + id()}
@@ -579,6 +597,7 @@ function Draw(props: { node: Live; room: Room }) {
           style={{
             ...(size() === "title" ? { ...tool.prompt, lineHeight: t.space[24] } : size() === "small" ? t.type.caption : tool.content),
             fontVariant: "tabular-nums",
+            ...(room.strong ? { fontWeight: t.weight.strong } : {}),
             color: ink(room.selected?.() ? "onSelected" : tone() === "action" ? "action" : tone() === "muted" || (size() === "small" && !tone()) ? "secondary" : "title"),
             transitionProperty: "color",
             transitionDuration: respond(),

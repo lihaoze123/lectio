@@ -1,9 +1,9 @@
 // Blocks in their slots, and how one row becomes the next: who comes, who has to
 // go, who moves up. Each is a course in time, worked out before anything moves.
-import { Text, View, computed, createAnimatedValue, effect, signal, untracked, type AnimatedNode } from "nsh";
+import { Text, View, computed, createAnimatedValue, effect, signal, untracked, type AnimatedNode, type JSX } from "nsh";
 import { Tap } from "../../src/ui/design/tap";
 import { Block, Slot, blockHeight, coloring } from "../../src/ui/design/block";
-import { act, refuse, rejoice, rests, run, sprung } from "../../src/ui/design/motion";
+import { act, refuse, rejoice, rests, run, sprung, teaching } from "../../src/ui/design/motion";
 import { ink, reduced, t, tint, tool, scaled } from "../../src/ui/design/theme";
 import { Sign, spoken, type Link } from "./link";
 import type { Act } from "./timeline";
@@ -250,6 +250,52 @@ export function Touched(props: { id: string; item: Item; link: Link; size: numbe
         corner={t.radius.panel}
         style={{ cursor: locked() ? "default" : "pointer" }}
       >
+        {(touch) => <View style={{ borderRadius: t.radius.panel, borderCurve: "continuous", boxShadow: touch.edge() ?? "none" }}>{block(touch.sink)}</View>}
+      </Tap>
+    </If>
+  );
+}
+
+export type Stand = "up" | "gone" | "tried" | "right";
+/** A block an author put somewhere. One that is ruled out drops into its place, and only the hollow is left. */
+export function Standing(props: { id: string; name: string; note?: string; stand: Stand; turn: number; lit: boolean; size: number; press?: () => void; children: JSX.Element }) {
+  const gone = () => props.stand === "gone";
+  const down = createAnimatedValue(untracked(gone) ? 1 : 0);
+  let was = untracked(gone);
+  effect(() => {
+    const now = gone();
+    untracked(() => {
+      if (now === was) return;
+      was = now;
+      if (reduced()) down.set(now ? 1 : 0);
+      else void down.timing(now ? 1 : 0, teaching(props.turn * act.stagger));
+    });
+  });
+  const up = rejoice(() => props.stand === "right", t.pilot.block.hop);
+  const to = (from: number, end: number) => down.interpolate({ inputRange: [0, 1], outputRange: [from, end] });
+  const label = () => joined(props.name, props.note);
+  const block = (sink?: AnimatedNode) => (
+    <View accessible={false} style={{ width: props.size, height: blockHeight(props.size) }}>
+      <View class="absolute left-0 top-0"><Slot size={props.size} /></View>
+      <View class="absolute left-0 top-0" style={{ transform: [{ translateY: up }] }}>
+        <View style={{ opacity: to(1, 0), transform: [{ translateY: to(0, t.space[8]) }, { scale: to(1, 0.8) }] }}>
+          <Block
+            text=""
+            size={props.size}
+            hue={props.stand === "tried" ? 4 : props.stand === "right" ? 3 : "plain"}
+            line={props.lit ? ink("action") : undefined}
+            sink={sink}
+          />
+        </View>
+        <View class="absolute left-0 top-0 items-center justify-center" style={{ width: props.size, height: props.size, opacity: to(1, 0.4), transform: [{ translateY: sink ?? 0 }] }}>
+          {props.children}
+        </View>
+      </View>
+    </View>
+  );
+  return (
+    <If when={!!props.press} else={<View testID={props.id} accessible accessibilityLabel={label()}>{block()}</View>}>
+      <Tap inner raised="block" id={props.id} label={label()} selected={props.lit} onPress={() => props.press?.()} corner={t.radius.panel}>
         {(touch) => <View style={{ borderRadius: t.radius.panel, borderCurve: "continuous", boxShadow: touch.edge() ?? "none" }}>{block(touch.sink)}</View>}
       </Tap>
     </If>

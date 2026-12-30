@@ -94,7 +94,7 @@ shapes! {
     Name { text: String, x: f64, y: f64, anchor: String, #[serde(default)] key: bool }
     Plot { width: f64, height: f64, left: f64, right: f64, top: f64, base: f64, bottom: f64, ticks: Vec<Tick>, columns: Vec<Tick>, dots: Vec<Vec<Dot>>, names: Vec<Name>, bar: Option<f64> }
     Chart { id: String, label: String, caption: Option<String>, x: String, y: Option<String>, series: Vec<String>, rows: Vec<Row>, wide: Plot, narrow: Plot, spots: Option<Spots> }
-    Part { part: String, name: String, note: Option<String>, #[serde(default)] lit: bool, on_press: Option<Call>, width: Option<f64>, height: Option<f64> }
+    Part { part: String, name: String, note: Option<String>, #[serde(default)] lit: bool, on_press: Option<Call>, width: Option<f64>, height: Option<f64>, block: Option<Stand>, turn: Option<f64> }
     Box { direction: Option<Direction>, gap: Option<f64>, align: Option<Align>, justify: Option<Align>, #[serde(default)] wrap: bool, #[serde(default)] grow: bool, #[serde(default)] center: bool, width: Option<f64>, height: Option<f64>, left: Option<f64>, top: Option<f64>, rotate: Option<f64>, padding: Option<f64>, tone: Option<Tone>, round: Option<Round>, label: Option<String> }
     Text { text: String, size: Option<Size>, tone: Option<Tone>, #[serde(default)] live: bool }
     Button { label: String, #[serde(default)] primary: bool, #[serde(default)] disabled: bool, on_press: Call }
@@ -114,6 +114,7 @@ words! {
     Tone { Plain, Tile, Muted, Action, Selected, Line }
     Round { Small, Control, Full }
     Size { Title, Body, Small }
+    Stand { Up, Gone, Tried, Right }
 }
 
 fn is<T: DeserializeOwned>(value: &Value) -> Result<T, String> {

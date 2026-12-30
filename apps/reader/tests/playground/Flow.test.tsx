@@ -74,7 +74,7 @@ test("题目的答案与重新推演的结果一致", () => {
   is("count", 2 ** 5);
   // The most guesses it takes, always in the middle and always unlucky.
   const guesses = (n: number): number => (n < 1 ? 0 : 1 + guesses(Math.floor(n / 2)));
-  expect([31, 100].map(guesses)).toEqual([5, 7]);
+  expect([15, 100].map(guesses)).toEqual([4, 7]);
   is("halve-count", guesses(200));
 });
 
@@ -722,19 +722,14 @@ for (const [name, size] of [["手机", phone], ["桌面", desktop]] as const)
     expect(app.shows("welcome-next")).toBe(false);
     await app.press("begin");
     await app.waitFor("怎样最快猜中一个数？");
-    await app.waitFor("猜 16");
-    // Always the middle: five guesses, and each says which way to go. 
-    let at = 16;
-    for (const [n, says] of [[16, "16 大了"], [8, "8 小了"], [12, "12 大了"], [10, "10 小了"], [11, "猜中了，用了 5 次"]] as const) {
-      // By the thumb, as a finger does it: the track is as wide as the numbers.
-      const track = app.layout("guess-slider")!.width - 24;
-      if (at !== n) await app.drag("label:你猜，" + at, { x: ((n - at) * track) / 30, y: 0 });
-      at = n;
-      await app.press("猜 " + n);
+    await app.waitFor("点一个数，猜它");
+    // Always the middle: four guesses, and each says which way to go.
+    for (const [n, says] of [[8, "8 小了，还剩 7 个"], [12, "12 大了，还剩 3 个"], [10, "10 小了，还剩 1 个"], [11, "猜中了，用了 4 次"]] as const) {
+      await app.press("guess-" + n);
       await app.waitFor(says);
     }
     await app.press("再来一次");
-    await app.waitFor("1 到 31");
+    await app.waitFor("点一个数，猜它");
   });
 
 test("示例学完而手上没有别的书，主按钮是导入，导入后就学那一本", () => {

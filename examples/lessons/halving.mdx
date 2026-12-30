@@ -1,21 +1,21 @@
 import { Board, Point, Step, Steps } from "lectio";
-import { Funnel, Guess } from "./guess.tsx";
+import { Guess, Numbers, guessed } from "./guess.tsx";
 
 # 怎样最快猜中一个数？
 
 <Point id="halving" title="每次猜中间" goal="用二分查找猜中一个数" aliases="二分查找 折半查找 猜数字" />
 
-有一个数，在 1 到 31 之间。每猜一次，只告诉你大了还是小了。
+有一个数，在 1 到 15 之间。每猜一次，只告诉你大了还是小了。
 
-<Board name="guess">
-  5 次以内能猜中吗？
+<Board name="guess" handout={[() => { guessed.value = [8]; }]}>
+  4 次以内能猜中吗？
 
   <Guess />
 </Board>
 
-从 1 开始一个个往上猜，运气不好要猜 31 次。
+从 1 开始一个个往上猜，运气不好要猜 15 次。
 
-先猜正中间的 16，不管大了还是小了，都只剩 15 个数。接着在这 15 个里再猜中间，每次都能去掉一半多。这个办法叫**二分查找**。
+先猜正中间的 8，不管大了还是小了，都只剩 7 个数。接着在这 7 个里再猜中间，每次都能去掉一半多。这个办法叫**二分查找**。
 
 ## 100 个数，为什么 7 次就够？
 
@@ -27,17 +27,16 @@ import { Funnel, Guess } from "./guess.tsx";
   看剩下的数怎样变少。
 
   <Steps play>
-    <Step show={<Funnel secret={11} tried={[]} />}>1 到 31 都有可能</Step>
-    <Step show={<Funnel secret={11} tried={[16]} />} highlight={["g16"]}>猜 16，大了，剩 15 个</Step>
-    <Step show={<Funnel secret={11} tried={[16, 8]} />} highlight={["g8"]}>猜 8，小了，剩 7 个</Step>
-    <Step show={<Funnel secret={11} tried={[16, 8, 12]} />} highlight={["g12"]}>猜 12，大了，剩 3 个</Step>
-    <Step show={<Funnel secret={11} tried={[16, 8, 12, 10]} />} highlight={["g10"]}>猜 10，小了，剩 1 个</Step>
-    <Step show={<Funnel secret={11} tried={[16, 8, 12, 10, 11]} />} highlight={["g11"]}>猜 11，猜中了</Step>
+    <Step show={<Numbers secret={11} tried={[]} />}>1 到 15 都有可能</Step>
+    <Step show={<Numbers secret={11} tried={[8]} />} highlight={["8"]}>猜 8，小了，剩 7 个</Step>
+    <Step show={<Numbers secret={11} tried={[8, 12]} />} highlight={["12"]}>猜 12，大了，剩 3 个</Step>
+    <Step show={<Numbers secret={11} tried={[8, 12, 10]} />} highlight={["10"]}>猜 10，小了，剩 1 个</Step>
+    <Step show={<Numbers secret={11} tried={[8, 12, 10, 11]} />} highlight={["11"]}>猜 11，猜中了</Step>
   </Steps>
 </Board>
 
-31 个数最多猜 5 次。100 个数也这样减半，剩下的最多是 50、25、12、6、3、1 个，第 7 次一定猜中。
+15 个数最多猜 4 次。100 个数也这样减半，剩下的最多是 50、25、12、6、3、1 个，第 7 次一定猜中。
 
-数多了两倍多，只多猜 2 次。
+从 15 个数到 100 个，只多猜 3 次。
 
 二分查找有一个前提：东西要排好顺序。翻纸质词典找一个词，也是先翻到中间，再看该往前还是往后。要是词的顺序是乱的，就只能一页页找。
