@@ -1,8 +1,16 @@
 import { context, colorScheme, fontScale, platform, reduceMotion, setTheme, signal, windowSize } from "nsh";
 import geist from "./fonts/Geist.woff2";
 import mono from "./fonts/GeistMono.woff2";
-import { tokens as t } from "./tokens.generated";
-export { t };
+import { tokens } from "./tokens.generated";
+
+// The Chinese font of Windows has no medium: at 500 it is as light as the text around it,
+// and headings and what a lesson stresses no longer stand out. There it goes up to its bold.
+const heavier = <T,>(value: T, weight = false): T => {
+  if (weight && value === tokens.weight.medium) return tokens.weight.strong as T;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+  return Object.fromEntries(Object.entries(value).map(([key, own]) => [key, heavier(own, weight || /weight/i.test(key))])) as T;
+};
+export const t = platform.os === "windows" ? heavier(tokens) : tokens;
 
 export type Ink = keyof typeof t.color.light;
 // `scheme` is for what stays light in the dark, like a photo and the marks on it.
