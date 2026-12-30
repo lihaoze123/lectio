@@ -120,7 +120,7 @@ export function LearningFlow(props: { exit?: () => void }) {
                 case "learn":
                   return (
                     <Arrive>
-                      <If when={flow.shelf().length > 0} else={<NoBooks flow={flow} />}>
+                      <If when={flow.shelf().length > 0} else={<NoBooks flow={flow} title={tr("flow.tab.learn")} />}>
                         <LearnMap flow={flow} scroll={scrolling.move} />
                       </If>
                     </Arrive>
@@ -128,7 +128,7 @@ export function LearningFlow(props: { exit?: () => void }) {
                 case "practice":
                   return (
                     <Arrive>
-                      <If when={flow.shelf().length > 0} else={<NoBooks flow={flow} />}>
+                      <If when={flow.shelf().length > 0} else={<NoBooks flow={flow} title={tr("flow.tab.practice")} />}>
                         <PracticeTab flow={flow} />
                       </If>
                     </Arrive>

@@ -569,7 +569,7 @@ test("整章闪过：全说会，一路点完，回来全打勾", async () => {
   const app = await open("../../playground/Flow.tsx", { locale: "zh-CN", ...phone });
   await app.press("tab-practice");
   await app.press("chapter-0");
-  await app.waitFor("这一章没有练习题。");
+  await app.waitFor("这一章没有练习题");
   await app.press("chapter-back");
   await app.press("chapter-2");
   await app.press("chapter-start");

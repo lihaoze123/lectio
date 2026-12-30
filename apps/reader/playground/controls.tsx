@@ -166,10 +166,8 @@ export function Controls() {
           <One title="面板" name="Panel" says="一整块内容，如目录。">
             <Opener id="control-panel" label="目录" onPress={() => panel.set(true)} />
           </One>
-          <One title="空状态" name="Empty" says="一句话说清为什么是空的，下面是能做的那一件事。">
-            <Empty says="还没有教材。导入一本 .lectio 教材就可以开始学。">
-              <Action id="control-empty" variant="secondary" label="导入教材" onPress={() => {}} />
-            </Empty>
+          <One title="空状态" name="Empty" says="空位是该放在这里的东西的形状。中间一格放着能做的那件事，和下面的按钮一样。">
+            <Empty of="book" icon="add" title="还没有教材" says="导入一本 .lectio 教材就可以开始学。" way={{ id: "control-empty", label: "导入教材", run: () => {} }} />
           </One>
           <One title="确认" name="Ask" says="不能恢复的事，先问一句。">
             <Opener id="control-ask" label="移除" onPress={() => ask.set(true)} />

@@ -178,16 +178,29 @@ export function importer(flow: Flow) {
   return { fresh, bring, busy: wait.told, Notice: () => <Ask open={open()} question={question()} close={() => open.set(false)} /> };
 }
 
-// Without a book there is nothing to learn from yet.
-export function NoBooks(props: { flow: Flow }) {
+const NoBook = (props: { id: string; busy: boolean; bring: () => void }) => (
+  <Empty
+    id="no-books"
+    of="book"
+    icon="add"
+    title={tr("flow.shelf.empty")}
+    says={tr("flow.shelf.how")}
+    way={{ id: props.id, label: tr("flow.shelf.bring"), doing: tr("flow.shelf.busy"), busy: props.busy, run: props.bring }}
+  />
+);
+// Without a book there is nothing to learn from yet. The page keeps its name.
+export function NoBooks(props: { flow: Flow; title: string }) {
   const { bring, busy, Notice } = importer(props.flow);
   return (
-    <Column top={top()} bottom={tail()}>
-      <Empty id="no-books" title={tr("flow.shelf.empty")} says={tr("flow.shelf.how")}>
-        <Action id="import-first" variant="primary" label={tr("flow.shelf.bring")} doing={tr("flow.shelf.busy")} busy={busy()} onPress={bring} />
-      </Empty>
-      <Notice />
-    </Column>
+    <Scroll class="flex-1">
+      <Column top={top()} bottom={tail(covered())}>
+        <View style={{ gap: t.space[16] }}>
+          <Title>{props.title}</Title>
+          <NoBook id="import-first" busy={busy()} bring={bring} />
+        </View>
+        <Notice />
+      </Column>
+    </Scroll>
   );
 }
 
@@ -270,9 +283,7 @@ export function ShelfTab(props: { flow: Flow; exit?: () => void }) {
             <If
               when={flow.shelf().length > 0}
               else={
-                <Empty says={tr("flow.shelf.emptyHow")}>
-                  <Action id="import" variant="primary" label={tr("flow.shelf.bring")} doing={tr("flow.shelf.busy")} busy={busy()} onPress={bring} />
-                </Empty>
+                <NoBook id="import" busy={busy()} bring={bring} />
               }
             >
               <Rows>

@@ -197,17 +197,19 @@ export function ChapterPage(props: { flow: Flow; index: number }) {
             <View style={{ gap: t.gap.block }}>
               <Title>{tr("flow.chapter", { n: index + 1, title: chapter.title })}</Title>
               <If when={sections.length > 0} else={
-                <Empty says={tr("flow.practice.unwritten")}>
-                  <Action
-                    id="chapter-learn"
-                    variant="primary"
-                    label={tr("flow.practice.toChapter")}
-                    onPress={() => {
+                <Empty
+                  of="tile"
+                  icon="book"
+                  title={tr("flow.practice.unwritten")}
+                  way={{
+                    id: "chapter-learn",
+                    label: tr("flow.practice.toChapter"),
+                    run: () => {
                       flow.chapter.set(index);
                       flow.show(undefined, chapter.sections[0].id);
-                    }}
-                  />
-                </Empty>
+                    },
+                  }}
+                />
               }>
                 <View style={{ gap: t.gap.paragraph }}>
                   <View style={{ gap: t.gap.action, flexDirection: compact() ? "column" : "row" }}>
@@ -311,7 +313,9 @@ export function SearchPage(props: { flow: Flow }) {
       <Scroll class="flex-1" keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         <Column top={t.space[8]} bottom={tail()}>
           <If when={!names().length && !lines().length}>
-            <Empty says={tr(flow.query().trim() ? "flow.search.none" : "flow.search.about")} />
+            <If when={!!flow.query().trim()} else={<Caption>{tr("flow.search.about")}</Caption>}>
+              <Empty id="none" of="tile" icon="search" title={tr("flow.search.none", { words: flow.query().trim() })} says={tr("flow.search.other")} />
+            </If>
           </If>
           <View style={{ gap: t.gap.block }}>
             <If when={names().length > 0}>

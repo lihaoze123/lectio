@@ -314,6 +314,15 @@ export function sprout(value: AnimatedValue, delay = 0) {
   else setTimeout(() => void value.spring(1, spring()), delay);
 }
 
+/** Is put down in its place from a little above, once, when the page opens. */
+export function alight(y: AnimatedValue, seen: AnimatedValue, from: number) {
+  if (reduced()) return;
+  y.set(-from);
+  seen.set(0);
+  void seen.timing(1, reveal(true));
+  void settle(y, 0, -from);
+}
+
 /**
  * Work that may take a moment. `told` turns on only once it has taken long enough to be
  * noticed, and then stays long enough to be read: what is quick must not flicker.

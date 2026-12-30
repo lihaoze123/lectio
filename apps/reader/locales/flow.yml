@@ -150,7 +150,7 @@ flow:
     unsure:
       one: { zh: "%{n} 个还不会", en: "%{n} not known yet" }
       other: { zh: "%{n} 个还不会", en: "%{n} not known yet" }
-    unwritten: { zh: "这一章没有练习题。", en: "This chapter has no practice questions." }
+    unwritten: { zh: "这一章没有练习题", en: "No practice questions in this chapter" }
     toChapter: { zh: "去学这一章", en: "Learn this chapter" }
     resume: { zh: "继续做", en: "Continue" }
     whole: { zh: "整章做一遍", en: "Do the whole chapter" }
@@ -161,7 +161,8 @@ flow:
   search:
     label: { zh: "查找", en: "Search" }
     placeholder: { zh: "想找什么？比如 FIFO", en: "Search, for example FIFO" }
-    none: { zh: "没有找到。换个说法试试。", en: "Nothing found. Try other words." }
+    none: { zh: "没有找到“%{words}”", en: "Nothing found for “%{words}”" }
+    other: { zh: "换个说法，或只输入一个词。", en: "Try other words, or just one." }
     about: { zh: "可以输入知识点、章节，或讲义里的一个词。", en: "Enter a topic, a chapter, or a word from a lesson." }
     lines: { zh: "讲义里提到", en: "In lessons" }
     range: { zh: "%{from} 到 %{to}", en: "%{from} to %{to}" }
@@ -172,7 +173,6 @@ flow:
     more: { zh: "《%{title}》的更多操作", en: "More for “%{title}”" }
     empty: { zh: "还没有教材", en: "No books yet" }
     how: { zh: "导入一本 .lectio 教材就可以开始学。", en: "Import a .lectio book to start learning." }
-    emptyHow: { zh: "还没有教材。导入一本 .lectio 教材就可以开始学。", en: "No books yet. Import a .lectio book to start learning." }
     noMore: { zh: "没有更多教材了", en: "No more books" }
     noMoreWhy: { zh: "正式的应用会打开系统的选文件窗口。样张只备了三本书，都在书架上了。", en: "The real app opens the system file picker. The sample has three books, and all are here." }
     broken: { zh: "这本教材打不开", en: "This book can’t be opened" }
