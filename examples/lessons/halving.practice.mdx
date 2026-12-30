@@ -1,0 +1,32 @@
+import { Blank, Feedback, Fill, Hint, Option, Pick, Right, Wrong } from "lectio";
+
+## 怎样最快猜中一个数？
+
+<Pick name="halve-next" answer="twelve">
+  要猜的数在 1 到 49 之间。先猜 25，大了。下一次猜几最好？
+
+  <Option id="twentyfour">24</Option>
+  <Option id="twelve">12</Option>
+  <Option id="thirtyseven">37</Option>
+
+  <Hint>先想想还剩哪些数。</Hint>
+  <Right>还剩 1 到 24，猜 12，最多只剩 12 个。</Right>
+  <Feedback for="twentyfour">24 离 25 最近，但猜它几乎只能排除它自己。</Feedback>
+  <Feedback for="thirtyseven">25 已经大了，37 更大，不可能是它。</Feedback>
+</Pick>
+
+## 100 个数，为什么 7 次就够？
+
+<Fill name="halve-count">
+  100 个数最多猜 7 次。200 个数呢？
+
+  | 有几个数 | 最多猜几次 |
+  | --: | --: |
+  | 100 | 7 |
+  | 200 | <Blank answer="8" /> |
+
+  <Hint>猜完第一次，最多还剩几个数？</Hint>
+  <Right>猜一次，最多还剩 100 个，再猜 7 次就够了。</Right>
+  <Wrong>先猜一次中间的数，看看还剩几个。</Wrong>
+  <Feedback for="14">数多了一倍，次数不会跟着多一倍。第一次就能去掉一半。</Feedback>
+</Fill>

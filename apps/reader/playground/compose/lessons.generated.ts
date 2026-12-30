@@ -1802,6 +1802,211 @@ export const lessons: Record<string, Built> = {
    "formulas": {}
   }
  },
+ "halving": {
+  "files": [
+   {
+    "name": "halving.mdx",
+    "source": "import { Board, Point, Step, Steps } from \"lectio\";\nimport { Funnel, Guess } from \"./guess.tsx\";\n\n# 怎样最快猜中一个数？\n\n<Point id=\"halving\" title=\"每次猜中间\" goal=\"用二分查找猜中一个数\" aliases=\"二分查找 折半查找 猜数字\" />\n\n有一个数，在 1 到 31 之间。每猜一次，只告诉你大了还是小了。\n\n<Board name=\"guess\">\n  5 次以内能猜中吗？\n\n  <Guess />\n</Board>\n\n从 1 开始一个个往上猜，运气不好要猜 31 次。\n\n先猜正中间的 16，不管大了还是小了，都只剩 15 个数。接着在这 15 个里再猜中间，每次都能去掉一半多。这个办法叫**二分查找**。\n\n## 100 个数，为什么 7 次就够？\n\n<Point id=\"halving-count\" title=\"最多猜几次\" goal=\"算出最多要猜几次\" />\n\n假设要猜的是 11，每次都猜正中间。\n\n<Board name=\"narrow\">\n  看剩下的数怎样变少。\n\n  <Steps play>\n    <Step show={<Funnel secret={11} tried={[]} />}>1 到 31 都有可能</Step>\n    <Step show={<Funnel secret={11} tried={[16]} />} highlight={[\"g16\"]}>猜 16，大了，剩 15 个</Step>\n    <Step show={<Funnel secret={11} tried={[16, 8]} />} highlight={[\"g8\"]}>猜 8，小了，剩 7 个</Step>\n    <Step show={<Funnel secret={11} tried={[16, 8, 12]} />} highlight={[\"g12\"]}>猜 12，大了，剩 3 个</Step>\n    <Step show={<Funnel secret={11} tried={[16, 8, 12, 10]} />} highlight={[\"g10\"]}>猜 10，小了，剩 1 个</Step>\n    <Step show={<Funnel secret={11} tried={[16, 8, 12, 10, 11]} />} highlight={[\"g11\"]}>猜 11，猜中了</Step>\n  </Steps>\n</Board>\n\n31 个数最多猜 5 次。100 个数也这样减半，剩下的最多是 50、25、12、6、3、1 个，第 7 次一定猜中。\n\n数多了两倍多，只多猜 2 次。\n\n二分查找有一个前提：东西要排好顺序。翻纸质词典找一个词，也是先翻到中间，再看该往前还是往后。要是词的顺序是乱的，就只能一页页找。"
+   },
+   {
+    "name": "guess.tsx",
+    "source": "import { Box, Button, Drawing, Slider, Text, useState } from \"lectio\";\n\n// 要猜的数依次是这几个。讲义里没有随机数，也不需要。\nconst secrets = [11, 22, 5];\nexport const most = 31;\nconst rows = 5;\nconst middle = (most + 1) / 2;\n\n// 画的尺寸。一个数占 8，左右各留半个圆。\nconst [step, high, edge] = [8, 32, 12];\nconst x = (n: number) => edge + (n - 1) * step;\n\n/** 每猜一次以前，还可能是哪些数。 */\nfunction ranges(secret: number, tried: readonly number[]) {\n  let [from, to] = [1, most];\n  const all = [[from, to]];\n  for (const n of tried) {\n    if (n < secret) from = Math.max(from, n + 1);\n    else if (n > secret) to = Math.min(to, n - 1);\n    else from = to = n;\n    all.push([from, to]);\n  }\n  return all;\n}\n\n/** 一行是一次机会：粗的一段是还可能的数，圆里是猜的数。越往下越短。 */\nexport function Funnel({ secret, tried }: { secret: number; tried: readonly number[] }) {\n  // 猜得多了，只留最后几行。\n  const skip = Math.max(0, tried.length + (tried[tried.length - 1] === secret ? 0 : 1) - rows);\n  const left = ranges(secret, tried).slice(skip, skip + rows);\n  const shown = tried.slice(skip);\n  const [from, to] = left[left.length - 1];\n  return (\n    <Drawing alt={tried.length ? `依次猜了 ${tried.join(\"、\")}，${tried[tried.length - 1] === secret ? \"猜中了\" : `还剩 ${from} 到 ${to}`}` : `1 到 ${most} 都有可能`}>\n      <svg viewBox={`0 0 ${x(most) + edge} ${rows * high}`}>\n        {Array.from({ length: rows }, (_, i) => (\n          <line key={`line${i}`} x1={x(1)} x2={x(most)} y1={i * high + high / 2} y2={i * high + high / 2} strokeWidth=\"1\" />\n        ))}\n        {left.map(([a, b], i) => {\n          const y = i * high + high / 2;\n          const n = shown[i];\n          // 猜中以后不再有下一行。\n          if (n === undefined && shown[i - 1] === secret) return null;\n          return (\n            <g key={i + skip}>\n              <rect x={x(a) - 4} y={y - 3} width={(b - a) * step + 8} height=\"6\" rx=\"3\" fill=\"currentColor\" />\n              {n !== undefined && (\n                <g id={`g${n}`}>\n                  <title>{`猜 ${n}`}</title>\n                  <circle cx={x(n)} cy={y} r=\"12\" fill={n === secret ? \"currentColor\" : undefined} />\n                  <text x={x(n)} y={y} textAnchor=\"middle\" dominantBaseline=\"central\" fontSize=\"13\">{n}</text>\n                </g>\n              )}\n            </g>\n          );\n        })}\n      </svg>\n    </Drawing>\n  );\n}\n\nexport function Guess() {\n  const [round, setRound] = useState(0);\n  const [tried, setTried] = useState<number[]>([]);\n  const [at, setAt] = useState(middle);\n  const secret = secrets[round % secrets.length];\n  const last = tried[tried.length - 1];\n  const found = last === secret;\n  const says = found ? `猜中了，用了 ${tried.length} 次` : last === undefined ? `1 到 ${most}` : `${last} ${last > secret ? \"大了\" : \"小了\"}`;\n  const press = () => {\n    if (!found) return setTried([...tried, at]);\n    setRound(round + 1);\n    setTried([]);\n    setAt(middle);\n  };\n  return (\n    <Box gap={16} width={256} center>\n      <Funnel secret={secret} tried={tried} />\n      <Slider label=\"你猜\" min={1} max={most} value={at} text={String(at)} onChange={setAt} />\n      <Box direction=\"row\" align=\"center\" justify=\"between\" gap={8}>\n        <Text live>{says}</Text>\n        <Button primary onPress={press}>{found ? \"再来一次\" : `猜 ${at}`}</Button>\n      </Box>\n    </Box>\n  );\n}"
+   }
+  ],
+  "program": "var b=Object.defineProperty;var k=Object.getOwnPropertyDescriptor;var D=Object.getOwnPropertyNames;var F=Object.prototype.hasOwnProperty;var A=(t,n)=>{for(var r in n)b(t,r,{get:n[r],enumerable:!0})},T=(t,n,r,s)=>{if(n&&typeof n==\"object\"||typeof n==\"function\")for(let i of D(n))!F.call(t,i)&&i!==r&&b(t,i,{get:()=>n[i],enumerable:!(s=k(n,i))||s.enumerable});return t};var G=t=>T(b({},\"__esModule\",{value:!0}),t);var X={};A(X,{default:()=>C});module.exports=G(X);var e=require(\"lectio/jsx-runtime\"),R=require(\"lectio\"),c=require(\"lectio\");var l=require(\"lectio\"),o=require(\"lectio/jsx-runtime\"),B=[11,22,5],f=31,$=5,_=(f+1)/2,[M,m,S]=[8,32,12],x=t=>S+(t-1)*M;function P(t,n){let[r,s]=[1,f],i=[[r,s]];for(let h of n)h<t?r=Math.max(r,h+1):h>t?s=Math.min(s,h-1):r=s=h,i.push([r,s]);return i}function u({secret:t,tried:n}){let r=Math.max(0,n.length+(n[n.length-1]===t?0:1)-$),s=P(t,n).slice(r,r+$),i=n.slice(r),[h,w]=s[s.length-1];return(0,o.jsx)(l.Drawing,{alt:n.length?`依次猜了 ${n.join(\"、\")}，${n[n.length-1]===t?\"猜中了\":`还剩 ${h} 到 ${w}`}`:`1 到 ${f} 都有可能`,children:(0,o.jsxs)(\"svg\",{viewBox:`0 0 ${x(f)+S} ${$*m}`,children:[Array.from({length:$},(g,d)=>(0,o.jsx)(\"line\",{x1:x(1),x2:x(f),y1:d*m+m/2,y2:d*m+m/2,strokeWidth:\"1\"},`line${d}`)),s.map(([g,d],p)=>{let y=p*m+m/2,a=i[p];return a===void 0&&i[p-1]===t?null:(0,o.jsxs)(\"g\",{children:[(0,o.jsx)(\"rect\",{x:x(g)-4,y:y-3,width:(d-g)*M+8,height:\"6\",rx:\"3\",fill:\"currentColor\"}),a!==void 0&&(0,o.jsxs)(\"g\",{id:`g${a}`,children:[(0,o.jsx)(\"title\",{children:`猜 ${a}`}),(0,o.jsx)(\"circle\",{cx:x(a),cy:y,r:\"12\",fill:a===t?\"currentColor\":void 0}),(0,o.jsx)(\"text\",{x:x(a),y,textAnchor:\"middle\",dominantBaseline:\"central\",fontSize:\"13\",children:a})]})]},p+r)})]})})}function j(){let[t,n]=(0,l.useState)(0),[r,s]=(0,l.useState)([]),[i,h]=(0,l.useState)(_),w=B[t%B.length],g=r[r.length-1],d=g===w,p=d?`猜中了，用了 ${r.length} 次`:g===void 0?`1 到 ${f}`:`${g} ${g>w?\"大了\":\"小了\"}`,y=()=>{if(!d)return s([...r,i]);n(t+1),s([]),h(_)};return(0,o.jsxs)(l.Box,{gap:16,width:256,center:!0,children:[(0,o.jsx)(u,{secret:w,tried:r}),(0,o.jsx)(l.Slider,{label:\"你猜\",min:1,max:f,value:i,text:String(i),onChange:h}),(0,o.jsxs)(l.Box,{direction:\"row\",align:\"center\",justify:\"between\",gap:8,children:[(0,o.jsx)(l.Text,{live:!0,children:p}),(0,o.jsx)(l.Button,{primary:!0,onPress:y,children:d?\"再来一次\":`猜 ${i}`})]})]})}function v(t){let n={h1:\"h1\",h2:\"h2\",p:\"p\",strong:\"strong\",...t.components};return(0,e.jsxs)(e.Fragment,{children:[(0,e.jsx)(n.h1,{children:\"怎样最快猜中一个数？\"}),`\n`,(0,e.jsx)(n.p,{children:\"有一个数，在 1 到 31 之间。每猜一次，只告诉你大了还是小了。\"}),`\n`,(0,e.jsxs)(c.Board,{name:\"guess\",children:[(0,e.jsx)(n.p,{children:\"5 次以内能猜中吗？\"}),(0,e.jsx)(j,{})]}),`\n`,(0,e.jsx)(n.p,{children:\"从 1 开始一个个往上猜，运气不好要猜 31 次。\"}),`\n`,(0,e.jsxs)(n.p,{children:[\"先猜正中间的 16，不管大了还是小了，都只剩 15 个数。接着在这 15 个里再猜中间，每次都能去掉一半多。这个办法叫\",(0,e.jsx)(n.strong,{children:\"二分查找\"}),\"。\"]}),`\n`,(0,e.jsx)(n.h2,{children:\"100 个数，为什么 7 次就够？\"}),`\n`,(0,e.jsx)(n.p,{children:\"假设要猜的是 11，每次都猜正中间。\"}),`\n`,(0,e.jsxs)(c.Board,{name:\"narrow\",children:[(0,e.jsx)(n.p,{children:\"看剩下的数怎样变少。\"}),(0,e.jsxs)(c.Steps,{play:!0,children:[(0,e.jsx)(c.Step,{show:(0,e.jsx)(u,{secret:11,tried:[]}),children:\"1 到 31 都有可能\"}),(0,e.jsx)(c.Step,{show:(0,e.jsx)(u,{secret:11,tried:[16]}),highlight:[\"g16\"],children:\"猜 16，大了，剩 15 个\"}),(0,e.jsx)(c.Step,{show:(0,e.jsx)(u,{secret:11,tried:[16,8]}),highlight:[\"g8\"],children:\"猜 8，小了，剩 7 个\"}),(0,e.jsx)(c.Step,{show:(0,e.jsx)(u,{secret:11,tried:[16,8,12]}),highlight:[\"g12\"],children:\"猜 12，大了，剩 3 个\"}),(0,e.jsx)(c.Step,{show:(0,e.jsx)(u,{secret:11,tried:[16,8,12,10]}),highlight:[\"g10\"],children:\"猜 10，小了，剩 1 个\"}),(0,e.jsx)(c.Step,{show:(0,e.jsx)(u,{secret:11,tried:[16,8,12,10,11]}),highlight:[\"g11\"],children:\"猜 11，猜中了\"})]})]}),`\n`,(0,e.jsx)(n.p,{children:\"31 个数最多猜 5 次。100 个数也这样减半，剩下的最多是 50、25、12、6、3、1 个，第 7 次一定猜中。\"}),`\n`,(0,e.jsx)(n.p,{children:\"数多了两倍多，只多猜 2 次。\"}),`\n`,(0,e.jsx)(n.p,{children:\"二分查找有一个前提：东西要排好顺序。翻纸质词典找一个词，也是先翻到中间，再看该往前还是往后。要是词的顺序是乱的，就只能一页页找。\"})]})}function C(t={}){let{wrapper:n}=t.components||{};return n?(0,e.jsx)(n,{...t,children:(0,e.jsx)(v,{...t})}):v(t)}\n",
+  "manifest": {
+   "sdk": "0.1",
+   "title": "怎样最快猜中一个数？",
+   "headings": [
+    {
+     "level": 1,
+     "text": "怎样最快猜中一个数？"
+    },
+    {
+     "level": 2,
+     "text": "100 个数，为什么 7 次就够？"
+    }
+   ],
+   "points": [
+    {
+     "id": "halving",
+     "title": "每次猜中间",
+     "goal": "用二分查找猜中一个数",
+     "aliases": "二分查找 折半查找 猜数字",
+     "under": "怎样最快猜中一个数？"
+    },
+    {
+     "id": "halving-count",
+     "title": "最多猜几次",
+     "goal": "算出最多要猜几次",
+     "under": "100 个数，为什么 7 次就够？"
+    }
+   ],
+   "questions": [],
+   "text": [
+    {
+     "text": "怎样最快猜中一个数？",
+     "under": "怎样最快猜中一个数？"
+    },
+    {
+     "text": "有一个数，在 1 到 31 之间。每猜一次，只告诉你大了还是小了。",
+     "under": "怎样最快猜中一个数？"
+    },
+    {
+     "text": "5 次以内能猜中吗？",
+     "under": "怎样最快猜中一个数？",
+     "board": "guess"
+    },
+    {
+     "text": "从 1 开始一个个往上猜，运气不好要猜 31 次。",
+     "under": "怎样最快猜中一个数？"
+    },
+    {
+     "text": "先猜正中间的 16，不管大了还是小了，都只剩 15 个数。接着在这 15 个里再猜中间，每次都能去掉一半多。这个办法叫二分查找。",
+     "under": "怎样最快猜中一个数？"
+    },
+    {
+     "text": "100 个数，为什么 7 次就够？",
+     "under": "100 个数，为什么 7 次就够？"
+    },
+    {
+     "text": "假设要猜的是 11，每次都猜正中间。",
+     "under": "100 个数，为什么 7 次就够？"
+    },
+    {
+     "text": "看剩下的数怎样变少。",
+     "under": "100 个数，为什么 7 次就够？",
+     "board": "narrow"
+    },
+    {
+     "text": "1 到 31 都有可能",
+     "under": "100 个数，为什么 7 次就够？",
+     "board": "narrow"
+    },
+    {
+     "text": "猜 16，大了，剩 15 个",
+     "under": "100 个数，为什么 7 次就够？",
+     "board": "narrow"
+    },
+    {
+     "text": "猜 8，小了，剩 7 个",
+     "under": "100 个数，为什么 7 次就够？",
+     "board": "narrow"
+    },
+    {
+     "text": "猜 12，大了，剩 3 个",
+     "under": "100 个数，为什么 7 次就够？",
+     "board": "narrow"
+    },
+    {
+     "text": "猜 10，小了，剩 1 个",
+     "under": "100 个数，为什么 7 次就够？",
+     "board": "narrow"
+    },
+    {
+     "text": "猜 11，猜中了",
+     "under": "100 个数，为什么 7 次就够？",
+     "board": "narrow"
+    },
+    {
+     "text": "31 个数最多猜 5 次。100 个数也这样减半，剩下的最多是 50、25、12、6、3、1 个，第 7 次一定猜中。",
+     "under": "100 个数，为什么 7 次就够？"
+    },
+    {
+     "text": "数多了两倍多，只多猜 2 次。",
+     "under": "100 个数，为什么 7 次就够？"
+    },
+    {
+     "text": "二分查找有一个前提：东西要排好顺序。翻纸质词典找一个词，也是先翻到中间，再看该往前还是往后。要是词的顺序是乱的，就只能一页页找。",
+     "under": "100 个数，为什么 7 次就够？"
+    }
+   ],
+   "formulas": {}
+  }
+ },
+ "halving.practice": {
+  "files": [
+   {
+    "name": "halving.practice.mdx",
+    "source": "import { Blank, Feedback, Fill, Hint, Option, Pick, Right, Wrong } from \"lectio\";\n\n## 怎样最快猜中一个数？\n\n<Pick name=\"halve-next\" answer=\"twelve\">\n  要猜的数在 1 到 49 之间。先猜 25，大了。下一次猜几最好？\n\n  <Option id=\"twentyfour\">24</Option>\n  <Option id=\"twelve\">12</Option>\n  <Option id=\"thirtyseven\">37</Option>\n\n  <Hint>先想想还剩哪些数。</Hint>\n  <Right>还剩 1 到 24，猜 12，最多只剩 12 个。</Right>\n  <Feedback for=\"twentyfour\">24 离 25 最近，但猜它几乎只能排除它自己。</Feedback>\n  <Feedback for=\"thirtyseven\">25 已经大了，37 更大，不可能是它。</Feedback>\n</Pick>\n\n## 100 个数，为什么 7 次就够？\n\n<Fill name=\"halve-count\">\n  100 个数最多猜 7 次。200 个数呢？\n\n  | 有几个数 | 最多猜几次 |\n  | --: | --: |\n  | 100 | 7 |\n  | 200 | <Blank answer=\"8\" /> |\n\n  <Hint>猜完第一次，最多还剩几个数？</Hint>\n  <Right>猜一次，最多还剩 100 个，再猜 7 次就够了。</Right>\n  <Wrong>先猜一次中间的数，看看还剩几个。</Wrong>\n  <Feedback for=\"14\">数多了一倍，次数不会跟着多一倍。第一次就能去掉一半。</Feedback>\n</Fill>"
+   }
+  ],
+  "program": "var g=Object.create;var o=Object.defineProperty;var m=Object.getOwnPropertyDescriptor;var u=Object.getOwnPropertyNames;var x=Object.getPrototypeOf,_=Object.prototype.hasOwnProperty;var f=(n,t)=>{for(var i in t)o(n,i,{get:t[i],enumerable:!0})},d=(n,t,i,h)=>{if(t&&typeof t==\"object\"||typeof t==\"function\")for(let r of u(t))!_.call(n,r)&&r!==i&&o(n,r,{get:()=>t[r],enumerable:!(h=m(t,r))||h.enumerable});return n};var b=(n,t,i)=>(i=n!=null?g(x(n)):{},d(t||!n||!n.__esModule?o(i,\"default\",{value:n,enumerable:!0}):i,n)),y=n=>d(o({},\"__esModule\",{value:!0}),n);var p={};f(p,{default:()=>s});module.exports=y(p);var e=require(\"lectio/jsx-runtime\"),l=b(require(\"lectio\")),j=require(\"lectio\");function a(n){let t={h2:\"h2\",table:\"table\",tbody:\"tbody\",td:\"td\",th:\"th\",thead:\"thead\",tr:\"tr\",...n.components};return l||c(\"_lectio\",!1),l.Question||c(\"_lectio.Question\",!0),l.Table||c(\"_lectio.Table\",!0),(0,e.jsxs)(e.Fragment,{children:[(0,e.jsx)(t.h2,{children:\"怎样最快猜中一个数？\"}),`\n`,(0,e.jsx)(l.Question,{name:\"halve-next\"}),`\n`,(0,e.jsx)(t.h2,{children:\"100 个数，为什么 7 次就够？\"}),`\n`,(0,e.jsx)(l.Question,{name:\"halve-count\",children:(0,e.jsx)(l.Table,{children:(0,e.jsxs)(t.table,{children:[(0,e.jsx)(t.thead,{children:(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.th,{style:{textAlign:\"right\"},children:\"有几个数\"}),(0,e.jsx)(t.th,{style:{textAlign:\"right\"},children:\"最多猜几次\"})]})}),(0,e.jsxs)(t.tbody,{children:[(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.td,{style:{textAlign:\"right\"},children:\"100\"}),(0,e.jsx)(t.td,{style:{textAlign:\"right\"},children:\"7\"})]}),(0,e.jsxs)(t.tr,{children:[(0,e.jsx)(t.td,{style:{textAlign:\"right\"},children:\"200\"}),(0,e.jsx)(t.td,{style:{textAlign:\"right\"},children:\"\"})]})]})]})})})]})}function s(n={}){let{wrapper:t}=n.components||{};return t?(0,e.jsx)(t,{...n,children:(0,e.jsx)(a,{...n})}):a(n)}function c(n,t){throw new Error(\"Expected \"+(t?\"component\":\"object\")+\" `\"+n+\"` to be defined: you likely forgot to import, pass, or provide it.\")}\n",
+  "manifest": {
+   "sdk": "0.1",
+   "headings": [
+    {
+     "level": 2,
+     "text": "怎样最快猜中一个数？"
+    },
+    {
+     "level": 2,
+     "text": "100 个数，为什么 7 次就够？"
+    }
+   ],
+   "points": [],
+   "questions": [
+    {
+     "use": "pick",
+     "name": "halve-next",
+     "label": "要猜的数在 1 到 49 之间。先猜 25，大了。下一次猜几最好？",
+     "under": "怎样最快猜中一个数？",
+     "hint": "先想想还剩哪些数。",
+     "right": "还剩 1 到 24，猜 12，最多只剩 12 个。",
+     "options": [
+      {
+       "id": "twentyfour",
+       "text": "24"
+      },
+      {
+       "id": "twelve",
+       "text": "12"
+      },
+      {
+       "id": "thirtyseven",
+       "text": "37"
+      }
+     ],
+     "answer": [
+      "twelve"
+     ],
+     "notes": {
+      "twentyfour": "24 离 25 最近，但猜它几乎只能排除它自己。",
+      "thirtyseven": "25 已经大了，37 更大，不可能是它。"
+     }
+    },
+    {
+     "use": "fill",
+     "name": "halve-count",
+     "label": "100 个数最多猜 7 次。200 个数呢？",
+     "under": "100 个数，为什么 7 次就够？",
+     "hint": "猜完第一次，最多还剩几个数？",
+     "right": "猜一次，最多还剩 100 个，再猜 7 次就够了。",
+     "wrong": "先猜一次中间的数，看看还剩几个。",
+     "blanks": [
+      {
+       "part": "2-2",
+       "answer": "8"
+      }
+     ],
+     "notes": {
+      "14": "数多了一倍，次数不会跟着多一倍。第一次就能去掉一半。"
+     }
+    }
+   ],
+   "text": [
+    {
+     "text": "怎样最快猜中一个数？",
+     "under": "怎样最快猜中一个数？"
+    },
+    {
+     "text": "100 个数，为什么 7 次就够？",
+     "under": "100 个数，为什么 7 次就够？"
+    }
+   ],
+   "formulas": {}
+  }
+ },
  "load-fill": {
   "files": [
    {
