@@ -17,12 +17,18 @@ create() { clean npm exec --yes --package="$trial/pkg/lectio-create-textbook-$ve
 create app
 cd app
 # Not the published ones, the ones just built.
-node - "$version" <<'JS'
+node - "$version" "$root/packages/compiler/package-lock.json" <<'JS'
 const { readFileSync, writeFileSync } = require("node:fs");
 const p = JSON.parse(readFileSync("package.json", "utf8")), v = process.argv[2];
 if (p.devDependencies["@lectio/sdk"] !== v) throw Error("新项目要用同一版的 @lectio/sdk");
 Object.assign(p.devDependencies, { "@lectio/sdk": `file:../pkg/lectio-sdk-${v}.tgz`, typescript: "^5.9.0" });
 p.overrides = { "@lectio/sdk-linux-x64": `file:../pkg/lectio-sdk-linux-x64-${v}.tgz` };
+// The versions the repository builds with. A newer one may name things its own way in what it makes.
+const locked = JSON.parse(readFileSync(process.argv[3], "utf8")).packages;
+for (const [at, { version }] of Object.entries(locked)) {
+  const name = at.replace(/^node_modules\//, "");
+  if (at && !name.includes("node_modules/") && !p.devDependencies[name]) p.overrides[name] = version;
+}
 writeFileSync("package.json", JSON.stringify(p));
 JS
 # The editor's settings are there while the lessons are built.
