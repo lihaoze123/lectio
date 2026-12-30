@@ -1,6 +1,6 @@
 # 工程架构与验证边界
 
-正式的单文件工程使用 Rust 作者工具与共享校验器，桌面端使用 NSH 0.11 和 Rust 扩展。TypeScript 编译器处理新的讲义写法，只供 Playground 和新格式使用。协议与学习规则独立于平台。下图为目标依赖，箭头表示调用或输入，不代表当前均已实现。
+正式的单文件工程使用 Rust 作者工具与共享校验器，桌面端使用 NSH 0.11 和 Rust 扩展。TypeScript 编译器处理新的讲义写法，供 Playground、新阅读器和新格式使用。协议与学习规则独立于平台。下图为目标依赖，箭头表示调用或输入，不代表当前均已实现。
 
 ~~~text
 Skill / 编辑器 / 未来 MCP
@@ -20,7 +20,7 @@ Skill / 编辑器 / 未来 MCP
 | crates/cli | 命令、诊断、退出码，调用共享校验，不在 CLI 重写学习规则 |
 | packages/compiler | 把标准 MDX 讲义编译成程序和清单，讲义用的 SDK 在 `sdk/`。Node 只存在于开发侧 |
 | packages/create | `npm create @lectio/textbook@beta`，给作者新建讲义项目 |
-| crates/lesson-vm | 运行编译后讲义的沙盒。一份讲义一个线程和一个解释器，只吃进程序和事件，吐出核对过的界面树。只有 Playground 在用 |
+| crates/lesson-vm | 运行编译后讲义的沙盒。一份讲义一个线程和一个解释器，只吃进程序和事件，吐出核对过的界面树。Playground 和新阅读器在用 |
 | crates/notation | 把 TeX 公式排成图形。正式阅读器在运行时用，讲义编译器在构建时经 `lectio-notation` 命令用 |
 | crates/book | 压和读新的 `.lectio`，读的时候逐项核对。不带排版引擎，应用和 `lectio-press` 共用 |
 | crates/press | 命令 `lectio-press`，打包新的 `.lectio`，再从它导出网页和 PDF。正式的 `lectio` 命令没有改 |
@@ -29,7 +29,7 @@ Skill / 编辑器 / 未来 MCP
 
 ## 讲义程序和沙盒
 
-2026-12-28 同意，**只在 Playground 落地**。正式阅读器、发行格式和协议没有改。
+2026-12-28 同意，先在 Playground 落地，2026-12-30 起[新阅读器](../HANDOFF.md)也用它。旧阅读器、发行格式和协议没有改。
 
 ~~~text
 作者的 MDX ─→ 编译器 ─→ 程序 ─→ 沙盒 ─→ 界面树 ─→ 应用用自己的组件画

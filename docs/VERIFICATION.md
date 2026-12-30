@@ -11,6 +11,7 @@
 | Rust | `cargo fmt --all --check`、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo test --workspace`。`apps/reader/ext/reader-native` 是独立工作区，另跑一遍 |
 | 阅读器 | 在 `apps/reader` 下 `nsh check`、`nsh test`、`nsh build` |
 | 样张、讲义写法 | `scripts/check-playground.sh`，加 `--linux` 另跑 Linux 图形环境 |
+| 新阅读器 | `apps/reader` 下 `nsh test tests/reader/*.test.tsx`，测试自己拼 `.lectio`。`apps/reader/ext/lesson-native` 是独立工作区，另跑 clippy。改了 `examples/halving` 先运行 `scripts/build-starter.sh` |
 | 导出网页和 PDF | `scripts/check-press.sh`，用真 Chrome 打开导出的网页 |
 | 作者的预览和 `vite build` | `scripts/check-vite.sh`，在真 Chrome 里边改讲义边看。改了网页壳，两个都要跑 |
 | 发布到 npm 的包 | `scripts/build-page.sh`、`scripts/build-sdk.sh`，再跑 `scripts/check-sdk.sh`，在空文件夹里试装，打出来的样张要和仓库里的相同 |
