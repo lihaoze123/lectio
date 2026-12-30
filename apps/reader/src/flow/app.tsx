@@ -5,7 +5,7 @@ import { Row } from "../ui/design/row";
 import mark from "../ui/mark.svg";
 import { low, Ground, ink, t } from "../ui/design/theme";
 import { Room } from "../content/stage";
-import type { Flow } from "./course";
+import type { Flow, Route } from "./course";
 import { Dock, Rail, tabs, tide } from "./dock";
 import { DrillPage, SetIntro } from "./drill";
 import { LearnMap, onto } from "./map";
@@ -20,13 +20,15 @@ import { ChapterPage, PracticeTab, SearchPage } from "./tabs";
 import { Welcome } from "./welcome";
 import { tr } from "../ui/words";
 
-function Side(props: { flow: Flow }) {
+// It stays while a lesson or a question has the window to itself: to make it anew each time
+// takes longer than a frame.
+function Side(props: { flow: Flow; away: boolean }) {
   const { flow } = props;
   return (
     <Ground.Provider value="sidebar">
       <View
         testID="flow-rail"
-        style={{ width: t.reader.side, backgroundColor: ink("sidebar"), paddingTop: safeArea().top, paddingHorizontal: t.space[12], gap: t.gap.intro }}
+        style={{ display: props.away ? "none" : "flex", flexDirection: "column", width: t.reader.side, backgroundColor: ink("sidebar"), paddingTop: safeArea().top, paddingHorizontal: t.space[12], gap: t.gap.intro }}
       >
         <View
           class="flex-row items-center"
@@ -76,6 +78,8 @@ function Side(props: { flow: Flow }) {
   );
 }
 
+const keyOf = (at: Route) => (at.page === "point" ? "point-" + at.id : at.page === "drill" ? "drill-" + at.round : at.page);
+
 export function Learning(props: { flow: Flow }) {
   const { flow } = props;
   const { Over } = flow.host;
@@ -91,10 +95,6 @@ export function Learning(props: { flow: Flow }) {
   // but in a window too low for both rows.
   const small = linkedSignal(() => !!page() && low());
   const scrolling = tide(small, (away) => small.set(away));
-  const key = () => {
-    const at = flow.route();
-    return at.page === "point" ? "point-" + at.id : at.page === "drill" ? "drill-" + at.round : at.page;
-  };
   return (
     <View
       testID="flow"
@@ -105,8 +105,8 @@ export function Learning(props: { flow: Flow }) {
         paddingRight: safeArea().right,
       }}
     >
-      <If when={nav() === "side" && (top() || page() === "settings")}>
-        <Side flow={flow} />
+      <If when={nav() === "side"}>
+        <Side flow={flow} away={!top() && page() !== "settings"} />
       </If>
       <If when={nav() === "rail" && (top() || page() === "settings")}>
         <Rail flow={flow} />
@@ -118,7 +118,7 @@ export function Learning(props: { flow: Flow }) {
       <View class="flex-1" style={{ paddingTop: page() === "point" ? 0 : safeArea().top }}>
         <Room.Provider value={room}>
           <Papers flow={flow}>
-          <Each of={visit()} key={key}>
+          <Each of={visit()} key={keyOf}>
             {(at) => {
               const here = at();
               switch (here.page) {

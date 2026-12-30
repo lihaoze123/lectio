@@ -10,7 +10,7 @@ import type { Flow, Trail } from "./course";
 import { sectionsOf, written, type Point } from "./outline";
 import { Paper, unread } from "./paper";
 import { RailFrame, Spot, Tools, tide } from "./dock";
-import { Arrive, Bar, Caption, Column, Keys, Main, Panel, Side, dockHeight, inset, nav, lift, panelPad, railWidth, tail, top } from "./parts";
+import { Arrive, Bar, Caption, Column, Keys, Later, Main, Panel, Side, dockHeight, inset, nav, lift, panelPad, railWidth, tail, top } from "./parts";
 import { Sight, type Page } from "../compose/fit";
 import { Looks } from "./settings";
 import { many, tr } from "../ui/words";
@@ -122,7 +122,7 @@ export function PointPage(props: { flow: Flow; point: Point; trail?: Trail; foun
             <View style={{ paddingHorizontal: t.space[12] }}>
               <Caption>{section.number + " " + section.title}</Caption>
             </View>
-            <Neighbours flow={flow} point={point} trail={trail} />
+            <Later><Neighbours flow={flow} point={point} trail={trail} /></Later>
           </View>
         </View>
       </If>

@@ -6,6 +6,7 @@ import { runLessonsIn } from "./src/compose/sandbox";
 import { Learning } from "./src/flow/app";
 import { createFlow } from "./src/flow/course";
 import { host } from "./src/flow/files";
+import { Warm } from "./src/flow/parts";
 import { keepUp, kept } from "./src/flow/keep";
 import { installDesign } from "./src/ui/design/theme";
 
@@ -14,5 +15,5 @@ runLessonsIn(native);
 const flow = createFlow({ ...kept(), host });
 mount(() => {
   keepUp(flow);
-  return <Window id="main">{() => <Learning flow={flow} />}</Window>;
+  return <Window id="main">{() => <><Learning flow={flow} /><Warm /></>}</Window>;
 });

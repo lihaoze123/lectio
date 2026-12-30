@@ -11,7 +11,7 @@ import { compact, hit, ink, reduced, t, tint, tool, type } from "../ui/design/th
 import type { Flow } from "./course";
 import type { Book } from "./outline";
 import { covered } from "./dock";
-import { Caption, Column, Panel, Title, nav, panelPad, tail, top, wide } from "./parts";
+import { Caption, Column, Later, Panel, Title, nav, panelPad, tail, top, wide } from "./parts";
 import { Settings } from "./settings";
 import { importer, type Importer } from "./bring";
 import { joined, tr } from "../ui/words";
@@ -277,6 +277,7 @@ export function ShelfTab(props: { flow: Flow }) {
               <Rows>
                 <Each of={flow.shelf()} key={(b) => b.id}>
                   {(b) => (
+                    <Later>
                     <BookLine
                       flow={flow}
                       book={b()}
@@ -288,6 +289,7 @@ export function ShelfTab(props: { flow: Flow }) {
                         listed.set(true);
                       }}
                     />
+                    </Later>
                   )}
                 </Each>
               </Rows>

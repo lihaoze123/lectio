@@ -4,7 +4,7 @@ import { Empty } from "../ui/design/waiting";
 import { Action } from "../ui/design/button";
 import { SearchBox } from "../ui/design/search";
 import { compact, ink, t, tint, tool, type } from "../ui/design/theme";
-import { Bar, Bleed, Caption, Column, Flush, Keys, Title, inTurn, inner, tail, top, wide } from "./parts";
+import { Bar, Bleed, Caption, Column, Flush, Keys, Title, Later, inner, tail, top, wide } from "./parts";
 import { covered } from "./dock";
 import { Tap, outline } from "../ui/design/tap";
 import type { Flow, Route, Scored } from "./course";
@@ -102,8 +102,6 @@ export function PracticeTab(props: { flow: Flow }) {
   };
   const unsure = () => flow.book().chapters.flatMap((_, c) => flow.unsure(c));
   const here: Route = { page: "practice" };
-  // The sets lie below, and come right after.
-  const there = inTurn(1, () => false);
   const next = () => onward(flow, unsure(), here, here, true);
   const score = (set: Exam) => {
     const last = flow.own().results[set.id];
@@ -138,6 +136,7 @@ export function PracticeTab(props: { flow: Flow }) {
             <Heading>{tr("flow.practice.chapters")}</Heading>
             <Rows>
               {flow.book().chapters.map((chapter, i) => (
+                <Later room={t.hit.touch}>
                 <Row
                   id={"chapter-" + i}
                   title={tr("flow.chapter", { n: i + 1, title: chapter.title })}
@@ -147,14 +146,16 @@ export function PracticeTab(props: { flow: Flow }) {
                   trailing
                   onPress={() => flow.route.set({ page: "chapter", index: i })}
                 />
+                </Later>
               ))}
             </Rows>
           </View>
-          <If when={flow.book().sets.length > 0 && there(0)}>
+          <If when={flow.book().sets.length > 0}>
             <View style={{ gap: t.gap.inline }}>
               <Heading>{tr("flow.practice.sets")}</Heading>
               <View class="flex-row flex-wrap" style={{ gap: t.space[12] }}>
                 {flow.book().sets.map((set) => (
+                  <Later>
                   <Sheet
                     set={set}
                     note={score(set)}
@@ -166,6 +167,7 @@ export function PracticeTab(props: { flow: Flow }) {
                       else flow.route.set({ page: "set", id: set.id });
                     }}
                   />
+                  </Later>
                 ))}
               </View>
             </View>
@@ -181,7 +183,6 @@ export function ChapterPage(props: { flow: Flow; index: number }) {
   const { flow, index } = props;
   const chapter = flow.book().chapters[index];
   const sections = chapter.sections.filter((s) => flow.asks(s.steps).length);
-  const there = inTurn(sections.length, (i) => i < shown);
   const back = () => flow.go("practice");
   const list: Route = { page: "chapter", index };
   const points = flow.unsure(index);
@@ -232,8 +233,8 @@ export function ChapterPage(props: { flow: Flow; index: number }) {
                 </View>
               </If>
             </View>
-            {sections.map((section, i) => (
-              <If when={there(i)}>
+            {sections.map((section) => (
+              <Later>
               <View style={{ gap: t.gap.paragraph }}>
                 <View class="flex-row items-center justify-between" style={{ gap: t.gap.inline }}>
                   <View class="flex-1">
@@ -255,7 +256,7 @@ export function ChapterPage(props: { flow: Flow; index: number }) {
                   ))}
                 </Tiles>
               </View>
-              </If>
+              </Later>
             ))}
           </View>
         </Column>

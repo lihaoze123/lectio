@@ -515,6 +515,8 @@ for (const width of [1120, 320])
 
 test("正文里的图、教具和小节各留各的空", async () => {
   const app = await start("whole");
+  // A long lesson comes from the top down.
+  await app.waitFor("多给一个页框，反而更糟");
   const box = (id: string) => app.layout(id)!;
   const under = (a: string, b: string) => box(b).y - box(a).y - box(a).height;
   // The space around a tool is the same wherever two of them are looked at.

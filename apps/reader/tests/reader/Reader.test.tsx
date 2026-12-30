@@ -51,6 +51,7 @@ for (const [name, size] of [["手机", phone], ["电脑", desk]] as const) {
     expect(app.texts("learn").join("")).toContain("每次猜中间");
     await app.press("step-halving/drill");
     await app.press("bubble-start");
+    await app.waitFor("12");
     await app.press("12");
     await app.press("proceed");
     await app.waitFor("还剩 1 到 24，猜 12，最多只剩 12 个。");

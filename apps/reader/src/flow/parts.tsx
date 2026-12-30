@@ -5,6 +5,7 @@ import { Segmented } from "../ui/design/segmented";
 import { pad } from "../ui/design/row";
 import { Panel as Sheet } from "../ui/design/floating";
 import { glide, respond, reveal } from "../ui/design/motion";
+import { Paragraph } from "../ui/design/type";
 import { Stage } from "../content/stage";
 import { wide, compact, handheld, hit, ink, reduced, roomy, t, tint, tool, type } from "../ui/design/theme";
 import { joined, tr } from "../ui/words";
@@ -62,21 +63,61 @@ export function Column(props: { children: JSX.Element; top?: number; bottom?: nu
   );
 }
 
-/** Which parts of a long page are there. Those that are seen at once come with the page, the
- *  others one with each frame, so that a long chapter opens as fast as a short one. */
-export function inTurn(count: number, seen: (i: number) => boolean) {
-  const all = Array.from({ length: count }, (_, i) => signal(untracked(() => seen(i))));
-  let frame = 0;
-  const next = () => {
-    const one = all.find((there) => !untracked(there));
-    if (!one) return;
-    one.set(true);
-    frame = requestAnimationFrame(next);
-  };
-  // Two frames on: the page itself is to be painted first.
-  frame = requestAnimationFrame(() => (frame = requestAnimationFrame(next)));
-  cleanup(() => cancelAnimationFrame(frame));
-  return (i: number) => all[i]();
+// A page comes in pieces, from the top down, so that no press ever takes longer than a frame.
+// What a frame has time for: about as long again goes into laying out and drawing it.
+const budget = 1.5;
+const waiting: { go: () => void; last: boolean }[] = [];
+let frame = 0;
+function work() {
+  frame = 0;
+  const since = performance.now();
+  do waiting.shift()?.go();
+  while (waiting.length && performance.now() - since < budget);
+  if (waiting.length) frame = requestAnimationFrame(work);
+}
+/** Says when it is this one's turn. Whoever asks first is first, but for what is out of sight. */
+export function turn(now = false, last = false) {
+  const there = signal(now);
+  if (now) return there;
+  const own = { go: () => there.set(true), last };
+  const behind = last ? -1 : waiting.findIndex((x) => x.last);
+  waiting.splice(behind < 0 ? waiting.length : behind, 0, own);
+  // One frame on: the page itself is to be painted first.
+  frame ||= requestAnimationFrame(() => (frame = requestAnimationFrame(work)));
+  cleanup(() => {
+    const i = waiting.indexOf(own);
+    if (i >= 0) waiting.splice(i, 1);
+  });
+  return there;
+}
+/** A piece of a page that comes in its turn. `room` is kept for it until then. */
+export function Later(props: { room?: number; now?: boolean; last?: boolean; children: JSX.Element }) {
+  const there = untracked(() => turn(props.now, props.last));
+  return <If when={there()} else={<If when={!!props.room}><View style={{ height: props.room }} /></If>}>{props.children}</If>;
+}
+
+// The first word in a size or weight waits for its font to be read, longer than a frame. So each
+// is read while nothing goes on, before a page asks for it.
+export function Warm() {
+  const own = () => [type().title, type().heading, type().body, tool.prompt, tool.content, tool.digit, t.type.nav, t.type.navSelected, t.type.control, t.type.caption, t.type.code];
+  const styles = untracked(() => [...own(), { ...type().body, fontWeight: t.weight.strong }, { ...tool.content, fontWeight: t.pilot.weight.heading }]);
+  const at = signal(-1);
+  let wait = setTimeout(function next() {
+    at.set(untracked(at) + 1);
+    if (untracked(at) <= styles.length) wait = setTimeout(next, 50);
+  }, 300);
+  cleanup(() => clearTimeout(wait));
+  return (
+    <View accessible={false} class="absolute left-0 top-0" style={{ opacity: 0, pointerEvents: "none" }}>
+      <Each of={styles.slice(Math.max(0, at()), at() + 1)} key={(x) => JSON.stringify(x)}>
+        {(x) => <Text accessible={false} style={{ ...untracked(x) }}>{tr("flow.tab.practice") + "Aa1"}</Text>}
+      </Each>
+      {/* What a lesson is written in sets its text by another way. */}
+      <If when={at() === styles.length}>
+        <Paragraph prose markdown={"**" + tr("flow.tab.practice") + "**" + tr("flow.tab.shelf") + "[^1]"} />
+      </If>
+    </View>
+  );
 }
 
 // On a tablet the buttons lie under what they are about instead of far below it. The room

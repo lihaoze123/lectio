@@ -5,11 +5,11 @@ import { Disclosure } from "../ui/design/disclosure";
 import { grow, onward, pop, press } from "../ui/design/motion";
 import { Bubble } from "../ui/design/floating";
 import { SymbolIcon } from "../ui/design/symbols";
-import { compact, ink, mix, reduced, solid, t, tint, tool, type } from "../ui/design/theme";
+import { compact, hit, ink, mix, reduced, solid, t, tint, tool, type } from "../ui/design/theme";
 import { IconTap, Tap, side, type Touch } from "../ui/design/tap";
 import { sentence } from "../ui/design/type";
 import { covered } from "./dock";
-import { Caption, Column, Panel, beside, inTurn, inset, lift, nav, panelPad, railWidth, wide } from "./parts";
+import { Caption, Column, Panel, beside, Later, inset, lift, nav, panelPad, railWidth, wide } from "./parts";
 import { importer } from "./bring";
 import { PickBook } from "./shelf";
 import type { Flow } from "./course";
@@ -233,6 +233,7 @@ function Contents(props: { flow: Flow; close: () => void }) {
         const count = computed(() => flow.count(flow.book(), c));
         return (
           <View>
+            <Later room={t.hit.touch}>
             <Row
               id={"chapter-" + c}
               title={tr("flow.chapter", { n: c + 1, title: chapter.title })}
@@ -240,9 +241,11 @@ function Contents(props: { flow: Flow; close: () => void }) {
               expanded={opened() === c}
               onPress={() => opened.set(opened() === c ? undefined : c)}
             />
+            </Later>
             <Disclosure open={opened() === c}>
               <View style={{ paddingLeft: t.space[16], paddingTop: t.space[4], paddingBottom: t.space[8], gap: t.space[4] }}>
                 {chapter.sections.map((section) => (
+                  <Later room={hit(t.component.nav.height)}>
                   <Row
                     id={"section-" + section.id}
                     dense
@@ -254,6 +257,7 @@ function Contents(props: { flow: Flow; close: () => void }) {
                       flow.show(undefined, section.id);
                     }}
                   />
+                  </Later>
                 ))}
               </View>
             </Disclosure>
@@ -567,16 +571,10 @@ function Path(props: {
   // How high a section is, before its steps are there.
   const tall = (i: number) => heading(i) + chapter.sections[i].steps.length * row();
   const before = chapter.sections.map((_, i) => chapter.sections.slice(0, i).reduce((n, s) => n + s.steps.length, 0));
-  // Opened somewhere in the middle, that is what is seen first.
+  // Opened somewhere in the middle, what lies above is not seen first.
   const from = untracked(() => {
     const id = flow.target() ?? flow.offered() ?? flow.next()?.id;
-    return Math.max(0, chapter.sections.findIndex((s) => s.id === id || s.steps.some((x) => x.id === id)));
-  });
-  const there = inTurn(chapter.sections.length, (i) => {
-    const [a, b] = [Math.min(i, from), Math.max(i, from)];
-    let between = 0;
-    for (let k = a; k < b; k++) between += tall(k);
-    return i < from ? between < windowSize().height / 2 : between < windowSize().height;
+    return chapter.sections.findIndex((s) => s.id === id || s.steps.some((x) => x.id === id));
   });
   return (
     <Scroll
@@ -618,8 +616,8 @@ function Path(props: {
                 </View>
               </If>
             </View>
-            <If when={there(s)}>
             {section.steps.map((step, i) => (
+              <Later room={row()} now={flow.fresh() !== undefined && Math.abs(s - from) < 2} last={s < from}>
               <Node
                 flow={flow}
                 step={step}
@@ -633,8 +631,8 @@ function Path(props: {
                     scroll?.scrollTo({ y: at.y - height() / 2, animated: animated() });
                 }}
               />
+              </Later>
             ))}
-            </If>
           </View>
         ))}
         <View

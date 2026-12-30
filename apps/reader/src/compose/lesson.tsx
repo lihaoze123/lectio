@@ -287,11 +287,11 @@ export function LessonPage(props: { id: string; reading: Reading; part?: string;
   const nodes = () => (props.part === undefined ? roots() : passage(roots(), props.part));
   // A long lesson comes from the top down, a little with each frame, so that its beginning is
   // there at once. Where some place further down is wanted, all of it comes together.
-  const come = signal(props.seek || props.reading.back !== undefined ? Infinity : 6);
+  const come = signal(props.seek || props.reading.back !== undefined ? Infinity : 1);
   const whole = () => nodes().length <= come();
   effect(() => {
     if (whole()) return;
-    const frame = requestAnimationFrame(() => come.set(untracked(come) + 2));
+    const frame = requestAnimationFrame(() => come.set(untracked(come) + 1));
     return () => cancelAnimationFrame(frame);
   });
   // Looked for once. What the reader does on the page later does not move the mark.

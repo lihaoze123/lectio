@@ -11,7 +11,7 @@ import { sentence } from "../ui/design/type";
 import { inWords, empty, filled, passed, slip } from "../compose/judge";
 import { QuestionPart, read } from "../compose/lesson";
 import { Paper } from "./paper";
-import { Arrive, Bar, Caption, Column, Flush, Foot, Keys, Main, Panel, Progress, Side, Title, near, top } from "./parts";
+import { Arrive, Bar, Caption, Column, Flush, Foot, Keys, Later, Main, Panel, Progress, Side, Title, near, top } from "./parts";
 import { nameOf, type Answer, type Flow, type Route, type Scored } from "./course";
 import { isTold, sectionsOf, type Exam, type Point, type Quiz } from "./outline";
 import { joined, many, tr } from "../ui/words";
@@ -147,7 +147,9 @@ function Asking(props: { flow: Flow }) {
                         <Caption>{tr("flow.ask.aloud")}</Caption>
                       </If>
                     </View>
-                    <Body flow={flow} id="ask" quiz={quiz} held={held} />
+                    <Later>
+                      <Body flow={flow} id="ask" quiz={quiz} held={held} />
+                    </Later>
                     <If when={!exam && !mine().checked && !!task.hint}>
                       <View style={{ gap: t.gap.label }}>
                         <Disclosure open={mine().hint}>
@@ -162,6 +164,7 @@ function Asking(props: { flow: Flow }) {
                         </If>
                       </View>
                     </If>
+                    <Later now={untracked(mine).checked}>
                     <Disclosure open={mine().checked}>
                       <View ref={(node) => { said = node; }} style={{ gap: t.gap.label, opacity: why }} accessibilityLiveRegion="polite">
                         <If when={isTold(quiz)}>
@@ -190,6 +193,7 @@ function Asking(props: { flow: Flow }) {
                         </If>
                       </View>
                     </Disclosure>
+                    </Later>
                   </View>
                 </Column>
               </Scroll>
