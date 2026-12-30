@@ -1,5 +1,5 @@
 // What the specimen has in place of files, a server and a second device.
-import { Scroll, View, batch, signal } from "nsh";
+import { Scroll, View, batch, platform, signal } from "nsh";
 import { Row, Rows } from "../../src/ui/design/row";
 import { t } from "../../src/ui/design/theme";
 import { tr } from "../../src/ui/words";
@@ -113,10 +113,15 @@ function Tools(props: Doors & { flow: Flow }) {
 
 export const stand = (elsewhere: () => Backup, doors: Doors = {}): Host => ({
   courses,
-  async write() {
-    if (files() === "bad") throw Error("no room");
-    if (files() === "slow") await later();
-  },
+  exports: () => ({
+    forms: ["android", "ios"].includes(platform.os) ? ["lectio"] : ["lectio", "html", "pdf"],
+    ask: async () => async () => {
+      if (files() === "bad") throw Error("no room");
+      if (files() === "slow") await later();
+      return "done";
+    },
+    stop() {},
+  }),
   backups: backups(elsewhere),
   Updates,
   News,

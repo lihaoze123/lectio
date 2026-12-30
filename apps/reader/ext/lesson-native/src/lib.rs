@@ -2,6 +2,7 @@
 mod books;
 #[cfg(all(target_os = "linux", not(test)))]
 mod draw;
+mod export;
 mod keep;
 mod place;
 
@@ -18,6 +19,7 @@ fn native(registry: &mut Registry) {
     registry.module::<books::Books>();
     registry.module::<keep::Keep>();
     registry.module::<place::Place>();
+    registry.module::<export::Export>();
 }
 
 const MAX_OPEN: usize = 32;

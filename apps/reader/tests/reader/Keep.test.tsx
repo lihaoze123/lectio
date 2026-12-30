@@ -39,6 +39,7 @@ function device() {
           },
           "Keep.remove": (id: string) => void delete courses[id],
           "Place.ask": async (name: string) => (full ? null : "content://" + name),
+          "Export.write": async (id: string, to: string, place: string) => (id === "test.course" ? ((out[place] = to), "done") : "unmade"),
           "Place.write": async (place: string, text: string) => void (out[place] = text),
         },
       },
@@ -235,4 +236,24 @@ test("备份存成文件，在另一台设备上恢复；课后来才导入，�
   await app.press("backup");
   expect(app.accessibility("backup")!.name).not.toContain("已备份");
   expect(app.shows("ask-no")).toBe(false);
+});
+
+test("手机只能导出 .lectio，结果写在那门课自己的那一行", async () => {
+  const on = device();
+  const app = await on.start();
+  await first(app);
+  on.pick(app, course(["paging"], { title: "一/二" }));
+  await app.press("import-first");
+  await app.waitFor("learn");
+  await app.press("tab-shelf");
+  await app.press("more-test.course");
+  expect(app.shows("export-pdf") || app.shows("export-html")).toBe(false);
+  await app.press("export-lectio");
+  await app.waitUntil(() => app.accessibility("open-test.course")!.name.includes("已导出 .lectio"));
+  // No name of a file has a slash.
+  expect(on.out).toEqual({ "content://一 二.lectio": "lectio" });
+  await app.press("more-" + own);
+  await app.press("export-lectio");
+  await app.waitFor("这门课里有内容导不出来，请告诉课程作者。");
+  expect(app.shows("ask-yes")).toBe(false);
 });

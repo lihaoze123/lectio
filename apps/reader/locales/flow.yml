@@ -184,12 +184,12 @@ flow:
     more: { zh: "《%{title}》的更多操作", en: "More for “%{title}”" }
     empty: { zh: "还没有课程", en: "No courses yet" }
     how: { zh: "导入 .lectio 课程文件就可以开始学。", en: "Import a .lectio course file to start learning." }
-    exported: { zh: "导出《%{title}》", en: "Export “%{title}”" }
-    exportedLectio: { zh: "正式的应用会让你选存到哪里，然后写出一个 .lectio 文件。样张不写文件。", en: "The real app asks where to save, then writes a .lectio file. The sample writes nothing." }
-    exportedPage: { zh: "正式的应用会让你选存到哪里，然后写出一个网页文件。样张不写文件。", en: "The real app asks where to save, then writes a web page. The sample writes nothing." }
-    exportedPdf: { zh: "正式的应用会让你选存到哪里，然后写出 PDF。样张不写文件。", en: "The real app asks where to save, then writes a PDF. The sample writes nothing." }
+    exportedLectio: { zh: "已导出 .lectio", en: "Exported as .lectio" }
+    exportedPage: { zh: "已导出网页", en: "Exported as a web page" }
+    exportedPdf: { zh: "已导出 PDF", en: "Exported as PDF" }
     exportFailed: { zh: "没能导出《%{title}》", en: "Couldn’t export “%{title}”" }
     exportFailedWhy: { zh: "那里可能空间不够，或不允许写入。换个位置再试。", en: "There may not be enough space there, or it may be read-only. Choose another place." }
+    unmadeWhy: { zh: "这门课里有内容导不出来，请告诉课程作者。", en: "Something in this course can’t be exported. Please tell its author." }
     elsewhere: { zh: "换个位置", en: "Choose another place" }
     exporting: { zh: "正在导出《%{title}》", en: "Exporting “%{title}”" }
     exportingWhy: { zh: "课程越大，等得越久。", en: "Larger courses take longer." }

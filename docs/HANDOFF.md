@@ -100,6 +100,7 @@
 | --- | --- |
 | `outline.ts`、`book.ts`、`find.ts` | 课程的样子，从 `.lectio` 变成它，查找。`memory.ts` 用 FSRS 安排复习。讲义和 `*.practice.mdx` 在 `examples/lessons/` |
 | `keep.ts` | 开机读回、变了就存。文件的读写在 `ext/lesson-native/src/keep.rs` |
+| `ext/lesson-native/src/export.rs` | 导出。网页和 PDF 由 `lectio-press` 单独运行做出来，先跑 `scripts/build-print.sh`，没跑过就不显示这两项。打包时 `target/print` 要放在程序旁边，叫 `print`，字体放进 `print/fonts`：Geist、Geist Mono 和思源黑体 SC，后者只留常规、粗体和两万多个常用汉字约 15 MB，还没做 |
 | `backup.tsx`、`place.ts` | 备份与恢复，和存到读者选的位置 |
 | `host.ts`、`files.ts` | 应用和样张不一样的部分：课程从哪来、能不能备份和更新。没给的就不显示。样张的一份在 `playground/flow/stand.tsx`，课程在 `samples.ts` |
 | `app.tsx` | 整个窗口 |

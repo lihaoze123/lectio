@@ -808,9 +808,7 @@ for (const [name, size] of [
     // The menu speaks of the book it was opened on.
     await app.press("more-binary");
     await app.press("export-pdf");
-    await app.waitFor("导出《二进制入门》");
-    await app.press("ask-no");
-    await app.waitUntil(() => !app.shows("ask-no"));
+    await app.waitUntil(() => !!app.accessibility("open-binary")?.name.includes("已导出 PDF"));
     await app.press("open-binary");
     await app.waitFor("step-weights");
     await app.press("tab-shelf");
@@ -1056,6 +1054,10 @@ test("导入和导出要等时说在等，能取消，出错时说原因和下�
   await app.scroll("shelf", -400);
   await app.press("more-os");
   await app.press("export-pdf");
+  await app.waitFor("没能导出《操作系统》");
+  // Tried again, and it fails again.
+  await app.press("ask-yes");
+  await app.wait(600);
   await app.waitFor("没能导出《操作系统》");
   await app.press("ask-no");
   await app.waitUntil(() => !app.shows("ask-no"));

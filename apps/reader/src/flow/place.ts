@@ -10,7 +10,7 @@ const plain = (name: string) => name.replace(/[/\\:*?"<>|\u0000-\u001f]/g, " ").
 export async function placeFor(name: string, ending: string): Promise<string | undefined> {
   const file = `${plain(name)}.${ending}`;
   if (platform.os === "android") return (await Place.ask(file)) ?? undefined;
-  const path = await FileDialog.saveFile({ fileName: file, filters: [{ name: "Lectio", extensions: [ending] }] });
+  const path = await FileDialog.saveFile({ fileName: file, filters: [{ name: ending === "lectio-backup" ? "Lectio" : ending, extensions: [ending] }] });
   if (!path) return undefined;
   // Not every one of them puts it on by itself.
   return path.endsWith("." + ending) ? path : `${path}.${ending}`;

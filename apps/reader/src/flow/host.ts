@@ -16,11 +16,18 @@ export type Backups = {
   pick: () => Promise<(() => Promise<Backup | "broken" | "alien" | "ahead">) | undefined>;
   List?: () => JSX.Element;
 };
+export type Form = "lectio" | "html" | "pdf";
+/** A course as a file. `ask` ends with nothing when the reader chose no place. */
+export type Exports = {
+  forms: readonly Form[];
+  /** "unmade": the course is the trouble. It fails when the place is. */
+  ask: (book: Book, to: Form) => Promise<(() => Promise<"done" | "stopped" | "unmade">) | undefined>;
+  stop: () => void;
+};
 type Part = (props: { flow: Flow }) => JSX.Element;
 export type Host = {
   courses: (flow: Flow) => Courses;
-  /** Writes a course to a file. It fails when it could not. */
-  write?: (book: Book, to: "lectio" | "page" | "pdf") => Promise<void>;
+  exports?: () => Exports;
   backups?: (flow: Flow) => Backups;
   Updates?: Part;
   /** The first line of the settings, when there is something to say. */

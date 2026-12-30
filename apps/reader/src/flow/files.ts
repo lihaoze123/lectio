@@ -1,9 +1,9 @@
 // Files, in the windows of the system. A copy of each course that is picked stays with the app.
-import { Picker } from "nsh";
-import { Books, Place } from "lesson-native";
+import { Picker, platform } from "nsh";
+import { Books, Export, Place } from "lesson-native";
 import { dated, readBack, written } from "./backup";
 import { bookFrom } from "./book";
-import type { Got, Host, Trouble } from "./host";
+import type { Exports, Got, Host, Trouble } from "./host";
 import { putAway } from "./keep";
 import { placeFor } from "./place";
 import { tr } from "../ui/words";
@@ -33,6 +33,15 @@ export const host: Host = {
         }
       };
     },
+  }),
+  // A phone is for reading. It hands the course on as it is.
+  exports: () => ({
+    forms: platform.os !== "android" && Export.able() ? ["lectio", "html", "pdf"] : ["lectio"],
+    async ask(book, to) {
+      const place = await placeFor(book.title, to);
+      return place === undefined ? undefined : () => Export.write(book.id, to, place) as ReturnType<NonNullable<Awaited<ReturnType<Exports["ask"]>>>>;
+    },
+    stop: Export.stop,
   }),
   backups: () => ({
     async save(from) {

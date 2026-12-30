@@ -1,6 +1,6 @@
 //! What the app keeps on this device: the courses brought in, one record for each, and the
 //! settings. All of it lies in a folder of its own, away from the old reader's.
-use crate::books::open;
+use crate::books::{STARTER, open};
 use nsh_core::prelude::{blocking, module};
 use serde::Serialize;
 use serde_json::value::RawValue;
@@ -132,6 +132,20 @@ fn load(root: &Path) -> Kept {
 fn at(id: Option<String>) -> Result<PathBuf, String> {
     let root = root().ok_or("没有数据目录")?;
     Ok(id.map_or_else(|| root.join("settings.json"), |id| record(&root, &id)))
+}
+
+/// The course as it came. The one that comes with the app is not among the files.
+pub(crate) fn file(id: &str) -> Result<Vec<u8>, String> {
+    let path = course(&root().ok_or("没有数据目录")?, id);
+    match fs::read(path) {
+        Err(e) if e.kind() == io::ErrorKind::NotFound => {
+            let own = lectio_book::Book::read(STARTER.to_vec())?;
+            (own.manifest.id == id)
+                .then(|| STARTER.to_vec())
+                .ok_or_else(|| e.to_string())
+        }
+        read => read.map_err(|e| e.to_string()),
+    }
 }
 
 /// What stays when the app is closed.

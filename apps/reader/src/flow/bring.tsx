@@ -85,6 +85,6 @@ export function importer(flow: Flow, then?: (book: Book) => void) {
       <Ask open={open()} question={question()} close={() => open.set(false)} />
     </>
   );
-  return { fresh, bring, busy: wait.told, newsOf: (book: Book) => (news()?.book.id === book.id ? news()?.says : undefined), hush: () => news.set(undefined), Notice };
+  return { fresh, bring, busy: wait.told, tell: (book: Book, says: string) => news.set({ book, says }), newsOf: (book: Book) => (news()?.book.id === book.id ? news()?.says : undefined), hush: () => news.set(undefined), Notice };
 }
 export type Importer = ReturnType<typeof importer>;

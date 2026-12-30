@@ -9,6 +9,7 @@ import { press, reveal, waiting } from "../ui/design/motion";
 import { SymbolIcon } from "../ui/design/symbols";
 import { compact, hit, ink, reduced, t, tint, tool, type } from "../ui/design/theme";
 import type { Flow } from "./course";
+import type { Form } from "./host";
 import type { Book } from "./outline";
 import { covered } from "./dock";
 import { Caption, Column, Later, Panel, Title, nav, panelPad, tail, top, wide } from "./parts";
@@ -183,12 +184,13 @@ export function NoBooks(props: { flow: Flow; title: string }) {
 
 export function ShelfTab(props: { flow: Flow }) {
   const { flow } = props;
-  const { News, write: put } = flow.host;
+  const { News } = flow.host;
+  const out = flow.host.exports?.();
   const chosen = signal<Book | undefined>(undefined);
   const listed = signal(false);
   const asking = signal(false);
   const question = signal<Question | undefined>(undefined);
-  const { fresh, bring, busy, newsOf, Notice } = importer(flow);
+  const { fresh, bring, busy, newsOf, tell, hush, Notice } = importer(flow);
   const ask = (q: Question) => {
     listed.set(false);
     question.set(q);
@@ -197,29 +199,47 @@ export function ShelfTab(props: { flow: Flow }) {
   const wait = waiting();
   // Goes up when the reader gives up on one, whose end is then nobody's business.
   let turn = 0;
-  cleanup(() => turn++);
-  const done = { lectio: "flow.shelf.exportedLectio", page: "flow.shelf.exportedPage", pdf: "flow.shelf.exportedPdf" } as const;
-  const write = (book: Book, to: keyof typeof done) => async () => {
-    const mine = ++turn;
+  const giveUp = () => {
+    turn++;
+    if (wait.on()) out?.stop();
+    wait.stop();
+  };
+  cleanup(giveUp);
+  const names = { lectio: "flow.shelf.toLectio", html: "flow.shelf.toPage", pdf: "flow.shelf.toPdf" } as const;
+  const done = { lectio: "flow.shelf.exportedLectio", html: "flow.shelf.exportedPage", pdf: "flow.shelf.exportedPdf" } as const;
+  let choosing = false;
+  const write = (book: Book, to: Form) => async () => {
     listed.set(false);
-    wait.start(() => ask({ title: tr("flow.shelf.exporting", { title: book.title }), body: tr("flow.shelf.exportingWhy"), wait: true }));
-    const written = await put!(book, to).then(() => true, () => false);
-    if (mine !== turn) return;
-    wait.done(() =>
-      ask(
-        written
-          ? { title: tr("flow.shelf.exported", { title: book.title }), body: tr(done[to]) }
-          : { title: tr("flow.shelf.exportFailed", { title: book.title }), body: tr("flow.shelf.exportFailedWhy"), act: tr("flow.shelf.elsewhere"), run: () => {} },
-      ),
-    );
+    if (choosing || wait.on()) return;
+    const mine = ++turn;
+    hush();
+    const failed = (why: "place" | "course") =>
+      ask({
+        title: tr("flow.shelf.exportFailed", { title: book.title }),
+        ...(why === "place" ? { body: tr("flow.shelf.exportFailedWhy"), act: tr("flow.shelf.elsewhere"), run: write(book, to) } : { body: tr("flow.shelf.unmadeWhy") }),
+      });
+    choosing = true;
+    try {
+      const run = await out!.ask(book, to).finally(() => (choosing = false));
+      if (!run || mine !== turn) return;
+      wait.start(() => ask({ title: tr("flow.shelf.exporting", { title: book.title }), body: tr("flow.shelf.exportingWhy"), wait: true }));
+      const end = await run();
+      if (mine !== turn) return;
+      wait.done(() => {
+        if (end === "unmade") return failed("course");
+        asking.set(false);
+        tell(book, tr(done[to]));
+      });
+    } catch (error) {
+      console.warn("Not exported: " + (error as Error).message);
+      if (mine !== turn) return;
+      if (wait.on()) wait.done(() => failed("place"));
+      else failed("place");
+    }
   };
   const begun = (book: Book) => flow.place(book) !== undefined;
   const deeds = (book: Book): Item[][] => [
-    ...(put ? [[
-      { id: "export-lectio", title: tr("flow.shelf.toLectio"), run: write(book, "lectio") },
-      { id: "export-page", title: tr("flow.shelf.toPage"), run: write(book, "page") },
-      { id: "export-pdf", title: tr("flow.shelf.toPdf"), run: write(book, "pdf") },
-    ]] : []),
+    ...(out ? [out.forms.map((to) => ({ id: "export-" + to, title: tr(names[to]), run: write(book, to) }))] : []),
     [
       ...(begun(book) ? [{
         id: "clear",
@@ -323,7 +343,11 @@ export function ShelfTab(props: { flow: Flow }) {
           </View>
         </Scroll>
       </Panel>
-      <Ask open={asking()} question={question()} close={() => { turn++; wait.stop(); asking.set(false); }} />
+      <Ask open={asking()} question={question()} close={() => {
+          asking.set(false);
+          // Another place is being chosen: that is no giving up.
+          if (!choosing) giveUp();
+        }} />
       <Notice />
     </View>
   );
