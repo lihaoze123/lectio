@@ -1,7 +1,8 @@
 // A newer Lectio: found quietly, read about when the reader likes, fetched only when asked to.
 // The specimen has no server. What a check finds is chosen in the settings.
-import { Clipboard, Scroll, Text, View, appInfo, cleanup, openUrl, signal, type JSX } from "nsh";
+import { Clipboard, Text, View, appInfo, cleanup, openUrl, signal, type JSX } from "nsh";
 import { Action } from "../../src/ui/design/button";
+import { Note } from "../../src/ui/design/floating";
 import { waiting } from "../../src/ui/design/motion";
 import { Row, Rows } from "../../src/ui/design/row";
 import { compact, handheld, ink, t, tool } from "../../src/ui/design/theme";
@@ -82,7 +83,7 @@ export function News() {
   return (
     <If when={!!news()}>
       <Rows>
-        <Row id="update-news" title={news()!} hint={says()} onPress={look} />
+        <Row id="update-news" title={news()!} right={says()} onPress={look} />
       </Rows>
     </If>
   );
@@ -106,6 +107,7 @@ export function Updates() {
           // Asked for and answered here. It needs no line of its own.
           seen.set(next);
           stage.set("found");
+          found.set(undefined);
         }),
       900,
     );
@@ -116,8 +118,7 @@ export function Updates() {
         <Row
           id="update"
           title={stage() === "none" ? tr("flow.update.check") : tr("flow.update.found", { version: next })}
-          hint={says() ?? (checking.told() ? tr("flow.update.checking") : undefined)}
-          news={stage() === "none" ? found() : undefined}
+          right={says() ?? (checking.told() ? tr("flow.update.checking") : found())}
           onPress={check}
         />
       </Rows>
@@ -143,50 +144,59 @@ export function UpdatePanel(props: { flow: Flow }) {
   const elsewhere = () => world() === "elsewhere";
   const word = () =>
     at("broken", "later") ? says() : at("found") && stuck() ? tr("flow.about.unopened") + tr("design.comma") + releases.replace("https://", "") : undefined;
+  const part = (title: string, lines: string[]) => (
+    <View style={{ gap: t.space[8] }}>
+      <Caption>{title}</Caption>
+      {lines.map((line) => (
+        <Text style={{ ...tool.content, color: ink("body") }}>{line}</Text>
+      ))}
+    </View>
+  );
   return (
-    <Panel open={open()} title={"Lectio " + next} close={() => open.set(false)}>
-      <Scroll style={{ flexShrink: 1 }}>
-        <View testID="update-notes" style={{ paddingHorizontal: t.space[24], paddingTop: t.space[8], gap: t.space[12] }}>
-          {(["flow.update.noteA", "flow.update.noteB", "flow.update.noteC"] as const).map((note) => (
-            <Text style={{ ...tool.content, color: ink("body") }}>{tr(note)}</Text>
-          ))}
-        </View>
-      </Scroll>
-      <View style={{ padding: t.space[24], gap: t.space[16] }}>
-        <If when={at("loading")}>
-          <Progress filled={loaded()} total={size} label={tr("flow.update.loading")} count={`${loaded()} / ${size} MB`} />
-        </If>
-        {/* Only what the button does not say. */}
-        <If when={!!word()}>
-          <View testID="update-says" accessibilityLiveRegion="polite">
-            <Caption>{word()}</Caption>
-          </View>
-        </If>
-        <View class="flex-row justify-end" style={{ gap: t.gap.action }}>
-          <If when={at("found") && !elsewhere()}>
-            <Way><Action id="update-load" variant="primary" label={tr("flow.update.load", { n: size })} onPress={load} /></Way>
-          </If>
-          <If when={at("found") && elsewhere() && stuck()}>
-            <Way><Action id="update-copy" variant="secondary" label={tr("flow.about.copy")} onPress={() => void Clipboard.writeText(releases)} /></Way>
-          </If>
-          <If when={at("found") && elsewhere()}>
-            <Way><Action id="update-page" variant="primary" label={tr("flow.update.page")} onPress={() => void visit()} /></Way>
-          </If>
+    <Note
+      open={open()}
+      title={"Lectio " + next}
+      close={() => open.set(false)}
+      foot={
+        <>
           <If when={at("loading")}>
-            <Way><Action id="update-stop" variant="secondary" label={tr("design.cancel")} onPress={() => stop("found")} /></Way>
+            <Progress filled={loaded()} total={size} label={tr("flow.update.loading")} count={`${loaded()} / ${size} MB`} />
           </If>
-          <If when={at("broken")}>
-            <Way><Action id="update-on" variant="primary" label={tr("flow.update.on")} onPress={load} /></Way>
+          {/* Only what the button does not say. */}
+          <If when={!!word()}>
+            <View testID="update-says" accessibilityLiveRegion="polite">
+              <Caption>{word()}</Caption>
+            </View>
           </If>
-          <If when={at("ready") && !handheld()}>
-            <Way><Action id="update-later" variant="secondary" label={tr("flow.update.quit")} onPress={() => stage.set("later")} /></Way>
-          </If>
-          <If when={at("ready", "later")}>
-            <Way><Action id="update-now" variant="primary" label={tr(handheld() ? "flow.update.install" : "flow.update.restart")} onPress={() => install(props.flow)} /></Way>
-          </If>
-        </View>
-      </View>
-    </Panel>
+          <View class="flex-row justify-end" style={{ gap: t.gap.action }}>
+            <If when={at("found") && !elsewhere()}>
+              <Way><Action id="update-load" variant="primary" label={tr("flow.update.load", { n: size })} onPress={load} /></Way>
+            </If>
+            <If when={at("found") && elsewhere() && stuck()}>
+              <Way><Action id="update-copy" variant="secondary" label={tr("flow.about.copy")} onPress={() => void Clipboard.writeText(releases)} /></Way>
+            </If>
+            <If when={at("found") && elsewhere()}>
+              <Way><Action id="update-page" variant="primary" label={tr("flow.update.page")} onPress={() => void visit()} /></Way>
+            </If>
+            <If when={at("loading")}>
+              <Way><Action id="update-stop" variant="secondary" label={tr("design.cancel")} onPress={() => stop("found")} /></Way>
+            </If>
+            <If when={at("broken")}>
+              <Way><Action id="update-on" variant="primary" label={tr("flow.update.on")} onPress={load} /></Way>
+            </If>
+            <If when={at("ready") && !handheld()}>
+              <Way><Action id="update-later" variant="secondary" label={tr("flow.update.quit")} onPress={() => stage.set("later")} /></Way>
+            </If>
+            <If when={at("ready", "later")}>
+              <Way><Action id="update-now" variant="primary" label={tr(handheld() ? "flow.update.install" : "flow.update.restart")} onPress={() => install(props.flow)} /></Way>
+            </If>
+          </View>
+        </>
+      }
+    >
+      {part(tr("flow.update.log"), [tr("flow.update.logA"), tr("flow.update.logB"), tr("flow.update.logC")])}
+      {part(tr("flow.update.mind"), [tr("flow.update.mindA")])}
+    </Note>
   );
 }
 

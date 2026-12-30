@@ -1,6 +1,6 @@
 // What comes to lie over the page: a bubble at what was pressed, a menu, a panel from
 // an edge, a question in the middle. One surface, one way to come and go.
-import { Text, View, inputModality, linkedSignal, safeArea, windowSize, type JSX } from "nsh";
+import { Scroll, Text, View, inputModality, linkedSignal, safeArea, windowSize, type JSX } from "nsh";
 import { Dialog, Menu as BaseMenu, MenuItem, MenuSeparator, Popover, Sheet } from "nsh/base";
 import { Action } from "./button";
 import { Check } from "./check";
@@ -263,6 +263,37 @@ export function Ask(props: { open: boolean; question?: Question; close: () => vo
           />
         </If>
       </View>
+    </Dialog>
+  );
+}
+
+/** A small window with something to read and what to do about it. What is long scrolls between the two. */
+export function Note(props: { open: boolean; title: string; close: () => void; children: JSX.Element; foot: JSX.Element }) {
+  return (
+    <Dialog
+      testID="note"
+      open={props.open}
+      animation={reduced() ? "none" : "fade"}
+      accessibilityLabel={props.title}
+      onOpenChange={(e) => {
+        if (!e.open) props.close();
+      }}
+      backdropStyle={scrim()}
+      style={{
+        ...card(),
+        margin: "auto",
+        width: Math.min(t.window.short - t.space[48], windowSize().width - 2 * t.space[24]),
+        maxHeight: Math.min(t.window.short, windowSize().height - safeArea().top - safeArea().bottom - 2 * t.space[24]),
+      }}
+    >
+      <View class="flex-row items-center justify-between" style={{ paddingTop: t.space[12], paddingLeft: t.space[24], paddingRight: t.space[12] }}>
+        <Text role="header" style={{ ...type().heading, color: ink("title") }}>{props.title}</Text>
+        <Action id="note-close" shell icon="close" iconOnly label={tr("design.close")} onPress={props.close} />
+      </View>
+      <Scroll style={{ flexShrink: 1 }}>
+        <View style={{ paddingHorizontal: t.space[24], paddingTop: t.space[8], gap: t.space[24] }}>{props.children}</View>
+      </Scroll>
+      <View style={{ padding: t.space[24], gap: t.space[16] }}>{props.foot}</View>
     </Dialog>
   );
 }

@@ -56,7 +56,7 @@ export function About() {
       </View>
       <Updates />
       <Rows>
-        <Row id="feedback" title={tr("flow.about.feedback")} hint={tr("flow.about.feedbackHint")} onPress={() => void visit(report(), issues)} />
+        <Row id="feedback" title={tr("flow.about.feedback")} onPress={() => void visit(report(), issues)} />
         <Row id="licenses" title={tr("flow.about.licenses")} onPress={() => listed.set(true)} />
       </Rows>
       <Panel open={listed()} title={tr("flow.about.licenses")} close={() => listed.set(false)}>

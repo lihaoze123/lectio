@@ -238,7 +238,6 @@ flow:
     name: { zh: "关于", en: "About" }
     version: { zh: "版本", en: "Version" }
     feedback: { zh: "反馈问题", en: "Report a problem" }
-    feedbackHint: { zh: "在浏览器里打开 GitHub，附上版本号和系统版本", en: "Opens GitHub in your browser with the app and system versions filled in" }
     licenses: { zh: "开源许可", en: "Open source licenses" }
     unopened: { zh: "没能打开浏览器", en: "Couldn’t open the browser" }
     unopenedWhy: { zh: "可以复制网址，到别处打开：%{address}", en: "Copy the address and open it elsewhere: %{address}" }
@@ -246,17 +245,20 @@ flow:
   update:
     check: { zh: "检查更新", en: "Check for updates" }
     checking: { zh: "正在检查", en: "Checking" }
-    none: { zh: "已是最新", en: "You have the latest version" }
-    offline: { zh: "没连上，稍后再试", en: "Couldn’t connect. Try again later." }
-    found: { zh: "有新版本 %{version}", en: "Version %{version} is available" }
-    percent: { zh: "正在下载，%{n}%", en: "Downloading, %{n}%" }
-    broken: { zh: "没下载完", en: "The download stopped" }
+    none: { zh: "已是最新", en: "Up to date" }
+    offline: { zh: "没连上", en: "Couldn’t connect" }
+    found: { zh: "有新版本 %{version}", en: "New version %{version}" }
+    percent: { zh: "%{n}%", en: "%{n}%" }
+    broken: { zh: "没下载完", en: "Interrupted" }
     ready: { zh: "已下载", en: "Downloaded" }
     later: { zh: "退出时安装", en: "Installs on quit" }
     auto: { zh: "自动检查更新", en: "Check automatically" }
-    noteA: { zh: "导入新版课程时，会保留你自己加的目录标记。", en: "Your own marks in the contents stay when you import a newer course." }
-    noteB: { zh: "平板横着拿时，讲义的目录可以一直开着。", en: "The contents of a lesson can stay open on a tablet held wide." }
-    noteC: { zh: "修好了深色外观下个别公式看不清的问题。", en: "Some formulas were hard to read in the dark appearance. This is fixed." }
+    log: { zh: "更新日志", en: "What’s new" }
+    logA: { zh: "导入新版课程更快", en: "Newer courses import faster" }
+    logB: { zh: "平板横屏能一直开着目录", en: "Contents can stay open on wide tablets" }
+    logC: { zh: "修复深色外观下的公式颜色", en: "Fixed formula colors in dark appearance" }
+    mind: { zh: "注意事项", en: "Before you update" }
+    mindA: { zh: "旧版打不开新版的备份", en: "Older versions can’t open new backups" }
     load: { zh: "下载（%{n} MB）", en: "Download (%{n} MB)" }
     loading: { zh: "正在下载", en: "Downloading" }
     on: { zh: "接着下载", en: "Resume" }

@@ -1324,7 +1324,7 @@ test("更新：只在设置最上面多一行，看过就没了，点了才下�
   expect(app.shows("update-load")).toBe(true);
   await app.press("update-load");
   // It goes on behind the closed panel.
-  await app.press("panel-close");
+  await app.press("note-close");
   await app.waitUntil(() => (app.accessibility("update")?.name ?? "").includes("没下载完"), { timeout: 6000 });
   await app.press("update");
   await app.press("update-on");
