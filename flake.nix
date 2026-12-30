@@ -209,6 +209,24 @@
       packages = forAllSystems (system: {
         inherit (environments.${system}) nsh;
         default = environments.${system}.nsh;
+        # What a PDF is set in, small enough to go along with the app. Source Han Sans may not
+        # be cut down under its own name, so it is Noto, which has the same shapes.
+        print-fonts =
+          let
+            pkgs = nixpkgs.legacyPackages.${system};
+          in
+          pkgs.runCommand "lectio-print-fonts" { nativeBuildInputs = [ pkgs.harfbuzz.dev ]; } ''
+            mkdir "$out"
+            cp ${pkgs.geist-font}/share/fonts/opentype/Geist{,Mono}-{Regular,Medium,SemiBold,Bold}.otf "$out"
+            for weight in Regular Bold; do
+              hb-subset ${pkgs.noto-fonts-cjk-sans-static}/share/fonts/opentype/noto-cjk/NotoSansCJK-$weight.ttc \
+                --face-index=2 --output-file="$out/NotoSansCJKsc-$weight.otf" \
+                --unicodes=0020-2FFF,3000-30FF,3200-33FF,4E00-9FFF,FE30-FE4F,FF00-FFEF \
+                --layout-features-='*' --layout-features+=kern,halt,palt,chws
+              # Cut down like this, glyphs past 32767 come out as empty boxes in the PDF.
+              test "$(hb-info --show-glyph-count "$out/NotoSansCJKsc-$weight.otf" | tr -dc 0-9)" -lt 32768
+            done
+          '';
       });
       formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixfmt);
     };

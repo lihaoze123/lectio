@@ -1,10 +1,17 @@
 #!/usr/bin/env bash
 # 在 nix develop 里运行。备好桌面版导出网页和 PDF 要用的东西，放进 target/print。
 # 开发时阅读器从这里找，打包时整个文件夹放在程序旁边，叫 print。
-# 字体不在里面，开发时用 LECTIO_PRINT_FONTS 指的那些；打包时要放进 print/fonts。
+# lectio 是静态链接的，和 npm 包里的同一个。字体裁到两万多个常用汉字，见 flake.nix 的 print-fonts。
 set -euo pipefail
 cd "$(dirname "$0")/.."
-cargo build -q --release -p lectio
+nix develop .#release -c bash -c '
+  export CARGO_TARGET_DIR=target/sdk-build
+  export RUSTFLAGS="--remap-path-prefix=$PWD=/lectio --remap-path-prefix=$HOME=/home -C strip=symbols"
+  export CFLAGS_x86_64_unknown_linux_musl="-ffile-prefix-map=$HOME=/home"
+  cargo build -q --release -p lectio
+'
 [[ -s target/press/page.html ]] || scripts/build-page.sh
-mkdir -p target/print
-cp -f target/release/lectio target/press/page.html target/print/
+fonts=$(nix build --no-link --print-out-paths .#print-fonts)
+mkdir -p target/print/fonts
+cp -f target/sdk-build/x86_64-unknown-linux-musl/release/lectio target/press/page.html target/print/
+install -m644 "$fonts"/* target/print/fonts/

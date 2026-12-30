@@ -3,8 +3,8 @@
 #let data = json("book.json")
 #let px = .72pt
 #let ink = (title: rgb("#1C1C1E"), body: rgb("#2C2C2E"), soft: rgb("#5A5A5E"), line: rgb("#C9C9CC"), edge: rgb("#87878A"), action: rgb("#2544C0"), lit: rgb("#E9EEFF"), muted: rgb("#EBEBEB"))
-#let sans = ("Geist", "Source Han Sans SC")
-#let mono = ("Geist Mono", "Source Han Sans SC")
+#let sans = ("Geist", data.han)
+#let mono = ("Geist Mono", data.han)
 #let lessons = data.chapters.map(c => c.lessons).flatten()
 
 #set document(title: if data.cut { lessons.first().title } else { data.book.title }, author: data.book.authors)

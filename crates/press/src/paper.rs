@@ -23,7 +23,9 @@ use typst_layout::PagedDocument;
 use typst_pdf::{PdfOptions, pdf};
 use typst_render::{RenderOptions, render};
 
-const NEEDED: [&str; 3] = ["Geist", "Geist Mono", "Source Han Sans SC"];
+const LATIN: [&str; 2] = ["Geist", "Geist Mono"];
+/// The first there is. The app brings a cut-down Noto, which has the same shapes.
+const HAN: [&str; 2] = ["Source Han Sans SC", "Noto Sans CJK SC"];
 
 struct Desk {
     library: LazyHash<Library>,
@@ -225,13 +227,16 @@ fn lay_out<'a>(
     for folder in fonts {
         store.extend(scan(folder));
     }
-    for family in NEEDED {
-        if !store.book().contains_family(&family.to_lowercase()) {
-            return Err(format!(
-                "找不到字体 {family}。请在 nix develop 里运行，或用 LECTIO_PRINT_FONTS 指明字体文件夹"
-            ));
-        }
+    let has = |family: &&str| store.book().contains_family(&family.to_lowercase());
+    let missing = |family: &str| {
+        format!(
+            "找不到字体 {family}。请在 nix develop 里运行，或用 LECTIO_PRINT_FONTS 指明字体文件夹"
+        )
+    };
+    if let Some(family) = LATIN.iter().find(|f| !has(f)) {
+        return Err(missing(family));
     }
+    let han = *HAN.iter().find(|f| has(f)).ok_or_else(|| missing(HAN[0]))?;
     let nothing = BTreeMap::new();
     let mut pictures = Pictures {
         made: Vec::new(),
@@ -250,7 +255,7 @@ fn lay_out<'a>(
         }
         chapters.push(json!({ "title": chapter.title, "lessons": lessons }));
     }
-    let data = json!({ "book": book.manifest, "cut": book.cut, "chapters": chapters });
+    let data = json!({ "book": book.manifest, "han": han, "cut": book.cut, "chapters": chapters });
     let mut files = HashMap::from([(id("book.json")?, Bytes::from_string(data.to_string()))]);
     for (name, svg) in pictures.made {
         files.insert(id(&name)?, Bytes::from_string(svg));
