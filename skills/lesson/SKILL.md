@@ -1,6 +1,6 @@
 ---
 name: lectio-lesson
-description: 用标准 MDX 写一节带教具、插图、公式和练习的 Lectio 讲义（.mdx），写完用编译器核对。这套写法还在试用，会有不兼容的改动。改正式教材（examples/courses，lectio 命令）请用 lectio-authoring。
+description: 用标准 MDX 写一节带教具、插图、公式和练习的 Lectio 讲义（.mdx），写完用编译器核对。这套写法还在试用，会有不兼容的改动。
 ---
 
 # 写一节讲义

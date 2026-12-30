@@ -1,5 +1,5 @@
 {
-  "$description": "Lectio 界面令牌。根目录 DESIGN.md 是唯一规范。pilot 组是定稿值，同名时优先，正式阅读器重构时整体换用。尺寸以逻辑单位记。",
+  "$description": "Lectio 界面令牌。根目录 DESIGN.md 是唯一规范。pilot 组是定稿值，同名时优先。尺寸以逻辑单位记。",
   "space": {
     "0": {"$type": "dimension", "$value": {"value": 0, "unit": "px"}},
     "4": {"$type": "dimension", "$value": {"value": 4, "unit": "px"}},
@@ -287,7 +287,7 @@
     "limit": {"$type": "dimension", "$value": {"value": 2, "unit": "px"}, "$description": "超过此值先检查素材与基线。"}
   },
   "pilot": {
-    "$description": "2026-12-27 定稿值，同名时优先于外层。目前只有 Design Playground 读取，正式阅读器重构时整体换用。",
+    "$description": "2026-12-27 定稿值，同名时优先于外层。",
     "color": {
       "light": {
         "frosted": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [1.0, 1.0, 1.0], "hex": "#FFFFFF", "alpha": 0.8}, "$description": "底栏的磨砂底。主按钮从后面滚过时，标签仍有 4.5 的对比。"},
