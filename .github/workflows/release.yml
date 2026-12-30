@@ -5,15 +5,21 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      only:
+        description: 只打哪个平台
+        type: choice
+        options: [all, linux, macos, ios]
 permissions:
   contents: read
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.only }}
 env:
   SCCACHE_CACHE_SIZE: 1500M
 jobs:
   # Mac 版也要用的网页壳和字体，和系统无关。
   kit:
+    if: github.ref_type == 'tag' || inputs.only == 'all' || inputs.only == 'macos'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -38,6 +44,7 @@ jobs:
           if-no-files-found: error
           retention-days: 1
   linux:
+    if: github.ref_type == 'tag' || inputs.only == 'all' || inputs.only == 'linux'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -59,6 +66,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
   macos:
+    if: github.ref_type == 'tag' || inputs.only == 'all' || inputs.only == 'macos'
     needs: kit
     runs-on: macos-15
     timeout-minutes: 60
@@ -80,6 +88,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
   ios:
+    if: github.ref_type == 'tag' || inputs.only == 'all' || inputs.only == 'ios'
     runs-on: macos-26
     timeout-minutes: 60
     steps:
