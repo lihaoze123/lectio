@@ -2,7 +2,7 @@
 
 2026-12-28 定。打包、导出和预览已经按它做，应用还不能导入。现在仍是早期，**不承诺兼容**：版本对不上就请作者重新打包，不迁移，也不带多套 SDK。
 
-由 [`pack.ts`](../../packages/compiler/src/pack.ts) 编译和核对，[`book.rs`](../../crates/press/src/book.rs) 压成 zip，读包时再核对一遍。同一套工具对同样的内容打出同样的字节。没有另写 JSON Schema，以这两处代码为准。
+由 [`pack.ts`](../../packages/compiler/src/pack.ts) 编译和核对，[`lectio-book`](../../crates/book/src/lib.rs) 压成 zip，读包时再核对一遍。同一套工具对同样的内容打出同样的字节。没有另写 JSON Schema，以这两处代码为准。
 
 ## 作者的文件夹
 

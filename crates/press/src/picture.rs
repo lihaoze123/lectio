@@ -1,5 +1,6 @@
 //! Diagrams and drawings as SVG for paper. What is lit also gets a heavier
 //! line, so that it can still be told apart without colour.
+use lectio_book::formula::safe;
 use serde::Deserialize;
 use std::fmt::Write;
 
@@ -164,12 +165,6 @@ const SERIES: [(&str, &str); 4] = [
     ("#8A4FBF", "10 4 1 4"),
 ];
 
-pub fn safe(text: &str) -> String {
-    text.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
-}
 fn hole(c: char) -> bool {
     ('\u{e000}'..='\u{f8ff}').contains(&c)
 }

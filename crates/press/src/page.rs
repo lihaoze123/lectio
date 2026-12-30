@@ -1,7 +1,7 @@
 //! One html that opens from a disk, without a network. The page itself was built
 //! before (scripts/build-page.sh); only the lessons are put in here.
-use crate::book::Book;
 use base64::{Engine, prelude::BASE64_STANDARD};
+use lectio_book::Book;
 use serde_json::json;
 
 const PARAMS: &str = "<!--lectio:params-->";

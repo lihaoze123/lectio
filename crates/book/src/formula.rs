@@ -50,6 +50,13 @@ struct Label {
 /// Room around a term, in em. Slanted letters reach past their own width.
 pub const MARGIN: f64 = 0.1;
 
+pub fn safe(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+}
+
 impl Plan {
     pub fn check(&self) -> Result<(), String> {
         let plain = |p: &String| {
@@ -123,7 +130,7 @@ impl Plan {
                 l.x,
                 l.y,
                 l.scale,
-                crate::picture::safe(&l.text)
+                safe(&l.text)
             );
         }
         out + "</svg>"

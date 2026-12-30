@@ -1,6 +1,7 @@
 //! The archive: what goes in, and what is checked before anything is used.
-use crate::formula::Plan;
+pub mod formula;
 use base64::{Engine, prelude::BASE64_STANDARD};
+use formula::Plan;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{

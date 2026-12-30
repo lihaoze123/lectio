@@ -1,9 +1,9 @@
 //! The printed version. The content is data to one fixed template, so nothing an
 //! author wrote is ever read as Typst.
-use crate::{
-    book::Book,
+use crate::picture::{self, Marks};
+use lectio_book::{
+    Book,
     formula::{MARGIN, Plan},
-    picture::{self, Marks},
 };
 use serde_json::{Value, json};
 use std::{

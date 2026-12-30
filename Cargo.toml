@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/protocol", "crates/cli", "crates/lesson-vm", "crates/notation", "crates/press"]
+members = ["crates/book", "crates/protocol", "crates/cli", "crates/lesson-vm", "crates/notation", "crates/press"]
 exclude = ["apps/reader"]
 resolver = "3"
 

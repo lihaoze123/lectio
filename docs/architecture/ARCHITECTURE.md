@@ -22,6 +22,7 @@ Skill / 编辑器 / 未来 MCP
 | packages/create | `npm create @lectio/textbook@beta`，给作者新建讲义项目 |
 | crates/lesson-vm | 运行编译后讲义的沙盒。一份讲义一个线程和一个解释器，只吃进程序和事件，吐出核对过的界面树。只有 Playground 在用 |
 | crates/notation | 把 TeX 公式排成图形。正式阅读器在运行时用，讲义编译器在构建时经 `lectio-notation` 命令用 |
+| crates/book | 压和读新的 `.lectio`，读的时候逐项核对。不带排版引擎，应用和 `lectio-press` 共用 |
 | crates/press | 命令 `lectio-press`，打包新的 `.lectio`，再从它导出网页和 PDF。正式的 `lectio` 命令没有改 |
 | apps/reader | TSX 负责界面与瞬时状态。`src` 是正式应用，`playground` 是样张，`page` 是导出网页的外壳。ext/reader-native 为独立 Cargo 工作区，通过 nshm 暴露类型化接口 |
 | 后续 engine、vault、runtime | 分别管理证据解释、用户文件和包执行。需要时拆 crate，不预建空模块 |
