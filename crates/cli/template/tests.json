@@ -1,9 +1,0 @@
-{
-  "answers": [
-    { "question": "first-out", "expected": "页面 2" }
-  ],
-  "traces": [
-    { "lecture": "queue", "trace": "demo", "frames": 3, "at": 5, "queue": [2, 3, 4], "faults": 4 },
-    { "lecture": "queue", "trace": "demo", "frames": 4, "at": 5, "queue": [1, 2, 3, 4], "faults": 4 }
-  ]
-}
