@@ -2,7 +2,7 @@
 import { mount } from "nsh";
 import { Window } from "nsh/desktop";
 import { installDesign } from "../src/ui/design/theme";
-import { LearningFlow } from "./flow";
+import { LearningFlow } from "./flow/index";
 
 installDesign();
 mount(() => <Window id="main">{() => <LearningFlow />}</Window>);

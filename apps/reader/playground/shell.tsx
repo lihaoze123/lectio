@@ -26,7 +26,7 @@ import { Skeleton } from "./skeleton";
 import { Room } from "../src/content/stage";
 import { Content } from "./content";
 import { Allotment, Charted, Demand, Drawn, Linked, Moves, Moving, Own, Paging, Pictured, Ready, Whole } from "./compose";
-import { LearningFlow } from "./flow";
+import { LearningFlow } from "./flow/index";
 
 const lecture = { id: "lesson", title: "交互讲义", book: "虚拟内存", icon: "book" } as const;
 const groups = [
