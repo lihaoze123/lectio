@@ -1,13 +1,52 @@
-// A few settings to choose from, each a card with a picture of what it does. It shows a
-// side as all that can be pressed, and the chosen one has the blue edge of an answer.
-import { Text, View, type JSX } from "nsh";
+// A few settings to choose from. Words lie on a card with a thin side. A picture of the
+// screen stands by itself, as another frame around it would be one too many: its name
+// is under it, and the chosen one has a blue ring.
+import { Text, View, signal, type JSX } from "nsh";
 import { Radio, RadioGroup } from "nsh/base";
-import { press, pressing } from "./motion";
+import { press, pressing, respond } from "./motion";
 import { SymbolIcon } from "./symbols";
 import { outline, side, dip } from "./tap";
 import { hit, ink, over, ring, solid, t, tint, tool } from "./theme";
 
 export type Pick = { title: string; picture?: () => JSX.Element };
+
+const corner = t.pilot.stage.compactCorner;
+function Framed(props: { id: string; item: Pick; on: boolean; choose: () => void }) {
+  const hovered = signal(false);
+  const gap = t.space[4];
+  return (
+    <Radio
+      testID={props.id}
+      checked={props.on}
+      accessibilityLabel={props.item.title}
+      onChange={(e) => {
+        if (e.checked) props.choose();
+      }}
+      onMouseEnter={() => hovered.set(true)}
+      onMouseLeave={() => hovered.set(false)}
+      class="flex-1"
+      style={{ gap: t.space[8], borderRadius: corner + gap, borderCurve: "continuous" }}
+      focusVisibleStyle={{ boxShadow: ring() }}
+    >
+      <View
+        accessible={false}
+        style={{
+          padding: gap,
+          borderRadius: corner + gap,
+          borderCurve: "continuous",
+          boxShadow: outline(props.on ? ink("action") : hovered() ? tint("divider") : "transparent", t.component.focus.width),
+          transitionProperty: "box-shadow",
+          transitionDuration: respond(),
+        }}
+      >
+        <View style={{ borderRadius: corner, borderCurve: "continuous", overflow: "hidden", borderWidth: t.optical.step, borderColor: tint("divider") }}>
+          {props.item.picture?.()}
+        </View>
+      </View>
+      <Text style={{ ...t.type.control, color: ink(props.on ? "onSelected" : "title"), textAlign: "center" }}>{props.item.title}</Text>
+    </Radio>
+  );
+}
 
 function Card(props: { id: string; item: Pick; on: boolean; across?: boolean; choose: () => void }) {
   const tap = pressing(() => dip("card"));
@@ -56,7 +95,7 @@ function Card(props: { id: string; item: Pick; on: boolean; across?: boolean; ch
   );
 }
 
-export function Picks(props: { id: string; label: string; items: Pick[]; value: number; choose: (index: number) => void; across?: boolean }) {
+export function Picks(props: { id: string; label: string; items: Pick[]; value: number; choose: (index: number) => void; across?: boolean; framed?: boolean }) {
   return (
     <RadioGroup
       class={props.across ? "flex-row" : ""}
@@ -64,7 +103,9 @@ export function Picks(props: { id: string; label: string; items: Pick[]; value: 
       accessibilityLabel={props.label}
       style={{ gap: t.space[12] }}
     >
-      {props.items.map((item, i) => (
+      {props.items.map((item, i) => props.framed ? (
+        <Framed id={props.id + "-" + i} item={item} on={props.value === i} choose={() => props.choose(i)} />
+      ) : (
         <Card id={props.id + "-" + i} item={item} on={props.value === i} across={props.across} choose={() => props.choose(i)} />
       ))}
     </RadioGroup>

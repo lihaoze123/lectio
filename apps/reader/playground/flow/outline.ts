@@ -2,6 +2,7 @@
 // the size of a real one, so finding the way is tested at full length. Points
 // without a lesson are titles only, and say so.
 import systemCover from "./system.svg";
+import starterCover from "./halving.svg";
 import { lessons } from "../compose/lessons.generated";
 import { quizzes, type Quiz } from "./quizzes";
 import { tr } from "../../src/ui/words";
@@ -185,12 +186,12 @@ const structures = build("structures", "数据结构与算法分析", [
 
 // Comes with the app, so that whoever has no book yet can see what learning here is like.
 // A book like any other: it can be removed.
-export const starter = build("halving", "二分查找", [
+export const starter = { ...build("halving", "二分查找", [
   {
     title: "猜数字",
     sections: [{ title: "二分查找", lesson: "halving", practice: "halving.practice", points: [], questions: ["halve-next", "halve-count"] }],
   },
-]);
+]), cover: starterCover };
 
 export const books: Book[] = [{ ...system, cover: systemCover }, binary, structures, starter];
 export const sectionsOf = (book: Book) => book.chapters.flatMap((c) => c.sections);

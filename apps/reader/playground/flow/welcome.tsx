@@ -1,13 +1,13 @@
 // The first launch: one thing on each page, shown as it will be. Everything has a sound
 // choice already, so whoever just goes on ends up well. The last page leads into a lesson.
-import { Image, Scroll, Text, View, createAnimatedValue, fontScale, signal, type JSX } from "nsh";
+import { Image, Scroll, Text, View, fontScale, signal, type JSX } from "nsh";
 import mark from "../../src/ui/mark.svg";
 import { Action } from "../../src/ui/design/button";
 import { Picks } from "../../src/ui/design/picks";
-import { alight, respond } from "../../src/ui/design/motion";
+import { respond } from "../../src/ui/design/motion";
 import { SymbolIcon } from "../../src/ui/design/symbols";
-import { Tap, side } from "../../src/ui/design/tap";
-import { ink, solid, t, tint, tool, type } from "../../src/ui/design/theme";
+import { Tap } from "../../src/ui/design/tap";
+import { ink, t, tint, tool, type } from "../../src/ui/design/theme";
 import { joined, tr } from "../../src/ui/words";
 import type { Flow } from "./course";
 import { starter } from "./outline";
@@ -16,40 +16,43 @@ import { Cover } from "./shelf";
 import { language, scheme, size } from "./settings";
 
 type Scheme = "light" | "dark";
-// The map in small: a few blocks on their way, and the button.
+// A page of a lesson in small: a title, a few lines, a tool, the button.
 function Mini(props: { scheme: Scheme }) {
-  const block = (hue: 1 | "quiet", at: "flex-start" | "center" | "flex-end") => {
-    const { face, edge } = t.pilot.block[props.scheme][hue];
-    return <View style={{ alignSelf: at, width: t.space[24], maxWidth: "100%", height: t.space[24], borderRadius: t.radius.control, borderCurve: "continuous", backgroundColor: face, boxShadow: side("card", edge) }} />;
-  };
+  const color = t.pilot.color[props.scheme];
+  const line = (width: `${number}%`) => <View style={{ width, height: t.space[4], borderRadius: t.optical.limit, backgroundColor: color.outline, opacity: 0.4 }} />;
+  const tile = (hue: 1 | "plain") => <View class="flex-1" style={{ height: t.space[16], borderRadius: t.radius.small, backgroundColor: t.pilot.block[props.scheme][hue].face }} />;
   return (
-    <View class="flex-1 justify-between" style={{ padding: t.space[8], paddingTop: t.space[12], backgroundColor: ink("canvas", props.scheme) }}>
-      <View style={{ width: "60%", height: t.space[8], borderRadius: t.radius.small, backgroundColor: ink("title", props.scheme) }} />
-      <View style={{ gap: t.space[4] }}>
-        {block(1, "center")}
-        {block(1, "flex-end")}
-        {block("quiet", "center")}
+    <View class="flex-1 justify-between" style={{ padding: t.space[12], paddingTop: t.space[16], backgroundColor: ink("canvas", props.scheme) }}>
+      <View style={{ gap: t.space[8] }}>
+        <View style={{ width: "70%", height: t.space[8], borderRadius: t.radius.small, backgroundColor: color.title }} />
+        {line("100%")}
+        {line("85%")}
       </View>
-      <View style={{ height: t.space[16], borderRadius: t.radius.small, backgroundColor: ink("action", props.scheme), boxShadow: side("card", ink("actionEdge", props.scheme)) }} />
+      <View class="flex-row" style={{ gap: t.space[4], padding: t.space[8], borderRadius: t.radius.control, borderCurve: "continuous", backgroundColor: color.experiment }}>
+        {tile("plain")}
+        {tile(1)}
+        {tile("plain")}
+      </View>
+      <View style={{ height: t.space[16], borderRadius: t.space[8], backgroundColor: ink("action", props.scheme) }} />
     </View>
   );
 }
-const pages = (...of: Scheme[]) => () => (
-  <View
-    accessible={false}
-    class="flex-row"
-    style={{
-      height: t.space[32] * 5,
-      borderRadius: t.radius.control,
-      borderCurve: "continuous",
-      overflow: "hidden",
-      borderWidth: t.optical.step,
-      borderColor: tint("divider"),
-    }}
-  >
-    {of.map((s) => <Mini scheme={s} />)}
-  </View>
-);
+// With two, one page goes on under both: its right half is the other one.
+const pages = (left: Scheme, right?: Scheme) => () => {
+  const width = signal(0);
+  return (
+    <View class="flex-row" onLayout={(e) => width.set(e.bounds.size.width)} style={{ height: t.space[32] * 5 }}>
+      <Mini scheme={left} />
+      <If when={!!right && width() > 0}>
+        <View class="absolute right-0 top-0 bottom-0" style={{ width: width() / 2, overflow: "hidden" }}>
+          <View class="absolute right-0 top-0 bottom-0 flex-row" style={{ width: width() }}>
+            <Mini scheme={right!} />
+          </View>
+        </View>
+      </If>
+    </View>
+  );
+};
 // Each at its own size, whatever is chosen now.
 const letter = (times: number) => () => (
   <View accessible={false} class="items-center justify-center" style={{ height: t.space[48] }}>
@@ -59,34 +62,11 @@ const letter = (times: number) => () => (
   </View>
 );
 
-// What the page is about, on a block that is put down when the page opens.
-function Badge(props: { size: number; face: string; edge: string; children: JSX.Element }) {
-  const [y, seen] = [createAnimatedValue(0), createAnimatedValue(1)];
-  alight(y, seen, t.space[24]);
+// What the page is about. It cannot be pressed, so it lies flat.
+function Head(props: { title: string; says: string; children: JSX.Element }) {
   return (
-    <View
-      accessible={false}
-      class="items-center justify-center"
-      style={{
-        width: props.size,
-        height: props.size + t.pilot.block.edge,
-        paddingBottom: t.pilot.block.edge,
-        borderRadius: props.size / 4,
-        borderCurve: "continuous",
-        backgroundColor: props.face,
-        boxShadow: side("block", props.edge),
-        opacity: seen,
-        transform: [{ translateY: y }],
-      }}
-    >
-      {props.children}
-    </View>
-  );
-}
-function Head(props: { title: string; says: string; hue: 2 | 3 | 4; children: JSX.Element }) {
-  return (
-    <View style={{ gap: t.space[24] }}>
-      <Badge size={t.space[32] * 2} {...solid(props.hue)}>{props.children}</Badge>
+    <View style={{ gap: t.space[16] }}>
+      <View accessible={false} class="flex-row items-center" style={{ height: t.space[32] }}>{props.children}</View>
       <Said title={props.title} says={props.says} />
     </View>
   );
@@ -152,9 +132,7 @@ export function Welcome(props: { flow: Flow; bring: () => void; busy: boolean })
     () => (
       <>
         <View class="items-center" style={{ gap: t.space[24], paddingVertical: t.space[24] }}>
-          <Badge size={t.space[48] * 2} face={ink("action")} edge={ink("actionEdge")}>
-            <Image src={mark} accessible={false} style={{ width: t.space[48], height: t.space[48], tintColor: ink("onAction") }} />
-          </Badge>
+          <Image src={mark} accessible={false} style={{ width: t.space[32] * 2, height: t.space[32] * 2, tintColor: ink("action") }} />
           <Said center title={tr("flow.welcome.hello")} says={tr("flow.welcome.helloSays")} />
         </View>
         <Picks
@@ -168,12 +146,13 @@ export function Welcome(props: { flow: Flow; bring: () => void; busy: boolean })
     ),
     () => (
       <>
-        <Head hue={2} title={tr("flow.welcome.scheme")} says={tr("flow.welcome.schemeSays")}>
-          <SymbolIcon name="palette" size={t.space[32]} tone={solid(2).ink} />
+        <Head title={tr("flow.welcome.scheme")} says={tr("flow.welcome.schemeSays")}>
+          <SymbolIcon name="palette" size={t.space[32]} active />
         </Head>
         <Picks
           id="scheme"
           across
+          framed
           label={tr("flow.settings.scheme")}
           items={scheme.names().map((title, i) => ({ title, picture: [pages("light", "dark"), pages("light"), pages("dark")][i] }))}
           value={scheme.value()}
@@ -183,8 +162,8 @@ export function Welcome(props: { flow: Flow; bring: () => void; busy: boolean })
     ),
     () => (
       <>
-        <Head hue={4} title={tr("flow.welcome.size")} says={tr("flow.welcome.sizeSays")}>
-          <Text style={{ ...tool.digit, color: solid(4).ink }}>{tr("flow.welcome.letter")}</Text>
+        <Head title={tr("flow.welcome.size")} says={tr("flow.welcome.sizeSays")}>
+          <SymbolIcon name="type" size={t.space[32]} active />
         </Head>
         <Picks
           id="size"
@@ -201,8 +180,8 @@ export function Welcome(props: { flow: Flow; bring: () => void; busy: boolean })
     ),
     () => (
       <>
-        <Head hue={3} title={tr("flow.welcome.course")} says={tr("flow.welcome.courseSays")}>
-          <SymbolIcon name="book" size={t.space[32]} tone={solid(3).ink} />
+        <Head title={tr("flow.welcome.course")} says={tr("flow.welcome.courseSays")}>
+          <SymbolIcon name="book" size={t.space[32]} active />
         </Head>
         <View style={{ gap: t.space[12] }}>
           <Course id="begin" title={starter.title} note={tr("flow.welcome.starter")} onPress={props.flow.tryOut}>
