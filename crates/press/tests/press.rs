@@ -1,4 +1,4 @@
-use lectio_press::{Book, pack, page, paper};
+use lectio::{Book, pack, page, paper};
 use std::{
     collections::BTreeMap,
     io::{Cursor, Write},

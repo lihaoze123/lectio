@@ -15,7 +15,7 @@
 | 导出网页和 PDF | `scripts/check-press.sh`，用真 Chrome 打开导出的网页 |
 | 作者的预览和 `vite build` | `scripts/check-vite.sh`，在真 Chrome 里边改讲义边看。改了网页壳，两个都要跑 |
 | 发布到 npm 的包 | `scripts/build-page.sh`、`scripts/build-sdk.sh`，再跑 `scripts/check-sdk.sh`，在空文件夹里试装，打出来的样张要和仓库里的相同 |
-| 给模型看的截图 | `scripts/check-look.mjs`，拿一份故意有错的讲义，看截得全不全、量得准不准。要先有网页壳和 `lectio-press` |
+| 给模型看的截图 | `scripts/check-look.mjs`，拿一份故意有错的讲义，看截得全不全、量得准不准。要先有网页壳和 `lectio` |
 | Rust 或应用的依赖 | `scripts/build-licenses.py`，更新开源许可 |
 | 安卓试用包 | `scripts/package-android.sh reader` 或 `playground`，要的几个环境变量写在脚本开头。包在 `target/android/out` 下各自的文件夹，用调试密钥签名 |
 | 文档 | `python3 scripts/check-links.py`，查本地链接和标题 |

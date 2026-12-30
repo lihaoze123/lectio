@@ -1167,6 +1167,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "lectio"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "lectio-book",
+ "serde",
+ "serde_json",
+ "typst",
+ "typst-kit",
+ "typst-layout",
+ "typst-pdf",
+ "typst-render",
+ "zip",
+]
+
+[[package]]
 name = "lectio-book"
 version = "0.1.0"
 dependencies = [
@@ -1199,22 +1215,6 @@ dependencies = [
  "serde",
  "serde_json",
  "skrifa 0.44.0",
-]
-
-[[package]]
-name = "lectio-press"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "lectio-book",
- "serde",
- "serde_json",
- "typst",
- "typst-kit",
- "typst-layout",
- "typst-pdf",
- "typst-render",
- "zip",
 ]
 
 [[package]]

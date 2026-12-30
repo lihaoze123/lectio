@@ -2,7 +2,7 @@
 """应用用到的开源项目和许可全文，写进 apps/reader/ext/lesson-native/licenses.json。
 
 在 nix develop 里运行，换了依赖以后重跑。清单由 Cargo 给出，包括 NSH 的 Linux 和安卓运行时、
-自己的原生模块和 lectio-press，不含只在编译时用的。加 --check 只核对，不改文件。
+自己的原生模块和 lectio，不含只在编译时用的。加 --check 只核对，不改文件。
 """
 import hashlib, json, re, subprocess, sys, tempfile
 from pathlib import Path
@@ -58,7 +58,7 @@ edition = "2024"
 [dependencies]
 nsh-base = "{NSH}"
 lesson-native = {{ path = "{ROOT}/apps/reader/ext/lesson-native" }}
-lectio-press = {{ path = "{ROOT}/crates/press" }}
+lectio = {{ path = "{ROOT}/crates/press" }}
 [target.'cfg(target_os = "linux")'.dependencies]
 nsh-linux-app = "{NSH}"
 [target.'cfg(target_os = "android")'.dependencies]

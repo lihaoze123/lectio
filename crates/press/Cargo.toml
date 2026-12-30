@@ -1,9 +1,9 @@
 [package]
-name = "lectio-press"
+name = "lectio"
 version = "0.1.0"
 edition = "2024"
 publish = false
-description = "The new .lectio: packs compiled lessons, exports a page or a PDF"
+description = "Packs compiled lessons into a .lectio, exports a page or a PDF"
 
 [dependencies]
 base64 = "0.22"

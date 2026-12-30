@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 新阅读器真的写文件、真的重启。在仓库根目录执行 nix develop -c bash scripts/restart-reader.sh。
+# 阅读器真的写文件、真的重启。在仓库根目录执行 nix develop -c bash scripts/restart-reader.sh。
 # 数据放在临时目录，不碰这台机器上的学习记录。
 set -euo pipefail
 cd "$(dirname "$0")/../apps/reader"
@@ -116,5 +116,5 @@ await app.waitFor("已导出 .lectio")
     finally:
         probe.unlink(missing_ok=True)
     assert out.read_bytes() == Path("ext/lesson-native/starter.lectio").read_bytes()
-print("新阅读器四次独立启动通过。")
+print("阅读器四次独立启动通过。")
 PY

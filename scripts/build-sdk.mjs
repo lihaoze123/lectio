@@ -41,7 +41,7 @@ cpSync(join(root, "docs/protocol/FORMAT.md"), join(sdk, "docs/protocol/FORMAT.md
 for (const folder of ["examples/lessons", "examples/halving"])
   for (const file of execFileSync("git", ["ls-files"], { cwd: join(root, folder), encoding: "utf8" }).trim().split("\n"))
     if (!/^package|^vite\.config/.test(file)) cpSync(join(root, folder, file), join(sdk, folder, file));
-for (const file of ["lectio-lesson-vm", "lectio-notation", "lectio-press"]) cpSync(join(root, "target/sdk-build/x86_64-unknown-linux-musl/release", file), join(native, "bin", file));
+for (const file of ["lectio-lesson-vm", "lectio-notation", "lectio"]) cpSync(join(root, "target/sdk-build/x86_64-unknown-linux-musl/release", file), join(native, "bin", file));
 
 // Everything built in, with the words its license asks to be passed on.
 const words = (folder) => readdirSync(folder).filter((f) => /^(licen[sc]e|copying|notice|copyright)/i.test(f)).flatMap((f) => { try { return [readFileSync(join(folder, f), "utf8").trim()]; } catch { return []; } });
@@ -53,7 +53,7 @@ const take = (id) => {
   used.add(id);
   for (const d of nodes.get(id).deps) if (d.dep_kinds.some((k) => k.kind === null)) take(d.pkg);
 };
-for (const p of packages) if (["lectio-lesson-vm", "lectio-notation", "lectio-press"].includes(p.name)) take(p.id);
+for (const p of packages) if (["lectio-lesson-vm", "lectio-notation", "lectio"].includes(p.name)) take(p.id);
 const crates = packages.filter((p) => used.has(p.id) && p.source).sort((a, b) => a.name.localeCompare(b.name));
 const section = (title, texts) => "=".repeat(72) + "\n" + title + "\n\n" + texts.join("\n\n") + "\n";
 write(join(native, "THIRD-PARTY.txt"), crates.map((p) => section(p.name + " " + p.version + "  " + (p.license ?? "见下文") + (p.repository ? "\n" + p.repository : ""), words(dirname(p.manifest_path)))).join("\n"));

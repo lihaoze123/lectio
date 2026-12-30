@@ -7,7 +7,7 @@ Node 24 直接运行 TypeScript。先在仓库根进入 nix develop，在本目�
 **边写边看**　`src/vite.ts` 是 Vite 插件。在仓库里用，先在仓库根执行一次：
 
 ```sh
-cargo build -p lectio-lesson-vm -p lectio-notation -p lectio-press
+cargo build -p lectio-lesson-vm -p lectio-notation -p lectio
 scripts/build-page.sh
 npm ci --prefix examples/lessons --ignore-scripts
 ```
@@ -20,7 +20,7 @@ npm ci --prefix examples/lessons --ignore-scripts
 
 | 文件 | 做什么 |
 | --- | --- |
-| `src/look.ts`、`src/chrome.ts` | 截图和量尺寸。打印版由 `lectio-press sheets` 出图 |
+| `src/look.ts`、`src/chrome.ts` | 截图和量尺寸。打印版由 `lectio sheets` 出图 |
 | `src/tools.ts` | 原生程序和网页壳在哪里，仓库里和装好的包里各有一套 |
 | `src/page.ts` | 把讲义填进网页壳，预览和截图共用 |
 | `src/workshop.ts` | 盯着讲义文件夹，只重编受影响的，留着上一次能用的，定位报错 |

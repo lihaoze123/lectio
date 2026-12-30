@@ -1,5 +1,5 @@
 // The pictures for whoever writes a lesson, and what is measured on them. Needs the
-// page of scripts/build-page.sh, lectio-press and Chrome. See packages/compiler/src/look.ts.
+// page of scripts/build-page.sh, lectio and Chrome. See packages/compiler/src/look.ts.
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";

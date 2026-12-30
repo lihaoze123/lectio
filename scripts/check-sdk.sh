@@ -45,11 +45,11 @@ clean tsc
 clean vite build --config vite.config.ts book
 books=(book/dist/*.lectio)
 clean lectio export "${books[0]}" --to html --only 2.1 -o "$trial/单节 2.1.html"
-"$root/target/debug/lectio-press" export "${books[0]}" --to html --only 2.1 -o "$trial/expected.html"
+"$root/target/debug/lectio" export "${books[0]}" --to html --only 2.1 -o "$trial/expected.html"
 cmp "$trial/expected.html" "$trial/单节 2.1.html"
 if clean lectio export "${books[0]}" --only 99.99 -o "$trial/单节 2.1.html"; then exit 1; fi
 cmp "$trial/expected.html" "$trial/单节 2.1.html"
-"$root/target/debug/lectio-press" build "$root/examples/lessons" -o "$trial/own.lectio" 2>/dev/null
+"$root/target/debug/lectio" build "$root/examples/lessons" -o "$trial/own.lectio" 2>/dev/null
 # The C library works out the last digits of a sine its own way.
 python3 -I - "$trial/own.lectio" book/dist/*.lectio <<'PY'
 import re, sys, zipfile

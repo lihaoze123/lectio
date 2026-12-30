@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run inside nix develop. Builds the empty page that `lectio-press export --to html`
+# Run inside nix develop. Builds the empty page that `lectio export --to html`
 # fills in. The page has no Rust, so it is a project of its own, put together here.
 set -euo pipefail
 cd "$(dirname "$0")/.."

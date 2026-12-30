@@ -382,9 +382,9 @@ nsh run playground/Handheld.tsx --window-size 1180x820 --port 8792  # 在电脑�
 
 ~~~sh
 scripts/build-page.sh   # 只在改过界面以后跑
-cargo run -p lectio-press -- build examples/lessons -o 书.lectio
-cargo run -p lectio-press -- export 书.lectio --to pdf
-cargo run -p lectio-press -- export 书.lectio --to html --only 2.1
+cargo run -p lectio -- build examples/lessons -o 书.lectio
+cargo run -p lectio -- export 书.lectio --to pdf
+cargo run -p lectio -- export 书.lectio --to html --only 2.1
 ~~~
 
 **应用守住的**

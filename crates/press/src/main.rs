@@ -1,4 +1,4 @@
-use lectio_press::{Book, pack, page, paper, sheets};
+use lectio::{Book, pack, page, paper, sheets};
 use serde::Deserialize;
 use std::{
     collections::BTreeMap,
@@ -7,11 +7,11 @@ use std::{
     process::{Command, ExitCode, Stdio},
 };
 
-const HELP: &str = "新格式的打包和导出。lectio 命令仍用旧格式。
-  lectio-press build <讲义文件夹> -o <教材.lectio>
-  lectio-press export <教材.lectio> --to html|pdf [--only 1.2] [-o 文件]
+const HELP: &str = "打包和导出课程。
+  lectio build <讲义文件夹> -o <课程.lectio>
+  lectio export <课程.lectio> --to html|pdf [--only 1.2] [-o 文件]
 讲义文件夹里要有 book.json，写法见 examples/lessons/book.json。
---only 只导出一节，用目录里的编号。这样的网页里没有整本教材可下载。";
+--only 只导出一节，用目录里的编号。这样的网页里没有整本可下载。";
 
 /// The repository, from target/debug. Elsewhere LECTIO_PACK and LECTIO_PAGE say what lies where.
 fn root() -> PathBuf {

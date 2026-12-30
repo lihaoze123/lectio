@@ -1,4 +1,4 @@
-//! A course as a file of its own. A page and a PDF are made by `lectio-press`, which runs beside
+//! A course as a file of its own. A page and a PDF are made by `lectio`, which runs beside
 //! the app: setting a PDF takes hundreds of megabytes, and all of it is given back at the end.
 //! Phones do not have it, and only hand on the .lectio.
 use crate::{keep, place};
@@ -18,7 +18,7 @@ fn making() -> MutexGuard<'static, Option<Child>> {
     MAKING.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// `lectio-press`, `page.html` and `fonts`, put together by scripts/build-print.sh.
+/// `lectio`, `page.html` and `fonts`, put together by scripts/build-print.sh.
 fn kit() -> Option<PathBuf> {
     let beside = env::current_exe().ok()?.parent()?.join("print");
     let own = cfg!(debug_assertions)
@@ -26,7 +26,7 @@ fn kit() -> Option<PathBuf> {
     [Some(beside), own]
         .into_iter()
         .flatten()
-        .find(|dir| dir.join("lectio-press").is_file() && dir.join("page.html").is_file())
+        .find(|dir| dir.join("lectio").is_file() && dir.join("page.html").is_file())
 }
 
 /// Gone with whatever is in it when it is dropped.
@@ -50,7 +50,7 @@ fn make(kit: &Path, course: &[u8], to: &str) -> Result<Option<Vec<u8>>, String> 
     let desk = Desk::new()?;
     let (from, out) = (desk.0.join("course.lectio"), desk.0.join("out"));
     fs::write(&from, course).map_err(|e| e.to_string())?;
-    let mut run = Command::new(kit.join("lectio-press"));
+    let mut run = Command::new(kit.join("lectio"));
     run.arg("export")
         .arg(&from)
         .args(["--to", to, "-o"])
@@ -79,7 +79,7 @@ fn make(kit: &Path, course: &[u8], to: &str) -> Result<Option<Vec<u8>>, String> 
             // Why, it has said itself, into the log.
             return match status.success() {
                 true => fs::read(&out).map(Some).map_err(|e| e.to_string()),
-                false => Err("lectio-press failed".into()),
+                false => Err("lectio failed".into()),
             };
         }
         drop(now);
@@ -90,7 +90,7 @@ fn make(kit: &Path, course: &[u8], to: &str) -> Result<Option<Vec<u8>>, String> 
 fn export(from: &Path, id: &str, to: &str, place: &str) -> Result<&'static str, String> {
     let made = keep::file(from, id).and_then(|course| match to {
         "lectio" => Ok(Some(course)),
-        _ => make(&kit().ok_or("no lectio-press")?, &course, to),
+        _ => make(&kit().ok_or("no lectio")?, &course, to),
     });
     match made {
         Ok(Some(bytes)) => place::write(place, &bytes).map(|()| "done"),
@@ -141,7 +141,7 @@ mod tests {
         let dir = env::temp_dir().join(format!("lectio-kit-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let play = |script: &str| {
-            let path = dir.join("lectio-press");
+            let path = dir.join("lectio");
             fs::write(&path, format!("#!/bin/sh\n{script}\n")).unwrap();
             fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
         };

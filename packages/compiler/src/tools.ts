@@ -23,6 +23,6 @@ export const missing = (what: string, name: string) =>
   Error("找不到" + what + (published ? "，缺少 " + native + "。目前只支持 Linux x64，安装时也不能跳过可选依赖" : "，请先运行 cargo build -p " + name));
 
 export const shell = process.env.LECTIO_PAGE ?? resolve(root, published ? "page.html" : "target/press/page.html");
-export const press = process.env.LECTIO_PRESS ?? tool("lectio-press");
-/** `lectio-press build` has the lessons compiled by this. */
+export const press = process.env.LECTIO_PRESS ?? tool("lectio");
+/** `lectio build` has the lessons compiled by this. */
 export const pressEnv = { ...process.env, LECTIO_PACK: own("pack"), LECTIO_PAGE: shell };

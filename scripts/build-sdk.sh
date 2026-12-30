@@ -8,6 +8,6 @@ nix develop .#release -c bash -c '
   # No path of this computer goes along.
   export RUSTFLAGS="--remap-path-prefix=$PWD=/lectio --remap-path-prefix=$HOME=/home -C strip=symbols"
   export CFLAGS_x86_64_unknown_linux_musl="-ffile-prefix-map=$HOME=/home"
-  cargo build --release -p lectio-lesson-vm -p lectio-notation -p lectio-press
+  cargo build --release -p lectio-lesson-vm -p lectio-notation -p lectio
   node scripts/build-sdk.mjs
 '

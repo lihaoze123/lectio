@@ -6,7 +6,7 @@ export async function runPress(args: string[], warn: (text: string) => void) {
     const child = spawn(press, args, { stdio: ["ignore", "inherit", "pipe"], env: pressEnv });
     let said = "";
     child.stderr.on("data", (d) => (said += d));
-    child.on("error", () => no(missing("打包和导出程序", "lectio-press")));
+    child.on("error", () => no(missing("打包和导出程序", "lectio")));
     child.on("close", (code) => yes({ code, said: said.trim() }));
   });
   if (made.code !== 0) {

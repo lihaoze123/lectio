@@ -214,7 +214,7 @@ async function preview() {
 
 async function building() {
   const at = (name) => join(other, name);
-  const press = join(root, "target/debug/lectio-press");
+  const press = join(root, "target/debug/lectio");
   const made = at("dist/虚拟内存讲义样张.lectio");
   const start = (command, args) => new Promise((yes) => execFile(command, args, { cwd: other }, (error, stdout, stderr) => yes({ status: error ? 1 : 0, stdout, stderr })));
   const cli = () => start(process.execPath, [join(root, "packages/compiler/node_modules/vite/bin/vite.js"), "build"]);
@@ -226,7 +226,7 @@ async function building() {
   check("vite build 做出 .lectio", run.status === 0 && existsSync(made), run.stdout + run.stderr);
   check("提到没写进 book.json 的", (run.stdout + run.stderr).includes("没有写进 book.json") && (run.stdout + run.stderr).includes("cost-fill.mdx"), run.stdout + run.stderr);
   await start(press, ["build", other, "-o", at("own.lectio")]);
-  check("和 lectio-press build 一模一样", readFileSync(made).equals(readFileSync(at("own.lectio"))));
+  check("和 lectio build 一模一样", readFileSync(made).equals(readFileSync(at("own.lectio"))));
   const whole = readFileSync(made);
   writeFileSync(at("replacement.mdx"), readFileSync(at("replacement.mdx"), "utf8")+ "\n<Nope />\n");
   run = await cli();

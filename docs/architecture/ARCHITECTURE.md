@@ -16,8 +16,8 @@
 | packages/create | `npm create @lectio/textbook@beta`，给作者新建讲义项目 |
 | crates/lesson-vm | 运行编译后讲义的沙盒。一份讲义一个线程和一个解释器，只吃进程序和事件，吐出核对过的界面树 |
 | crates/notation | 核对 TeX 公式并排成图形，讲义编译器在构建时经 `lectio-notation` 命令用 |
-| crates/book | 压和读 `.lectio`，读的时候逐项核对。不带排版引擎，应用和 `lectio-press` 共用 |
-| crates/press | 命令 `lectio-press`，打包 `.lectio`，再从它导出网页和 PDF |
+| crates/book | 压和读 `.lectio`，读的时候逐项核对。不带排版引擎，应用和 `lectio` 共用 |
+| crates/press | 命令 `lectio`，打包 `.lectio`，再从它导出网页和 PDF |
 | apps/reader | TSX 负责界面与瞬时状态。`src` 是正式代码，`playground` 只放样张，`page` 是导出网页的外壳。`ext/lesson-native` 是独立的 Cargo 工作区，通过 nshm 暴露类型化接口 |
 
 ## 讲义程序和沙盒
@@ -47,7 +47,7 @@
                                        └──→ 书.pdf（固定的 Typst 版式）
 ~~~
 
-作者也可以用 Vite：`vite` 在浏览器里预览，`vite build` 调用同一个 `lectio-press build`，产出的字节一样。插件设为 `lectio({ html: true })` 时还会导出整本单文件网页。npm 包的 `npx lectio export 书.lectio` 也能单独导出网页，加 `--only 1.2` 只导出一节。预览用导出网页的同一个壳，讲义同样在隔离的框架里运行，壳仍不能联网，由外面的窗口转交改动。插件随 `@lectio/sdk` 发布测试版，见[编译器说明](../../packages/compiler/README.md)。
+作者也可以用 Vite：`vite` 在浏览器里预览，`vite build` 调用同一个 `lectio build`，产出的字节一样。插件设为 `lectio({ html: true })` 时还会导出整本单文件网页。npm 包的 `npx lectio export 书.lectio` 也能单独导出网页，加 `--only 1.2` 只导出一节。预览用导出网页的同一个壳，讲义同样在隔离的框架里运行，壳仍不能联网，由外面的窗口转交改动。插件随 `@lectio/sdk` 发布测试版，见[编译器说明](../../packages/compiler/README.md)。
 
 包里有什么、`book.json` 怎么写、读者的进度认什么，见[格式](../protocol/FORMAT.md)。
 

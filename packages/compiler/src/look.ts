@@ -383,7 +383,7 @@ async function paper(made: Built, language: string, id: string, title: string, f
     let [out, said] = ["", ""];
     child.stdout.on("data", (d) => (out += d));
     child.stderr.on("data", (d) => (said += d));
-    child.on("error", () => no(missing("打包程序", "lectio-press")));
+    child.on("error", () => no(missing("打包程序", "lectio")));
     child.on("close", (code) => (code ? no(Error("打印版没有做出来：" + said.trim())) : yes(out.trim().split("\n"))));
     child.stdin.end(JSON.stringify({ files, notices: [], pictures }));
   });

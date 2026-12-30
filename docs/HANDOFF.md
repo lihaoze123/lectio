@@ -56,7 +56,7 @@
       5. **安卓真机**　用 `scripts/package-android.sh reader` 打试用包，标识是 `dev.lectio.trial`。2026-12-30 在 V2602A（安卓 17）上经 adb 试过：带课程冷启动约 0.3 到 0.4 秒，导入《计算机网络》不到半秒，地图和讲义滑动各只有 1 帧慢，导出、备份、恢复、返回键都对。图标和启动底色在 `nsh.json`。启动底色跟系统的深浅，应用里选了相反外观的仍会闪一下。手感、震动、开着读屏走一遍、在文件管理器里亲手点开，**等用户试过**。
       6. **切换和更新**　要删的 2026-12-30 列给用户看过，同意全删。顺序：
          - 默认入口换成新的，删旧界面、旧格式、旧命令和旧教材，改写文档。
-         - `lectio-press` 改名 `lectio`，用 `lectio build` 和 `lectio export`。
+         - 作者的命令叫 `lectio`，用 `lectio build` 和 `lectio export`。
          - Linux 安装包，见[打包](linux/README.md)。
          - 接真的更新，要先有公开的 GitHub 仓库和签名密钥，做到时找用户。
 
@@ -97,7 +97,7 @@
 | --- | --- |
 | `outline.ts`、`book.ts`、`find.ts` | 课程的样子，从 `.lectio` 变成它，查找。`memory.ts` 用 FSRS 安排复习。讲义和 `*.practice.mdx` 在 `examples/lessons/` |
 | `keep.ts` | 开机读回、变了就存。文件的读写在 `ext/lesson-native/src/keep.rs` |
-| `ext/lesson-native/src/export.rs` | 导出。网页和 PDF 由 `lectio-press` 单独运行做出来，先跑 `scripts/build-print.sh`，没跑过就不显示这两项。打包时 `target/print` 要放在程序旁边，叫 `print`，字体放进 `print/fonts`：Geist、Geist Mono 和思源黑体 SC，后者只留常规、粗体和两万多个常用汉字约 15 MB，还没做 |
+| `ext/lesson-native/src/export.rs` | 导出。网页和 PDF 由 `lectio` 单独运行做出来，先跑 `scripts/build-print.sh`，没跑过就不显示这两项。打包时 `target/print` 要放在程序旁边，叫 `print`，字体放进 `print/fonts`：Geist、Geist Mono 和思源黑体 SC，后者只留常规、粗体和两万多个常用汉字约 15 MB，还没做 |
 | `backup.tsx`、`place.ts` | 备份与恢复，和存到读者选的位置 |
 | `host.ts`、`files.ts` | 应用和样张不一样的部分：课程从哪来、能不能备份和更新。没给的就不显示。样张的一份在 `playground/flow/stand.tsx`，课程在 `samples.ts` |
 | `app.tsx` | 整个窗口 |

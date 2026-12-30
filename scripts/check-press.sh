@@ -7,10 +7,10 @@ cd "$(dirname "$0")/.."
 out=${1:-$(mktemp -d)}
 [[ $# -gt 0 ]] || trap 'rm -rf -- "$out"' EXIT
 mkdir -p "$out"
-cargo test -q -p lectio-press
-cargo build -q -p lectio-press -p lectio-lesson-vm -p lectio-notation
+cargo test -q -p lectio
+cargo build -q -p lectio -p lectio-lesson-vm -p lectio-notation
 scripts/build-page.sh
-press=target/debug/lectio-press
+press=target/debug/lectio
 $press build examples/lessons -o "$out/samples.lectio"
 $press build examples/lessons -o "$out/again.lectio"
 cmp "$out/samples.lectio" "$out/again.lectio"

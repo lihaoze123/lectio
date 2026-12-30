@@ -1,5 +1,4 @@
-//! The new package and what can be made from it. The reader and the
-//! `lectio` command still use the old one. See docs/protocol/FORMAT.md.
+//! A `.lectio` and what can be made from it. See docs/protocol/FORMAT.md.
 mod page;
 mod paper;
 mod picture;
