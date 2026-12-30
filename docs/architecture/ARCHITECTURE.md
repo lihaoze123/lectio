@@ -68,7 +68,7 @@ Skill / 编辑器 / 未来 MCP
 ## Linux 工程版
 
 - [CLI](../../crates/cli/src) 处理 init、check、test、build、inspect 和 dev。作者工程由清单、book.json、讲义及资源等组成，构建的文件结构见[发行协议](../protocol/PACKAGE.md)。[共享校验](../../crates/protocol/src)由作者端和阅读器分别执行。
-- [默认入口](../../apps/reader/App.tsx) 不附带可学习的内置课程。[桌面模块](../../apps/reader/src/desktop)适配本地书库和作者预览，[学习模块](../../apps/reader/src/learning)共享地图、讲义、评阅与练习状态。原生实现见 [reader-native](../../apps/reader/ext/reader-native/src)，文件边界见 [Vault](../protocol/VAULT.md)。
+- [默认入口](../../apps/reader/App.tsx) 不附带可学习的内置课程。新阅读器会带一本很短的示例教材，2026-12-30 同意，尚未落地。[桌面模块](../../apps/reader/src/desktop)适配本地书库和作者预览，[学习模块](../../apps/reader/src/learning)共享地图、讲义、评阅与练习状态。原生实现见 [reader-native](../../apps/reader/ext/reader-native/src)，文件边界见 [Vault](../protocol/VAULT.md)。
 - 预览是单独的作者会话，不改动个人书库或学习记录。正式导入只解释已验证数据，不执行来源工程的任意组件、表达式、原生代码或安装脚本。
 
 ### 工程上定下的取舍
