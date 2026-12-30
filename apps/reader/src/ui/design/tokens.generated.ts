@@ -22,9 +22,9 @@ export const tokens = {
     "assessment": 48
   },
   "font": {
-    "sans": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+    "sans": "Geist, Source Han Sans SC, Noto Sans CJK SC, Microsoft YaHei UI, sans-serif",
     "latin": "Geist, sans-serif",
-    "code": "Geist Mono, Noto Sans Mono CJK SC, monospace"
+    "code": "Geist Mono, Noto Sans Mono CJK SC, Microsoft YaHei UI, monospace"
   },
   "weight": {
     "regular": 400,
@@ -34,28 +34,28 @@ export const tokens = {
   },
   "type": {
     "caption": {
-      "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+      "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, Microsoft YaHei UI, sans-serif",
       "fontSize": 13,
       "fontWeight": 400,
       "lineHeight": 20,
       "letterSpacing": 0
     },
     "control": {
-      "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+      "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, Microsoft YaHei UI, sans-serif",
       "fontSize": 14,
       "fontWeight": 500,
       "lineHeight": 20,
       "letterSpacing": 0
     },
     "nav": {
-      "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+      "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, Microsoft YaHei UI, sans-serif",
       "fontSize": 14,
       "fontWeight": 400,
       "lineHeight": 20,
       "letterSpacing": 0
     },
     "navSelected": {
-      "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+      "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, Microsoft YaHei UI, sans-serif",
       "fontSize": 14,
       "fontWeight": 600,
       "lineHeight": 20,
@@ -63,21 +63,21 @@ export const tokens = {
     },
     "compact": {
       "title": {
-        "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+        "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, Microsoft YaHei UI, sans-serif",
         "fontSize": 25,
         "fontWeight": 700,
         "lineHeight": 36,
         "letterSpacing": 0
       },
       "heading": {
-        "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+        "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, Microsoft YaHei UI, sans-serif",
         "fontSize": 20,
         "fontWeight": 700,
         "lineHeight": 32,
         "letterSpacing": 0
       },
       "body": {
-        "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+        "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, Microsoft YaHei UI, sans-serif",
         "fontSize": 16,
         "fontWeight": 400,
         "lineHeight": 28,
@@ -86,21 +86,21 @@ export const tokens = {
     },
     "regular": {
       "title": {
-        "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+        "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, Microsoft YaHei UI, sans-serif",
         "fontSize": 36,
         "fontWeight": 700,
         "lineHeight": 52,
         "letterSpacing": 0
       },
       "heading": {
-        "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+        "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, Microsoft YaHei UI, sans-serif",
         "fontSize": 23,
         "fontWeight": 700,
         "lineHeight": 36,
         "letterSpacing": 0
       },
       "body": {
-        "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+        "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, Microsoft YaHei UI, sans-serif",
         "fontSize": 17,
         "fontWeight": 400,
         "lineHeight": 32,
@@ -108,7 +108,7 @@ export const tokens = {
       }
     },
     "code": {
-      "fontFamily": "Geist Mono, Noto Sans Mono CJK SC, monospace",
+      "fontFamily": "Geist Mono, Noto Sans Mono CJK SC, Microsoft YaHei UI, monospace",
       "fontSize": 16,
       "fontWeight": 400,
       "lineHeight": 28,
@@ -611,7 +611,7 @@ export const tokens = {
     },
     "type": {
       "nav": {
-        "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+        "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, Microsoft YaHei UI, sans-serif",
         "fontSize": 13,
         "fontWeight": 400,
         "lineHeight": 20,
@@ -619,28 +619,28 @@ export const tokens = {
       },
       "tool": {
         "prompt": {
-          "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+          "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, Microsoft YaHei UI, sans-serif",
           "fontSize": 16,
           "fontWeight": 500,
           "lineHeight": 28,
           "letterSpacing": 0
         },
         "content": {
-          "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+          "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, Microsoft YaHei UI, sans-serif",
           "fontSize": 16,
           "fontWeight": 400,
           "lineHeight": 24,
           "letterSpacing": 0
         },
         "digit": {
-          "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+          "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, Microsoft YaHei UI, sans-serif",
           "fontSize": 28,
           "fontWeight": 600,
           "lineHeight": 40,
           "letterSpacing": 0
         },
         "digitSmall": {
-          "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+          "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, Microsoft YaHei UI, sans-serif",
           "fontSize": 24,
           "fontWeight": 600,
           "lineHeight": 34,
@@ -649,14 +649,14 @@ export const tokens = {
       },
       "regular": {
         "title": {
-          "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+          "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, Microsoft YaHei UI, sans-serif",
           "fontSize": 28,
           "fontWeight": 500,
           "lineHeight": 40,
           "letterSpacing": 0
         },
         "heading": {
-          "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+          "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, Microsoft YaHei UI, sans-serif",
           "fontSize": 20,
           "fontWeight": 500,
           "lineHeight": 30,
@@ -665,14 +665,14 @@ export const tokens = {
       },
       "compact": {
         "title": {
-          "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+          "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, Microsoft YaHei UI, sans-serif",
           "fontSize": 24,
           "fontWeight": 500,
           "lineHeight": 34,
           "letterSpacing": 0
         },
         "heading": {
-          "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, sans-serif",
+          "fontFamily": "Geist, Source Han Sans SC, Noto Sans CJK SC, Microsoft YaHei UI, sans-serif",
           "fontSize": 19,
           "fontWeight": 500,
           "lineHeight": 28,

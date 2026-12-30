@@ -22,9 +22,9 @@
     "assessment": {"$type": "dimension", "$value": "{space.48}"}
   },
   "font": {
-    "sans": {"$type": "fontFamily", "$value": ["Geist", "Source Han Sans SC", "Noto Sans CJK SC", "sans-serif"]},
+    "sans": {"$type": "fontFamily", "$value": ["Geist", "Source Han Sans SC", "Noto Sans CJK SC", "Microsoft YaHei UI", "sans-serif"]},
     "latin": {"$type": "fontFamily", "$value": ["Geist", "sans-serif"]},
-    "code": {"$type": "fontFamily", "$value": ["Geist Mono", "Noto Sans Mono CJK SC", "monospace"]}
+    "code": {"$type": "fontFamily", "$value": ["Geist Mono", "Noto Sans Mono CJK SC", "Microsoft YaHei UI", "monospace"]}
   },
   "weight": {
     "regular": {"$type": "fontWeight", "$value": 400},
