@@ -7,15 +7,16 @@ import { bookFrom } from "./book";
 import { blank, packed, type Flow, type Progress, type Setup } from "./course";
 import type { Book } from "./outline";
 import { choices, type Choice } from "./settings";
+import type { Remembered } from "./update";
 
-type Settings = { format: 1; welcomed: boolean; shelf: string[]; choices: Choice };
+type Settings = { format: 1; welcomed: boolean; shelf: string[]; choices: Choice; updates?: Remembered };
 type Record1 = { format: 1; id: string; title?: string; progress: Progress };
 type Kept = { settings: Settings | null; records: Record1[]; courses: string[] };
 // Without a folder, as in a test, nothing is written either.
 let able = false;
 
 /** What the flow starts with. The choices take hold at once. */
-export function kept(): Omit<Setup, "host"> {
+export function kept(): Omit<Setup, "host"> & { updates?: Remembered } {
   const own = bookFrom(Books.starter())!;
   const text = Keep.load();
   able = text !== null;
@@ -31,6 +32,7 @@ export function kept(): Omit<Setup, "host"> {
     shelf: [...order, ...files.map((b) => b.id).filter((id) => !order.includes(id))],
     starter: own.id,
     first: !settings?.welcomed,
+    updates: settings?.updates,
     progress: Object.fromEntries(records.map((r) => [r.id, { ...blank(), ...r.progress }])),
     names: Object.fromEntries(records.flatMap((r) => (r.title ? [[r.id, r.title]] : []))),
   };
@@ -51,7 +53,7 @@ export async function putAway(book: Book, bytes: Uint8Array) {
 const pause = 400;
 
 /** Writes down whatever changes from now on. */
-export function keepUp(flow: Flow) {
+export function keepUp(flow: Flow, updates: () => Remembered) {
   if (!able) return;
   // By course, and "" for the settings: what to write, or nothing to erase it.
   const due = new Map<string, () => object | undefined>();
@@ -101,6 +103,7 @@ export function keepUp(flow: Flow) {
     welcomed: flow.route().page !== "welcome",
     shelf: flow.shelf().map((b) => b.id),
     choices: choices.read(),
+    updates: updates(),
   });
   let last = untracked(() => JSON.stringify(settings()));
   let shelf = untracked(settings).shelf;

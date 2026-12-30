@@ -15,6 +15,10 @@
     }
   },
   "singleInstance": true,
+  "updater": {
+    "github": "lihaoze123/lectio",
+    "publicKey": "DzcJ47eUDQoJGQ4EddlBomdzX4+XZVMfd0DJt3OeEGo="
+  },
   "fileTypes": [
     {
       "name": "Lectio",

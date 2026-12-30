@@ -8,7 +8,7 @@ import type { Backup, Flow } from "../../src/flow/course";
 import type { Courses, Got, Host, Trouble } from "../../src/flow/host";
 import type { Book } from "../../src/flow/outline";
 import { Caption, Choices, Panel, panelPad } from "../../src/flow/parts";
-import { Launches, News, UpdatePanel, Updates, version } from "./update";
+import { Launches, updates, version } from "./update";
 import { files, kinds, later, trouble, troubles } from "./world";
 
 const names = { broken: "flow.bring.fileBroken", alien: "flow.bring.fileAlien", ahead: "flow.bring.fileAhead", behind: "flow.bring.fileBehind", full: "flow.bring.fileFull" } as const;
@@ -123,9 +123,7 @@ export const stand = (elsewhere: () => Backup, doors: Doors = {}): Host => ({
     stop() {},
   }),
   backups: backups(elsewhere),
-  Updates,
-  News,
-  Over: UpdatePanel,
+  ...updates.parts,
   Tools: (props) => <Tools flow={props.flow} {...doors} />,
   version,
 });

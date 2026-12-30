@@ -267,6 +267,8 @@ flow:
     install: { zh: "安装", en: "Install" }
     restart: { zh: "现在重启", en: "Restart now" }
     quit: { zh: "退出时安装", en: "Install on quit" }
+    fetch: { zh: "下载", en: "Download" }
+    refused: { zh: "没有装上", en: "Couldn’t install" }
     page: { zh: "去下载页", en: "Open download page" }
     sample: { zh: "重新启动后检查更新", en: "Restart and check for updates" }
     asNone: { zh: "已是最新", en: "Already up to date" }

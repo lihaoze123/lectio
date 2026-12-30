@@ -80,7 +80,7 @@ for (const [name, size] of [["手机", phone], ["电脑", desk]] as const) {
     expect(app.texts("shelf").join("")).toContain("二分查找");
     // Nothing that cannot be done yet, and nothing of the specimen.
     const said = app.texts().join("");
-    for (const word of ["样张专用", "检查更新"]) expect(said).not.toContain(word);
+    expect(said).not.toContain("样张专用");
     // The same file again changes nothing.
     await app.press("import");
     await app.waitFor("已经是这一版，不用再导入");
